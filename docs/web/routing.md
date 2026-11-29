@@ -32,6 +32,7 @@ including the not-found page.
 | `routes.home` | `/` | `HomePage` |
 | `routes.application` | `/ansoegning` | `ApplicationPage` |
 | `routes.createRoadPermit` | `/ansoegning/opret-vejtilladelse` | `CreateRoadPermitPage` |
+| `routes.areas` | `/ansoegning/omraader` | `AreasPage` |
 | `routes.contacts` | `/kontaktpersoner` | `ContactsPage` |
 | `routes.messages` | `/beskeder` | `MessagesPage` |
 | `routes.login` | `/login` | `LoginPage` |

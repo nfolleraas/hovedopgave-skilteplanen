@@ -76,12 +76,13 @@ beskrivelse 500 tegn. Webappen bruger de samme grænser.
 | --- | --- |
 | API-kald | [`api/areas.api.ts`](../../apps/web/src/api/areas.api.ts) |
 | Typer | [`types/area.types.ts`](../../apps/web/src/types/area.types.ts) |
-| Redigeringstilstand (reducer) | [`features/areas/area-edit-state.ts`](../../apps/web/src/features/areas/area-edit-state.ts) |
-| Validering, talformat og maks. længder (spejler API'ets regler) | [`features/areas/area-validation.ts`](../../apps/web/src/features/areas/area-validation.ts) |
-| Kort-trin | [`steps/map-step/`](../../apps/web/src/pages/application-page/steps/map-step/) |
-| Områder-trin | [`steps/areas-step/`](../../apps/web/src/pages/application-page/steps/areas-step/) |
+| Redigeringstilstand (reducer) | [`areas-page/area-edit-state.ts`](../../apps/web/src/pages/areas-page/area-edit-state.ts) |
+| Validering, talformat og maks. længder (spejler API'ets regler) | [`areas-page/area-validation.ts`](../../apps/web/src/pages/areas-page/area-validation.ts) |
+| Side (Kort og Områder) | [`areas-page/index.tsx`](../../apps/web/src/pages/areas-page/index.tsx) |
+| Kort-trin | [`areas-page/map-step/`](../../apps/web/src/pages/areas-page/map-step/) |
+| Områder-trin | [`areas-page/areas-step/`](../../apps/web/src/pages/areas-page/areas-step/) |
 
-Flow i wizarden (`/ansoegning?sag=<sagsnummer>`):
+Flow på siden (`/ansoegning/omraader?sag=<sagsnummer>`):
 
 1. Siden henter ansøgningen og dens områder én gang.
 2. **Kort**: ansøgeren søger og vælger veje. Ved "Næste" oprettes ét område
@@ -139,7 +140,7 @@ testarket for UC-034, UC-035 og UC-036.
 | Slags | Hvor | Kør |
 | --- | --- | --- |
 | API unittest (regler og service) | `apps/api/src/modules/areas/**/*.spec.ts` | `bun run --filter api test` |
-| Web unittest (validering, reducer) | `apps/web/src/features/areas/*.test.ts` | `bun run --filter web test` |
+| Web unittest (validering, reducer) | `apps/web/tests/areas/*.test.ts` | `bun run --filter web test` |
 | Web unittest (API-klient, vejsøgning, vej-mapper) | `apps/web/src/api/**/*.test.ts` | `bun run --filter web test` |
 
 - Service-testene bruger en falsk `AreasRepository`, så de kræver ikke
@@ -151,7 +152,7 @@ testarket for UC-034, UC-035 og UC-036.
 
 ## Pladsholdere
 
-Ansøgningslisten, testansøgningerne og de øvrige trin i wizarden er
+Testansøgningerne, listen over dem og kortet (`map-placeholder.tsx`) er
 pladsholdere, indtil holdets egne features er klar. Hvad der kan udskiftes, og
 hvordan, står i [Pladsholdere og sammenfletning](placeholders.md).
 
