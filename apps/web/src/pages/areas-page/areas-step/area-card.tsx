@@ -1,20 +1,17 @@
 import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import type { AreaSource } from '../../../../features/areas/area-edit-state.js';
+import type {
+  AreaFormField,
+  AreaFormValues,
+} from '../../../types/area.types.js';
+import type { RoadOwnership } from '../../../types/prisma-enums.js';
+import type { AreaSource } from '../area-edit-state.js';
 import {
   areaFieldLabelKeys,
   areaSourceLabelKeys,
   roadOwnershipLabelKeys,
-} from '../../../../features/areas/area-labels.js';
-import type {
-  AreaFieldErrors,
-  AreaFieldSet,
-} from '../../../../features/areas/area-validation.js';
-import type {
-  AreaFormField,
-  AreaFormValues,
-} from '../../../../types/area.types.js';
-import type { RoadOwnership } from '../../../../types/prisma-enums.js';
+} from '../area-labels.js';
+import type { AreaFieldErrors, AreaFieldSet } from '../area-validation.js';
 import { areaCardIds } from './area-card-ids.js';
 import { AreaForm } from './area-form.js';
 

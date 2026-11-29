@@ -1,19 +1,19 @@
 import type { TFunction } from 'i18next';
+import type { AreaFormField } from '../../../types/area.types.js';
+import type { ApplicationType } from '../../../types/prisma-enums.js';
 import {
   type AreaEditState,
   type AreaEntry,
   isDirty,
   isRoadEditable,
-} from '../../../../features/areas/area-edit-state.js';
-import { areaFieldLabelKeys } from '../../../../features/areas/area-labels.js';
+} from '../area-edit-state.js';
+import { areaFieldLabelKeys } from '../area-labels.js';
 import {
   type AreaFieldErrors,
   emptyAreaFormValues,
   toAreaFormValues,
   validateArea,
-} from '../../../../features/areas/area-validation.js';
-import type { AreaFormField } from '../../../../types/area.types.js';
-import type { ApplicationType } from '../../../../types/prisma-enums.js';
+} from '../area-validation.js';
 import type { MissingFieldsItem } from './missing-fields-summary.js';
 
 /**

@@ -2,7 +2,8 @@ import { Box, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 
 interface WizardFooterProps {
-  onBack: () => void;
+  /** Without a handler, the Back button is hidden. */
+  onBack?: () => void;
   onNext: () => void;
   nextDisabled?: boolean;
   busy?: boolean;
@@ -27,15 +28,17 @@ export function WizardFooter({
 
   return (
     <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end', mt: 4 }}>
-      <Button
-        color="inherit"
-        disabled={busy}
-        onClick={onBack}
-        sx={{ backgroundColor: '#424242', color: 'common.white' }}
-        variant="contained"
-      >
-        {t('applicationWizard.back')}
-      </Button>
+      {onBack && (
+        <Button
+          color="inherit"
+          disabled={busy}
+          onClick={onBack}
+          sx={{ backgroundColor: '#424242', color: 'common.white' }}
+          variant="contained"
+        >
+          {t('applicationWizard.back')}
+        </Button>
+      )}
       <Button
         disabled={nextDisabled || busy}
         onClick={onNext}

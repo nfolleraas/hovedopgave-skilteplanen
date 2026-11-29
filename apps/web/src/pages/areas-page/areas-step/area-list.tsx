@@ -1,13 +1,13 @@
 import { Box } from '@mui/material';
 import type { Dispatch } from 'react';
+import type { ApplicationType } from '../../../types/prisma-enums.js';
 import {
   type AreaEditAction,
   type AreaEditState,
   type AreaEntry,
   isRoadEditable,
-} from '../../../../features/areas/area-edit-state.js';
-import type { AreaFieldSet } from '../../../../features/areas/area-validation.js';
-import type { ApplicationType } from '../../../../types/prisma-enums.js';
+} from '../area-edit-state.js';
+import type { AreaFieldSet } from '../area-validation.js';
 import { AreaCard } from './area-card.js';
 import { areaErrorsFor, savedAreaErrorsFor } from './area-step-state.js';
 

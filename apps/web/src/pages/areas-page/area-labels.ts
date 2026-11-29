@@ -1,4 +1,3 @@
-import type { SupportedApplicationType } from '../../types/application.types.js';
 import type { AreaFormField } from '../../types/area.types.js';
 import type {
   Direction,
@@ -40,14 +39,6 @@ export const directionLabelKeys: Record<Direction, string> = {
 export const areaSourceLabelKeys: Record<AreaSource, string> = {
   manual: 'areas.labels.source.manual',
   search: 'areas.labels.source.search',
-};
-
-export const applicationTypeLabelKeys: Record<
-  SupportedApplicationType,
-  string
-> = {
-  ExcavationPermit: 'areas.labels.applicationType.ExcavationPermit',
-  RoadUsePermit: 'areas.labels.applicationType.RoadUsePermit',
 };
 
 export const areaFieldLabelKeys: Record<AreaFormField, string> = {

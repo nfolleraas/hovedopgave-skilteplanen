@@ -21,6 +21,7 @@ import {
   type DevApplication,
   getDevApplications,
 } from '../../../api/dev-applications.api.js';
+import { routes } from '../../../app/router.js';
 import {
   type SupportedApplicationType,
   supportedApplicationTypes,
@@ -29,16 +30,16 @@ import { ApplicationType } from '../../../types/prisma-enums.js';
 import { labelAboveSlots } from './form-field-helpers.js';
 
 /**
- * Builds the wizard URL for a test application.
+ * Builds the areas page URL for a test application.
  * @param caseNumber - The case number of the application
- * @returns The URL of the wizard for the application
+ * @returns The URL of the areas page for the application
  */
 function applicationUrl(caseNumber: string): string {
-  return `/ansoegning?${new URLSearchParams({ sag: caseNumber })}`;
+  return `${routes.areas}?${new URLSearchParams({ sag: caseNumber })}`;
 }
 
 /**
- * Test-only list shown at /ansoegning without a case number, so a test
+ * Test-only list shown at the areas page without a case number, so a test
  * application can be opened or created without typing the URL.
  * @returns The list of test applications and a form to create one
  */

@@ -7,13 +7,23 @@ import {
 } from '@mui/material';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type {
+  AreaFormField,
+  AreaFormValues,
+} from '../../../types/area.types.js';
+import {
+  Direction,
+  RoadOwnership,
+  RoadSection,
+  RoadSide,
+} from '../../../types/prisma-enums.js';
 import {
   areaFieldLabelKeys,
   directionLabelKeys,
   roadOwnershipLabelKeys,
   roadSectionLabelKeys,
   roadSideLabelKeys,
-} from '../../../../features/areas/area-labels.js';
+} from '../area-labels.js';
 import {
   type AreaFieldErrors,
   type AreaFieldSet,
@@ -21,18 +31,8 @@ import {
   calculateAreaInSquareMeters,
   formatErrors,
   formatSquareMeters,
-} from '../../../../features/areas/area-validation.js';
-import type {
-  AreaFormField,
-  AreaFormValues,
-} from '../../../../types/area.types.js';
-import {
-  Direction,
-  RoadOwnership,
-  RoadSection,
-  RoadSide,
-} from '../../../../types/prisma-enums.js';
-import { labelAboveSlots } from '../../components/form-field-helpers.js';
+} from '../area-validation.js';
+import { labelAboveSlots } from '../components/form-field-helpers.js';
 
 /** The description box grows with its text up to this height. */
 const descriptionMaxHeight = '100px';

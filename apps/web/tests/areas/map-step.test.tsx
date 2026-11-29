@@ -2,8 +2,8 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { roadSearchService } from '../../src/api/road-search.api.js';
-import { MapStep } from '../../src/pages/application-page/steps/map-step/map-step.js';
-import { roadOwnershipId } from '../../src/pages/application-page/steps/map-step/selected-road-ids.js';
+import { MapStep } from '../../src/pages/areas-page/map-step/map-step.js';
+import { roadOwnershipId } from '../../src/pages/areas-page/map-step/selected-road-ids.js';
 import { renderWithTranslations } from '../renderWithTranslations';
 
 const originalSearch = roadSearchService.search;

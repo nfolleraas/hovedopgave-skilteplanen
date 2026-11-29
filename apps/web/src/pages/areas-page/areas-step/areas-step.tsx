@@ -7,12 +7,10 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  createArea,
-  deleteArea,
-  updateArea,
-} from '../../../../api/areas.api.js';
-import { getApiErrorCode } from '../../../../api/client.api.js';
+import { createArea, deleteArea, updateArea } from '../../../api/areas.api.js';
+import { getApiErrorCode } from '../../../api/client.api.js';
+import { usePendingFocus } from '../../../hooks/use-pending-focus.js';
+import type { Area, AreaApplication } from '../../../types/area.types.js';
 import {
   type AreaEditAction,
   type AreaEditState,
@@ -21,17 +19,15 @@ import {
   isDirty,
   isRoadEditable,
   nextManualKey,
-} from '../../../../features/areas/area-edit-state.js';
+} from '../area-edit-state.js';
 import {
   canDeleteArea,
   canEditAreas,
   getAreaFieldSet,
   toAreaInput,
   validateArea,
-} from '../../../../features/areas/area-validation.js';
-import { usePendingFocus } from '../../../../hooks/use-pending-focus.js';
-import type { Area, AreaApplication } from '../../../../types/area.types.js';
-import { WizardFooter } from '../../components/wizard-footer.js';
+} from '../area-validation.js';
+import { WizardFooter } from '../components/wizard-footer.js';
 import { areaCardIds } from './area-card-ids.js';
 import { AreaList } from './area-list.js';
 import { areaTitleFor, getMissingFieldsItems } from './area-step-state.js';

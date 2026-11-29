@@ -1,17 +1,17 @@
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createAreas } from '../../../../api/areas.api.js';
-import { getApiErrorCode } from '../../../../api/client.api.js';
-import { canEditAreas } from '../../../../features/areas/area-validation.js';
-import { usePendingFocus } from '../../../../hooks/use-pending-focus.js';
+import { createAreas } from '../../../api/areas.api.js';
+import { getApiErrorCode } from '../../../api/client.api.js';
+import { usePendingFocus } from '../../../hooks/use-pending-focus.js';
 import type {
   Area,
   AreaApplication,
   SelectedRoad,
-} from '../../../../types/area.types.js';
-import type { RoadOwnership } from '../../../../types/prisma-enums.js';
-import { WizardFooter } from '../../components/wizard-footer.js';
+} from '../../../types/area.types.js';
+import type { RoadOwnership } from '../../../types/prisma-enums.js';
+import { canEditAreas } from '../area-validation.js';
+import { WizardFooter } from '../components/wizard-footer.js';
 import { MapPlaceholder } from './map-placeholder.js';
 import { RoadSearch } from './road-search.js';
 import { roadOwnershipId } from './selected-road-ids.js';
@@ -22,7 +22,6 @@ interface MapStepProps {
   existingAreaCount: number;
   onAreasCreated: (areas: Area[]) => void;
   onAddManually: () => void;
-  onBack: () => void;
   onNext: () => void;
 }
 
@@ -38,7 +37,6 @@ export function MapStep({
   existingAreaCount,
   onAreasCreated,
   onAddManually,
-  onBack,
   onNext,
 }: MapStepProps) {
   const { t } = useTranslation();
@@ -179,7 +177,6 @@ export function MapStep({
         nextDisabled={
           canEdit && selected.length === 0 && existingAreaCount === 0
         }
-        onBack={onBack}
         onNext={handleNext}
       />
     </section>

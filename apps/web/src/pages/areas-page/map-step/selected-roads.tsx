@@ -1,11 +1,8 @@
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import {
-  areaFieldLabelKeys,
-  roadOwnershipLabelKeys,
-} from '../../../../features/areas/area-labels.js';
-import type { SelectedRoad } from '../../../../types/area.types.js';
-import { RoadOwnership } from '../../../../types/prisma-enums.js';
+import type { SelectedRoad } from '../../../types/area.types.js';
+import { RoadOwnership } from '../../../types/prisma-enums.js';
+import { areaFieldLabelKeys, roadOwnershipLabelKeys } from '../area-labels.js';
 import { roadOwnershipId } from './selected-road-ids.js';
 
 interface SelectedRoadsProps {
