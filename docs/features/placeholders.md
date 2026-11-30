@@ -6,14 +6,13 @@ områdernes `applicationId`. Kortet er Dataforsyningen-kortet fra
 `components/ui/map/`.
 
 Dette dokument beskriver, hvad områderne er afhængige af, og hvilke dele i
-API'et der stadig er pladsholdere.
+API'et der stadig er en pladsholder.
 
 ## Overblik
 
 | Pladsholder | Hvor | Erstattes af | Svær? |
 | --- | --- | --- | --- |
 | Testansøgninger (API) | [`apps/api/src/modules/dev-applications/`](../../apps/api/src/modules/dev-applications/) | Ansøgnings-modulet | Let: slet modulet |
-| Demo-data | [`application.seeder.ts`](../../apps/api/prisma/seeders/application.seeder.ts) | Holdets rigtige seeders | Let |
 
 Det, der **ikke** er en pladsholder, og som skal blive:
 
@@ -92,14 +91,8 @@ og [`apps/web/src/types/application.types.ts`](../../apps/web/src/types/applicat
 
 ## Demo-data
 
-[`application.seeder.ts`](../../apps/api/prisma/seeders/application.seeder.ts)
-opretter én kladde, `DEMO-2026-0001` (råden over vejareal), med ansøger og
-tilladelse. Den registreres i [`seed.ts`](../../apps/api/prisma/seed.ts).
-
-Områder har ingen seeder. De oprettes i trinnet Detaljer om anvendelse. Erstat gerne
-demo-seederen med jeres egen, så længe der findes mindst én ansøgning med
-status `Draft` til test. Se [API-guiden](../api/modules-and-seeders.md#seeders)
-for, hvordan seeders skrives.
+Der er ingen seeder for ansøgninger eller områder. En kladde oprettes fra
+ansøgningsoversigten, og områderne oprettes i trinnet Detaljer om anvendelse.
 
 ## Steder, hvor I sandsynligvis får merge-konflikter
 

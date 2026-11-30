@@ -179,7 +179,7 @@ testarket for UC-034, UC-035 og UC-036.
 
 ## Pladsholdere
 
-API'ets testansøgninger (`dev-applications`) og demo-data er pladsholdere,
+API'ets testansøgninger (`dev-applications`) er en pladsholder,
 indtil holdets egne features er klar. Hvad der kan udskiftes, og
 hvordan, står i [Pladsholdere og sammenfletning](placeholders.md).
 

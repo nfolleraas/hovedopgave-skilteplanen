@@ -24,18 +24,18 @@ import {
   MasterDetailGrid,
 } from '../../../components/layout/masterDetail/masterDetail';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
+import { useApplicationActors } from '../../actors-page/use-application-actors';
 import { getAreaStepErrors } from './areas/areas-step/area-step-state.js';
 import { useApplicationAreas } from './areas/use-application-areas.js';
 import {
-  type ContactInformation,
   emptyMaterialDraft,
   type MaterialDraft,
   type MaterialEntry,
   type RoadMarkingDetails,
   type UsageDetails,
 } from './formTypes';
+import { ActorsSection } from './pages/ActorsSection';
 import { ChooseMunicipalityAndTitlePage } from './pages/ChooseMunicipalityAndTitlePage';
-import { ContactInformationPage } from './pages/ContactInformationPage';
 import { DocumentsAndDrawingsPage } from './pages/DocumentsAndDrawingsPage';
 import { MaterialsPage } from './pages/MaterialsPage';
 import { RoadMarkingPage } from './pages/RoadMarkingPage';
@@ -54,7 +54,6 @@ import {
 import { useUnsavedDraftNavigation } from './useUnsavedDraftNavigation';
 import {
   hasMaterialDraft,
-  validateContactInformation,
   validateMunicipalityAndTitle,
   validateUsageDetails,
 } from './validation';
@@ -199,13 +198,7 @@ function RoadPermitForm({
     city: '',
     ...draft.usageDetails,
   });
-  const [contactInformation, setContactInformation] =
-    useState<ContactInformation>({
-      name: '',
-      phone: '',
-      email: '',
-      ...draft.contactInformation,
-    });
+  const actorContext = useApplicationActors(caseNumber);
   const [roadMarking, setRoadMarking] = useState<RoadMarkingDetails>({
     trafficChanges: [],
     accessWays: '',
@@ -222,7 +215,6 @@ function RoadPermitForm({
     materials,
     materialDraft,
     usageDetails,
-    contactInformation,
     roadMarking,
   };
   const {
@@ -299,7 +291,11 @@ function RoadPermitForm({
     areas.load.status === 'ready'
       ? getAreaStepErrors(t, areas.load.application.type, areas.state)
       : [t('areas.summary.noAreas')];
-  const contactErrors = validateContactInformation(contactInformation, t);
+  const actorError = actorContext.isLoading
+    ? t('permit.actors.loading')
+    : actorContext.loadFailed
+      ? t('permit.actors.loadError')
+      : undefined;
   const materialErrors = getValidationErrors({
     materials: materials.length
       ? undefined
@@ -369,16 +365,10 @@ function RoadPermitForm({
       ),
     },
     {
-      id: 'contact-information',
+      id: 'actors',
       label: t('permit.steps.contact'),
-      validationErrors: getValidationErrors(contactErrors),
-      content: (showErrors) => (
-        <ContactInformationPage
-          errors={showErrors ? contactErrors : undefined}
-          onChange={setContactInformation}
-          value={contactInformation}
-        />
-      ),
+      validationErrors: actorError ? [actorError] : [],
+      content: <ActorsSection context={actorContext} />,
     },
 
     {
@@ -409,13 +399,13 @@ function RoadPermitForm({
       validationErrors: getValidationErrors({ confirmed: confirmationError }),
       content: (showErrors) => (
         <SummaryAndSubmissionPage
+          actors={actorContext.actors}
           applicant={{
             ...exampleApplicant,
             department: t('permit.summary.exampleDepartment'),
           }}
           confirmationError={showErrors ? confirmationError : undefined}
           confirmed={confirmed}
-          contactInformation={contactInformation}
           documentToUpload={exampleDocument}
           materials={materials}
           municipalityName={municipalityName}
@@ -431,7 +421,7 @@ function RoadPermitForm({
               ? {
                   municipality: municipalityErrors,
                   usage: usageErrors,
-                  contact: contactErrors,
+                  actors: actorError,
                   materials: materialErrors,
                   trafficChange: trafficChangeError,
                   trafficMeasure: trafficMeasureError,
