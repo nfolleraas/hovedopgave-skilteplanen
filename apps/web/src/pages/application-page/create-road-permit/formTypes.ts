@@ -1,5 +1,11 @@
 import type { RoadLocation } from '../../../utils/validateRoadLocation';
 
+export type ContactInformation = {
+  name: string;
+  phone: string;
+  email: string;
+};
+
 export type UsageDetails = RoadLocation & {
   usage: string;
   startDate: string;

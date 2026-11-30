@@ -1,5 +1,6 @@
 import type {
   CompanyInformation,
+  ContactInformation,
   MaterialDraft,
   MaterialEntry,
   RoadMarkingDetails,

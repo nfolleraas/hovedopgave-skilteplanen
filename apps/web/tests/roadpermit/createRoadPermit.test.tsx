@@ -9,6 +9,10 @@ import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { AxiosError } from 'axios';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getActors, updateActor } from '../../src/api/actors.api';
+import { apiClient } from '../../src/api/client.api';
+import { uploadDocumentFile } from '../../src/api/document-upload.api';
+import { getDocuments } from '../../src/api/documents.api';
 import { getMunicipalities } from '../../src/api/municipalities.api';
 import {
   createRoadPermitDraft,
@@ -34,6 +38,28 @@ vi.mock('../../src/api/roadPermit.api', () => ({
   listApplicationDrafts: vi.fn(),
   saveRoadPermitDraft: vi.fn(),
   submitRoadPermitApplication: vi.fn(),
+}));
+
+vi.mock('../../src/api/actors.api', () => ({
+  createActor: vi.fn(),
+  deleteActor: vi.fn(),
+  getActors: vi.fn(),
+  updateActor: vi.fn(),
+}));
+
+vi.mock('../../src/api/client.api', () => ({
+  apiClient: {
+    delete: vi.fn(),
+  },
+}));
+
+vi.mock('../../src/api/document-upload.api', () => ({
+  uploadDocumentFile: vi.fn(),
+}));
+
+vi.mock('../../src/api/documents.api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/api/documents.api')>()),
+  getDocuments: vi.fn(),
 }));
 
 vi.mock('../../src/api/municipalities.api', () => ({
@@ -157,9 +183,7 @@ async function fillRequiredDetails(user: UserEvent) {
     screen.getByRole('option', { name: 'Stopping and parking' }),
   );
   await user.keyboard('{Escape}');
-  await user.click(
-    screen.getByRole('checkbox', { name: 'Type B', exact: true }),
-  );
+  await user.click(screen.getByRole('checkbox', { name: 'Type B' }));
   await next(user);
   await uploadRequiredSignPlan({
     applicationId: draftId,
@@ -171,6 +195,7 @@ async function fillRequiredDetails(user: UserEvent) {
 
 describe('Road permit application', () => {
   beforeEach(() => {
+    vi.mocked(updateActor).mockReset();
     vi.mocked(getActors)
       .mockReset()
       .mockResolvedValue([
@@ -781,9 +806,7 @@ describe('Road permit application', () => {
       }),
     ).toBeTruthy();
 
-    await user.click(
-      screen.getByRole('checkbox', { name: 'Type I', exact: true }),
-    );
+    await user.click(screen.getByRole('checkbox', { name: 'Type I' }));
     expect(screen.queryByRole('alert')).toBeNull();
     await next(user);
     expect(
@@ -856,14 +879,14 @@ describe('Road permit application', () => {
           fund:
             url.searchParams.get('tekst') === fullAddress
               ? [
-                {
-                  type: 'husnummer',
-                  id: '1',
-                  titel: 'Parkvej 12, Hjallese, 5260 Odense S',
-                  vejnavn: 'Parkvej',
-                  husnummer: '12',
-                },
-              ]
+                  {
+                    type: 'husnummer',
+                    id: '1',
+                    titel: 'Parkvej 12, Hjallese, 5260 Odense S',
+                    vejnavn: 'Parkvej',
+                    husnummer: '12',
+                  },
+                ]
               : [],
         }),
       ),
@@ -1137,6 +1160,11 @@ describe('Road permit application', () => {
       expect.objectContaining({
         municipalityName: 'Odense',
         confirmed: true,
+        contactInformation: {
+          name: '',
+          phone: '',
+          email: '',
+        },
         roadMarking: expect.objectContaining({
           trafficChanges: ['NoStoppingAndParking'],
         }),
@@ -1176,6 +1204,17 @@ describe('Road permit application', () => {
     await user.click(screen.getByRole('checkbox', { name: /I declare/i }));
     const submit = button('Submit application');
     await user.click(submit);
+    expect(submitApplication).toHaveBeenNthCalledWith(
+      1,
+      draftId,
+      expect.objectContaining({
+        contactInformation: {
+          name: 'Test Contact',
+          phone: '12345678',
+          email: 'test@example.com',
+        },
+      }),
+    );
     await screen.findByText(
       'We could not confirm that your application was submitted. Check its status in the application overview before trying again.',
     );

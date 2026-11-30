@@ -36,7 +36,6 @@ import {
 } from './formTypes';
 import { ActorsSection } from './pages/ActorsSection';
 import { ChooseMunicipalityAndTitlePage } from './pages/ChooseMunicipalityAndTitlePage';
-import { ContactInformationPage } from './pages/ContactInformationPage';
 import { MaterialsPage } from './pages/MaterialsPage';
 import { RoadMarkingPage } from './pages/RoadMarkingPage';
 import { SummaryAndSubmissionPage } from './pages/SummaryAndSubmissionPage';
@@ -109,13 +108,13 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
             </Alert>
             {(result.status === 'unavailable' ||
               result.status === 'serviceUnavailable') && (
-                <Button
-                  onClick={() => setResult(undefined)}
-                  sx={{ minHeight: 44 }}
-                >
-                  {t('permit.draft.retryLoad')}
-                </Button>
-              )}
+              <Button
+                onClick={() => setResult(undefined)}
+                sx={{ minHeight: 44 }}
+              >
+                {t('permit.draft.retryLoad')}
+              </Button>
+            )}
             <Button
               component={Link}
               sx={{ minHeight: 44 }}
@@ -223,7 +222,7 @@ function RoadPermitForm({
     saveStatus,
     submissionFailure,
     submissionStatus,
-  } = useRoadPermitWrites(caseNumber, currentDraft);
+  } = useRoadPermitWrites(caseNumber, currentDraft, actorContext.actors);
   const { blocker, saveAndLeave } = useUnsavedDraftNavigation(
     hasUnsavedChanges,
     handleSave,
@@ -249,9 +248,9 @@ function RoadPermitForm({
   const unavailableMaterial =
     rejectedSelection?.field === 'material'
       ? {
-        type: rejectedSelection.value,
-        message: t('permit.errors.materialUnavailable'),
-      }
+          type: rejectedSelection.value,
+          message: t('permit.errors.materialUnavailable'),
+        }
       : undefined;
   let trafficChangeError: string | undefined;
   if (rejectedSelection?.field === 'trafficChange') {
@@ -265,19 +264,19 @@ function RoadPermitForm({
   const serviceUnavailable = t('permit.errors.serviceUnavailable');
   const saveError = saveFailure
     ? {
-      conflict: conflictError,
-      network: t('permit.draft.saveNetworkError'),
-      serviceUnavailable,
-      unexpected: t('permit.draft.saveError'),
-    }[saveFailure]
+        conflict: conflictError,
+        network: t('permit.draft.saveNetworkError'),
+        serviceUnavailable,
+        unexpected: t('permit.draft.saveError'),
+      }[saveFailure]
     : undefined;
   const submissionError = submissionFailure
     ? {
-      conflict: conflictError,
-      network: t('permit.summary.submissionNetworkError'),
-      serviceUnavailable,
-      unexpected: t('permit.summary.submissionError'),
-    }[submissionFailure]
+        conflict: conflictError,
+        network: t('permit.summary.submissionNetworkError'),
+        serviceUnavailable,
+        unexpected: t('permit.summary.submissionError'),
+      }[submissionFailure]
     : municipalityRejected
       ? municipalityErrors.municipality
       : (unavailableMaterial?.message ?? trafficChangeError);
@@ -359,7 +358,7 @@ function RoadPermitForm({
     },
     {
       id: 'actors',
-      label: t('permit.steps.contact'),
+      label: t('actors.title'),
       validationErrors: actorError ? [actorError] : [],
       content: <ActorsSection context={actorContext} />,
     },
@@ -406,7 +405,6 @@ function RoadPermitForm({
           }}
           confirmationError={showErrors ? confirmationError : undefined}
           confirmed={confirmed}
-          contactInformation={contactInformation}
           documentsState={documentsState}
           materials={materials}
           municipalityName={municipalityName}
@@ -420,13 +418,13 @@ function RoadPermitForm({
           validationErrors={
             confirmed
               ? {
-                municipality: municipalityErrors,
-                usage: usageErrors,
-                actors: actorError,
-                materials: materialErrors,
-                trafficChange: trafficChangeError,
-                trafficMeasure: trafficMeasureError,
-              }
+                  municipality: municipalityErrors,
+                  usage: usageErrors,
+                  actors: actorError,
+                  materials: materialErrors,
+                  trafficChange: trafficChangeError,
+                  trafficMeasure: trafficMeasureError,
+                }
               : undefined
           }
         />

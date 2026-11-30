@@ -17,8 +17,10 @@ import {
 } from '@mui/material';
 import { type JSX, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import DeleteConfirmationDialog from '../../../components/ui/dialogs/delete-confirmation-dialog.js';
+import { deleteDocument } from '../../../api/documents.api.js';
+import { DeleteConfirmationDialog } from '../../../components/ui/dialogs/delete-confirmation-dialog.js';
 import UrlPreviewDialog from '../../../components/ui/dialogs/url-preview-dialog.js';
+import { reportError } from '../../../lib/report-error.js';
 import {
   formatReadableDate,
   formatReadableTime,
@@ -59,6 +61,8 @@ export default function DocumentsTable({
   const [documentToDelete, setDocumentToDelete] = useState<Document | null>(
     null,
   );
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const itemHeadingLevel = {
     h2: 'h3',
@@ -128,6 +132,41 @@ export default function DocumentsTable({
     setSortDirection('asc');
   };
 
+  /**
+   * Closes the document deletion dialog when no deletion is in progress.
+   * @returns Nothing
+   */
+  function closeDeleteDialog(): void {
+    if (isDeleting) return;
+    setDocumentToDelete(null);
+    setDeleteFailed(false);
+  }
+
+  /**
+   * Deletes the selected document and updates the local document collection.
+   * @returns A promise that resolves after the deletion attempt completes
+   */
+  async function deleteSelectedDocument(): Promise<void> {
+    if (!documentToDelete || isDeleting) return;
+
+    setIsDeleting(true);
+    setDeleteFailed(false);
+
+    try {
+      await deleteDocument(documentToDelete.uuid);
+      removeDocument(documentToDelete.uuid);
+      setStatusMessage(
+        t('documents.deleteSuccess', { name: documentToDelete.name }),
+      );
+      setDocumentToDelete(null);
+    } catch (error: unknown) {
+      reportError('Deleting document failed', error);
+      setDeleteFailed(true);
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   return (
     <Stack spacing={3}>
       {error && <Alert severity="error">{error}</Alert>}
@@ -142,15 +181,11 @@ export default function DocumentsTable({
       )}
       {documentToDelete && (
         <DeleteConfirmationDialog
-          endpoint={`/documents/${documentToDelete.uuid}`}
-          entityName={documentToDelete.name}
-          onClose={() => setDocumentToDelete(null)}
-          onDeleted={() => {
-            removeDocument(documentToDelete.uuid);
-            setStatusMessage(
-              t('documents.deleteSuccess', { name: documentToDelete.name }),
-            );
-          }}
+          error={deleteFailed ? t('documents.deleteError') : undefined}
+          isDeleting={isDeleting}
+          name={documentToDelete.name}
+          onClose={closeDeleteDialog}
+          onConfirm={deleteSelectedDocument}
           open
         />
       )}

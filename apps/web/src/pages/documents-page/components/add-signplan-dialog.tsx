@@ -8,7 +8,6 @@ import {
   DialogTitle,
   Divider,
   IconButton,
-  Link,
   Stack,
   Typography,
   useMediaQuery,
@@ -104,7 +103,7 @@ export default function AddSignplanDialog({
               </Box>
 
               <Button
-                component={Link}
+                disabled
                 sx={{
                   alignSelf: { xs: 'stretch', sm: 'flex-start' },
                   width: { xs: '100%', sm: 'auto' },
