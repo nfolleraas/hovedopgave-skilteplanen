@@ -61,6 +61,11 @@ Reglerne ligger i
   større end 0.
 - Felter, typen ikke bruger, afvises (`AREA_FIELDS_NOT_ALLOWED`).
 - Det sidste område kan ikke slettes (`LAST_AREA`, UC-035 F1).
+- Status og antal områder tjekkes i samme transaktion som skrivningen, med en
+  lås på ansøgningens række. Derfor kan en indsendelse eller en anden
+  sletning ikke snige sig ind mellem tjek og skrivning.
+- Vejnavn og postnummer kan kun ændres på en manuel vej
+  (`AREA_ROAD_NOT_EDITABLE`).
 - Bogstavet i et husnummer gemmes med stort, fx `5a` → `5A`
   (BEK nr. 271 af 2018, § 16, stk. 2). Formatet og rækkefølgen af husnumrene
   kontrolleres ikke.

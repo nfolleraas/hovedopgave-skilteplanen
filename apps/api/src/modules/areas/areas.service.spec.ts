@@ -9,7 +9,11 @@ import {
   RoadSide,
   Status,
 } from '../../generated/prisma/enums.js';
-import { AreasRepository } from './areas.repository.js';
+import {
+  type AreaChangeCheck,
+  type AreaDeleteCheck,
+  AreasRepository,
+} from './areas.repository.js';
 import { AreasService } from './areas.service.js';
 
 function buildApplication(
@@ -69,16 +73,43 @@ function buildCompleteArea(overrides: Record<string, unknown> = {}) {
 /** What the service passes to the repository, loosely typed for checks. */
 type CreateData = Record<string, any>;
 
+/**
+ * A fake repository. The write methods run the check on `locked`, the
+ * application as the transaction reads it, and on `areaCount`.
+ */
 function createRepositoryMock() {
+  const state = { locked: buildApplication(), areaCount: 2 };
   return {
-    addMany: vi.fn(async (areas: CreateData[]) =>
-      areas.map((data) => ({ ...buildArea(), ...data })),
+    state,
+    addMany: vi.fn(
+      async (
+        _caseNumber: string,
+        areas: CreateData[],
+        check: AreaChangeCheck,
+      ) => {
+        check(state.locked);
+        return areas.map((data) => ({ ...buildArea(), ...data }));
+      },
     ),
     getAllByApplication: vi.fn(),
     getById: vi.fn(),
-    countByApplication: vi.fn(),
-    update: vi.fn(),
-    delete: vi.fn(),
+    update: vi.fn(
+      async (
+        _uuid: string,
+        _caseNumber: string,
+        _data: CreateData,
+        check: AreaChangeCheck,
+      ) => {
+        check(state.locked);
+        return buildArea();
+      },
+    ),
+    delete: vi.fn(
+      async (_uuid: string, _caseNumber: string, check: AreaDeleteCheck) => {
+        check(state.locked, state.areaCount);
+        return buildArea();
+      },
+    ),
     getApplication: vi.fn(),
   };
 }
@@ -167,7 +198,7 @@ describe('AreasService', () => {
       isManual: true,
     });
 
-    const [[data]] = repository.addMany.mock.calls[0];
+    const [, [data]] = repository.addMany.mock.calls[0];
     expect(data.isManual).toBe(true);
     expect(data.areaDetail).toEqual({
       create: {
@@ -201,7 +232,7 @@ describe('AreasService', () => {
         ],
       });
 
-      const [areas] = repository.addMany.mock.calls[0];
+      const [, areas] = repository.addMany.mock.calls[0];
       expect(areas).toHaveLength(2);
       // Roads from the map step are not manual.
       expect(areas[0].isManual).toBe(false);
@@ -240,6 +271,17 @@ describe('AreasService', () => {
       expect(repository.addMany).not.toHaveBeenCalled();
     });
 
+    it('rejects new areas when the application is submitted meanwhile', async () => {
+      repository.getApplication.mockResolvedValue(buildApplication());
+      repository.state.locked = buildApplication({ status: Status.InProgress });
+
+      await expect(
+        service.createMany({ applicationId: 'APP-1', areas: [road] }),
+      ).rejects.toMatchObject({
+        response: { code: 'APPLICATION_NOT_EDITABLE' },
+      });
+    });
+
     it('rejects new areas when the application is not editable', async () => {
       repository.getApplication.mockResolvedValue(
         buildApplication({ status: Status.InProgress }),
@@ -272,7 +314,7 @@ describe('AreasService', () => {
 
       await service.update('area-1', validUpdate);
 
-      const data = repository.update.mock.calls[0][1];
+      const data = repository.update.mock.calls[0][2];
       expect(data.areaSize.upsert.update.areaInSquareMeters).toBeCloseTo(10.8);
       expect(data.areaDetail.upsert.update.roadSide).toBe(RoadSide.Right);
     });
@@ -287,7 +329,7 @@ describe('AreasService', () => {
         houseNumberTo: '9b',
       });
 
-      const data = repository.update.mock.calls[0][1];
+      const data = repository.update.mock.calls[0][2];
       expect(data.houseNumberFrom).toBe('5A');
       expect(data.houseNumberTo).toBe('9B');
     });
@@ -298,7 +340,7 @@ describe('AreasService', () => {
 
       await service.update('area-1', { lengthInMeters: 25 });
 
-      const data = repository.update.mock.calls[0][1];
+      const data = repository.update.mock.calls[0][2];
       expect(data.areaSize.upsert.update).toEqual({
         lengthInMeters: 25,
         widthInMeters: 0.6,
@@ -344,6 +386,42 @@ describe('AreasService', () => {
       );
     });
 
+    it('rejects a new road name for an area from the map', async () => {
+      repository.getById.mockResolvedValue(buildArea());
+
+      await expect(
+        service.update('area-1', {
+          roadName: 'Kirkestræde',
+          postalCode: '5000',
+        }),
+      ).rejects.toMatchObject({
+        response: {
+          code: 'AREA_ROAD_NOT_EDITABLE',
+          invalidFields: ['roadName'],
+        },
+      });
+      expect(repository.update).not.toHaveBeenCalled();
+    });
+
+    it('renames a manually entered road', async () => {
+      repository.getById.mockResolvedValue(
+        buildCompleteArea({ isManual: true }),
+      );
+
+      await service.update('area-1', { roadName: 'Kirkestræde' });
+
+      expect(repository.update.mock.calls[0][2].roadName).toBe('Kirkestræde');
+    });
+
+    it('rejects changes when the application is submitted meanwhile', async () => {
+      repository.getById.mockResolvedValue(buildArea());
+      repository.state.locked = buildApplication({ status: Status.InProgress });
+
+      await expect(
+        service.update('area-1', validUpdate),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
     it('rejects changes when the application is not editable', async () => {
       repository.getById.mockResolvedValue(
         buildArea({
@@ -360,22 +438,24 @@ describe('AreasService', () => {
   describe('remove (UC-035)', () => {
     it('deletes the area', async () => {
       repository.getById.mockResolvedValue(buildArea());
-      repository.countByApplication.mockResolvedValue(2);
 
       await service.remove('area-1');
 
-      expect(repository.countByApplication).toHaveBeenCalledWith('APP-1');
-      expect(repository.delete).toHaveBeenCalledWith('area-1');
+      expect(repository.delete).toHaveBeenCalledWith(
+        'area-1',
+        'APP-1',
+        expect.any(Function),
+      );
     });
 
     it('does not delete the last area (UC-035 F1)', async () => {
       repository.getById.mockResolvedValue(buildArea());
-      repository.countByApplication.mockResolvedValue(1);
+      // The count is read inside the delete transaction.
+      repository.state.areaCount = 1;
 
       await expect(service.remove('area-1')).rejects.toMatchObject({
         response: { code: 'LAST_AREA' },
       });
-      expect(repository.delete).not.toHaveBeenCalled();
     });
 
     it('does not delete when the application is not editable (UC-035 F2)', async () => {

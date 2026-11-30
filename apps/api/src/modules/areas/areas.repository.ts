@@ -14,6 +14,21 @@ export type AreaApplication = Pick<
   'caseNumber' | 'type' | 'status'
 >;
 
+/**
+ * Checks, inside the write transaction, that the areas may still be changed.
+ * It throws to cancel the write.
+ */
+export type AreaChangeCheck = (application: AreaApplication) => void;
+
+/**
+ * Checks, inside the delete transaction, that the area may be deleted. It
+ * throws to cancel the delete.
+ */
+export type AreaDeleteCheck = (
+  application: AreaApplication,
+  areaCount: number,
+) => void;
+
 @Injectable()
 export class AreasRepository {
   /**
@@ -24,15 +39,26 @@ export class AreasRepository {
 
   /**
    * Creates all areas in one transaction, so either all or none are saved.
+   * @param caseNumber - The case number of the application
    * @param areas - The areas to create
+   * @param check - Runs on the locked application before the areas are saved
    * @returns The created areas with their detail and size records
    */
-  async addMany(areas: Prisma.AreaCreateInput[]): Promise<AreaWithRelations[]> {
-    return await this.prisma.$transaction(
-      areas.map((area) =>
-        this.prisma.area.create({ data: area, include: areaInclude }),
-      ),
-    );
+  async addMany(
+    caseNumber: string,
+    areas: Prisma.AreaCreateInput[],
+    check: AreaChangeCheck,
+  ): Promise<AreaWithRelations[]> {
+    return await this.prisma.$transaction(async (tx) => {
+      check(await lockApplication(tx, caseNumber));
+      const created: AreaWithRelations[] = [];
+      for (const area of areas) {
+        created.push(
+          await tx.area.create({ data: area, include: areaInclude }),
+        );
+      }
+      return created;
+    });
   }
 
   /**
@@ -64,38 +90,49 @@ export class AreasRepository {
   }
 
   /**
-   * Counts the areas that belong to an application.
-   * @param applicationId - The case number of the application
-   * @returns The number of areas
-   */
-  async countByApplication(applicationId: string): Promise<number> {
-    return await this.prisma.area.count({ where: { applicationId } });
-  }
-
-  /**
-   * Updates an area.
+   * Updates an area in a transaction that holds the application lock.
    * @param uuid - The ID of the area
+   * @param caseNumber - The case number of the area's application
    * @param updatedArea - The fields to change
+   * @param check - Runs on the locked application before the area is updated
    * @returns The updated area with its detail and size records
    */
   async update(
     uuid: string,
+    caseNumber: string,
     updatedArea: Prisma.AreaUpdateInput,
+    check: AreaChangeCheck,
   ): Promise<AreaWithRelations> {
-    return await this.prisma.area.update({
-      where: { uuid },
-      data: updatedArea,
-      include: areaInclude,
+    return await this.prisma.$transaction(async (tx) => {
+      check(await lockApplication(tx, caseNumber));
+      return await tx.area.update({
+        where: { uuid },
+        data: updatedArea,
+        include: areaInclude,
+      });
     });
   }
 
   /**
-   * Deletes the area together with its detail and size records.
+   * Deletes the area together with its detail and size records. The check
+   * and the area count run under the application lock, so two concurrent
+   * deletes cannot both see two areas and remove the last one.
    * @param uuid - The ID of the area
+   * @param caseNumber - The case number of the area's application
+   * @param check - Runs on the locked application and its area count
    * @returns The deleted area
    */
-  async delete(uuid: string): Promise<Area> {
+  async delete(
+    uuid: string,
+    caseNumber: string,
+    check: AreaDeleteCheck,
+  ): Promise<Area> {
     return await this.prisma.$transaction(async (tx) => {
+      const application = await lockApplication(tx, caseNumber);
+      check(
+        application,
+        await tx.area.count({ where: { applicationId: caseNumber } }),
+      );
       // The area holds the foreign keys, so it is deleted first.
       const area = await tx.area.delete({ where: { uuid } });
       if (area.areaDetailId) {
@@ -120,4 +157,26 @@ export class AreasRepository {
       select: { caseNumber: true, type: true, status: true },
     });
   }
+}
+
+/**
+ * Locks the application row until the transaction ends and reads it. Area
+ * writes and the submission of the application update or lock the same row,
+ * so they run one at a time and the status read here stays valid.
+ * Throws Prisma's not-found error if the application does not exist.
+ * @param tx - The transaction client
+ * @param caseNumber - The case number of the application
+ * @returns The case number, type and status of the application
+ */
+async function lockApplication(
+  tx: Prisma.TransactionClient,
+  caseNumber: string,
+): Promise<AreaApplication> {
+  await tx.$queryRaw`
+    SELECT 1 FROM "Application" WHERE "caseNumber" = ${caseNumber} FOR UPDATE
+  `;
+  return await tx.application.findUniqueOrThrow({
+    where: { caseNumber },
+    select: { caseNumber: true, type: true, status: true },
+  });
 }

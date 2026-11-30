@@ -96,8 +96,12 @@ export class AreasService {
     const application = await this.getApplication(dto.applicationId);
     this.assertEditable(application);
 
+    // The status is checked again under the application lock, because the
+    // application may be submitted while the areas are validated.
     const created = await this.areas.addMany(
+      application.caseNumber,
       dto.areas.map((fields) => this.toCreateData(application, fields)),
+      (locked) => this.assertEditable(locked),
     );
 
     return created.map(toAreaResponse);
@@ -110,26 +114,33 @@ export class AreasService {
    * @param dto - The fields to change
    * @returns The updated area
    * @throws ConflictException if the application can no longer be edited
-   * @throws BadRequestException if the merged area is invalid
+   * @throws BadRequestException if the merged area is invalid, or if the road
+   * of an area from the map is changed
    */
   async update(id: string, dto: UpdateAreaDto): Promise<AreaResponse> {
     const existing = await this.getArea(id);
     const { application } = existing;
     this.assertEditable(application);
+    this.assertRoadEditable(existing, dto);
     this.assertNoUnusedFields(application.type, dto);
 
     const merged = { ...flattenRuleInput(existing), ...stripUndefined(dto) };
     this.assertValid(application.type, merged);
 
-    const updated = await this.areas.update(id, {
-      roadName: dto.roadName,
-      roadOwnership: dto.roadOwnership,
-      postalCode: dto.postalCode,
-      houseNumberFrom: normalizeOptionalHouseNumber(dto.houseNumberFrom),
-      houseNumberTo: normalizeOptionalHouseNumber(dto.houseNumberTo),
-      alternativeDescription: dto.alternativeDescription,
-      ...this.toDetailUpsert(application.type, merged),
-    });
+    const updated = await this.areas.update(
+      id,
+      application.caseNumber,
+      {
+        roadName: dto.roadName,
+        roadOwnership: dto.roadOwnership,
+        postalCode: dto.postalCode,
+        houseNumberFrom: normalizeOptionalHouseNumber(dto.houseNumberFrom),
+        houseNumberTo: normalizeOptionalHouseNumber(dto.houseNumberTo),
+        alternativeDescription: dto.alternativeDescription,
+        ...this.toDetailUpsert(application.type, merged),
+      },
+      (locked) => this.assertEditable(locked),
+    );
 
     if (application.status === Status.ChangeRequired) {
       // TODO(UC-017): Notify the case worker that an area was changed when a
@@ -149,15 +160,17 @@ export class AreasService {
     const area = await this.getArea(id);
     this.assertEditable(area.application);
 
-    const areaCount = await this.areas.countByApplication(area.applicationId);
-    if (areaCount <= 1) {
-      throw new BadRequestException({
-        code: 'LAST_AREA',
-        message: 'An application must have at least one area.',
-      });
-    }
-
-    await this.areas.delete(id);
+    // The status and the area count are checked again under the application
+    // lock, so concurrent requests cannot remove the last area.
+    await this.areas.delete(id, area.applicationId, (locked, areaCount) => {
+      this.assertEditable(locked);
+      if (areaCount <= 1) {
+        throw new BadRequestException({
+          code: 'LAST_AREA',
+          message: 'An application must have at least one area.',
+        });
+      }
+    });
 
     if (area.application.status === Status.ChangeRequired) {
       // TODO(UC-017): Notify the case worker that an area was deleted when a
@@ -219,6 +232,34 @@ export class AreasService {
         message:
           'Areas can only be changed while the application is a draft or ' +
           'requires changes.',
+      });
+    }
+  }
+
+  /**
+   * Rejects a new road name or postal code for an area whose road was found
+   * on the map. Only manually entered roads may be renamed (UC-036). Sending
+   * the stored value again is allowed.
+   * @param existing - The stored area
+   * @param dto - The fields sent by the client
+   * @throws BadRequestException if the road of a map area is changed
+   */
+  private assertRoadEditable(
+    existing: AreaWithRelations,
+    dto: UpdateAreaDto,
+  ): void {
+    if (existing.isManual) return;
+
+    const changed = (['roadName', 'postalCode'] as const).filter(
+      (field) => dto[field] !== undefined && dto[field] !== existing[field],
+    );
+    if (changed.length > 0) {
+      throw new BadRequestException({
+        code: 'AREA_ROAD_NOT_EDITABLE',
+        message:
+          'The road name and postal code can only be changed for a manually ' +
+          'entered road.',
+        invalidFields: changed,
       });
     }
   }
