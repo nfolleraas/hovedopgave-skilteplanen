@@ -24,16 +24,17 @@ import {
   MasterDetailGrid,
 } from '../../../components/layout/masterDetail/masterDetail';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
+import { useApplicationActors } from '../../actors-page/use-application-actors';
 import DocumentsPage from '../../documents-page';
 import { useDocuments } from '../../documents-page/hooks/use-documents';
 import {
-  type ContactInformation,
   emptyMaterialDraft,
   type MaterialDraft,
   type MaterialEntry,
   type RoadMarkingDetails,
   type UsageDetails,
 } from './formTypes';
+import { ActorsSection } from './pages/ActorsSection';
 import { ChooseMunicipalityAndTitlePage } from './pages/ChooseMunicipalityAndTitlePage';
 import { ContactInformationPage } from './pages/ContactInformationPage';
 import { MaterialsPage } from './pages/MaterialsPage';
@@ -49,7 +50,6 @@ import { exampleApplicant, useRoadPermitWrites } from './useRoadPermitWrites';
 import { useUnsavedDraftNavigation } from './useUnsavedDraftNavigation';
 import {
   hasMaterialDraft,
-  validateContactInformation,
   validateMunicipalityAndTitle,
   validateRequiredSignPlan,
   validateUsageDetails,
@@ -109,13 +109,13 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
             </Alert>
             {(result.status === 'unavailable' ||
               result.status === 'serviceUnavailable') && (
-              <Button
-                onClick={() => setResult(undefined)}
-                sx={{ minHeight: 44 }}
-              >
-                {t('permit.draft.retryLoad')}
-              </Button>
-            )}
+                <Button
+                  onClick={() => setResult(undefined)}
+                  sx={{ minHeight: 44 }}
+                >
+                  {t('permit.draft.retryLoad')}
+                </Button>
+              )}
             <Button
               component={Link}
               sx={{ minHeight: 44 }}
@@ -195,13 +195,7 @@ function RoadPermitForm({
     city: '',
     ...draft.usageDetails,
   });
-  const [contactInformation, setContactInformation] =
-    useState<ContactInformation>({
-      name: '',
-      phone: '',
-      email: '',
-      ...draft.contactInformation,
-    });
+  const actorContext = useApplicationActors(caseNumber);
   const [roadMarking, setRoadMarking] = useState<RoadMarkingDetails>({
     trafficChanges: [],
     accessWays: '',
@@ -217,7 +211,6 @@ function RoadPermitForm({
     materials,
     materialDraft,
     usageDetails,
-    contactInformation,
     roadMarking,
   };
   const {
@@ -256,9 +249,9 @@ function RoadPermitForm({
   const unavailableMaterial =
     rejectedSelection?.field === 'material'
       ? {
-          type: rejectedSelection.value,
-          message: t('permit.errors.materialUnavailable'),
-        }
+        type: rejectedSelection.value,
+        message: t('permit.errors.materialUnavailable'),
+      }
       : undefined;
   let trafficChangeError: string | undefined;
   if (rejectedSelection?.field === 'trafficChange') {
@@ -272,24 +265,28 @@ function RoadPermitForm({
   const serviceUnavailable = t('permit.errors.serviceUnavailable');
   const saveError = saveFailure
     ? {
-        conflict: conflictError,
-        network: t('permit.draft.saveNetworkError'),
-        serviceUnavailable,
-        unexpected: t('permit.draft.saveError'),
-      }[saveFailure]
+      conflict: conflictError,
+      network: t('permit.draft.saveNetworkError'),
+      serviceUnavailable,
+      unexpected: t('permit.draft.saveError'),
+    }[saveFailure]
     : undefined;
   const submissionError = submissionFailure
     ? {
-        conflict: conflictError,
-        network: t('permit.summary.submissionNetworkError'),
-        serviceUnavailable,
-        unexpected: t('permit.summary.submissionError'),
-      }[submissionFailure]
+      conflict: conflictError,
+      network: t('permit.summary.submissionNetworkError'),
+      serviceUnavailable,
+      unexpected: t('permit.summary.submissionError'),
+    }[submissionFailure]
     : municipalityRejected
       ? municipalityErrors.municipality
       : (unavailableMaterial?.message ?? trafficChangeError);
   const usageErrors = validateUsageDetails(usageDetails, t);
-  const contactErrors = validateContactInformation(contactInformation, t);
+  const actorError = actorContext.isLoading
+    ? t('permit.actors.loading')
+    : actorContext.loadFailed
+      ? t('permit.actors.loadError')
+      : undefined;
   const materialErrors = getValidationErrors({
     materials: materials.length
       ? undefined
@@ -361,16 +358,10 @@ function RoadPermitForm({
       ),
     },
     {
-      id: 'contact-information',
+      id: 'actors',
       label: t('permit.steps.contact'),
-      validationErrors: getValidationErrors(contactErrors),
-      content: (showErrors) => (
-        <ContactInformationPage
-          errors={showErrors ? contactErrors : undefined}
-          onChange={setContactInformation}
-          value={contactInformation}
-        />
-      ),
+      validationErrors: actorError ? [actorError] : [],
+      content: <ActorsSection context={actorContext} />,
     },
 
     {
@@ -408,6 +399,7 @@ function RoadPermitForm({
       validationErrors: getValidationErrors({ confirmed: confirmationError }),
       content: (showErrors) => (
         <SummaryAndSubmissionPage
+          actors={actorContext.actors}
           applicant={{
             ...exampleApplicant,
             department: t('permit.summary.exampleDepartment'),
@@ -428,13 +420,13 @@ function RoadPermitForm({
           validationErrors={
             confirmed
               ? {
-                  municipality: municipalityErrors,
-                  usage: usageErrors,
-                  contact: contactErrors,
-                  materials: materialErrors,
-                  trafficChange: trafficChangeError,
-                  trafficMeasure: trafficMeasureError,
-                }
+                municipality: municipalityErrors,
+                usage: usageErrors,
+                actors: actorError,
+                materials: materialErrors,
+                trafficChange: trafficChangeError,
+                trafficMeasure: trafficMeasureError,
+              }
               : undefined
           }
         />

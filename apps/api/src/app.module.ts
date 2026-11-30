@@ -9,13 +9,13 @@ import { SignPlansModule } from './modules/sign-plans/sign-plans.module.js';
 
 @Module({
   imports: [
-    PrismaModule,
-    R2Module,
-    DocumentsModule,
     HealthModule,
-    SignPlansModule,
+    PrismaModule,
     MunicipalityModule,
     RoadPermitModule,
+    R2Module,
+    DocumentsModule,
+    SignPlansModule,
   ],
 })
 export class AppModule {}

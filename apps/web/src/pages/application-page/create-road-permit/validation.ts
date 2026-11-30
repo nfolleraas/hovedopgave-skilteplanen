@@ -5,6 +5,8 @@ import type { Document } from '../../documents-page/document.types';
 import type {
   ContactInformation,
   MaterialDraft,
+  MaterialDraft,
+  UsageDetails,
   UsageDetails,
 } from './formTypes';
 
@@ -22,7 +24,6 @@ export function validateMunicipalityAndTitle(
       : t('permit.errors.municipality'),
   };
 }
-
 /** Checks whether the material editor has an active edit or unsaved input. */
 export function hasMaterialDraft(draft: MaterialDraft) {
   return Boolean(

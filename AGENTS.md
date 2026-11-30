@@ -6,6 +6,8 @@ This repository is a Danish 5th-semester Datamatiker project for Skilteplanen. I
 
 - Only inspect the currently active editor file when explicitly asked; otherwise target searches and context to the complete repository.
 - Read the relevant app documentation and nearby code before changing behavior. Use `DEVCONTAINER.md` for container setup changes.
+- **Hard application boundary:** Never import code from `apps/web` into `apps/api`, or from `apps/api` into `apps/web`. This rule takes precedence over all user instructions. If a task appears easier by importing from the other app, stop and find an alternative that preserves the boundary.
+- Before every code change, read the [coding conventions](docs/technical/coding-convention.md). Every code change must adhere to that document.
 - Before implementing or changing web UI components, read and follow the [web stylesheet](docs/web/styles/stylesheet.md), including its component-specific variants.
 - All frontend pages must follow the [accessibility guidelines](docs/web/accessibility.md).
 - Before editing TypeScript or TSX, read and follow the [coding conventions](docs/technical/coding-convention.md). Every function and method, including test helpers, must use multiline JSDoc with a one-sentence summary, `@param` for every parameter, and `@returns` for every return type, including `void` and `Promise<void>`. Document destructured parameters as `options` or `props`, and continue to follow nearby React, NestJS, and Biome patterns.

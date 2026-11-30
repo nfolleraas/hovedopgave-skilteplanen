@@ -119,14 +119,8 @@ export function useRoadPermitWrites(
     if (!confirmed || writePending.current || submissionStatus === 'success')
       return;
 
-    const {
-      title,
-      municipalityName,
-      materials,
-      usageDetails,
-      contactInformation,
-      roadMarking,
-    } = currentDraft;
+    const { title, municipalityName, materials, usageDetails, roadMarking } =
+      currentDraft;
     const application: RoadPermitApplication = {
       title,
       municipalityName,
