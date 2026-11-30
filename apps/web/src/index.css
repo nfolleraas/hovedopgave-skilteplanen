@@ -52,7 +52,6 @@ main {
   box-shadow: 0 0 0 2px #ffffff;
 }
 
-#root .applicant-form .MuiInputBase-input:focus-visible,
 #root
   .application-page
   :is(
@@ -104,6 +103,39 @@ html body .MuiButtonBase-root.Mui-focusVisible {
   outline: 3px solid #1562ad;
   outline-offset: 3px;
   box-shadow: 0 0 0 6px #ffffff;
+}
+
+#root
+  :is(.applicant-form, .applicant-profile)
+  :is(:focus-visible, .Mui-focusVisible) {
+  outline: none;
+  box-shadow: none;
+}
+
+#root
+  :is(.applicant-form, .applicant-profile)
+  .MuiButtonBase-root:is(:focus-visible, .Mui-focusVisible) {
+  filter: brightness(0.8);
+}
+
+#root
+  :is(.applicant-form, .applicant-profile)
+  .MuiOutlinedInput-root:has(.MuiInputBase-input:focus-visible) {
+  background-color: #dce9f6;
+}
+
+#root
+  :is(.applicant-form, .applicant-profile)
+  .MuiOutlinedInput-root.Mui-focused
+  .MuiOutlinedInput-notchedOutline {
+  border-width: 1px;
+}
+
+#root
+  :is(.applicant-form, .applicant-profile)
+  .MuiOutlinedInput-root.Mui-focused:not(.Mui-error)
+  .MuiOutlinedInput-notchedOutline {
+  border-color: rgb(0 0 0 / 23%);
 }
 
 @media (prefers-reduced-motion: reduce) {

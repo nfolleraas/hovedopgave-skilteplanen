@@ -40,6 +40,33 @@ export class ApplicantProfileError extends Error {
 }
 
 /**
+ * Validates the JSON returned by the applicant profile endpoint.
+ * @param data - Untrusted JSON response.
+ * @returns The profile fields accepted by the client.
+ */
+function parseApplicantProfile(data: unknown): ApplicantProfile {
+  if (
+    typeof data !== 'object' ||
+    data === null ||
+    !('name' in data) ||
+    typeof data.name !== 'string' ||
+    !('email' in data) ||
+    typeof data.email !== 'string' ||
+    !('phoneNumber' in data) ||
+    typeof data.phoneNumber !== 'string' ||
+    !('type' in data) ||
+    (data.type !== 'Private' && data.type !== 'Business') ||
+    !('cvrNumber' in data) ||
+    (data.cvrNumber !== null && typeof data.cvrNumber !== 'string')
+  ) {
+    throw new Error('Invalid applicant profile response');
+  }
+
+  const { name, email, phoneNumber, type, cvrNumber } = data;
+  return { name, email, phoneNumber, type, cvrNumber };
+}
+
+/**
  * Sends a profile request and exposes field errors from failed responses.
  *
  * @param options - Fetch options for the profile request.
@@ -49,13 +76,19 @@ export class ApplicantProfileError extends Error {
 async function requestProfile(options: RequestInit): Promise<ApplicantProfile> {
   const response = await fetch('/api/applicants/profile', options);
   if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    throw new ApplicantProfileError(
-      response.status,
-      Array.isArray(error?.fields) ? error.fields : [],
-    );
+    const error: unknown = await response.json().catch(() => null);
+    const fields =
+      typeof error === 'object' &&
+      error !== null &&
+      'fields' in error &&
+      Array.isArray(error.fields)
+        ? error.fields.filter(
+            (field): field is string => typeof field === 'string',
+          )
+        : [];
+    throw new ApplicantProfileError(response.status, fields);
   }
-  return response.json();
+  return parseApplicantProfile(await response.json());
 }
 
 /**
@@ -64,7 +97,9 @@ async function requestProfile(options: RequestInit): Promise<ApplicantProfile> {
  * @param signal - Signal used to cancel the request.
  * @returns The editable applicant profile.
  */
-export function getApplicantProfile(signal: AbortSignal) {
+export function getApplicantProfile(
+  signal: AbortSignal,
+): Promise<ApplicantProfile> {
   return requestProfile({ signal });
 }
 
@@ -74,7 +109,9 @@ export function getApplicantProfile(signal: AbortSignal) {
  * @param data - Profile changes, including CVR for a business applicant.
  * @returns The saved profile fields.
  */
-export function updateApplicantProfile(data: ApplicantProfileInput) {
+export function updateApplicantProfile(
+  data: ApplicantProfileInput,
+): Promise<ApplicantProfile> {
   return requestProfile({
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },

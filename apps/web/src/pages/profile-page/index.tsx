@@ -53,7 +53,7 @@ export default function ProfilePage() {
    *
    * @param event - Submit event containing the edited profile fields.
    */
-  async function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (!profile || saving) return;
     const data = new FormData(event.currentTarget);
@@ -114,7 +114,7 @@ export default function ProfilePage() {
       : t('profile.loadError');
 
   return (
-    <main>
+    <main className="applicant-profile">
       <title>{t('navigation.profile')}</title>
       <Container maxWidth="sm" sx={{ py: { xs: 4, sm: 8 } }}>
         <Typography component="h1" sx={{ mb: 3 }} variant="h4">

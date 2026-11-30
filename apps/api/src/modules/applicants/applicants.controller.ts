@@ -2,7 +2,11 @@ import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
 import type { Applicant } from '../../generated/prisma/client.js';
 import type { ApplicantProfile } from './applicants.repository.js';
 import { ApplicantsService } from './applicants.service.js';
-import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
+
+type CreatedApplicant = Pick<
+  Applicant,
+  'uuid' | 'name' | 'type' | 'phoneNumber' | 'email' | 'cvrNumber' | 'addressId'
+>;
 
 @Controller('applicants')
 export class ApplicantsController {
@@ -41,7 +45,10 @@ export class ApplicantsController {
    * @returns The created applicant.
    */
   @Post()
-  createApplicant(@Body() data: CreateApplicantDto): Promise<Applicant> {
-    return this.applicantsService.createApplicant(data);
+  async createApplicant(@Body() data: unknown): Promise<CreatedApplicant> {
+    const { uuid, name, type, phoneNumber, email, cvrNumber, addressId } =
+      await this.applicantsService.createApplicant(data);
+
+    return { uuid, name, type, phoneNumber, email, cvrNumber, addressId };
   }
 }

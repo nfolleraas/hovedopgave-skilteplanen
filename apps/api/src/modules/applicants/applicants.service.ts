@@ -43,7 +43,7 @@ export class ApplicantsService {
    * @returns The active applicant profile.
    * @throws {NotFoundException} If the applicant is missing or inactive.
    */
-  private async findProfile(uuid: string) {
+  private async findProfile(uuid: string): Promise<ApplicantProfile> {
     const profile = await this.applicantsRepository.findActiveProfile(uuid);
     if (!profile) throw new NotFoundException();
     return profile;

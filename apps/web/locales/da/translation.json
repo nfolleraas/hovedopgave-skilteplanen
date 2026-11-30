@@ -3,8 +3,8 @@
     "title": "Siden blev ikke fundet"
   },
   "navigation": {
-    "application": "Ansøgning",
     "skipToMain": "Spring til hovedindhold",
+    "application": "Ansøgning",
     "openUserMenu": "Åbn brugermenu",
     "profile": "Profil",
     "settings": "Indstillinger",
@@ -222,11 +222,6 @@
       "retry": "Prøv at indlæse kommuner igen",
       "label": "Kommune"
     },
-    "contact": {
-      "name": "Navn",
-      "phone": "Telefonnummer",
-      "email": "E-mail"
-    },
     "documents": {
       "heading": "Bilag til ansøgningen",
       "placeholder": "Her vil du kunne vedhæfte dokumenter, tegninger og andre filer til din ansøgning."
@@ -307,36 +302,18 @@
       "scopeApproaching": "Bagfrakommende trafik",
       "measure": "Type {{type}}",
       "noProtection": "Ingen beskyttelsesgrad"
+    },
+    "contact": {
+      "name": "Navn",
+      "phone": "Telefonnummer",
+      "email": "E-mail"
     }
   },
   "actors": {
-    "loading": "Henter aktører…",
-    "retry": "Prøv igen",
-    "empty": "Der er endnu ingen aktører på ansøgningen.",
-    "deleted": "{{name}} er slettet.",
-    "update": "Opdater",
-    "updateLabel": "Opdater {{name}}",
-    "delete": "Slet",
-    "deleteLabel": "Slet {{name}}",
-    "phoneNumber": "Telefonnummer",
-    "email": "E-mail",
-    "department": "Afdeling",
-    "contacts": "Kontaktpersoner",
-    "noContacts": "Der er endnu ingen kontaktpersoner på aktøren.",
-    "contactPhone": "Telefonnummer: {{phoneNumber}}",
-    "contactEmail": "E-mail: {{email}}",
-    "createContact": "Opret kontakt",
-    "createContactLabel": "Opret kontakt for {{name}}",
-    "createContactHint": "Kontaktoprettelse kommer senere.",
-    "create": "Opret aktør",
-    "cvrNumber": "CVR-nummer",
-    "cvrLookupHint": "Bekræft CVR-nummeret for at hente virksomhedens oplysninger.",
-    "cvrLookupSearch": "Søg",
     "errors": {
-      "load": "Aktørerne kunne ikke hentes. Prøv igen.",
       "addressLookup": "Adressen kunne ikke verificeres. Prøv igen.",
-      "name": "Navn må kun indeholde bogstaver.",
       "notFound": "Aktøren findes ikke længere. Opdater siden.",
+      "load": "Aktørerne kunne ikke hentes. Prøv igen.",
       "delete": "Aktøren kunne ikke slettes. Prøv igen."
     },
     "addressSearching": "Søger efter adresser…",
@@ -347,6 +324,9 @@
     "addressOpen": "Vis adresseforslag",
     "address": "Adresse",
     "addressPlaceholder": "Vejnavn, nr., postnr. og by",
+    "cvrLookupHint": "Bekræft CVR-nummeret for at hente virksomhedens oplysninger.",
+    "cvrNumber": "CVR-nummer",
+    "cvrLookupSearch": "Søg",
     "roles": {
       "Supplier": "Leverandør",
       "Contractor": "Entreprenør",
@@ -355,6 +335,25 @@
       "Private": "Privat"
     },
     "role": "Rolle",
+    "deleted": "{{name}} er slettet.",
+    "loading": "Henter aktører…",
+    "retry": "Prøv igen",
+    "empty": "Der er endnu ingen aktører på ansøgningen.",
+    "updateLabel": "Opdater {{name}}",
+    "update": "Opdater",
+    "deleteLabel": "Slet {{name}}",
+    "delete": "Slet",
+    "phoneNumber": "Telefonnummer",
+    "email": "E-mail",
+    "department": "Afdeling",
+    "contacts": "Kontaktpersoner",
+    "noContacts": "Der er endnu ingen kontaktpersoner på aktøren.",
+    "contactPhone": "Telefonnummer: {{phoneNumber}}",
+    "contactEmail": "E-mail: {{email}}",
+    "createContactLabel": "Opret kontakt for {{name}}",
+    "createContactHint": "Kontaktoprettelse kommer senere.",
+    "createContact": "Opret kontakt",
+    "create": "Opret aktør",
     "deleteDescription": "Er du sikker på, at du vil slette {{name}}? Aktørens kontaktpersoner bliver også slettet."
   },
   "dialogs": {

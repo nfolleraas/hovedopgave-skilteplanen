@@ -1,6 +1,6 @@
-import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { createApiValidationPipe } from './api-validation.pipe.js';
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
@@ -8,13 +8,7 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
   // This is NestJS configuration, not a React hook.
   // biome-ignore lint/correctness/useHookAtTopLevel: NestJS method name starts with use.
-  app.useGlobalPipes(
-    new ValidationPipe({
-      forbidNonWhitelisted: true,
-      transform: true,
-      whitelist: true,
-    }),
-  );
+  app.useGlobalPipes(createApiValidationPipe());
 
   const config = new DocumentBuilder()
     .setTitle('Ansøgningsplatformen')

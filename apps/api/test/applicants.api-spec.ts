@@ -4,6 +4,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { vi } from 'vitest';
+import { createApiValidationPipe } from '../src/api-validation.pipe.js';
 import { AppModule } from '../src/app.module.js';
 import { PrismaService } from '../src/modules/prisma/prisma.service.js';
 
@@ -17,6 +18,7 @@ describe('Applicants API', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.useGlobalPipes(createApiValidationPipe());
     await app.init();
     prisma = app.get(PrismaService);
   });
@@ -142,8 +144,10 @@ describe('Applicants API', () => {
         name: 'Test Applicant',
         type: 'Private',
         email,
-        mitIdKey: null,
       });
+
+      expect(response.body).not.toHaveProperty('mitIdKey');
+      expect(response.body).not.toHaveProperty('skilteplanenKey');
 
       const savedApplicant = await prisma.applicant.findUnique({
         where: { uuid: applicantUuid },
