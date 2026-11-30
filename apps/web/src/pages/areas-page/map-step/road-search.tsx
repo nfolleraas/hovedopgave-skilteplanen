@@ -13,9 +13,9 @@ import { useTranslation } from 'react-i18next';
 import {
   roadSearchMaxLength,
   roadSearchService,
-} from '../../../../../api/road-search.api.js';
-import { useDebouncedValue } from '../../../../../hooks/use-debounced-value.js';
-import type { RoadSearchResult } from '../../../../../types/area.types.js';
+} from '../../../api/road-search.api.js';
+import { useDebouncedValue } from '../../../hooks/use-debounced-value.js';
+import type { RoadSearchResult } from '../../../types/area.types.js';
 
 interface RoadSearchProps {
   /** Opens the chosen road, so the user can add it as an area. */

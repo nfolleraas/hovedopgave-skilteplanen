@@ -3,8 +3,8 @@ import type {
   RoadOwnership,
   RoadSection,
   RoadSide,
-} from '../../../../constants/domain-enums.js';
-import type { AreaFormField } from '../../../../types/area.types.js';
+} from '../../constants/domain-enums.js';
+import type { AreaFormField } from '../../types/area.types.js';
 import type { AreaSource } from './area-edit-state.js';
 
 // One place for enum labels. The Danish and English text lives in

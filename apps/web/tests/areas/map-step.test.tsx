@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createArea } from '../../src/api/areas.api.js';
 import { roadSearchService } from '../../src/api/road-search.api.js';
-import { MapStep } from '../../src/pages/application-page/create-road-permit/areas/map-step/map-step.js';
+import { MapStep } from '../../src/pages/areas-page/map-step/map-step.js';
 import type { Area } from '../../src/types/area.types.js';
 import { renderWithTranslations } from '../renderWithTranslations';
 

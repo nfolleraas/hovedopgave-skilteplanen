@@ -1,14 +1,10 @@
 import { Button } from '@mui/material';
 import { type Dispatch, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  createArea,
-  deleteArea,
-  updateArea,
-} from '../../../../../api/areas.api.js';
-import { getApiErrorCode } from '../../../../../api/client.api.js';
-import { usePendingFocus } from '../../../../../hooks/use-pending-focus.js';
-import type { Area, AreaApplication } from '../../../../../types/area.types.js';
+import { createArea, deleteArea, updateArea } from '../../../api/areas.api.js';
+import { getApiErrorCode } from '../../../api/client.api.js';
+import { usePendingFocus } from '../../../hooks/use-pending-focus.js';
+import type { Area, AreaApplication } from '../../../types/area.types.js';
 import {
   type AreaEditAction,
   type AreaEditState,

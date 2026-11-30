@@ -1,15 +1,15 @@
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createArea } from '../../../../../api/areas.api.js';
-import { getApiErrorCode } from '../../../../../api/client.api.js';
+import { createArea } from '../../../api/areas.api.js';
+import { getApiErrorCode } from '../../../api/client.api.js';
 import {
   DataforsyningenMap,
   type RoadDialogProps,
-} from '../../../../../components/ui/map/DataforsyningenMap';
-import type { Area, AreaApplication } from '../../../../../types/area.types.js';
-import type { RoadLocation } from '../../../../../utils/validateRoadLocation';
-import type { UsageDetails } from '../../formTypes';
+} from '../../../components/ui/map/DataforsyningenMap';
+import type { Area, AreaApplication } from '../../../types/area.types.js';
+import type { RoadLocation } from '../../../utils/validateRoadLocation';
+import type { UsageDetails } from '../../application-page/create-road-permit/formTypes';
 import { canEditAreas } from '../area-validation.js';
 import { RoadAreaDialog, type RoadAreaValues } from './road-area-dialog.js';
 import { RoadSearch } from './road-search.js';

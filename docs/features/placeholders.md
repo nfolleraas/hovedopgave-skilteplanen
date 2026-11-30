@@ -15,7 +15,7 @@ blive:
 
 - API: [`apps/api/src/modules/areas/`](../../apps/api/src/modules/areas/) og
   [`common/application-types.ts`](../../apps/api/src/common/application-types.ts).
-- Web: [`create-road-permit/areas/`](../../apps/web/src/pages/application-page/create-road-permit/areas/),
+- Web: [`areas-page/`](../../apps/web/src/pages/areas-page/),
   [`UsageDetailsPage.tsx`](../../apps/web/src/pages/application-page/create-road-permit/pages/UsageDetailsPage.tsx),
   [`areas.api.ts`](../../apps/web/src/api/areas.api.ts),
   [`road-search.api.ts`](../../apps/web/src/api/road-search.api.ts) og
@@ -63,7 +63,7 @@ må bruge `PrismaService`.
 
 I webappen kan formularen blive ved med at hente ansøgningen fra
 `GET /api/areas`. Får I et `GET /api/applications/:caseNumber`, kan
-[`use-application-areas.ts`](../../apps/web/src/pages/application-page/create-road-permit/areas/use-application-areas.ts)
+[`use-application-areas.ts`](../../apps/web/src/pages/areas-page/use-application-areas.ts)
 hente ansøgningen derfra i stedet. Så skal I blot stadig give sektionerne et
 objekt med `caseNumber`, `type` og `status`.
 

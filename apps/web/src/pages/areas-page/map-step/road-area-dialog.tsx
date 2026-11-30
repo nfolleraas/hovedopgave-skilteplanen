@@ -12,11 +12,11 @@ import {
 } from '@mui/material';
 import { type SubmitEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RoadOwnership } from '../../../../../constants/domain-enums.js';
-import { focusById } from '../../../../../utils/focus-by-id.js';
-import type { UsageDetails } from '../../formTypes';
-import { getUsageTypes } from '../../permitOptions';
-import { validateUsageDetails } from '../../validation';
+import { RoadOwnership } from '../../../constants/domain-enums.js';
+import { focusById } from '../../../utils/focus-by-id.js';
+import type { UsageDetails } from '../../application-page/create-road-permit/formTypes';
+import { getUsageTypes } from '../../application-page/create-road-permit/permitOptions';
+import { validateUsageDetails } from '../../application-page/create-road-permit/validation';
 import { areaFieldLabelKeys, roadOwnershipLabelKeys } from '../area-labels.js';
 
 /** The road of a new area together with the usage details of the permit. */

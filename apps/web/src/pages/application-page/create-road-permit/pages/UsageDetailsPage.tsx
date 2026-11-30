@@ -1,11 +1,11 @@
 import { Alert, Box, CircularProgress } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePendingFocus } from '../../../../hooks/use-pending-focus.js';
-import { isDirty, nextManualKey } from '../areas/area-edit-state.js';
-import { areaCardIds } from '../areas/areas-step/area-card-ids.js';
-import { AreasStep } from '../areas/areas-step/areas-step.js';
-import { MapStep } from '../areas/map-step/map-step.js';
-import type { ApplicationAreas } from '../areas/use-application-areas.js';
+import { isDirty, nextManualKey } from '../../../areas-page/area-edit-state.js';
+import { areaCardIds } from '../../../areas-page/areas-step/area-card-ids.js';
+import { AreasStep } from '../../../areas-page/areas-step/areas-step.js';
+import { MapStep } from '../../../areas-page/map-step/map-step.js';
+import type { ApplicationAreas } from '../../../areas-page/use-application-areas.js';
 import type { UsageDetails } from '../formTypes';
 
 type UsageDetailsPageProps = {

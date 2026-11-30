@@ -25,8 +25,8 @@ import {
 } from '../../../components/layout/masterDetail/masterDetail';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
 import { useApplicationActors } from '../../actors-page/use-application-actors';
-import { getAreaStepErrors } from './areas/areas-step/area-step-state.js';
-import { useApplicationAreas } from './areas/use-application-areas.js';
+import { getAreaStepErrors } from '../../areas-page/areas-step/area-step-state.js';
+import { useApplicationAreas } from '../../areas-page/use-application-areas.js';
 import {
   emptyMaterialDraft,
   type MaterialDraft,

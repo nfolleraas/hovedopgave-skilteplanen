@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
-import type { ApplicationType } from '../../../../../constants/domain-enums.js';
-import type { AreaFormField } from '../../../../../types/area.types.js';
+import type { ApplicationType } from '../../../constants/domain-enums.js';
+import type { AreaFormField } from '../../../types/area.types.js';
 import {
   type AreaEditState,
   type AreaEntry,

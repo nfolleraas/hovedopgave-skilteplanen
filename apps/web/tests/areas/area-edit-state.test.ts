@@ -7,7 +7,7 @@ import {
   isDirty,
   isRoadEditable,
   nextManualKey,
-} from '../../src/pages/application-page/create-road-permit/areas/area-edit-state.js';
+} from '../../src/pages/areas-page/area-edit-state.js';
 import type { Area } from '../../src/types/area.types.js';
 
 function buildArea(uuid: string, overrides: Partial<Area> = {}): Area {

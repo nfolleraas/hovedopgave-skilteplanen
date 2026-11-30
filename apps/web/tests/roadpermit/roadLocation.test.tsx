@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   RoadAreaDialog,
   type RoadAreaValues,
-} from '../../src/pages/application-page/create-road-permit/areas/map-step/road-area-dialog';
+} from '../../src/pages/areas-page/map-step/road-area-dialog';
 import { renderWithTranslations } from '../renderWithTranslations';
 
 const values: RoadAreaValues = {

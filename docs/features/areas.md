@@ -87,12 +87,12 @@ fra `usageDetails`. Har kladden ingen områder, svarer API'et 422 med koden
 | --- | --- |
 | API-kald | [`api/areas.api.ts`](../../apps/web/src/api/areas.api.ts) |
 | Typer | [`types/area.types.ts`](../../apps/web/src/types/area.types.ts) |
-| Redigeringstilstand (reducer) | [`areas/area-edit-state.ts`](../../apps/web/src/pages/application-page/create-road-permit/areas/area-edit-state.ts) |
-| Validering, talformat og maks. længder (spejler API'ets regler) | [`areas/area-validation.ts`](../../apps/web/src/pages/application-page/create-road-permit/areas/area-validation.ts) |
-| Hentning af områderne og deres tilstand | [`areas/use-application-areas.ts`](../../apps/web/src/pages/application-page/create-road-permit/areas/use-application-areas.ts) |
+| Redigeringstilstand (reducer) | [`areas-page/area-edit-state.ts`](../../apps/web/src/pages/areas-page/area-edit-state.ts) |
+| Validering, talformat og maks. længder (spejler API'ets regler) | [`areas-page/area-validation.ts`](../../apps/web/src/pages/areas-page/area-validation.ts) |
+| Hentning af områderne og deres tilstand | [`areas-page/use-application-areas.ts`](../../apps/web/src/pages/areas-page/use-application-areas.ts) |
 | Trinnet "Detaljer om anvendelse" (kort + områder) | [`pages/UsageDetailsPage.tsx`](../../apps/web/src/pages/application-page/create-road-permit/pages/UsageDetailsPage.tsx) |
-| Kort-sektion og pop-op | [`areas/map-step/`](../../apps/web/src/pages/application-page/create-road-permit/areas/map-step/) |
-| Områder-sektion | [`areas/areas-step/`](../../apps/web/src/pages/application-page/create-road-permit/areas/areas-step/) |
+| Kort-sektion og pop-op | [`areas-page/map-step/`](../../apps/web/src/pages/areas-page/map-step/) |
+| Områder-sektion | [`areas-page/areas-step/`](../../apps/web/src/pages/areas-page/areas-step/) |
 
 Kort og områder ligger i trinnet **Detaljer om anvendelse** i ansøgningen om
 råden over vejareal (`/ansoegning/opret-vejtilladelse?draft=<sagsnummer>`).

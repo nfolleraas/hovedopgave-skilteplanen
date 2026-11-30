@@ -12,11 +12,11 @@ import {
   RoadOwnership,
   RoadSection,
   RoadSide,
-} from '../../../../../constants/domain-enums.js';
+} from '../../../constants/domain-enums.js';
 import type {
   AreaFormField,
   AreaFormValues,
-} from '../../../../../types/area.types.js';
+} from '../../../types/area.types.js';
 import {
   areaFieldLabelKeys,
   directionLabelKeys,

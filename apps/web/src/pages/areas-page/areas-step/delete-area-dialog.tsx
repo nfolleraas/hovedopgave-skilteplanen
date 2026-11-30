@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import type { Area } from '../../../../../types/area.types.js';
+import type { Area } from '../../../types/area.types.js';
 
 interface DeleteAreaDialogProps {
   area: Area | null;

@@ -1,11 +1,11 @@
 import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { AreaMapExcerpt } from '../../../../../components/ui/map/AreaMapExcerpt';
-import type { RoadOwnership } from '../../../../../constants/domain-enums.js';
+import { AreaMapExcerpt } from '../../../components/ui/map/AreaMapExcerpt';
+import type { RoadOwnership } from '../../../constants/domain-enums.js';
 import type {
   AreaFormField,
   AreaFormValues,
-} from '../../../../../types/area.types.js';
+} from '../../../types/area.types.js';
 import type { AreaSource } from '../area-edit-state.js';
 import {
   areaFieldLabelKeys,

@@ -2,13 +2,13 @@ import {
   ApplicationType,
   RoadSection,
   type Status,
-} from '../../../../constants/domain-enums.js';
+} from '../../constants/domain-enums.js';
 import type {
   Area,
   AreaFormField,
   AreaFormValues,
   AreaInput,
-} from '../../../../types/area.types.js';
+} from '../../types/area.types.js';
 
 // These rules mirror apps/api/src/modules/areas/rules/area-rules.ts, which
 // enforces them again on the server.

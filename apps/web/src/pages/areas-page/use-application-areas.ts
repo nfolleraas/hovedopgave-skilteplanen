@@ -1,6 +1,6 @@
 import { type Dispatch, useEffect, useReducer, useState } from 'react';
-import { getApplicationAreas } from '../../../../api/areas.api.js';
-import type { AreaApplication } from '../../../../types/area.types.js';
+import { getApplicationAreas } from '../../api/areas.api.js';
+import type { AreaApplication } from '../../types/area.types.js';
 import {
   type AreaEditAction,
   type AreaEditState,
