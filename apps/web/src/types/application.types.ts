@@ -1,4 +1,4 @@
-import { ApplicationType } from './prisma-enums.js';
+import { ApplicationType } from '../constants/domain-enums.js';
 
 /**
  * The application types the system supports. The Prisma enum also has

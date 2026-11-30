@@ -100,6 +100,7 @@ apps/web/
 │   ├── assets/                Imported images and other bundled assets
 │   ├── components/            Reusable layout and UI components
 │   ├── config/                Frontend environment configuration
+│   ├── constants/             Enum values mirrored from the Prisma schema
 │   ├── context/               React context providers
 │   ├── hooks/                 Reusable React hooks
 │   ├── lib/                   Shared library integrations

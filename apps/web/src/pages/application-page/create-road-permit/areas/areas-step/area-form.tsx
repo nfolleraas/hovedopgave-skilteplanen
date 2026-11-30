@@ -7,16 +7,16 @@ import {
 } from '@mui/material';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type {
-  AreaFormField,
-  AreaFormValues,
-} from '../../../../../types/area.types.js';
 import {
   Direction,
   RoadOwnership,
   RoadSection,
   RoadSide,
-} from '../../../../../types/prisma-enums.js';
+} from '../../../../../constants/domain-enums.js';
+import type {
+  AreaFormField,
+  AreaFormValues,
+} from '../../../../../types/area.types.js';
 import {
   areaFieldLabelKeys,
   directionLabelKeys,

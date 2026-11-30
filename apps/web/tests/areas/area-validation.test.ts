@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { ApplicationType, Status } from '../../src/constants/domain-enums.js';
 import {
   calculateAreaInSquareMeters,
   canDeleteArea,
@@ -11,7 +12,6 @@ import {
   validateArea,
 } from '../../src/pages/application-page/create-road-permit/areas/area-validation.js';
 import type { Area, AreaFormValues } from '../../src/types/area.types.js';
-import { ApplicationType, Status } from '../../src/types/prisma-enums.js';
 
 const complete: AreaFormValues = {
   ...emptyAreaFormValues,

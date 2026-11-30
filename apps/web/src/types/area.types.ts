@@ -5,7 +5,7 @@ import type {
   RoadSection,
   RoadSide,
   Status,
-} from './prisma-enums.js';
+} from '../constants/domain-enums.js';
 
 /** Area as returned by the areas API. */
 export interface Area {

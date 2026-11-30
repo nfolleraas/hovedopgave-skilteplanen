@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import { type SubmitEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RoadOwnership } from '../../../../../types/prisma-enums.js';
+import { RoadOwnership } from '../../../../../constants/domain-enums.js';
 import { focusById } from '../../../../../utils/focus-by-id.js';
 import type { UsageDetails } from '../../formTypes';
 import { getUsageTypes } from '../../permitOptions';

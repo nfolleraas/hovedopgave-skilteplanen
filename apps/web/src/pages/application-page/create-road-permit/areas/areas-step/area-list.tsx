@@ -1,6 +1,6 @@
 import { Box } from '@mui/material';
 import type { Dispatch } from 'react';
-import type { ApplicationType } from '../../../../../types/prisma-enums.js';
+import type { ApplicationType } from '../../../../../constants/domain-enums.js';
 import {
   type AreaEditAction,
   type AreaEditState,
