@@ -61,11 +61,13 @@
     "uploadExistingSignplanTitle": "Upload en eksisterende skilteplan",
     "uploadFailure_one": "1 fil kunne ikke uploades: {{reason}}",
     "uploadFailure_other": "{{count}} filer kunne ikke uploades: {{reason}}",
+    "unexpectedUploadErrorReason": "Der opstod en uventet fejl",
     "uploading": "Uploader...",
     "uploadingSignPlan": "Uploader skilteplan...",
     "uploadSignPlan": "Upload skilteplan",
     "uploadSuccess_one": "Uploaden er færdig. 1 fil er uploadet.",
-    "uploadSuccess_other": "Uploaden er færdig. {{count}} filer er uploadet."
+    "uploadSuccess_other": "Uploaden er færdig. {{count}} filer er uploadet.",
+    "unsupportedFileTypeReason": "Filtypen understøttes ikke"
   },
   "footer": {
     "aboutUs": "Om os",

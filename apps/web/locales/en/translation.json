@@ -61,11 +61,13 @@
     "uploadExistingSignplanTitle": "Upload an existing sign plan",
     "uploadFailure_one": "Failed to upload 1 file: {{reason}}",
     "uploadFailure_other": "Failed to upload {{count}} files: {{reason}}",
+    "unexpectedUploadErrorReason": "An unexpected error occurred",
     "uploading": "Uploading...",
     "uploadingSignPlan": "Uploading sign plan...",
     "uploadSignPlan": "Upload sign plan",
     "uploadSuccess_one": "Upload complete. 1 file was uploaded.",
-    "uploadSuccess_other": "Upload complete. {{count}} files were uploaded."
+    "uploadSuccess_other": "Upload complete. {{count}} files were uploaded.",
+    "unsupportedFileTypeReason": "Unsupported file type"
   },
   "footer": {
     "aboutUs": "About us",

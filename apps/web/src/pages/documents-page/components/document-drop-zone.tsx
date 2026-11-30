@@ -82,22 +82,26 @@ export default function DocumentDropZone({
 
   return (
     <Stack spacing={2} sx={{ flex: 1, minWidth: 0, width: '100%' }}>
-      {failures.map((failure) => (
-        <Alert
-          key={failure.reason}
-          onClose={() => dismissFailure(failure.reason)}
-          role="alert"
-          severity="error"
-        >
-          {t('documents.uploadFailure', {
-            count: failure.count,
-            reason:
-              failure.reason === 'unsupportedFileType'
-                ? t('documents.unsupportedFileTypeReason')
-                : t('documents.unexpectedUploadErrorReason'),
-          })}
-        </Alert>
-      ))}
+      {failures.map((failure) => {
+        const reason =
+          failure.reason === 'unsupportedFileType'
+            ? t('documents.unsupportedFileTypeReason')
+            : t('documents.unexpectedUploadErrorReason');
+
+        return (
+          <Alert
+            key={failure.reason}
+            onClose={() => dismissFailure(failure.reason)}
+            role="alert"
+            severity="error"
+          >
+            {t('documents.uploadFailure', {
+              count: failure.count,
+              reason,
+            })}
+          </Alert>
+        );
+      })}
       {successfulUploadCount > 0 && (
         <Alert onClose={dismissSuccess} role="status" severity="success">
           {t('documents.uploadSuccess', { count: successfulUploadCount })}
