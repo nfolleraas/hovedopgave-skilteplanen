@@ -1,10 +1,21 @@
 import { promises as dns } from 'node:dns';
 import net from 'node:net';
 
+/**
+ * Delays the next database readiness check.
+ * @param ms - Delay in milliseconds.
+ * @returns A promise that resolves after the delay.
+ */
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/**
+ * Waits for DNS to resolve the database hostname.
+ * @param host - Database hostname.
+ * @param timeoutMs - Maximum wait in milliseconds.
+ * @returns A promise that resolves once DNS lookup succeeds.
+ */
 async function waitForHost(host: string, timeoutMs: number): Promise<void> {
   const startedAt = Date.now();
 
@@ -23,6 +34,13 @@ async function waitForHost(host: string, timeoutMs: number): Promise<void> {
   );
 }
 
+/**
+ * Waits until the database accepts a TCP connection.
+ * @param host - Database hostname.
+ * @param port - Database port.
+ * @param timeoutMs - Maximum wait in milliseconds.
+ * @returns A promise that resolves once a connection succeeds.
+ */
 async function waitForPort(
   host: string,
   port: number,

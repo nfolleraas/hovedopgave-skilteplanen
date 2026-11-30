@@ -1,5 +1,5 @@
 import { Box, Button, Container, TextField, Typography } from '@mui/material';
-import { useState } from 'react';
+import { type ReactElement, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { AddressSuggestion } from '../../api/applicant-addresses.api.js';
 import AddressAutocomplete from '../../components/address/address-autocomplete.js';
@@ -32,7 +32,9 @@ interface ApplicantFormProps {
  * @param props - Applicant type used to configure the form.
  * @returns The applicant form with address lookup and field validation.
  */
-export default function ApplicantForm({ applicantType }: ApplicantFormProps) {
+export default function ApplicantForm({
+  applicantType,
+}: ApplicantFormProps): ReactElement {
   const isBusiness = applicantType === 'business';
   const title = isBusiness ? 'Opret erhvervsansøger' : 'Opret privatansøger';
   const [selectedAddress, setSelectedAddress] =

@@ -3,6 +3,10 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 
+/**
+ * Starts the API against an isolated database seeded with a test applicant.
+ * @returns A function that stops the API and removes the temporary database.
+ */
 export default async function setUpBrowserDatabase(): Promise<
   () => Promise<void>
 > {
@@ -30,7 +34,8 @@ export default async function setUpBrowserDatabase(): Promise<
   let api: ReturnType<typeof spawn> | undefined;
   let apiExited: Promise<unknown> | undefined;
 
-  async function cleanup() {
+  /** Stops the test API, removes its database, and closes the admin connection. */
+  async function cleanup(): Promise<void> {
     try {
       api?.kill();
       await apiExited;

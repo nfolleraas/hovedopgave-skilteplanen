@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import ApplicantForm from './applicant-form.js';
 
 /**
@@ -5,6 +6,6 @@ import ApplicantForm from './applicant-form.js';
  *
  * @returns The private applicant form without a CVR field.
  */
-export default function PrivateApplicantPage() {
+export default function PrivateApplicantPage(): ReactElement {
   return <ApplicantForm applicantType="private" />;
 }

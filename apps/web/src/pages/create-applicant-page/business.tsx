@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import ApplicantForm from './applicant-form.js';
 
 /**
@@ -5,6 +6,6 @@ import ApplicantForm from './applicant-form.js';
  *
  * @returns The business applicant form with a required CVR field.
  */
-export default function BusinessApplicantPage() {
+export default function BusinessApplicantPage(): ReactElement {
   return <ApplicantForm applicantType="business" />;
 }

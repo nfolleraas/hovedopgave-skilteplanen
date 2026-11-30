@@ -55,8 +55,8 @@ bun run --filter web test:e2e
 
 | Command from `apps/web` | Coverage |
 | --- | --- |
-| `bun run test:unit` | Vitest unit and React integration tests, plus Bun unit tests |
-| `bun run test:e2e` | Playwright tests for road permits |
+| `bun run test:unit` | Vitest unit and React integration tests |
+| `bun run test:e2e` | Playwright tests for road permits, actors, and navigation |
 | `bun run test:e2e:applicants` | Playwright tests for applicant creation and profile editing |
 | `bun run test:ui` | Interactive Playwright runner |
 | `bun run test` | Unit tests and both Playwright suites |

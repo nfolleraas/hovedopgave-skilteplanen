@@ -1,5 +1,5 @@
 import { Autocomplete, TextField } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { type ReactElement, useEffect, useState } from 'react';
 import {
   type AddressOption,
   type AddressSuggestion,
@@ -24,7 +24,7 @@ interface AddressAutocompleteProps {
 export default function AddressAutocomplete({
   errorMessage,
   onChange,
-}: AddressAutocompleteProps) {
+}: AddressAutocompleteProps): ReactElement {
   const [inputValue, setInputValue] = useState('');
   const [options, setOptions] = useState<AddressOption[]>([]);
   const [lookupState, setLookupState] = useState<'done' | 'failed' | null>(

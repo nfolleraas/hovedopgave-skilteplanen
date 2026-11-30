@@ -8,7 +8,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, type ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type ApplicantProfile,
@@ -22,7 +22,7 @@ import {
  *
  * @returns The profile page with read and edit states.
  */
-export default function ProfilePage() {
+export default function ProfilePage(): ReactElement {
   const { t } = useTranslation();
   const [profile, setProfile] = useState<ApplicantProfile>();
   const [editing, setEditing] = useState(false);

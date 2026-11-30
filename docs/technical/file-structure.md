@@ -74,15 +74,15 @@ apps/api/
 │   ├── app.module.ts          Root NestJS module
 │   ├── app.service.ts         Root API service
 │   └── main.ts                API bootstrap and HTTP configuration
-├── test/                      Database and browser test setup
+├── test/                      API tests and database/browser test setup
 ├── openapi.json               OpenAPI document
 ├── package.json               API scripts and dependencies
 └── vitest.config*.ts          Unit and API test configuration
 ```
 
 API modules are organized by business capability. A module's controller,
-service, repository, DTOs, mappers, unit tests (`*.spec.ts`), and API tests
-(`*.api-spec.ts`) stay together under its module folder.
+service, repository, DTOs, mappers, and unit tests (`*.spec.ts`) stay together
+under its module folder. API tests (`*.api-spec.ts`) live under `apps/api/test/`.
 
 ### Web: `apps/web/`
 
@@ -99,12 +99,12 @@ apps/web/
 │   ├── hooks/                 Reusable React hooks
 │   ├── lib/                   Shared library integrations
 │   ├── pages/                 Route-level page components and unit tests
-│   ├── tests/                 Playwright specs by domain and use case
 │   ├── types/                 Shared frontend and API types
 │   ├── utils/                 Small shared utilities
 │   ├── App.tsx                Legacy/root application component
 │   ├── index.css              Global styles
 │   └── main.tsx               Frontend bootstrap
+├── tests/                     Domain tests and Playwright specs
 ├── index.html                 Vite HTML entry point
 ├── package.json               Web scripts and dependencies
 └── vite.config.ts             Vite configuration
