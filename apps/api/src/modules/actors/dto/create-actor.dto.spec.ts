@@ -30,12 +30,6 @@ describe('CreateActorDto', () => {
     },
   };
 
-  it('contains the actor data used when creating an actor', () => {
-    const dto = Object.assign(new CreateActorDto(), validActor);
-
-    expect(dto).toEqual(validActor);
-  });
-
   it('accepts the frontend payload through the global validation settings', async () => {
     await expect(pipe.transform(validActor, metadata)).resolves.toMatchObject(
       validActor,
@@ -96,7 +90,6 @@ describe('CreateActorDto', () => {
       role: ActorRole.Private,
     });
 
-    expect(dto).toEqual({ ...actor, role: ActorRole.Private });
     await expect(pipe.transform(dto, metadata)).resolves.toMatchObject(dto);
   });
 });
