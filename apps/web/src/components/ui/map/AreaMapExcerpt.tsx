@@ -24,7 +24,14 @@ import {
 } from './mapLayers';
 import 'ol/ol.css';
 
-type Status = 'loading' | 'ready' | 'unavailable';
+/** `unavailable`: the road was not found. `failed`: a lookup failed. */
+type Status = 'loading' | 'ready' | 'unavailable' | 'failed';
+
+const statusTextKeys = {
+  loading: 'areas.mapExcerpt.loading',
+  unavailable: 'areas.mapExcerpt.unavailable',
+  failed: 'areas.mapExcerpt.failed',
+} as const;
 
 const stretchStyle = [
   new Style({ stroke: new Stroke({ color: '#FFFFFF', width: 8 }) }),
@@ -118,7 +125,8 @@ export function AreaMapExcerpt({
         setStatus('ready');
       })
       .catch(() => {
-        if (!controller.signal.aborted) setStatus('unavailable');
+        // An aborted lookup belongs to an excerpt that is no longer shown.
+        if (!controller.signal.aborted) setStatus('failed');
       });
 
     return () => {
@@ -158,9 +166,7 @@ export function AreaMapExcerpt({
             }}
             variant="body2"
           >
-            {status === 'loading'
-              ? t('areas.mapExcerpt.loading')
-              : t('areas.mapExcerpt.unavailable')}
+            {t(statusTextKeys[status])}
           </Typography>
         )}
       </Box>

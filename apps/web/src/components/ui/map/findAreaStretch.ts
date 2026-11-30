@@ -42,7 +42,12 @@ const addressProjection = 'EPSG:32632';
 // About 45 metres in Denmark: an address point lies beside the road.
 const roadTolerance = 80;
 
-/** Compares names and house numbers without case or surrounding spaces. */
+/**
+ * Compares names and house numbers without case or surrounding spaces.
+ * @param first - The value from Adressevælger, which may be missing
+ * @param second - The saved value
+ * @returns True if the values are the same
+ */
 function same(first: string | undefined, second: string) {
   return (
     (first ?? '').trim().toLocaleLowerCase('da') ===
@@ -53,6 +58,11 @@ function same(first: string | undefined, second: string) {
 /**
  * Finds the address point of a house number, or of any address on the road
  * when no house number is given.
+ * @param place - The road and postal code
+ * @param houseNumber - The house number, or an empty string
+ * @param signal - Aborts the lookups
+ * @returns The address point and road codes, or undefined if not found
+ * @throws Error if Adressevælger cannot be reached
  */
 async function findAddress(
   { roadName, postalCode }: AreaPlace,
@@ -108,6 +118,8 @@ async function findAddress(
  * @param place - The road, postal code and house numbers of the area
  * @param signal - Aborts the lookups
  * @returns The located area, or undefined when the road was not found
+ * @throws Error if Adressevælger or the road network cannot be read, so a
+ * failed lookup is not shown as a road that does not exist
  */
 export async function findAreaStretch(
   place: AreaPlace,
@@ -122,7 +134,7 @@ export async function findAreaStretch(
   ];
   const found = await Promise.all(
     (numbers.length ? numbers : ['']).map((number) =>
-      findAddress(place, number, signal).catch(() => undefined),
+      findAddress(place, number, signal),
     ),
   );
   const addresses = found.filter((address) => address !== undefined);
@@ -137,7 +149,7 @@ export async function findAreaStretch(
     mapProjection,
     signal,
     start.codes,
-  ).catch(() => []);
+  );
   const line = snapRoadLine(
     roads,
     start.coordinate,

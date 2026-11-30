@@ -482,6 +482,7 @@
     "mapExcerpt": {
       "loading": "Henter kortudsnit…",
       "unavailable": "Kortudsnittet kan ikke vises for denne vej.",
+      "failed": "Kortudsnittet kunne ikke hentes lige nu. Prøv igen senere.",
       "caption": "Kort: © Klimadatastyrelsen og Vejdirektoratet"
     }
   },

@@ -116,4 +116,23 @@ describe('findAreaStretch', () => {
       { limit: 5 },
     );
   });
+
+  it('fails when Adressevælger cannot be reached', async () => {
+    vi.mocked(searchAddresses).mockRejectedValue(
+      new Error('Address request failed'),
+    );
+
+    await expect(
+      findAreaStretch(place, new AbortController().signal),
+    ).rejects.toThrow('Address request failed');
+  });
+
+  it('fails when the road network cannot be read', async () => {
+    stubAddresses();
+    vi.mocked(readRoads).mockRejectedValue(new Error('Road request failed'));
+
+    await expect(
+      findAreaStretch(place, new AbortController().signal),
+    ).rejects.toThrow('Road request failed');
+  });
 });

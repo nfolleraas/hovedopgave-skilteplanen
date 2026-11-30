@@ -139,7 +139,9 @@ Kladdens sagsnummer er også områdernes `applicationId`.
      [`findAreaStretch.ts`](../../apps/web/src/components/ui/map/findAreaStretch.ts)
      slår husnumrene op i Adressevælger og tegner vejen mellem dem langs
      Vejdirektoratets vejnet. Uden husnumre vises et punkt på vejen. Findes
-     vejen ikke, står der, at kortudsnittet ikke kan vises. Udsnittet er skjult
+     vejen ikke, står der, at kortudsnittet ikke kan vises. Fejler opslaget i
+     Adressevælger eller vejnettet, står der, at kortudsnittet ikke kunne
+     hentes. Udsnittet er skjult
      for skærmlæsere, fordi samme oplysninger står som tekst i kortet.
    - Vejstatus kan rettes på alle områder. Vejnavn og postnummer kan kun
      rettes på en manuel vej. `Area.isManual` gemmer det, så det også gælder

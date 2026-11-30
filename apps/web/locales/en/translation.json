@@ -482,6 +482,7 @@
     "mapExcerpt": {
       "loading": "Loading map excerpt…",
       "unavailable": "The map excerpt cannot be shown for this road.",
+      "failed": "The map excerpt could not be loaded right now. Try again later.",
       "caption": "Map: © Klimadatastyrelsen and Vejdirektoratet"
     }
   },
