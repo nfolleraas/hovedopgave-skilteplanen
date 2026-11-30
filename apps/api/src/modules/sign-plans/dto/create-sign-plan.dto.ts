@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { IsEnum, IsOptional, IsString, Matches } from 'class-validator';
 import {
   DocumentType,
   SignPlanType,
@@ -6,23 +7,33 @@ import {
 
 export class CreateSignPlanDto {
   @ApiProperty()
-  name: string;
+  @IsString()
+  @Matches(/\S/)
+  name!: string;
 
   @ApiProperty({
     enum: DocumentType,
     default: DocumentType.SignPlan,
   })
+  @IsEnum(DocumentType)
   documentType: DocumentType = DocumentType.SignPlan;
 
   @ApiProperty({ enum: SignPlanType })
-  signPlanType: SignPlanType;
+  @IsEnum(SignPlanType)
+  signPlanType!: SignPlanType;
 
   @ApiProperty({ nullable: true, required: false })
-  group: string;
+  @IsOptional()
+  @IsString()
+  group?: string;
 
   @ApiProperty({ nullable: true, required: false })
-  plan: string;
+  @IsOptional()
+  @IsString()
+  plan?: string;
 
   @ApiProperty()
-  applicationId: string;
+  @IsString()
+  @Matches(/\S/)
+  applicationId!: string;
 }
