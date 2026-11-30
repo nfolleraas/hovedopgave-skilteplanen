@@ -38,6 +38,14 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
     const { caseNumber } = await permits.create();
     const original = { title: 'Draft before submission' };
     await permits.update(caseNumber, original);
+    // Submission requires an area saved on the draft.
+    await prisma.area.create({
+      data: {
+        applicationId: caseNumber,
+        roadName: 'Adamsgade',
+        postalCode: '5000',
+      },
+    });
     const data = mapCreateRoadPermit(roadPermitSubmission);
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
 

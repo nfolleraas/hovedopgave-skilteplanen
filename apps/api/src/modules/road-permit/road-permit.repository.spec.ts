@@ -26,9 +26,6 @@ const applicationData = {
       mitIdKey: '',
     },
   },
-  areas: {
-    create: { roadName: 'Adamsgade', postalCode: '5000', city: 'Odense C' },
-  },
 } satisfies Omit<CreateRoadPermitData, 'roadUsePermit'>;
 
 const permitData = {
@@ -68,6 +65,7 @@ const savedDraft = {
 describe('RoadPermitRepository', () => {
   const transaction = {
     application: { updateMany: vi.fn(), update: vi.fn() },
+    area: { count: vi.fn() },
     roadUsePermit: { create: vi.fn() },
   };
   const prisma = {
@@ -196,6 +194,7 @@ describe('RoadPermitRepository', () => {
     };
     transaction.application.updateMany.mockResolvedValue({ count: 1 });
     transaction.application.update.mockResolvedValue(application);
+    transaction.area.count.mockResolvedValue(1);
 
     await expect(
       repository.submit(application.caseNumber, data),
@@ -234,12 +233,29 @@ describe('RoadPermitRepository', () => {
     expect(transaction.roadUsePermit.create).not.toHaveBeenCalled();
   });
 
+  it('rejects a draft without areas before writing the permit', async () => {
+    transaction.application.updateMany.mockResolvedValue({ count: 1 });
+    transaction.area.count.mockResolvedValue(0);
+
+    await expect(
+      repository.submit('generated-case', data),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'AREAS_REQUIRED' }),
+    });
+    expect(transaction.area.count).toHaveBeenCalledExactlyOnceWith({
+      where: { applicationId: 'generated-case' },
+    });
+    expect(transaction.application.update).not.toHaveBeenCalled();
+    expect(transaction.roadUsePermit.create).not.toHaveBeenCalled();
+  });
+
   it('rejects the transaction when the permit write fails', async () => {
     const error = new Error('Permit write failed');
     transaction.application.updateMany.mockResolvedValue({ count: 1 });
     transaction.application.update.mockResolvedValue({
       caseNumber: 'generated-case',
     });
+    transaction.area.count.mockResolvedValue(1);
     transaction.roadUsePermit.create.mockRejectedValue(error);
 
     await expect(repository.submit('generated-case', data)).rejects.toBe(error);

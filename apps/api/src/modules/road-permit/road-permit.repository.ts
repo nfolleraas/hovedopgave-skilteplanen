@@ -1,7 +1,9 @@
 import {
   ConflictException,
+  HttpStatus,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { ApplicationType, Status } from '../../generated/prisma/enums.js';
@@ -45,6 +47,15 @@ export class RoadPermitRepository {
         throw new ConflictException(
           'The application is no longer an editable draft.',
         );
+      }
+      // The areas are saved on the draft before submission (UC-034).
+      if (!(await prisma.area.count({ where: { applicationId: id } }))) {
+        throw new UnprocessableEntityException({
+          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+          error: 'Unprocessable Entity',
+          message: 'The application must have at least one area.',
+          code: 'AREAS_REQUIRED',
+        });
       }
 
       const { roadUsePermit, ...applicationData } = data;

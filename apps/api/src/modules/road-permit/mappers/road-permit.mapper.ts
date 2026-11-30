@@ -67,17 +67,7 @@ export function mapCreateRoadPermit(
           : undefined,
       },
     },
-    areas: {
-      create: {
-        roadName: usageDetails.road.trim(),
-        houseNumberFrom: usageDetails.houseNumberFrom?.trim() || null,
-        houseNumberTo: usageDetails.houseNumberTo?.trim() || null,
-        postalCode: usageDetails.postalCode.trim(),
-        city: usageDetails.city.trim(),
-        alternativeDescription:
-          usageDetails.locationDescription?.trim() || null,
-      },
-    },
+    // The areas are already saved on the draft through the areas API.
     contactPersons: {
       create: {
         name: dto.contactInformation.name,
