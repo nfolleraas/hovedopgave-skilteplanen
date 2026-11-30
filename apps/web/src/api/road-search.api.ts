@@ -47,13 +47,14 @@ export const roadSearchService: RoadSearchService = {
    * Searches Dataforsyningen's GSearch for named roads.
    * @param query - The text the user typed
    * @returns The matching roads, one per postal code
-   * @throws Error if the token is missing or the request fails
+   * @throws Error if the token is missing, the request fails, or the answer
+   * is malformed
    */
   async search(query) {
     const token = env.dataforsyningenToken;
     if (!token) {
       throw new Error(
-        'VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN must be set to search roads.',
+        'VITE_DATAFORSYNINGEN_TOKEN must be set to search roads.',
       );
     }
 

@@ -9,7 +9,7 @@ export default defineConfig(() => {
   const envDir = fileURLToPath(new URL('../../.devcontainer', import.meta.url));
   return {
     envDir,
-    // Address lookups and the map use the public browser token.
+    // The map, address lookups and road search use the public browser token.
     envPrefix: ['VITE_API_', 'VITE_DATAFORSYNINGEN_TOKEN'],
     plugins: [react()],
     server: {
