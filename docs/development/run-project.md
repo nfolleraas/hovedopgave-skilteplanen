@@ -35,8 +35,8 @@ Run these commands from the repository root when only one application is
 needed:
 
 ```bash
-bun run --filter web dev
-bun run --filter api dev
+bun run --cwd apps/web dev
+bun run --cwd apps/api dev
 ```
 
 The API-only command starts NestJS watch mode. The web-only command starts the
@@ -44,14 +44,15 @@ Vite development server.
 
 ## Build and validate
 
-Run workspace commands from the repository root with a filter:
+Run all commands from the repository root. Use `bun run` for root scripts and
+`bun run --cwd` for scripts belonging to one application:
 
 ```bash
-bun run --filter web build
-bun run --filter api build
-bun run --filter api test
-bun run --filter api test:api
-bun run --filter web test:e2e
+bun run --cwd apps/web build
+bun run --cwd apps/api build
+bun run --cwd apps/api test
+bun run --cwd apps/api test:api
+bun run --cwd apps/web test:e2e
 bun run check
 ```
 
@@ -63,7 +64,7 @@ create or apply database migrations.
 Start API'et fra repoets rod med et mock-medarbejdernummer:
 
 ```bash
-MUNICIPALITY_DEMO_EMPLOYEE_NUMBER=DEMO-001 bun run --filter api dev
+MUNICIPALITY_DEMO_EMPLOYEE_NUMBER=DEMO-001 bun run --cwd apps/api dev
 ```
 
 Gem en ændring på sagsbehandlerens kommuneformular, og se opdateringshændelsen
@@ -77,7 +78,7 @@ Start API'et med medarbejdernummeret på en eksisterende superbruger i
 udviklingsdatabasen. API'et henter superbrugerens kommune fra databasen.
 
 ```bash
-NODE_ENV=development CASE_WORKER_DEMO_EMPLOYEE_NUMBER=DEMO001 bun run --filter api dev
+NODE_ENV=development CASE_WORKER_DEMO_EMPLOYEE_NUMBER=DEMO001 bun run --cwd apps/api dev
 ```
 
 Brug `GET /api/case-workers` til at hente kommunens sagsbehandlere og
@@ -93,7 +94,7 @@ kan kun bruges ved `NODE_ENV=development` eller `NODE_ENV=test`.
 ### Playwright med PostgreSQL
 
 Sæt `E2E_DATABASE_URL` til en separat PostgreSQL-testdatabase og kør
-`bun run --filter web test:e2e`. Playwright starter NestJS og anvender
+`bun run --cwd apps/web test:e2e`. Playwright starter NestJS og anvender
 migrationer og de eksisterende demo-seeders. Kommuneflowet opretter sin egen
 kommune i browseren og fjerner kommunen og dens adresse bagefter.
 Adressesøgningen bruger et fast testsvar.
@@ -102,17 +103,15 @@ Uden `E2E_DATABASE_URL` køres browser-testene med mockede API-svar.
 
 ## Prisma commands
 
-Run Prisma scripts from the API workspace, not through the root workspace
-filter. Prisma configuration paths such as `prisma`, `prisma/migrations`, and
-`prisma/seed.ts` are resolved relative to `apps/api`:
+Run Prisma scripts from the repository root with the API as the working
+directory. Prisma configuration paths such as `prisma`, `prisma/migrations`,
+and `prisma/seed.ts` are then resolved relative to `apps/api`:
 
 ```bash
-cd apps/api
-
-bun run db:format
-bun run db:generate
-bun run db:migrate
-bun run db:seed
+bun run --cwd apps/api db:format
+bun run --cwd apps/api db:generate
+bun run --cwd apps/api db:migrate
+bun run --cwd apps/api db:seed
 ```
 
 The seed command prints the caseworker page URL for the demo municipality.
@@ -124,8 +123,9 @@ Use `db:deploy` for applying already-committed migrations in deployment or CI
 environments. Use `db:reset` only when intentionally rebuilding the local
 development database, because it destroys local database data.
 
-See [API modules and seeders](../api/modules-and-seeders.md) for the complete
-Prisma script reference, migration guidance, and seeder instructions.
+See [API modules](../api/modules.md) for the complete Prisma script reference
+and migration guidance. See [API seeders](../api/seeders.md) for seeder
+structure and registration.
 
 ## Database and environment
 
