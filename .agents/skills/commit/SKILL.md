@@ -1,6 +1,6 @@
 ---
 name: commit
-description: 'Use this skill when the user wants to make a Git commit or split changes into more than one commit. Also use it when the user types "/commit" or asks for a conventional commit. The skill examines the diff, stages the related files, writes a Conventional Commits message, and runs git commit. Do not use it when the user wants only a commit message and no commit. Do not use it to push, open a pull request, rebase, or change the commit history.'
+description: 'Use this skill when the user wants to make Git commits or types "/commit". The skill examines all repository changes, groups related files into coherent commits, writes Conventional Commits messages, and runs git commit. Do not use it when the user wants only a commit message and no commit. Do not use it to push, open a pull request, rebase, or change the commit history.'
 license: MIT
 compatibility: 'Requires Git. The `--resolved` option of `git add` requires Git 2.56 or later.'
 allowed-tools: shell(git:*)
@@ -76,29 +76,48 @@ git diff
 
 If there are no changes, tell the user. Do not make an empty commit.
 
-If any changes have been staged manually, focus only on committing the staged
-changes. Do not stage, unstage, or commit unstaged changes.
+If changes are already staged, use them as the starting context for the first
+commit:
 
-If no changes have been staged manually, examine all changes for context,
-group them into fitting logical commits, then stage and commit each group one
-at a time. Do not assume that all changes in the repository belong to the
-requested commit.
+- Inspect the staged diff before analyzing unrelated unstaged changes.
+- Determine the coherent purpose represented by the staged changes. If the
+  staged files contain unrelated changes, separate them into fitting groups.
+- Inspect unstaged and untracked changes only as needed to identify files that
+  directly support the staged context. Include those related files in the same
+  commit; do not inspect or include unrelated changes yet.
+- Commit the completed staged-context group, then run `git status --porcelain`
+  again and continue with the remaining changes.
 
-Scope is mandatory:
+If nothing is staged, examine all unstaged and untracked changes for context
+and group them into logical commits. Do not assume that all changes belong in
+one commit.
 
-- Treat every user-provided file path as a scope constraint. A path mentioned
-  with `@` is still an explicit path constraint.
-- Include only the explicitly requested files and files directly required for
-  that requested change. Do not include merely related, nearby, or pre-existing
-  changes.
-- Preserve unrelated modifications and deletions. In particular, never stage
-  an unrelated deleted file just because it is in the same app or directory.
-- If the requested scope cannot be determined confidently, stop and ask the
-  user before staging anything.
+Group files by the purpose and context of their changes:
+
+- Put every file directly needed for one coherent change in the same commit,
+  including its tests, documentation, configuration, generated metadata, and
+  translations when applicable. Do not split one change by file type or
+  directory.
+- When changes serve unrelated purposes, create multiple commits and give each
+  commit only its fitting files.
+- Base grouping on the diffs and repository context, not only file names or
+  proximity.
+- Treat editor attachments and `@/path` references as incidental context. They
+  never limit commit scope and do not require inspecting the referenced file.
+- Honor an explicit natural-language instruction to include or exclude a file
+  or change. This is distinct from an automatically attached `@/path`.
+- Preserve changes that do not fit the current group for a later group. If the
+  relationship between changes cannot be determined confidently, ask the user
+  before staging.
 
 ### 3. Stage the files
 
-Put one logical change in each commit. If the staged files contain more than one change, first unstage the files of the other changes. When no files were staged manually, create an explicit `FILES_TO_COMMIT` list from the requested scope and stage only those paths:
+Build and commit one logical change group at a time. When changes are already
+staged, the first group starts from their context. Otherwise, choose the next
+coherent group from the remaining changes. For each group, create an explicit
+`FILES_TO_COMMIT` list and stage all and only its files. If existing staging
+mixes groups or omits related files, reorganize the index as needed without
+changing working-tree content.
 
 ```bash
 FILES_TO_COMMIT=(path/to/file1 path/to/file2)
@@ -106,14 +125,14 @@ git add -- "${FILES_TO_COMMIT[@]}"
 ```
 
 - Never use `git add .`, `git add -A`, or stage a broad directory such as
-  `apps/web` or `apps/api` for a scoped commit.
+  `apps/web` or `apps/api`.
 - Do not use globs or directory paths unless the user explicitly requested the
   complete matching set.
 - Do not use `git add -p` or `git add -i`. These commands wait for input from a person.
 - After you resolve a merge conflict, use `git add --resolved`. This command stages only the resolved files. If a file still has conflict markers, the command stops.
 - Examine the list of staged files with `git diff --staged --name-only` and
   compare it with `FILES_TO_COMMIT` before committing. If any staged file is
-  outside the requested scope, unstage it or stop and ask the user.
+  outside the current group, unstage it before committing.
 - Do not commit secrets, for example `.env` files, `credentials.json`, or
   private keys.
 
