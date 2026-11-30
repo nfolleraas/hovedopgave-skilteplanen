@@ -82,6 +82,9 @@ jobs:
         run: bun run build
       - name: Run API unit tests
         working-directory: apps/api
+        env:
+          # Prisma reads this during generation. The unit tests mock the database.
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
         run: bun run test
       - name: Run API integration tests
         working-directory: apps/api
