@@ -1,16 +1,14 @@
 import { Button } from '@mui/material';
-import {
-  type Dispatch,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type Dispatch, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createArea, deleteArea, updateArea } from '../../../api/areas.api.js';
-import { getApiErrorCode } from '../../../api/client.api.js';
-import { usePendingFocus } from '../../../hooks/use-pending-focus.js';
-import type { Area, AreaApplication } from '../../../types/area.types.js';
+import {
+  createArea,
+  deleteArea,
+  updateArea,
+} from '../../../../../api/areas.api.js';
+import { getApiErrorCode } from '../../../../../api/client.api.js';
+import { usePendingFocus } from '../../../../../hooks/use-pending-focus.js';
+import type { Area, AreaApplication } from '../../../../../types/area.types.js';
 import {
   type AreaEditAction,
   type AreaEditState,
@@ -27,46 +25,35 @@ import {
   toAreaInput,
   validateArea,
 } from '../area-validation.js';
-import { WizardFooter } from '../components/wizard-footer.js';
 import { areaCardIds } from './area-card-ids.js';
 import { AreaList } from './area-list.js';
-import { areaTitleFor, getMissingFieldsItems } from './area-step-state.js';
+import { areaTitleFor } from './area-step-state.js';
 import { type AreasNotice, AreasStepHeader } from './areas-step-header.js';
 import { DeleteAreaDialog } from './delete-area-dialog.js';
-import { MissingFieldsSummary } from './missing-fields-summary.js';
 import { UnsavedChangesDialog } from './unsaved-changes-dialog.js';
-import { useLeaveGuard } from './use-leave-guard.js';
 
 const addButtonId = 'areas-add-manual';
-
-/** Runs before the step is left. Resolves false to stay on the step. */
-export type LeaveGuard = () => Promise<boolean>;
 
 interface AreasStepProps {
   application: AreaApplication;
   state: AreaEditState;
   dispatch: Dispatch<AreaEditAction>;
-  /** Lets the page save the open area when another step is chosen. */
-  leaveGuard: RefObject<LeaveGuard | null>;
-  onBack: () => void;
-  onNext: () => void;
+  /** Shows every field error after the step was validated. */
+  showErrors: boolean;
 }
 
 /**
- * The areas step (UC-034–036): lists the areas of the application and lets
- * the user edit, save and delete them. Next is blocked while an area is
- * missing fields or has unsaved changes.
- * @param props - The application, edit state, leave guard and navigation
- * handlers
- * @returns The rendered step
+ * The areas section (UC-034–036): lists the areas of the application and
+ * lets the user edit, save and delete them. The step's validation blocks
+ * Næste while an area is missing fields or has unsaved changes.
+ * @param props - The application, edit state and whether to show errors
+ * @returns The rendered section
  */
 export function AreasStep({
   application,
   state,
   dispatch,
-  leaveGuard,
-  onBack,
-  onNext,
+  showErrors,
 }: AreasStepProps) {
   const { t } = useTranslation();
   const [isSaving, setIsSaving] = useState(false);
@@ -75,8 +62,6 @@ export function AreasStep({
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [notice, setNotice] = useState<AreasNotice | null>(null);
-  const [showSummary, setShowSummary] = useState(false);
-  const summaryRef = useRef<HTMLDivElement>(null);
   // Element to focus after the next render, e.g. when a button disappears.
   // It waits while a dialog holds focus.
   const setFocusId = usePendingFocus(
@@ -91,12 +76,8 @@ export function AreasStep({
   const titleFor = (entry: AreaEntry) => areaTitleFor(t, state, entry);
 
   // Areas start collapsed. A form only opens through "Redigér" or
-  // "Indtast vej manuelt", and it closes again after "Gem område",
-  // "Annuller", or when the step is left.
-
-  useEffect(() => {
-    if (showSummary) summaryRef.current?.focus();
-  }, [showSummary]);
+  // "Indtast vej manuelt", and it closes again after "Gem område" or
+  // "Annuller".
 
   /** When an area disappears, focus the next area or the add button. */
   function focusAfterRemoving(key: string) {
@@ -108,8 +89,7 @@ export function AreasStep({
 
   /**
    * Saves the open area. With `manageFocus`, focus moves to the first
-   * invalid field or, after saving, to the area's heading. Leaving the step
-   * does not manage focus, because the summary or next step takes it.
+   * invalid field or, after saving, to the area's heading.
    */
   async function save({ manageFocus = false } = {}): Promise<boolean> {
     if (!active || !state.draft || isSaving) return false;
@@ -157,23 +137,6 @@ export function AreasStep({
     }
   }
 
-  /**
-   * Leaving the step saves the open area to the database, so going back
-   * and forth shows what is stored. Invalid input keeps the user here.
-   */
-  async function saveIfDirty(): Promise<boolean> {
-    if (!isDirty(state)) return true;
-    const saved = await save();
-    if (!saved) setShowSummary(true);
-    return saved;
-  }
-
-  useLeaveGuard(leaveGuard, saveIfDirty);
-
-  async function handleBack() {
-    if (await saveIfDirty()) onBack();
-  }
-
   function handleDelete(entry: AreaEntry) {
     setNotice(null);
     if (!entry.saved) {
@@ -215,39 +178,12 @@ export function AreasStep({
     }
   }
 
-  const summaryItems = getMissingFieldsItems(t, type, state);
-
-  async function handleNext() {
-    const savedKey = isDirty(state) ? state.activeKey : null;
-    if (!(await saveIfDirty())) return;
-
-    // The area saved above no longer blocks the step, even though this
-    // render still shows its old state.
-    const blocking = summaryItems.filter((item) => item.key !== savedKey);
-    const savedSoFar =
-      savedCount + (savedKey !== null && !active?.saved ? 1 : 0);
-
-    if (blocking.length > 0 || savedSoFar === 0) {
-      setShowSummary(true);
-      summaryRef.current?.focus();
-      // Show the field errors in the first area that blocks the step.
-      const first = blocking[0];
-      if (first && first.key !== state.activeKey) {
-        dispatch({ type: 'open', key: first.key });
-      }
-      dispatch({ type: 'showErrors' });
-      return;
-    }
-    setShowSummary(false);
-    onNext();
-  }
-
   const pendingEntry = state.entries.find(
     (entry) => entry.key === state.pendingKey,
   );
 
   return (
-    <section aria-labelledby="step-title">
+    <section aria-labelledby="areas-title">
       <AreasStepHeader
         canEdit={canEdit}
         notice={notice}
@@ -276,7 +212,7 @@ export function AreasStep({
         }}
         onSave={() => void save({ manageFocus: true })}
         saveError={saveError}
-        state={state}
+        state={showErrors ? { ...state, showErrors: true } : state}
         type={type}
       />
 
@@ -295,20 +231,6 @@ export function AreasStep({
           {t('areas.addManually')}
         </Button>
       )}
-
-      {showSummary && (summaryItems.length > 0 || savedCount === 0) && (
-        <MissingFieldsSummary
-          hasNoAreas={savedCount === 0}
-          items={summaryItems}
-          ref={summaryRef}
-        />
-      )}
-
-      <WizardFooter
-        busy={isSaving}
-        onBack={() => void handleBack()}
-        onNext={() => void handleNext()}
-      />
 
       <DeleteAreaDialog
         area={deleteTarget}

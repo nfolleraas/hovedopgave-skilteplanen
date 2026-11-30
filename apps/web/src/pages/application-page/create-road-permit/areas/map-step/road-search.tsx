@@ -1,11 +1,8 @@
-import CheckBoxIcon from '@mui/icons-material/CheckBox';
-import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
 import {
   Alert,
   Box,
   List,
   ListItem,
-  ListItemIcon,
   ListItemText,
   Paper,
   TextField,
@@ -16,25 +13,24 @@ import { useTranslation } from 'react-i18next';
 import {
   roadSearchMaxLength,
   roadSearchService,
-} from '../../../api/road-search.api.js';
-import { useDebouncedValue } from '../../../hooks/use-debounced-value.js';
-import type { RoadSearchResult } from '../../../types/area.types.js';
+} from '../../../../../api/road-search.api.js';
+import { useDebouncedValue } from '../../../../../hooks/use-debounced-value.js';
+import type { RoadSearchResult } from '../../../../../types/area.types.js';
 
 interface RoadSearchProps {
-  selectedIds: ReadonlySet<string>;
-  /** Selects a road, or removes it again if it is already selected. */
-  onToggle: (road: RoadSearchResult) => void;
+  /** Opens the chosen road, so the user can add it as an area. */
+  onSelect: (road: RoadSearchResult) => void;
 }
 
 const searchDelayMs = 250;
 
 /**
- * Road search as an ARIA combobox: arrow keys move, Enter selects or removes
- * the active road. A checkbox icon and `aria-checked` show selected roads.
- * @param props - The ids of the selected roads and the toggle handler
+ * Road search as an ARIA combobox: arrow keys move, Enter chooses the active
+ * road.
+ * @param props - The handler for the chosen road
  * @returns The rendered search field and results
  */
-export function RoadSearch({ selectedIds, onToggle }: RoadSearchProps) {
+export function RoadSearch({ onSelect }: RoadSearchProps) {
   const { t } = useTranslation();
   const listboxId = useId();
   const [query, setQuery] = useState('');
@@ -81,6 +77,11 @@ export function RoadSearch({ selectedIds, onToggle }: RoadSearchProps) {
   const showList = showPopup && results.length > 0;
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
+  function choose(road: RoadSearchResult) {
+    setIsOpen(false);
+    onSelect(road);
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -91,7 +92,7 @@ export function RoadSearch({ selectedIds, onToggle }: RoadSearchProps) {
       setActiveIndex((index) => Math.max(index - 1, 0));
     } else if (event.key === 'Enter' && showList && results[activeIndex]) {
       event.preventDefault();
-      onToggle(results[activeIndex]);
+      choose(results[activeIndex]);
     } else if (event.key === 'Escape') {
       setIsOpen(false);
     }
@@ -148,15 +149,13 @@ export function RoadSearch({ selectedIds, onToggle }: RoadSearchProps) {
         >
           {results.map((road, index) => {
             const isActive = index === activeIndex;
-            const isSelected = selectedIds.has(road.id);
             return (
               <ListItem
-                aria-checked={isSelected}
                 aria-selected={isActive}
                 id={optionId(index)}
                 key={road.id}
-                onClick={() => onToggle(road)}
-                // Keep focus in the input, so the list stays open.
+                onClick={() => choose(road)}
+                // Keep focus in the input, so it returns there when the dialog closes.
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseEnter={() => setActiveIndex(index)}
                 role="option"
@@ -167,9 +166,6 @@ export function RoadSearch({ selectedIds, onToggle }: RoadSearchProps) {
                   outlineOffset: -2,
                 }}
               >
-                <ListItemIcon sx={{ color: 'primary.main', minWidth: 36 }}>
-                  {isSelected ? <CheckBoxIcon /> : <CheckBoxOutlineBlankIcon />}
-                </ListItemIcon>
                 <ListItemText
                   primary={road.roadName}
                   secondary={`${road.postalCode} ${road.city}`}

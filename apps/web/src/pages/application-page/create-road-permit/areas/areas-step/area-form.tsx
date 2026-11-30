@@ -10,13 +10,13 @@ import { useTranslation } from 'react-i18next';
 import type {
   AreaFormField,
   AreaFormValues,
-} from '../../../types/area.types.js';
+} from '../../../../../types/area.types.js';
 import {
   Direction,
   RoadOwnership,
   RoadSection,
   RoadSide,
-} from '../../../types/prisma-enums.js';
+} from '../../../../../types/prisma-enums.js';
 import {
   areaFieldLabelKeys,
   directionLabelKeys,
@@ -32,7 +32,7 @@ import {
   formatErrors,
   formatSquareMeters,
 } from '../area-validation.js';
-import { labelAboveSlots } from '../components/form-field-helpers.js';
+import { labelAboveSlots } from '../form-field-helpers.js';
 
 /** The description box grows with its text up to this height. */
 const descriptionMaxHeight = '100px';

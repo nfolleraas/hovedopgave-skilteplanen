@@ -24,6 +24,8 @@ import {
   MasterDetailGrid,
 } from '../../../components/layout/masterDetail/masterDetail';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
+import { getAreaStepErrors } from './areas/areas-step/area-step-state.js';
+import { useApplicationAreas } from './areas/use-application-areas.js';
 import {
   type ContactInformation,
   emptyMaterialDraft,
@@ -211,6 +213,8 @@ function RoadPermitForm({
     ...draft.roadMarking,
   });
 
+  const areas = useApplicationAreas(caseNumber);
+
   const [confirmed, setConfirmed] = useState(false);
   const currentDraft: RoadPermitDraft = {
     title,
@@ -290,6 +294,11 @@ function RoadPermitForm({
       ? municipalityErrors.municipality
       : (unavailableMaterial?.message ?? trafficChangeError);
   const usageErrors = validateUsageDetails(usageDetails, t);
+  // Until the areas are loaded, the step has no saved area.
+  const areaErrors =
+    areas.load.status === 'ready'
+      ? getAreaStepErrors(t, areas.load.application.type, areas.state)
+      : [t('areas.summary.noAreas')];
   const contactErrors = validateContactInformation(contactInformation, t);
   const materialErrors = getValidationErrors({
     materials: materials.length
@@ -332,11 +341,12 @@ function RoadPermitForm({
     {
       id: 'usage-details',
       label: t('permit.steps.usage'),
-      validationErrors: getValidationErrors(usageErrors),
+      validationErrors: [...getValidationErrors(usageErrors), ...areaErrors],
       content: (showErrors) => (
         <UsageDetailsPage
-          errors={showErrors ? usageErrors : undefined}
+          areas={areas}
           onChange={setUsageDetails}
+          showErrors={showErrors}
           value={usageDetails}
         />
       ),

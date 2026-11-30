@@ -1,10 +1,10 @@
-import type { AreaFormField } from '../../types/area.types.js';
+import type { AreaFormField } from '../../../../types/area.types.js';
 import type {
   Direction,
   RoadOwnership,
   RoadSection,
   RoadSide,
-} from '../../types/prisma-enums.js';
+} from '../../../../types/prisma-enums.js';
 import type { AreaSource } from './area-edit-state.js';
 
 // One place for enum labels. The Danish and English text lives in

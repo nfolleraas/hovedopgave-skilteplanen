@@ -22,7 +22,14 @@ import {
 } from '@mui/material';
 import type OpenLayersMap from 'ol/Map.js';
 import { transform } from 'ol/proj.js';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RoadLocation } from '../../../utils/validateRoadLocation';
 import { visuallyHidden } from '../visuallyHidden';
@@ -34,7 +41,6 @@ import {
   mapProjection,
   token,
 } from './mapLayers';
-import { RoadLocationDialog } from './RoadLocationDialog';
 import { useDataforsyningenMap } from './useDataforsyningenMap';
 import { useMapLayerCatalog } from './useMapLayerCatalog';
 import { useRoadSelection } from './useRoadSelection';
@@ -116,13 +122,23 @@ function MapErrorToast({
   );
 }
 
+/** What the map hands the dialog that confirms a drawn road. */
+export type RoadDialogProps = {
+  /** Keeps the dialog inside the map while the map is in fullscreen. */
+  container: () => HTMLElement | null;
+  suggestedLocation: RoadLocation;
+  onClose: () => void;
+  /** Call when the road is confirmed, so the map keeps the drawn road. */
+  onConfirm: () => void;
+};
+
 type DataforsyningenMapProps = {
-  onRoadLocationConfirm: (location: RoadLocation) => void;
+  renderRoadDialog: (dialog: RoadDialogProps) => ReactNode;
 };
 
 /** Renders the permit map, overlay controls, address search, and road drawing confirmation. */
 export function DataforsyningenMap({
-  onRoadLocationConfirm,
+  renderRoadDialog,
 }: DataforsyningenMapProps) {
   const { t } = useTranslation();
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -526,17 +542,13 @@ export function DataforsyningenMap({
             onDismiss={dismissMapError}
           />
         )}
-        {drawnRoad && (
-          <RoadLocationDialog
-            container={() => controlsRef.current}
-            onClose={cancelDrawnRoad}
-            onConfirm={(location) => {
-              confirmDrawnRoad();
-              onRoadLocationConfirm(location);
-            }}
-            suggestedLocation={drawnRoad.location}
-          />
-        )}
+        {drawnRoad &&
+          renderRoadDialog({
+            container: () => controlsRef.current,
+            suggestedLocation: drawnRoad.location,
+            onClose: cancelDrawnRoad,
+            onConfirm: confirmDrawnRoad,
+          })}
       </Box>
     </Box>
   );

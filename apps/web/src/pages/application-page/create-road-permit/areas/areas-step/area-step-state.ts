@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
-import type { AreaFormField } from '../../../types/area.types.js';
-import type { ApplicationType } from '../../../types/prisma-enums.js';
+import type { AreaFormField } from '../../../../../types/area.types.js';
+import type { ApplicationType } from '../../../../../types/prisma-enums.js';
 import {
   type AreaEditState,
   type AreaEntry,
@@ -14,7 +14,14 @@ import {
   toAreaFormValues,
   validateArea,
 } from '../area-validation.js';
-import type { MissingFieldsItem } from './missing-fields-summary.js';
+
+/** An area that keeps the user on the step. */
+interface MissingFieldsItem {
+  key: string;
+  areaTitle: string;
+  fieldLabels: string[];
+  isUnsaved: boolean;
+}
 
 /**
  * Finds the errors in the values the user sees: the open draft or the
@@ -103,4 +110,31 @@ export function getMissingFieldsItems(
       };
     })
     .filter((item) => item.fieldLabels.length > 0 || item.isUnsaved);
+}
+
+/**
+ * Lists why the areas keep the user on the step: no saved area, areas with
+ * missing fields, or areas with unsaved changes.
+ * @param t - The translation function
+ * @param type - The application type
+ * @param state - The current edit state
+ * @returns One message per problem, empty when the areas are complete
+ */
+export function getAreaStepErrors(
+  t: TFunction,
+  type: ApplicationType,
+  state: AreaEditState,
+): string[] {
+  const errors = getMissingFieldsItems(t, type, state).map((item) =>
+    item.fieldLabels.length > 0
+      ? t('areas.summary.missingFields', {
+          area: item.areaTitle,
+          fields: item.fieldLabels.join(', '),
+        })
+      : t('areas.summary.unsaved', { area: item.areaTitle }),
+  );
+  if (!state.entries.some((entry) => entry.saved)) {
+    errors.unshift(t('areas.summary.noAreas'));
+  }
+  return errors;
 }

@@ -1,48 +1,54 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { RoadLocationDialog } from '../../src/components/ui/map/RoadLocationDialog';
-import type { RoadLocation } from '../../src/utils/validateRoadLocation';
+import {
+  RoadAreaDialog,
+  type RoadAreaValues,
+} from '../../src/pages/application-page/create-road-permit/areas/map-step/road-area-dialog';
 import { renderWithTranslations } from '../renderWithTranslations';
 
-const suggestion: RoadLocation = {
+const values: RoadAreaValues = {
   road: 'Adamsgade',
   houseNumberFrom: '5',
   houseNumberTo: '31',
   postalCode: '5000',
   city: 'Odense C',
+  roadOwnership: 'Municipality',
+  usage: 'Byggearbejde',
+  startDate: '2026-11-16',
+  endDate: '2026-11-18',
+  locationDescription: '',
 };
 
-/** Opens the address dialog with a suggestion and exposes its controls and mock handlers. */
-async function openDialog(suggestedLocation = suggestion) {
+/** Opens the road dialog with prefilled values and exposes its controls and mock handlers. */
+async function openDialog(initialValues = values) {
   const user = userEvent.setup();
   const onClose = vi.fn();
-  const onConfirm = vi.fn();
+  const onSave = vi.fn(async () => null as string | null);
   await renderWithTranslations(
-    <RoadLocationDialog
-      container={() => document.body}
+    <RoadAreaDialog
+      initialValues={initialValues}
       onClose={onClose}
-      onConfirm={onConfirm}
-      suggestedLocation={suggestedLocation}
+      onSave={onSave}
     />,
   );
   const dialog = within(
-    screen.getByRole('dialog', { name: 'Confirm road and house numbers' }),
+    screen.getByRole('dialog', { name: 'Add road as an area' }),
   );
   return {
     user,
     onClose,
-    onConfirm,
+    onSave,
     /** Finds an address field by its accessible name within the dialog. */
     field: (name: RegExp) =>
       dialog.getByRole<HTMLInputElement>('textbox', { name }),
-    confirm: dialog.getByRole('button', { name: 'Confirm' }),
+    save: dialog.getByRole('button', { name: 'Save area' }),
   };
 }
 
-describe('Road location confirmation', () => {
-  it('prefills the suggested address and allows corrections before confirming', async () => {
-    const { user, field, confirm, onConfirm } = await openDialog();
+describe('Road area dialog', () => {
+  it('prefills the suggested road and allows corrections before saving', async () => {
+    const { user, field, save, onSave } = await openDialog();
     expect(field(/^road\b/i).value).toBe('Adamsgade');
     expect(field(/house number from/i).value).toBe('5');
     expect(field(/postal code/i).value).toBe('5000');
@@ -50,33 +56,64 @@ describe('Road location confirmation', () => {
 
     await user.clear(field(/house number to/i));
     await user.type(field(/house number to/i), '32A');
-    expect(onConfirm).not.toHaveBeenCalled();
-    await user.click(confirm);
-    expect(onConfirm).toHaveBeenCalledExactlyOnceWith({
-      ...suggestion,
+    expect(onSave).not.toHaveBeenCalled();
+    await user.click(save);
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({
+      ...values,
       houseNumberTo: '32A',
     });
   });
 
   it('blocks an invalid postal code and focuses the field that needs attention', async () => {
-    const { user, field, confirm, onConfirm } = await openDialog({
-      ...suggestion,
+    const { user, field, save, onSave } = await openDialog({
+      ...values,
       postalCode: '500',
     });
 
-    await user.click(confirm);
+    await user.click(save);
 
     expect(screen.getByText('Enter a four-digit postal code.')).toBeTruthy();
     expect(document.activeElement).toBe(field(/postal code/i));
-    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
   });
 
-  it('dismisses on Escape without confirming the suggested address', async () => {
-    const { user, onClose, onConfirm } = await openDialog();
+  it('requires the road status and focuses it', async () => {
+    const { user, save, onSave } = await openDialog({
+      ...values,
+      roadOwnership: '',
+    });
+
+    await user.click(save);
+
+    expect(
+      screen.getByText(
+        'Choose whether the road is a municipal road or a private road.',
+      ),
+    ).toBeTruthy();
+    expect(document.activeElement).toBe(
+      screen.getByRole('combobox', { name: /road status/i }),
+    );
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('keeps the dialog open and shows the error when saving fails', async () => {
+    const { user, save, onSave } = await openDialog();
+    onSave.mockResolvedValueOnce('The area could not be saved.');
+
+    await user.click(save);
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The area could not be saved.',
+    );
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('dismisses on Escape without saving', async () => {
+    const { user, onClose, onSave } = await openDialog();
 
     await user.keyboard('{Escape}');
 
     expect(onClose).toHaveBeenCalledOnce();
-    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
   });
 });

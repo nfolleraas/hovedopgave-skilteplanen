@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type {
   AreaFormField,
   AreaFormValues,
-} from '../../../types/area.types.js';
-import type { RoadOwnership } from '../../../types/prisma-enums.js';
+} from '../../../../../types/area.types.js';
+import type { RoadOwnership } from '../../../../../types/prisma-enums.js';
 import type { AreaSource } from '../area-edit-state.js';
 import {
   areaFieldLabelKeys,
@@ -118,7 +118,7 @@ export function AreaCard({
       >
         <Box>
           <Typography
-            component="h2"
+            component="h4"
             id={titleId}
             sx={{ fontSize: '1.125rem', fontWeight: 600, lineHeight: 1.4 }}
             tabIndex={-1}
@@ -126,7 +126,7 @@ export function AreaCard({
             {t('areas.areaNumber', { number })}
           </Typography>
           <Typography
-            component="h3"
+            component="h5"
             id={roadId}
             sx={{ fontWeight: 500 }}
             variant="body1"

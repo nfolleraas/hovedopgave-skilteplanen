@@ -326,39 +326,6 @@
     "unavailable": "Coming later",
     "createDraftError": "The application draft could not be created. Try again."
   },
-  "devApplications": {
-    "loadError": "The applications could not be loaded. Is the API running?",
-    "createError": "The application could not be created, try again.",
-    "title": "Test applications",
-    "intro": "For testing only: choose an application, or create a new draft.",
-    "type": "Application type",
-    "create": "Create new application",
-    "loading": "Loading applications",
-    "none": "There are no applications yet.",
-    "caseNumber": "Case number",
-    "status": "Status",
-    "areaCount": "Areas",
-    "backToList": "← All test applications",
-    "statuses": {
-      "Draft": "Draft",
-      "InProgress": "In progress",
-      "Approved": "Approved",
-      "Rejected": "Rejected",
-      "ChangeRequired": "Change required"
-    }
-  },
-  "applicationWizard": {
-    "back": "Back",
-    "next": "Next",
-    "documentTitle": "{{step}} – Application platform",
-    "loading": "Loading the application",
-    "steps": {
-      "map": "Map",
-      "areas": "Areas"
-    },
-    "caseNotFound": "The application was not found.",
-    "loadError": "The application could not be loaded. Try again later or contact support."
-  },
   "areas": {
     "cardTitle": "Area {{number}} · {{road}}",
     "areaNumber": "Area {{number}}",
@@ -407,7 +374,6 @@
       "none": "No description"
     },
     "summary": {
-      "title": "You can't continue yet",
       "noAreas": "The application must have at least one area.",
       "missingFields": "{{area}} is missing: {{fields}}",
       "unsaved": "{{area}} has unsaved changes."
@@ -456,11 +422,11 @@
         "manual": "Entered manually",
         "search": "Found on the map"
       }
-    }
+    },
+    "loading": "Loading the areas",
+    "loadError": "The areas could not be loaded. Try again later or contact support."
   },
   "mapStep": {
-    "mapPlaceholder": "Interactive map coming later",
-    "createError": "The areas could not be created. Try again later or contact support.",
     "title": "Map",
     "cannotFindRoad": "Can't find the road?",
     "searchLabel": "Search road",
@@ -468,13 +434,10 @@
     "searchResults": "Search results",
     "noResults": "No roads found",
     "searchError": "The road search is not working right now. Try again later, or add the road manually.",
-    "resultCount_one": "{{count}} road found. Use the up and down arrows and press Enter to select or deselect a road.",
-    "resultCount_other": "{{count}} roads found. Use the up and down arrows and press Enter to select or deselect a road.",
-    "selectedRoads": "Selected roads",
-    "noSelectedRoads": "You have not selected any roads yet.",
-    "removeRoad": "Remove {{road}}",
-    "remove": "Remove",
-    "ownershipRequired": "Choose whether the road is a municipal road or a private road."
+    "resultCount_one": "{{count}} road found. Use the up and down arrows and press Enter to choose a road.",
+    "resultCount_other": "{{count}} roads found. Use the up and down arrows and press Enter to choose a road.",
+    "ownershipRequired": "Choose whether the road is a municipal road or a private road.",
+    "roadDialogTitle": "Add road as an area"
   },
   "home": {
     "createRoadPermit": "Apply for a road occupancy permit",

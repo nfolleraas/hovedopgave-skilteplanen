@@ -326,39 +326,6 @@
     "unavailable": "Kommer senere",
     "createDraftError": "Ansøgningskladden kunne ikke oprettes. Prøv igen."
   },
-  "devApplications": {
-    "loadError": "Ansøgningerne kunne ikke hentes. Kører API'et?",
-    "createError": "Ansøgningen kunne ikke oprettes, prøv igen.",
-    "title": "Testansøgninger",
-    "intro": "Kun til test: vælg en ansøgning, eller opret en ny kladde.",
-    "type": "Ansøgningstype",
-    "create": "Opret ny ansøgning",
-    "loading": "Henter ansøgninger",
-    "none": "Der er ingen ansøgninger endnu.",
-    "caseNumber": "Sagsnr.",
-    "status": "Status",
-    "areaCount": "Områder",
-    "backToList": "← Alle testansøgninger",
-    "statuses": {
-      "Draft": "Kladde",
-      "InProgress": "I gang",
-      "Approved": "Godkendt",
-      "Rejected": "Afvist",
-      "ChangeRequired": "Rettelse påkrævet"
-    }
-  },
-  "applicationWizard": {
-    "back": "Tilbage",
-    "next": "Næste",
-    "documentTitle": "{{step}} – Ansøgningsplatformen",
-    "loading": "Henter ansøgningen",
-    "steps": {
-      "map": "Kort",
-      "areas": "Områder"
-    },
-    "caseNotFound": "Ansøgningen blev ikke fundet.",
-    "loadError": "Ansøgningen kunne ikke hentes, prøv igen senere eller kontakt supporten."
-  },
   "areas": {
     "cardTitle": "Område {{number}} {{road}}",
     "areaNumber": "Område {{number}}",
@@ -407,7 +374,6 @@
       "none": "Ingen beskrivelse"
     },
     "summary": {
-      "title": "Du kan ikke gå videre endnu",
       "noAreas": "Der skal være mindst ét område på ansøgningen.",
       "missingFields": "{{area}} mangler: {{fields}}",
       "unsaved": "{{area}} har ændringer, der ikke er gemt."
@@ -456,11 +422,11 @@
         "manual": "Indtastet manuelt",
         "search": "Fundet på kortet"
       }
-    }
+    },
+    "loading": "Henter områderne",
+    "loadError": "Områderne kunne ikke hentes, prøv igen senere eller kontakt supporten."
   },
   "mapStep": {
-    "mapPlaceholder": "Interaktivt kort kommer senere",
-    "createError": "Områderne kunne ikke oprettes, prøv igen senere eller kontakt supporten.",
     "title": "Kort",
     "cannotFindRoad": "Kan du ikke finde vejen?",
     "searchLabel": "Søg vej",
@@ -468,13 +434,10 @@
     "searchResults": "Søgeresultater",
     "noResults": "Ingen veje fundet",
     "searchError": "Vejsøgningen virker ikke lige nu. Prøv igen senere, eller tilføj vejen manuelt.",
-    "resultCount_one": "{{count}} vej fundet. Brug pil op og ned og tryk Enter for at vælge eller fravælge en vej.",
-    "resultCount_other": "{{count}} veje fundet. Brug pil op og ned og tryk Enter for at vælge eller fravælge en vej.",
-    "selectedRoads": "Valgte veje",
-    "noSelectedRoads": "Du har ikke valgt nogen veje endnu.",
-    "removeRoad": "Fjern {{road}}",
-    "remove": "Fjern",
-    "ownershipRequired": "Vælg om vejen er en kommunevej eller privat fællesvej."
+    "resultCount_one": "{{count}} vej fundet. Brug pil op og ned og tryk Enter for at vælge en vej.",
+    "resultCount_other": "{{count}} veje fundet. Brug pil op og ned og tryk Enter for at vælge en vej.",
+    "ownershipRequired": "Vælg om vejen er en kommunevej eller privat fællesvej.",
+    "roadDialogTitle": "Tilføj vej som område"
   },
   "home": {
     "createRoadPermit": "Opret tilladelse til råden over vej",

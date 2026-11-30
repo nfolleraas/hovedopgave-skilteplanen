@@ -9,7 +9,7 @@ import {
   toAreaFormValues,
   toAreaInput,
   validateArea,
-} from '../../src/pages/areas-page/area-validation.js';
+} from '../../src/pages/application-page/create-road-permit/areas/area-validation.js';
 import type { Area, AreaFormValues } from '../../src/types/area.types.js';
 import { ApplicationType, Status } from '../../src/types/prisma-enums.js';
 

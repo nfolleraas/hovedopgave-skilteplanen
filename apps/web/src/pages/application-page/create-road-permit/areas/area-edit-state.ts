@@ -2,7 +2,7 @@ import type {
   Area,
   AreaFormField,
   AreaFormValues,
-} from '../../types/area.types.js';
+} from '../../../../types/area.types.js';
 import { emptyAreaFormValues, toAreaFormValues } from './area-validation.js';
 
 /**

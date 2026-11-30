@@ -27,13 +27,7 @@ export function AreasStepHeader({
   const { t } = useTranslation();
   return (
     <>
-      <Typography
-        component="h1"
-        id="step-title"
-        sx={{ mb: 2 }}
-        tabIndex={-1}
-        variant="h5"
-      >
+      <Typography component="h3" id="areas-title" sx={{ mb: 2 }} variant="h6">
         {t('areas.title')}
       </Typography>
       {!canEdit && (
