@@ -108,6 +108,24 @@ describe('Road area dialog', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
+  it('opens the road status menu inside the map container in fullscreen', async () => {
+    const user = userEvent.setup();
+    const map = document.body.appendChild(document.createElement('div'));
+    await renderWithTranslations(
+      <RoadAreaDialog
+        container={() => map}
+        initialValues={values}
+        onClose={vi.fn()}
+        onSave={vi.fn(async () => null)}
+      />,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: /road status/i }));
+
+    expect(map.contains(screen.getByRole('listbox'))).toBe(true);
+    map.remove();
+  });
+
   it('dismisses on Escape without saving', async () => {
     const { user, onClose, onSave } = await openDialog();
 

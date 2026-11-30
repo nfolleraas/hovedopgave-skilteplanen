@@ -218,6 +218,8 @@ export function RoadAreaDialog({
               onChange={(event) => change('roadOwnership', event.target.value)}
               required
               select
+              // In fullscreen only the map is shown, so the menu opens there too.
+              slotProps={{ select: { MenuProps: { container } } }}
               value={values.roadOwnership}
             >
               {Object.values(RoadOwnership).map((ownership) => (
@@ -235,6 +237,8 @@ export function RoadAreaDialog({
               onChange={(event) => change('usage', event.target.value)}
               required
               select
+              // In fullscreen only the map is shown, so the menu opens there too.
+              slotProps={{ select: { MenuProps: { container } } }}
               value={values.usage}
             >
               <MenuItem disabled value="">
