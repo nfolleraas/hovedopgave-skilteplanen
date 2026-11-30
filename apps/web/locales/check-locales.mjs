@@ -35,6 +35,11 @@ function flatten(catalog, prefix = '', leaves = new Map()) {
   return leaves;
 }
 
+/**
+ * Reads a translation file as flat dotted keys.
+ * @param {string} path - The translation.json file
+ * @returns {Promise<Map<string, unknown>>} The text of each key
+ */
 async function readCatalog(path) {
   return flatten(JSON.parse(await readFile(path, 'utf8')));
 }

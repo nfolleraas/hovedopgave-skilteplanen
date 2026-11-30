@@ -136,6 +136,12 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
   return <RoadPermitForm caseNumber={caseNumber} draft={result.draft} />;
 }
 
+/**
+ * Loads a list of choices once, and again when retry is called.
+ * @param load - Loads the choices
+ * @returns The choices (undefined while loading, null after a failure) and a
+ * retry function
+ */
 function usePermitChoices<T>(load: () => Promise<T[]>) {
   const [choices, setChoices] = useState<T[] | null>();
 

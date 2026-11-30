@@ -73,6 +73,11 @@ export function AreasStep({
   const canEdit = canEditAreas(application.status);
   const active = getActiveEntry(state);
   const savedCount = state.entries.filter((entry) => entry.saved).length;
+  /**
+   * Gets the heading of an area, such as its road name.
+   * @param entry - The area
+   * @returns The translated title
+   */
   const titleFor = (entry: AreaEntry) => areaTitleFor(t, state, entry);
 
   // Areas start collapsed. A form only opens through "Redigér" or
@@ -137,6 +142,11 @@ export function AreasStep({
     }
   }
 
+  /**
+   * Starts deleting an area. An unsaved area is dropped at once, the last
+   * saved area is refused, and other saved areas ask for confirmation.
+   * @param entry - The area to delete
+   */
   function handleDelete(entry: AreaEntry) {
     setNotice(null);
     if (!entry.saved) {
@@ -152,6 +162,10 @@ export function AreasStep({
     setDeleteTarget(entry.saved);
   }
 
+  /**
+   * Deletes the confirmed area in the API and shows the result.
+   * @returns A promise that resolves when the request has finished
+   */
   async function confirmDelete() {
     if (!deleteTarget) return;
     setIsDeleting(true);

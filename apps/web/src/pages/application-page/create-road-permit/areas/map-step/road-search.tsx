@@ -75,13 +75,27 @@ export function RoadSearch({ onSelect }: RoadSearchProps) {
   const hasAnswer = searchedQuery !== '' && !searchFailed;
   const showPopup = isOpen && hasAnswer;
   const showList = showPopup && results.length > 0;
+  /**
+   * Builds the element ID of a search result, used by aria-activedescendant.
+   * @param index - The position of the result
+   * @returns The unique ID
+   */
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
+  /**
+   * Closes the result list and passes the chosen road on.
+   * @param road - The chosen road
+   */
   function choose(road: RoadSearchResult) {
     setIsOpen(false);
     onSelect(road);
   }
 
+  /**
+   * Moves through the results with the arrow keys, chooses with Enter and
+   * closes with Escape.
+   * @param event - The key event from the search field
+   */
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'ArrowDown') {
       event.preventDefault();

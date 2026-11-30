@@ -63,6 +63,11 @@ export function RoadAreaDialog({
   const { t } = useTranslation();
   const idPrefix = useId();
   const titleId = `${idPrefix}-title`;
+  /**
+   * Builds the element ID of a dialog field.
+   * @param field - The dialog field
+   * @returns The unique ID
+   */
   const fieldId = (field: RoadAreaField) => `${idPrefix}-${field}`;
   const usageTypes = getUsageTypes(t);
   const [values, setValues] = useState(initialValues);
@@ -76,6 +81,11 @@ export function RoadAreaDialog({
       ? undefined
       : t('mapStep.ownershipRequired'),
   };
+  /**
+   * Gets the error to show for a field. Errors show after a save attempt.
+   * @param field - The dialog field
+   * @returns The error text, or undefined
+   */
   const errorFor = (field: RoadAreaField) =>
     submitted ? errors[field] : undefined;
   const roadHint =

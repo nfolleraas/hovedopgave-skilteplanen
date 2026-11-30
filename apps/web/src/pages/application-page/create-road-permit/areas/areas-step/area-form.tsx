@@ -102,6 +102,12 @@ export function AreaForm({
     values.widthInMeters,
   );
 
+  /**
+   * Picks the error to show now. Format errors show once the field has been
+   * left, missing fields only after a save attempt.
+   * @param field - The form field
+   * @returns The error code to show, or undefined
+   */
   function visibleError(field: AreaFormField) {
     const error = errors[field];
     if (!error) return undefined;
@@ -111,6 +117,12 @@ export function AreaForm({
       : undefined;
   }
 
+  /**
+   * Builds the text below a field: its error and, for long text fields, a
+   * character count.
+   * @param field - The form field
+   * @returns The helper text, or undefined when there is none
+   */
   function helperText(field: AreaFormField): ReactNode {
     const error = visibleError(field);
     const errorText = error ? t(`areas.errors.${error}`) : undefined;
@@ -130,8 +142,15 @@ export function AreaForm({
     );
   }
 
-  // MUI links the label and helperText to the input, so the label stays
-  // accessible even though it is shown above the field.
+  /**
+   * Builds the shared TextField props for a form field. MUI links the label
+   * and helperText to the input, so the label stays accessible even though it
+   * is shown above the field.
+   * @param field - The form field
+   * @param required - Whether the field is marked as required
+   * @param htmlInput - Extra attributes for the input element
+   * @returns The props to spread on a TextField
+   */
   function fieldProps(
     field: AreaFormField,
     required = false,
@@ -164,6 +183,12 @@ export function AreaForm({
     };
   }
 
+  /**
+   * Builds the menu items of a select from an enum.
+   * @param enumValues - The enum whose values become options
+   * @param labelKeys - The translation key of each value
+   * @returns One menu item per value
+   */
   function options<T extends string>(
     enumValues: Record<string, T>,
     labelKeys: Record<T, string>,
@@ -181,6 +206,11 @@ export function AreaForm({
   // replaces MUI's own aria-describedby, so the helper text (error or
   // character count) is added too.
   const hintId = `${idPrefix}-house-number-hint`;
+  /**
+   * Builds the props of a house number field, described by the shared hint.
+   * @param field - The house number field
+   * @returns The props to spread on a TextField
+   */
   function withHint(field: AreaFormField) {
     const hasHelperText = visibleError(field) || countedFields.has(field);
     const describedBy = hasHelperText
