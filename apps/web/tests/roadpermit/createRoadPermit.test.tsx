@@ -27,6 +27,7 @@ import ApplicationPage from '../../src/pages/application-page';
 import CreateRoadPermitPage from '../../src/pages/application-page/create-road-permit';
 import type { Document } from '../../src/pages/documents-page/document.types';
 import { renderWithTranslations } from '../renderWithTranslations';
+import { uploadRequiredSignPlan } from './uploadRequiredSignPlan';
 
 vi.mock('../../src/api/roadPermit.api', () => ({
   createRoadPermitDraft: vi.fn(),
@@ -177,6 +178,11 @@ async function fillRequiredDetails(user: UserEvent) {
     screen.getByRole('checkbox', { name: 'Type B', exact: true }),
   );
   await next(user);
+  await uploadRequiredSignPlan({
+    applicationId: draftId,
+    uploadDocument,
+    user,
+  });
   await next(user);
 }
 
