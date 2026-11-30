@@ -2,17 +2,16 @@ export const applicantSaveError =
   'Kunne ikke gemme ansøgeren. Prøv igen senere eller kontakt support.';
 
 export class ApplicantSaveError extends Error {
+  readonly field: 'email' | 'cvrNumber';
   /**
    * Creates an error that the form can display beside a duplicate field.
    *
    * @param message - User-facing explanation from the API.
    * @param field - Applicant field associated with the error.
    */
-  constructor(
-    message: string,
-    readonly field: 'email' | 'cvrNumber',
-  ) {
+  constructor(message: string, field: 'email' | 'cvrNumber') {
     super(message);
+    this.field = field;
   }
 }
 

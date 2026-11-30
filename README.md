@@ -25,14 +25,20 @@ containerne.
 
 ## ENV
 
-Når du har klonet projektet, skal du oprette en lokal `.env`-fil i `.devcontainer/`. Filen indeholder de indstillinger og hemmelige værdier, projektet skal bruge for at køre, og den bliver ikke delt via Git.
+Projektet bruger tre lokale `.env`-filer. Opret hver fil ud fra
+`.env.example` i samme mappe, og udfyld værdierne lokalt.
 
-### Opsætning
+| Fil | Indhold |
+| --- | --- |
+| `.devcontainer/.env` | PostgreSQL og databaseforbindelsen til dev containeren |
+| `apps/api/.env` | Cloudflare R2-konfiguration og serverens adgangsnøgler |
+| `apps/web/.env` | Offentlig frontendkonfiguration, herunder `VITE_API_URL` og `VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN` |
 
-1. Gå til mappen `.devcontainer/`.
-2. Kopiér `.env.example`, og omdøb kopien til `.env`.
-3. Åbn `.env`, og erstat alle værdier med `<>` omkring (inkl. `<` og `>`) med de rigtige værdier fra Discord.
-4. Åbn projektet i dev containeren: tryk `Ctrl+Shift+P` og vælg `Dev Containers: Open Folder in Dev Container`.
+Git ignorerer de lokale `.env`-filer. Vite gør frontendværdierne tilgængelige
+i browseren, så brug kun offentlige værdier i frontendkonfigurationen.
+
+Åbn projektet i dev containeren med `Ctrl+Shift+P` og vælg
+`Dev Containers: Open Folder in Dev Container`.
 
 ## Brug af dev containeren
 

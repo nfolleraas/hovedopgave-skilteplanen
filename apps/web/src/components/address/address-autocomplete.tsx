@@ -4,7 +4,7 @@ import {
   type AddressOption,
   type AddressSuggestion,
   searchAddresses,
-} from '../../api/addresses.api.js';
+} from '../../api/applicant-addresses.api.js';
 
 const minQueryLength = 2;
 const maxQueryLength = 73;

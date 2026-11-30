@@ -1,7 +1,7 @@
 import { Box, Button, Container, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import type { AddressSuggestion } from '../../api/addresses.api.js';
+import type { AddressSuggestion } from '../../api/applicant-addresses.api.js';
 import AddressAutocomplete from '../../components/address/address-autocomplete.js';
 import {
   ApplicantSaveError,
