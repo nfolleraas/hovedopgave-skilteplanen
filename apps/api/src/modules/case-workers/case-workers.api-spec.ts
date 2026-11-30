@@ -1,5 +1,5 @@
 import { randomBytes, scryptSync } from 'node:crypto';
-import { type INestApplication, Logger } from '@nestjs/common';
+import { type INestApplication, Logger, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -75,6 +75,14 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       .compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api');
+    // biome-ignore lint/correctness/useHookAtTopLevel: NestJS configures request validation here.
+    app.useGlobalPipes(
+      new ValidationPipe({
+        forbidNonWhitelisted: true,
+        transform: true,
+        whitelist: true,
+      }),
+    );
     await app.init();
     const client = request(app.getHttpServer());
     const collectionPath = '/api/case-workers';
@@ -85,7 +93,15 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     await client.get(collectionPath).expect(503);
     await client.get(workerPath).expect(503);
     await client.post(collectionPath).send(input).expect(503);
-    await client.patch(workerPath).send(input).expect(503);
+    await client
+      .patch(workerPath)
+      .send({
+        name: input.name,
+        email: input.email,
+        phoneNumber: input.phoneNumber,
+        isSuperUser: input.isSuperUser,
+      })
+      .expect(503);
     await client.delete(workerPath).expect(503);
     vi.stubEnv('NODE_ENV', 'test');
     vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', '');
@@ -178,6 +194,26 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     await expect(
       service.update(input.employeeNumber, actorEmployeeNumber, update),
     ).rejects.toMatchObject({ status: 403 });
+
+    const actorPath = `${collectionPath}/${actorEmployeeNumber}`;
+    const actorUpdate = {
+      name: 'Updated Superuser',
+      email: `superuser-${marker}@example.test`,
+      phoneNumber: '87654321',
+      isSuperUser: true,
+    };
+    const { body: updatedActor } = await client
+      .patch(actorPath)
+      .send(actorUpdate)
+      .expect(200);
+    expect(updatedActor).toMatchObject(actorUpdate);
+    const { body: lastSuperUserError } = await client
+      .patch(actorPath)
+      .send({ ...actorUpdate, isSuperUser: false })
+      .expect(409);
+    expect(lastSuperUserError.message).toBe(
+      'The municipality must retain a superuser',
+    );
 
     const audit = vi.spyOn(Logger.prototype, 'log');
     try {
@@ -345,7 +381,9 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       await prisma.auditLog.deleteMany({
         where: {
           actorEmployeeNumber,
-          targetEmployeeNumber: input.employeeNumber,
+          targetEmployeeNumber: {
+            in: [actorEmployeeNumber, input.employeeNumber],
+          },
         },
       });
       if (applicationFixture) {

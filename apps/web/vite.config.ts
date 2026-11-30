@@ -6,7 +6,7 @@ const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:3000';
 
 // https://vite.dev/config/
 export default defineConfig(() => {
-  const envDir = fileURLToPath(new URL('../../.devcontainer', import.meta.url));
+  const envDir = fileURLToPath(new URL('.', import.meta.url));
   return {
     envDir,
     // Address lookups and the map use the public browser token.

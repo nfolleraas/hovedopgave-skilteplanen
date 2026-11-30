@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   lookupAddress,
   parseAddressLookup,
@@ -7,25 +7,7 @@ import {
 } from './addresses.api.js';
 
 describe('Adressevælger response mapping', () => {
-  beforeEach(() => {
-    vi.stubEnv('VITE_DATAFORSYNINGEN_TOKEN', 'address-test-fixture');
-  });
-  afterEach(() => vi.unstubAllEnvs());
-
-  it('rejects missing configuration before sending an address request', async () => {
-    vi.stubEnv('VITE_DATAFORSYNINGEN_TOKEN', '');
-    const fetch = vi.fn();
-    vi.stubGlobal('fetch', fetch);
-    await expect(searchAddresses('Testvej')).rejects.toThrow(
-      'Address search is not configured.',
-    );
-    await expect(lookupAddress('address-id')).rejects.toThrow(
-      'Address search is not configured.',
-    );
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it('searches Adressevælger directly with the configured public token', async () => {
+  it('searches Adressevælger directly with the same public token as the road permit', async () => {
     const originalFetch = globalThis.fetch;
     const controller = new AbortController();
     try {
@@ -34,7 +16,7 @@ describe('Adressevælger response mapping', () => {
         expect(url.origin).toBe('https://adressevaelger.dk');
         expect(url.pathname).toBe('/husnumre/soeg');
         expect(url.searchParams.get('tekst')).toBe('Testvej 1');
-        expect(url.searchParams.get('token')).toBe('address-test-fixture');
+        expect(url.searchParams.get('token')).toBe('adressevaelger123');
         expect(options?.signal).toBeTruthy();
         expect(options?.signal?.aborted).toBe(false);
         return Response.json({ status: 'ok', fund: [] });
@@ -54,11 +36,11 @@ describe('Adressevælger response mapping', () => {
         const url = new URL(String(input));
         expect(url.origin).toBe('https://adressevaelger.dk');
         expect(url.pathname).toBe('/husnumre/address-id');
-        expect(url.searchParams.get('token')).toBe('address-test-fixture');
+        expect(url.searchParams.get('token')).toBe('adressevaelger123');
         return new Response(null, { status: 503 });
       };
       await expect(lookupAddress('address-id')).rejects.toThrow(
-        /Address lookup failed/,
+        /Address request failed/,
       );
     } finally {
       globalThis.fetch = originalFetch;

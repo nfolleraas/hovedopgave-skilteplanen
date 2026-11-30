@@ -6,6 +6,56 @@ import type {
 
 const apiUrl = '/api/case-workers';
 
+const saveErrorsByMessage = {
+  'Employee number already exists': 'duplicateEmployeeNumber',
+  'A caseworker with this email already exists in this municipality':
+    'duplicateEmail',
+  'Email already belongs to another caseworker': 'duplicateEmail',
+  'The municipality must retain a superuser': 'lastSuperUser',
+} as const;
+
+type SaveErrorCode =
+  | (typeof saveErrorsByMessage)[keyof typeof saveErrorsByMessage]
+  | 'saveForbidden'
+  | 'saveNotFound'
+  | 'saveUnavailable'
+  | 'saveError'
+  | 'updateSaveError';
+
+export class CaseWorkerSaveError extends Error {
+  readonly code: SaveErrorCode;
+
+  constructor(code: SaveErrorCode) {
+    super(code);
+    this.code = code;
+  }
+}
+
+async function readSavedCaseWorker(
+  response: Response,
+  fallback: 'saveError' | 'updateSaveError',
+): Promise<CaseWorker> {
+  if (response.ok) return response.json();
+
+  const body: unknown = await response.json().catch(() => null);
+  if (typeof body === 'object' && body !== null && 'message' in body) {
+    for (const [message, code] of Object.entries(saveErrorsByMessage)) {
+      if (body.message === message) throw new CaseWorkerSaveError(code);
+    }
+  }
+
+  switch (response.status) {
+    case 403:
+      throw new CaseWorkerSaveError('saveForbidden');
+    case 404:
+      throw new CaseWorkerSaveError('saveNotFound');
+    case 503:
+      throw new CaseWorkerSaveError('saveUnavailable');
+    default:
+      throw new CaseWorkerSaveError(fallback);
+  }
+}
+
 /** Loads the sagsbehandlere available to the current superuser. */
 export async function getCaseWorkers(
   signal: AbortSignal,
@@ -15,30 +65,17 @@ export async function getCaseWorkers(
   return response.json();
 }
 
-/** Creates a caseworker and reports a duplicate separately from other errors. */
+/** Creates a caseworker and reports the reason if the API rejects the save. */
 export async function createCaseWorker(
   input: CaseWorkerInput,
-): Promise<
-  { caseWorker: CaseWorker } | { duplicate: 'employeeNumber' | 'email' }
-> {
+): Promise<CaseWorker> {
   const response = await fetch(apiUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
 
-  if (response.status === 409) {
-    const body = (await response.json().catch(() => null)) as {
-      message?: string;
-    } | null;
-    return {
-      duplicate: body?.message?.toLowerCase().includes('email')
-        ? 'email'
-        : 'employeeNumber',
-    };
-  }
-  if (!response.ok) throw new Error('Could not create caseworker');
-  return { caseWorker: await response.json() };
+  return readSavedCaseWorker(response, 'saveError');
 }
 
 /** Updates a caseworker and returns the saved details. */
@@ -52,8 +89,7 @@ export async function updateCaseWorker(
     body: JSON.stringify(input),
   });
 
-  if (!response.ok) throw new Error('Could not update caseworker');
-  return response.json();
+  return readSavedCaseWorker(response, 'updateSaveError');
 }
 
 /** Deletes a caseworker and releases their assigned applications. */

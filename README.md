@@ -25,14 +25,18 @@ containerne.
 
 ## ENV
 
-Når du har klonet projektet, skal du oprette en lokal `.env`-fil i `.devcontainer/`. Filen indeholder de indstillinger og hemmelige værdier, projektet skal bruge for at køre, og den bliver ikke delt via Git.
+Kopiér `.env.example` til `.env` i hver af de tre mapper. De lokale
+`.env`-filer er ignoreret af Git.
 
-### Opsætning
+| Lokal fil | Indhold |
+| --- | --- |
+| `.devcontainer/.env` | PostgreSQL-indstillinger og databaseforbindelsen til dev containeren. |
+| `apps/api/.env` | API'ets indstillinger til Cloudflare R2. API'et får `DATABASE_URL` fra dev containeren. |
+| `apps/web/.env` | Frontendens API-sti og det offentlige Dataforsyningen-token. |
 
-1. Gå til mappen `.devcontainer/`.
-2. Kopiér `.env.example`, og omdøb kopien til `.env`.
-3. Åbn `.env`, og erstat alle værdier med `<>` omkring (inkl. `<` og `>`) med de rigtige værdier fra Discord.
-4. Åbn projektet i dev containeren: tryk `Ctrl+Shift+P` og vælg `Dev Containers: Open Folder in Dev Container`.
+Erstat pladsholderne i de lokale filer med de værdier, der er delt for
+projektet. Åbn derefter projektet med **Dev Containers: Open Folder in Dev
+Container**.
 
 ## Brug af dev containeren
 

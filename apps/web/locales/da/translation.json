@@ -3,10 +3,9 @@
     "title": "Siden blev ikke fundet"
   },
   "navigation": {
-    "skipToContent": "Gå til hovedindhold",
-    "home": "Hjem",
-    "application": "Ansøgning",
     "skipToMain": "Spring til hovedindhold",
+    "skipToContent": "Gå til hovedindhold",
+    "application": "Ansøgning",
     "openUserMenu": "Åbn brugermenu",
     "settings": "Indstillinger",
     "logOut": "Log af",
@@ -14,13 +13,6 @@
     "danish": "Dansk",
     "english": "Engelsk",
     "main": "Hovednavigation"
-  },
-  "address": {
-    "lookupError": "Adresser kunne ikke hentes. Prøv at søge igen.",
-    "noOptions": "Ingen forslag. Prøv vejnavn, husnummer og postnummer.",
-    "help": "Vælg en adresse eller et vejforslag.",
-    "label": "Adresse",
-    "placeholder": "Søg efter adresse…"
   },
   "admin": {
     "openMenu": "Åbn administrationsmenu",
@@ -50,16 +42,21 @@
       "no": "Nej",
       "delete": "Slet",
       "updateAction": "Opdater",
+      "deleteTitle": "Slet sagsbehandler",
       "deleteForbidden": "Du har ikke tilladelse til at slette denne sagsbehandler.",
       "deleteConflict": "Sagsbehandleren kan ikke slettes, fordi det ville bryde en regel.",
       "deleteSave": "Sagsbehandleren kunne ikke slettes. Prøv igen.",
-      "deleteTitle": "Slet sagsbehandler",
       "deleteConfirmation": "Er du sikker på, at du vil slette {{name}}?",
       "cancel": "Annuller",
-      "update": "Opdater sagsbehandler",
       "duplicateEmployeeNumber": "Medarbejdernummeret er allerede i brug.",
       "duplicateEmail": "E-mailadressen er allerede i brug.",
+      "lastSuperUser": "Kommunen skal have mindst én superbruger.",
+      "saveForbidden": "Du skal være superbruger for at gemme sagsbehandlere.",
+      "saveNotFound": "Sagsbehandleren findes ikke længere. Luk formularen og genindlæs listen.",
+      "saveUnavailable": "API’et kan ikke identificere den aktive sagsbehandler. Kontrollér udviklingsopsætningen.",
+      "updateSaveError": "Sagsbehandleren kunne ikke opdateres. Prøv igen.",
       "saveError": "Sagsbehandleren kunne ikke oprettes. Prøv igen.",
+      "update": "Opdater sagsbehandler",
       "invalidName": "Indtast et navn med bogstaver, eventuelt med mellemrum, bindestreg eller apostrof.",
       "employeeNumberHelp": "Brug 1–10 bogstaver (A–Z) eller cifre.",
       "invalidEmail": "Indtast en gyldig e-mailadresse.",
@@ -311,11 +308,6 @@
       "retry": "Prøv at indlæse kommuner igen",
       "label": "Kommune"
     },
-    "contact": {
-      "name": "Navn",
-      "phone": "Telefonnummer",
-      "email": "E-mail"
-    },
     "documents": {
       "heading": "Bilag til ansøgningen",
       "placeholder": "Her vil du kunne vedhæfte dokumenter, tegninger og andre filer til din ansøgning."
@@ -396,36 +388,18 @@
       "scopeApproaching": "Bagfrakommende trafik",
       "measure": "Type {{type}}",
       "noProtection": "Ingen beskyttelsesgrad"
+    },
+    "contact": {
+      "name": "Navn",
+      "phone": "Telefonnummer",
+      "email": "E-mail"
     }
   },
   "actors": {
-    "loading": "Henter aktører…",
-    "retry": "Prøv igen",
-    "empty": "Der er endnu ingen aktører på ansøgningen.",
-    "deleted": "{{name}} er slettet.",
-    "update": "Opdater",
-    "updateLabel": "Opdater {{name}}",
-    "delete": "Slet",
-    "deleteLabel": "Slet {{name}}",
-    "phoneNumber": "Telefonnummer",
-    "email": "E-mail",
-    "department": "Afdeling",
-    "contacts": "Kontaktpersoner",
-    "noContacts": "Der er endnu ingen kontaktpersoner på aktøren.",
-    "contactPhone": "Telefonnummer: {{phoneNumber}}",
-    "contactEmail": "E-mail: {{email}}",
-    "createContact": "Opret kontakt",
-    "createContactLabel": "Opret kontakt for {{name}}",
-    "createContactHint": "Kontaktoprettelse kommer senere.",
-    "create": "Opret aktør",
-    "cvrNumber": "CVR-nummer",
-    "cvrLookupHint": "Bekræft CVR-nummeret for at hente virksomhedens oplysninger.",
-    "cvrLookupSearch": "Søg",
     "errors": {
-      "load": "Aktørerne kunne ikke hentes. Prøv igen.",
       "addressLookup": "Adressen kunne ikke verificeres. Prøv igen.",
-      "name": "Navn må kun indeholde bogstaver.",
       "notFound": "Aktøren findes ikke længere. Opdater siden.",
+      "load": "Aktørerne kunne ikke hentes. Prøv igen.",
       "delete": "Aktøren kunne ikke slettes. Prøv igen."
     },
     "addressSearching": "Søger efter adresser…",
@@ -436,6 +410,9 @@
     "addressOpen": "Vis adresseforslag",
     "address": "Adresse",
     "addressPlaceholder": "Vejnavn, nr., postnr. og by",
+    "cvrLookupHint": "Bekræft CVR-nummeret for at hente virksomhedens oplysninger.",
+    "cvrNumber": "CVR-nummer",
+    "cvrLookupSearch": "Søg",
     "roles": {
       "Supplier": "Leverandør",
       "Contractor": "Entreprenør",
@@ -444,6 +421,25 @@
       "Private": "Privat"
     },
     "role": "Rolle",
+    "deleted": "{{name}} er slettet.",
+    "loading": "Henter aktører…",
+    "retry": "Prøv igen",
+    "empty": "Der er endnu ingen aktører på ansøgningen.",
+    "updateLabel": "Opdater {{name}}",
+    "update": "Opdater",
+    "deleteLabel": "Slet {{name}}",
+    "delete": "Slet",
+    "phoneNumber": "Telefonnummer",
+    "email": "E-mail",
+    "department": "Afdeling",
+    "contacts": "Kontaktpersoner",
+    "noContacts": "Der er endnu ingen kontaktpersoner på aktøren.",
+    "contactPhone": "Telefonnummer: {{phoneNumber}}",
+    "contactEmail": "E-mail: {{email}}",
+    "createContactLabel": "Opret kontakt for {{name}}",
+    "createContactHint": "Kontaktoprettelse kommer senere.",
+    "createContact": "Opret kontakt",
+    "create": "Opret aktør",
     "deleteDescription": "Er du sikker på, at du vil slette {{name}}? Aktørens kontaktpersoner bliver også slettet."
   },
   "dialogs": {
@@ -475,6 +471,9 @@
     "createDiggingPermit": "Opret gravetilladelse",
     "title": "Ansøgningsplatformen",
     "intro": "Velkommen til Ansøgningsplatformen"
+  },
+  "address": {
+    "label": "Adresse"
   },
   "login": {
     "title": "",

@@ -105,6 +105,39 @@ html body .MuiButtonBase-root.Mui-focusVisible {
   box-shadow: 0 0 0 6px #ffffff;
 }
 
+:is(#root, body) .record-form .MuiInputBase-input:focus-visible,
+:is(#root, body) .record-form .MuiSwitch-switchBase.Mui-focusVisible {
+  outline: none;
+  box-shadow: none;
+}
+
+:is(#root, body) .record-form .MuiSwitch-switchBase.Mui-focusVisible {
+  background-color: #d5e5f5;
+  color: #1562ad;
+}
+
+:is(#root, body)
+  :is(.record-form, .record-actions)
+  .MuiButton-root:is(:focus-visible, .Mui-focusVisible) {
+  outline: none;
+  box-shadow: none;
+}
+
+:is(#root, body)
+  :is(.record-form, .record-actions)
+  :is(.MuiButton-text, .MuiButton-outlined):is(
+    :focus-visible,
+    .Mui-focusVisible
+  ) {
+  background-color: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+:is(#root, body)
+  :is(.record-form, .record-actions)
+  .MuiButton-contained:is(:focus-visible, .Mui-focusVisible) {
+  filter: brightness(0.75);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

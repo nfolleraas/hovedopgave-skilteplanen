@@ -14,6 +14,7 @@ import type { FormEvent, ReactElement } from 'react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  CaseWorkerSaveError,
   createCaseWorker,
   updateCaseWorker,
 } from '../../../api/case-workers.api.js';
@@ -64,9 +65,7 @@ export default function CreateCaseWorkerForm({
 }: Props): ReactElement {
   const { t } = useTranslation();
   const [invalid, setInvalid] = useState<Field[]>([]);
-  const [failure, setFailure] = useState<
-    'duplicateEmployeeNumber' | 'duplicateEmail' | 'save'
-  >();
+  const [failure, setFailure] = useState<CaseWorkerSaveError['code']>();
   const [saving, setSaving] = useState(false);
   const nameInput = useRef<HTMLInputElement>(null);
 
@@ -117,23 +116,31 @@ export default function CreateCaseWorkerForm({
         });
         onSaved(updated);
       } else {
-        const result = await createCaseWorker(input);
-        if ('duplicate' in result) {
-          setFailure(
-            result.duplicate === 'email'
-              ? 'duplicateEmail'
-              : 'duplicateEmployeeNumber',
-          );
-        } else {
-          onSaved(result.caseWorker);
-        }
+        onSaved(await createCaseWorker(input));
       }
-    } catch {
-      setFailure('save');
+    } catch (error) {
+      setFailure(
+        error instanceof CaseWorkerSaveError
+          ? error.code
+          : worker
+            ? 'updateSaveError'
+            : 'saveError',
+      );
     } finally {
       setSaving(false);
     }
   }
+
+  const failureMessages = {
+    duplicateEmployeeNumber: t('caseworker.management.duplicateEmployeeNumber'),
+    duplicateEmail: t('caseworker.management.duplicateEmail'),
+    lastSuperUser: t('caseworker.management.lastSuperUser'),
+    saveForbidden: t('caseworker.management.saveForbidden'),
+    saveNotFound: t('caseworker.management.saveNotFound'),
+    saveUnavailable: t('caseworker.management.saveUnavailable'),
+    updateSaveError: t('caseworker.management.updateSaveError'),
+    saveError: t('caseworker.management.saveError'),
+  };
 
   return (
     <Dialog
@@ -149,17 +156,11 @@ export default function CreateCaseWorkerForm({
           ? t('caseworker.management.update')
           : t('caseworker.management.create')}
       </DialogTitle>
-      <form noValidate onSubmit={handleSubmit}>
+      <form className="record-form" noValidate onSubmit={handleSubmit}>
         <DialogContent dividers>
           <Stack spacing={2}>
             {failure && (
-              <Alert severity="error">
-                {failure === 'duplicateEmployeeNumber'
-                  ? t('caseworker.management.duplicateEmployeeNumber')
-                  : failure === 'duplicateEmail'
-                    ? t('caseworker.management.duplicateEmail')
-                    : t('caseworker.management.saveError')}
-              </Alert>
+              <Alert severity="error">{failureMessages[failure]}</Alert>
             )}
             <TextField
               autoComplete="name"

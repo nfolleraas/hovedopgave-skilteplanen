@@ -40,7 +40,7 @@ export class CaseWorkersController {
     return this.service.create(this.resolveActor(), data);
   }
 
-  /** Updates another caseworker by their immutable employee number. */
+  /** Updates a caseworker by their immutable employee number. */
   @Patch(':employeeNumber')
   async update(
     @Param('employeeNumber') employeeNumber: string,

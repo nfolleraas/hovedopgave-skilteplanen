@@ -95,11 +95,15 @@ describe('CaseWorkersService', () => {
     expect(repository.create).not.toHaveBeenCalled();
   });
 
-  it('rejects an update to the actor’s own record', async () => {
+  it('reports a conflict when the last superuser tries to remove their own role', async () => {
+    repository.update.mockResolvedValue({ conflict: 'lastSuperUser' });
+
     await expect(
-      service.update(actorEmployeeNumber, actorEmployeeNumber, details),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(repository.update).not.toHaveBeenCalled();
+      service.update(actorEmployeeNumber, actorEmployeeNumber, {
+        ...details,
+        isSuperUser: false,
+      }),
+    ).rejects.toThrow(ConflictException);
   });
 
   it('rejects changing the employee number during an update', async () => {

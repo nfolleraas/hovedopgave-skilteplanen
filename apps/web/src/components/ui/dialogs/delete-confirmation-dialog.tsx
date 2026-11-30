@@ -71,7 +71,7 @@ export function DeleteConfirmationDialog({
           {description ?? t('dialogs.deleteConfirmation.description', { name })}
         </Typography>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogActions className="record-actions" sx={{ px: 3, pb: 2 }}>
         <Button autoFocus disabled={isDeleting} onClick={onClose}>
           {t('dialogs.deleteConfirmation.cancel')}
         </Button>

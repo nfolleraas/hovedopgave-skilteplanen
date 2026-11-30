@@ -1,3 +1,5 @@
+import { getAddressData } from '../utils/adressevaelger.js';
+
 export interface AddressSuggestion {
   id: string;
   title: string;
@@ -9,19 +11,6 @@ export interface VerifiedAddress {
   houseNumber: string;
   postalCode: string;
   city: string;
-}
-
-/**
- * Builds a direct Adressevælger URL using the configured public browser token.
- * @param path - House-number endpoint path
- * @returns The authenticated address lookup URL
- */
-function addressUrl(path: string): URL {
-  const token = import.meta.env.VITE_DATAFORSYNINGEN_TOKEN?.trim();
-  if (!token) throw new Error('Address search is not configured.');
-  const url = new URL(path, 'https://adressevaelger.dk/husnumre/');
-  url.searchParams.set('token', token);
-  return url;
 }
 
 /**
@@ -135,15 +124,12 @@ export async function searchAddresses(
   query: string,
   signal?: AbortSignal,
 ): Promise<AddressSuggestion[]> {
-  const url = addressUrl('soeg');
-  url.searchParams.set('tekst', query);
-  url.searchParams.set('maksimum', '10');
-
-  const response = await fetch(url.toString(), {
-    signal: requestSignal(signal),
-  });
-  if (!response.ok) throw new Error('Address search failed.');
-  return parseAddressSuggestions(await response.json());
+  const data = await getAddressData<unknown>(
+    'soeg',
+    new URLSearchParams({ tekst: query, maksimum: '10' }),
+    requestSignal(signal),
+  );
+  return parseAddressSuggestions(data);
 }
 
 /**
@@ -156,11 +142,10 @@ export async function lookupAddress(
   id: string,
   signal?: AbortSignal,
 ): Promise<VerifiedAddress> {
-  const url = addressUrl(encodeURIComponent(id));
-
-  const response = await fetch(url.toString(), {
-    signal: requestSignal(signal),
-  });
-  if (!response.ok) throw new Error('Address lookup failed.');
-  return parseAddressLookup(await response.json());
+  const data = await getAddressData<unknown>(
+    encodeURIComponent(id),
+    new URLSearchParams(),
+    requestSignal(signal),
+  );
+  return parseAddressLookup(data);
 }

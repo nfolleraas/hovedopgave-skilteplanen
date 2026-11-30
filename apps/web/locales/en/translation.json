@@ -3,10 +3,9 @@
     "title": "Page not found"
   },
   "navigation": {
-    "skipToContent": "Skip to main content",
-    "home": "Home",
-    "application": "Application",
     "skipToMain": "Skip to main content",
+    "skipToContent": "Skip to main content",
+    "application": "Application",
     "openUserMenu": "Open user menu",
     "settings": "Settings",
     "logOut": "Log out",
@@ -14,13 +13,6 @@
     "danish": "Danish",
     "english": "English",
     "main": "Main navigation"
-  },
-  "address": {
-    "lookupError": "Could not load addresses. Try searching again.",
-    "noOptions": "No suggestions. Try a street, house number and postal code.",
-    "help": "Select an address or a street suggestion.",
-    "label": "Address",
-    "placeholder": "Search for an address…"
   },
   "admin": {
     "openMenu": "Open administration menu",
@@ -50,16 +42,21 @@
       "no": "No",
       "delete": "Delete",
       "updateAction": "Update",
+      "deleteTitle": "Delete caseworker",
       "deleteForbidden": "You are not allowed to delete this caseworker.",
       "deleteConflict": "The caseworker cannot be deleted because it would violate a rule.",
       "deleteSave": "Could not delete the caseworker. Try again.",
-      "deleteTitle": "Delete caseworker",
       "deleteConfirmation": "Are you sure you want to delete {{name}}?",
       "cancel": "Cancel",
-      "update": "Update caseworker",
       "duplicateEmployeeNumber": "The employee number is already in use.",
       "duplicateEmail": "The email address is already in use.",
+      "lastSuperUser": "The municipality must have at least one superuser.",
+      "saveForbidden": "You must be a superuser to save caseworkers.",
+      "saveNotFound": "The caseworker no longer exists. Close the form and reload the list.",
+      "saveUnavailable": "The API could not identify the active caseworker. Check the development configuration.",
+      "updateSaveError": "Could not update the caseworker. Try again.",
       "saveError": "Could not create the caseworker. Try again.",
+      "update": "Update caseworker",
       "invalidName": "Enter a name using letters, spaces, hyphens or apostrophes.",
       "employeeNumberHelp": "Use 1–10 letters (A–Z) or digits.",
       "invalidEmail": "Enter a valid email address.",
@@ -311,11 +308,6 @@
       "retry": "Retry loading municipalities",
       "label": "Municipality"
     },
-    "contact": {
-      "name": "Name",
-      "phone": "Phone number",
-      "email": "Email"
-    },
     "documents": {
       "heading": "Attachments for the application",
       "placeholder": "You will be able to attach documents, drawings and other files to your application here."
@@ -396,36 +388,18 @@
       "scopeApproaching": "Traffic approaching from behind",
       "measure": "Type {{type}}",
       "noProtection": "No protection level"
+    },
+    "contact": {
+      "name": "Name",
+      "phone": "Phone number",
+      "email": "Email"
     }
   },
   "actors": {
-    "loading": "Loading actors…",
-    "retry": "Try again",
-    "empty": "There are no actors on the application yet.",
-    "deleted": "{{name}} has been deleted.",
-    "update": "Update",
-    "updateLabel": "Update {{name}}",
-    "delete": "Delete",
-    "deleteLabel": "Delete {{name}}",
-    "phoneNumber": "Phone number",
-    "email": "Email",
-    "department": "Department",
-    "contacts": "Contact persons",
-    "noContacts": "There are no contact persons for this actor yet.",
-    "contactPhone": "Phone number: {{phoneNumber}}",
-    "contactEmail": "Email: {{email}}",
-    "createContact": "Create contact",
-    "createContactLabel": "Create contact for {{name}}",
-    "createContactHint": "Contact creation is coming later.",
-    "create": "Create actor",
-    "cvrNumber": "CVR number",
-    "cvrLookupHint": "Confirm the CVR number to retrieve the company details.",
-    "cvrLookupSearch": "Search",
     "errors": {
-      "load": "The actors could not be loaded. Try again.",
       "addressLookup": "The address could not be verified. Try again.",
-      "name": "Name may only contain letters.",
       "notFound": "The actor no longer exists. Refresh the page.",
+      "load": "The actors could not be loaded. Try again.",
       "delete": "The actor could not be deleted. Try again."
     },
     "addressSearching": "Searching for addresses…",
@@ -436,6 +410,9 @@
     "addressOpen": "Show address suggestions",
     "address": "Address",
     "addressPlaceholder": "Street, number, postal code and city",
+    "cvrLookupHint": "Confirm the CVR number to retrieve the company details.",
+    "cvrNumber": "CVR number",
+    "cvrLookupSearch": "Search",
     "roles": {
       "Supplier": "Supplier",
       "Contractor": "Contractor",
@@ -444,6 +421,25 @@
       "Private": "Private"
     },
     "role": "Role",
+    "deleted": "{{name}} has been deleted.",
+    "loading": "Loading actors…",
+    "retry": "Try again",
+    "empty": "There are no actors on the application yet.",
+    "updateLabel": "Update {{name}}",
+    "update": "Update",
+    "deleteLabel": "Delete {{name}}",
+    "delete": "Delete",
+    "phoneNumber": "Phone number",
+    "email": "Email",
+    "department": "Department",
+    "contacts": "Contact persons",
+    "noContacts": "There are no contact persons for this actor yet.",
+    "contactPhone": "Phone number: {{phoneNumber}}",
+    "contactEmail": "Email: {{email}}",
+    "createContactLabel": "Create contact for {{name}}",
+    "createContactHint": "Contact creation is coming later.",
+    "createContact": "Create contact",
+    "create": "Create actor",
     "deleteDescription": "Are you sure you want to delete {{name}}? The actor's contact persons will also be deleted."
   },
   "dialogs": {
@@ -475,6 +471,9 @@
     "createDiggingPermit": "Apply for a digging permit",
     "title": "Applicantplatform",
     "intro": "Welcome to Applicantplatform."
+  },
+  "address": {
+    "label": "Address"
   },
   "login": {
     "title": "Log in",

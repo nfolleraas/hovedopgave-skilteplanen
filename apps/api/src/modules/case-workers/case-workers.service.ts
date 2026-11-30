@@ -135,18 +135,12 @@ export class CaseWorkersService {
     );
   }
 
-  /** Updates another caseworker in the actor’s municipality and logs the change. */
+  /** Updates a caseworker in the actor’s municipality and logs the change. */
   async update(
     actorEmployeeNumber: string,
     employeeNumber: string,
     data: UpdateCaseWorkerDto,
   ): Promise<CaseWorkerDetails> {
-    if (actorEmployeeNumber === employeeNumber) {
-      throw new ForbiddenException(
-        'A superuser can only update another caseworker',
-      );
-    }
-
     const details = validateDetails(data);
     if ('employeeNumber' in data) {
       throw new BadRequestException('Employee number cannot be changed');

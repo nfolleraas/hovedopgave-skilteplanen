@@ -22,9 +22,9 @@ The [accessibility requirements](accessibility.md) define the minimum standard
 for accessible pages and components, including screen readers, keyboard-only
 navigation, visual accessibility, and clear language for non-technical users.
 
-Address lookups call Adressevælger directly from the browser using the public
-`VITE_DATAFORSYNINGEN_TOKEN` setting, also used by the map. CVR lookups call
-APICVR directly. Neither lookup uses the application proxy.
+Address lookups in the forms and the road-permit map share a browser client
+that calls Adressevælger with its public token. Map layers use
+`VITE_DATAFORSYNINGEN_TOKEN`. CVR lookups call APICVR directly.
 
 ## Temporary feature placeholders
 

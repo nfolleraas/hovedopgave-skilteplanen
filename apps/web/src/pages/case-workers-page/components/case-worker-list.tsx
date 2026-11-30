@@ -306,7 +306,7 @@ export default function CaseWorkerList({
               })
             )}
           </DialogContent>
-          <DialogActions sx={{ p: 2 }}>
+          <DialogActions className="record-actions" sx={{ p: 2 }}>
             <Button onClick={() => setDeleting(undefined)} variant="outlined">
               {t('caseworker.management.cancel')}
             </Button>
