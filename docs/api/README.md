@@ -56,5 +56,5 @@ PostgreSQL and applies migrations before running the API integration suite.
   validation responsibilities, dependency injection, root-module registration,
   and generic Prisma seeder examples.
 - [Areas](../features/areas.md): the areas endpoints and their rules.
-- [Placeholders](../features/placeholders.md): the test-only
-  `dev-applications` module and how to replace it.
+- [Placeholders](../features/placeholders.md): what the areas depend on
+  and how to merge them with the other features.

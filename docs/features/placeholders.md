@@ -5,16 +5,13 @@ anvendelse** i ansøgningen om råden over vejareal. Kladdens sagsnummer er
 områdernes `applicationId`. Kortet er Dataforsyningen-kortet fra
 `components/ui/map/`.
 
-Dette dokument beskriver, hvad områderne er afhængige af, og hvilke dele i
-API'et der stadig er en pladsholder.
+Dette dokument beskriver, hvad områderne er afhængige af, og hvordan de
+flettes sammen med holdets øvrige features.
 
 ## Overblik
 
-| Pladsholder | Hvor | Erstattes af | Svær? |
-| --- | --- | --- | --- |
-| Testansøgninger (API) | [`apps/api/src/modules/dev-applications/`](../../apps/api/src/modules/dev-applications/) | Ansøgnings-modulet | Let: slet modulet |
-
-Det, der **ikke** er en pladsholder, og som skal blive:
+Der er ingen pladsholdere tilbage. Disse dele hører til områderne og skal
+blive:
 
 - API: [`apps/api/src/modules/areas/`](../../apps/api/src/modules/areas/) og
   [`common/application-types.ts`](../../apps/api/src/common/application-types.ts).
@@ -43,20 +40,6 @@ andet udskiftes.
 I webappen hedder objektet `AreaApplication`
 ([`types/area.types.ts`](../../apps/web/src/types/area.types.ts)), og det
 sendes som prop til kort- og områdesektionen.
-
-## Testansøgninger (API)
-
-`DevApplicationsModule` med `GET` og `POST /api/dev/applications` opretter en
-`Applicant`, en `Application` med status `Draft` og den `ExcavationPermit`
-eller `RoadUsePermit`, skemaet kræver, med pladsholderværdier (sagsnummer
-`DEV-GRAVE-<n>` eller `DEV-ROV-<n>`). Modulet indlæses ikke i produktion, og
-webappen bruger det ikke længere.
-
-Sådan fjerner du det:
-
-1. Fjern `DevApplicationsModule` fra `imports` i
-   [`app.module.ts`](../../apps/api/src/app.module.ts).
-2. Slet mappen `apps/api/src/modules/dev-applications/`.
 
 ## Ansøgningsdelen: hent ansøgningen fra jeres eget modul
 

@@ -177,11 +177,10 @@ testarket for UC-034, UC-035 og UC-036.
   er en falsk udgave af område-API'et til komponenttest. Ingen test bruger den
   i øjeblikket.
 
-## Pladsholdere
+## Sammenfletning
 
-API'ets testansøgninger (`dev-applications`) er en pladsholder,
-indtil holdets egne features er klar. Hvad der kan udskiftes, og
-hvordan, står i [Pladsholdere og sammenfletning](placeholders.md).
+Hvad områderne er afhængige af, og hvordan de flettes sammen med holdets
+øvrige features, står i [Pladsholdere og sammenfletning](placeholders.md).
 
 ## Ikke bygget endnu
 
