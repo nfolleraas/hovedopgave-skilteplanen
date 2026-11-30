@@ -11,10 +11,9 @@ import type { FormEvent, ReactElement } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createMunicipality } from '../../api/municipalities.api.js';
-import AddressAutocomplete from '../../components/address/address-autocomplete.js';
-import { parseAddress } from '../../components/address/address-parser.js';
 import AdminLayout from '../../components/layout/app-shell/admin-layout.js';
 import PhoneNumberField from '../../components/municipality/phone-number-field.js';
+import { AddressSearch } from '../../components/ui/address-search/address-search.js';
 import type { CreateMunicipality } from '../../types/municipality.types.js';
 
 const initialValues: CreateMunicipality = {
@@ -187,8 +186,9 @@ export default function CreateMunicipalityPage(): ReactElement {
             </Box>
 
             <Box>
-              <AddressAutocomplete
-                errorMessage={
+              <AddressSearch
+                disabled={saving}
+                error={
                   addressError
                     ? t('municipality.create.addressError')
                     : undefined
@@ -196,29 +196,10 @@ export default function CreateMunicipalityPage(): ReactElement {
                 key={addressKey}
                 onChange={(address) => {
                   setAddressError(false);
-
-                  if (!address) {
-                    setForm((previous) => ({
-                      ...previous,
-                      address: initialValues.address,
-                    }));
-                    return;
-                  }
-
-                  try {
-                    const parsedAddress = parseAddress(address);
-
-                    setForm((previous) => ({
-                      ...previous,
-                      address: parsedAddress,
-                    }));
-                  } catch {
-                    setAddressError(true);
-                    setForm((previous) => ({
-                      ...previous,
-                      address: initialValues.address,
-                    }));
-                  }
+                  setForm((previous) => ({
+                    ...previous,
+                    address: address ?? initialValues.address,
+                  }));
                 }}
               />
             </Box>

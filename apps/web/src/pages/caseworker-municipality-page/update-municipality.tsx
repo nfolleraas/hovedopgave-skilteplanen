@@ -16,9 +16,8 @@ import {
   MunicipalityValidationError,
   updateMunicipality,
 } from '../../api/municipalities.api.js';
-import AddressAutocomplete from '../../components/address/address-autocomplete.js';
-import { parseAddress } from '../../components/address/address-parser.js';
 import PhoneNumberField from '../../components/municipality/phone-number-field.js';
+import { AddressSearch } from '../../components/ui/address-search/address-search.js';
 import type {
   Municipality,
   UpdateMunicipality as MunicipalityUpdate,
@@ -116,7 +115,6 @@ function MunicipalityUpdateForm({
     saved.address,
   );
   const [addressKey, setAddressKey] = useState(0);
-  const [addressError, setAddressError] = useState(false);
   const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>(
     'idle',
   );
@@ -163,7 +161,6 @@ function MunicipalityUpdateForm({
     setEmail(values.email);
     setPhoneNumber(values.phoneNumber);
     setAddress(values.address);
-    setAddressError(false);
     setAddressKey((key) => key + 1);
   }
 
@@ -247,29 +244,12 @@ function MunicipalityUpdateForm({
           />
         </Box>
 
-        <AddressAutocomplete
+        <AddressSearch
           disabled={saving}
-          errorMessage={
-            addressError
-              ? t('municipality.create.addressError')
-              : addressValidationMessage
-          }
-          initialAddressText={`${saved.address.street} ${saved.address.houseNumber}, ${saved.address.postalCode} ${saved.address.city}`}
+          error={addressValidationMessage}
+          initialAddress={saved.address}
           key={addressKey}
-          onChange={(suggestion) => {
-            setAddressError(false);
-            if (!suggestion) {
-              setAddress(null);
-              return;
-            }
-
-            try {
-              setAddress(parseAddress(suggestion));
-            } catch {
-              setAddress(null);
-              setAddressError(true);
-            }
-          }}
+          onChange={setAddress}
         />
 
         {status === 'idle' && !hasChanges && address !== null && (

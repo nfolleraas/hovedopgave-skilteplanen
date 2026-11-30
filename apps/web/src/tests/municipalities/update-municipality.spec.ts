@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { municipality } from './municipality.fixture';
+import { mockAddressSearch, municipality } from './municipality.fixture';
 
 test('updates municipality details from the caseworker sidebar', async ({
   page,
@@ -20,17 +20,11 @@ test('updates municipality details from the caseworker sidebar', async ({
     await route.fulfill({ json: municipality });
   });
 
-  await page.route('**/api/addresses/search?**', (route) =>
-    route.fulfill({
-      json: [
-        {
-          id: 'new-address',
-          titel: 'Vestergade 4, 5000 Odense C',
-          type: 'husnummer',
-        },
-      ],
-    }),
-  );
+  await mockAddressSearch(page, {
+    ...municipality.address,
+    uuid: 'new-address',
+    houseNumber: '4',
+  });
 
   await page.goto('/sagsbehandler/kommuner/7');
   const sidebar = page.getByRole('navigation', { name: 'Sagsbehandling' });

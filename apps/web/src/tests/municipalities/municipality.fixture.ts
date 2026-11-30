@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 export const municipality = {
   id: 7,
   name: 'Testkommune',
@@ -13,3 +15,38 @@ export const municipality = {
     city: 'Odense C',
   },
 };
+
+export async function mockAddressSearch(
+  page: Page,
+  address = municipality.address,
+): Promise<void> {
+  await page.route('https://adressevaelger.dk/husnumre/soeg?*', (route) =>
+    route.fulfill({
+      json: {
+        status: 'ok',
+        fund: [
+          {
+            id: address.uuid,
+            titel: `${address.street} ${address.houseNumber}, ${address.postalCode} ${address.city}`,
+            type: 'husnummer',
+          },
+        ],
+      },
+    }),
+  );
+  await page.route(
+    `https://adressevaelger.dk/husnumre/${address.uuid}?*`,
+    (route) =>
+      route.fulfill({
+        json: {
+          status: 'ok',
+          husnummer: {
+            status: '3',
+            vejnavn: address.street,
+            husnummertekst: address.houseNumber,
+            postnummer: { postnr: address.postalCode, navn: address.city },
+          },
+        },
+      }),
+  );
+}

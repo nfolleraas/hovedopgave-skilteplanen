@@ -1,18 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { municipality } from './municipality.fixture';
+import { mockAddressSearch, municipality } from './municipality.fixture';
 
 test('creates a municipality from the administrator form', async ({ page }) => {
-  await page.route('**/api/addresses/search?**', (route) =>
-    route.fulfill({
-      json: [
-        {
-          id: municipality.addressId,
-          titel: 'Vestergade 2, 5000 Odense C',
-          type: 'husnummer',
-        },
-      ],
-    }),
-  );
+  await mockAddressSearch(page);
 
   await page.route('**/api/municipalities', (route) =>
     route.fulfill({ status: 201, json: municipality }),
