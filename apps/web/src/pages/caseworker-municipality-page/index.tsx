@@ -53,6 +53,7 @@ export default function CaseworkerMunicipalityPage(): ReactElement {
             {validId && (
               <ListItemButton
                 aria-current={editing ? 'page' : undefined}
+                className="update-municipality-link"
                 component={Link}
                 onClick={onNavigate}
                 selected={editing}
@@ -71,7 +72,11 @@ export default function CaseworkerMunicipalityPage(): ReactElement {
           component="h1"
           key={`${id}-${editing}`}
           ref={focusHeading}
-          sx={{ mb: 4, fontWeight: 600, outline: 'none' }}
+          sx={{
+            mb: 4,
+            fontWeight: 600,
+            '#root &:focus-visible': { outline: 'none', boxShadow: 'none' },
+          }}
           tabIndex={-1}
           variant="h4"
         >

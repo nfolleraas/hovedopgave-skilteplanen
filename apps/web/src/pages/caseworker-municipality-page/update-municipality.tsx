@@ -201,7 +201,12 @@ function MunicipalityUpdateForm({
   }
 
   return (
-    <Box aria-busy={saving} component="form" onSubmit={handleSubmit}>
+    <Box
+      aria-busy={saving}
+      className="update-municipality-form"
+      component="form"
+      onSubmit={handleSubmit}
+    >
       <Stack spacing={3}>
         <Typography component="h2" variant="h6">
           {municipality.name}

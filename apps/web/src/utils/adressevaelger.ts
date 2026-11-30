@@ -76,3 +76,23 @@ export async function findRoadSuggestions(text: string, signal: AbortSignal) {
   }
   return [...roads.values()];
 }
+
+const suggestionLimit = 5;
+
+export type SearchMatch = { addressId?: string; label: string };
+
+/** Returns a limited set of unique address suggestions from Adressevælger. */
+export async function findAddresses(text: string, signal: AbortSignal) {
+  const results = await searchAddresses(text, signal, {
+    limit: suggestionLimit,
+  });
+  const matches = new Map<string, SearchMatch>();
+  for (const { type, id, titel } of results) {
+    if (!titel || (type === 'husnummer' && !id)) continue;
+
+    const addressId = type === 'husnummer' ? id : undefined;
+    matches.set(addressId ?? titel, { addressId, label: titel });
+    if (matches.size === suggestionLimit) break;
+  }
+  return [...matches.values()];
+}

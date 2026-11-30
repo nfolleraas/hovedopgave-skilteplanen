@@ -10,33 +10,19 @@ import {
 } from '@mui/material';
 import { type SubmitEvent, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getAddressData, searchAddresses } from '../../../utils/adressevaelger';
+import {
+  findAddresses,
+  getAddressData,
+  type SearchMatch,
+} from '../../../utils/adressevaelger';
 import { visuallyHidden } from '../visuallyHidden';
 
 const maxQueryLength = 73;
 const minQueryLength = 2;
-const suggestionLimit = 5;
 const searchDelay = 250;
 
-type SearchMatch = { addressId?: string; label: string };
 type SearchResponse = { matches: SearchMatch[]; failed?: true };
 type AddressPoint = [number, number];
-
-/** Returns a limited set of unique address suggestions from Adressevælger. */
-async function findAddresses(text: string, signal: AbortSignal) {
-  const results = await searchAddresses(text, signal, {
-    limit: suggestionLimit,
-  });
-  const matches = new Map<string, SearchMatch>();
-  for (const { type, id, titel } of results) {
-    if (!titel || (type === 'husnummer' && !id)) continue;
-
-    const addressId = type === 'husnummer' ? id : undefined;
-    matches.set(addressId ?? titel, { addressId, label: titel });
-    if (matches.size === suggestionLimit) break;
-  }
-  return [...matches.values()];
-}
 
 /** Renders address autocomplete and provides coordinates for the selected address. */
 export function MapAddressSearch({
