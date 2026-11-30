@@ -70,23 +70,39 @@ Maks. længder og formater (fx postnummer med 4 cifre) tjekkes i DTO'erne i
 vejnavn og beskriv vejelement 200 tegn, husnr. 20 tegn og alternativ
 beskrivelse 500 tegn. Webappen bruger de samme grænser.
 
+Ved indsendelse af en ansøgning om råden over vej bruger
+[`road-permit.repository.ts`](../../apps/api/src/modules/road-permit/road-permit.repository.ts)
+de områder, der allerede er gemt på kladden. Der oprettes ikke et område ud
+fra `usageDetails`. Har kladden ingen områder, svarer API'et 422 med koden
+`AREAS_REQUIRED`, og intet gemmes.
+
 ## Web
 
 | Del | Fil |
 | --- | --- |
 | API-kald | [`api/areas.api.ts`](../../apps/web/src/api/areas.api.ts) |
 | Typer | [`types/area.types.ts`](../../apps/web/src/types/area.types.ts) |
-| Redigeringstilstand (reducer) | [`areas-page/area-edit-state.ts`](../../apps/web/src/pages/areas-page/area-edit-state.ts) |
-| Validering, talformat og maks. længder (spejler API'ets regler) | [`areas-page/area-validation.ts`](../../apps/web/src/pages/areas-page/area-validation.ts) |
-| Side (Kort og Områder) | [`areas-page/index.tsx`](../../apps/web/src/pages/areas-page/index.tsx) |
-| Kort-trin | [`areas-page/map-step/`](../../apps/web/src/pages/areas-page/map-step/) |
-| Områder-trin | [`areas-page/areas-step/`](../../apps/web/src/pages/areas-page/areas-step/) |
+| Redigeringstilstand (reducer) | [`areas/area-edit-state.ts`](../../apps/web/src/pages/application-page/create-road-permit/areas/area-edit-state.ts) |
+| Validering, talformat og maks. længder (spejler API'ets regler) | [`areas/area-validation.ts`](../../apps/web/src/pages/application-page/create-road-permit/areas/area-validation.ts) |
+| Hentning af områderne og deres tilstand | [`areas/use-application-areas.ts`](../../apps/web/src/pages/application-page/create-road-permit/areas/use-application-areas.ts) |
+| Trinnet "Detaljer om anvendelse" (kort + områder) | [`pages/UsageDetailsPage.tsx`](../../apps/web/src/pages/application-page/create-road-permit/pages/UsageDetailsPage.tsx) |
+| Kort-sektion og pop-op | [`areas/map-step/`](../../apps/web/src/pages/application-page/create-road-permit/areas/map-step/) |
+| Områder-sektion | [`areas/areas-step/`](../../apps/web/src/pages/application-page/create-road-permit/areas/areas-step/) |
 
-Flow på siden (`/ansoegning/omraader?sag=<sagsnummer>`):
+Kort og områder ligger i trinnet **Detaljer om anvendelse** i ansøgningen om
+råden over vejareal (`/ansoegning/opret-vejtilladelse?draft=<sagsnummer>`).
+Kladdens sagsnummer er også områdernes `applicationId`.
 
-1. Siden henter ansøgningen og dens områder én gang.
-2. **Kort**: ansøgeren søger og vælger veje. Ved "Næste" oprettes ét område
-   pr. vej. "Indtast vej manuelt" åbner et tomt område (UC-034 A3).
+1. Formularen henter ansøgningen og dens områder én gang. Tilstanden ligger i
+   formularen, så den bevares, når man skifter trin.
+2. **Kort** (øverst): ansøgeren søger en vej eller tegner en vejstrækning på
+   kortet. Begge dele åbner en pop-op med vej, husnr., postnr., by,
+   vejstatus, anvendelse, start- og slutdato og yderligere beskrivelse.
+   "Gem område" opretter området (`isManual: false`) og fylder
+   ansøgningens anvendelsesdetaljer (`usageDetails`) ud. Anvendelse og datoer
+   er fælles for hele ansøgningen, så pop-op'en er udfyldt med de seneste
+   værdier næste gang. "Indtast vej manuelt" tilføjer et tomt område nederst
+   og flytter fokus ned til det (UC-034 A3).
    - Vejsøgningen kalder Dataforsyningens GSearch (`navngivenvej`) direkte fra
      browseren i
      [`road-search.api.ts`](../../apps/web/src/api/road-search.api.ts).
@@ -96,21 +112,30 @@ Flow på siden (`/ansoegning/omraader?sag=<sagsnummer>`):
    - Søgeteksten er højst 100 tegn. Tegn som `&`, `|`, `:` og anførselstegn
      erstattes af mellemrum, før der søges, fordi GSearch ellers kan svare
      HTTP 400. Bogstaver (også æ, ø, å), tal og punktum bevares.
-   - Resultatlisten er en MUI `List` med et afkrydsningsikon pr. vej. Klik
-     eller Enter vælger vejen, og vælger man en valgt vej igen, fjernes den.
-     "Ingen veje fundet" vises i listen, og en fejl i søgningen vises som en
-     `Alert` under feltet.
+   - Klik eller Enter på en vej åbner pop-op'en. "Ingen veje fundet" vises i
+     listen, og en fejl i søgningen vises som en `Alert` under feltet.
    - En vej, der krydser flere postnumre, vises én gang pr. postnummer, fordi
      et område kun har ét postnummer.
    - Dataforsyningen oplyser ikke, om vejen er kommunal eller privat. Ansøgeren
-     vælger vejstatus for hver valgt vej, før der kan gås videre.
+     vælger vejstatus i pop-op'en.
+   - Pop-op'en validerer med de samme regler som før
+     (`validateUsageDetails` og krav om vejstatus).
+   - Placeringsbeskrivelsen fra pop-op'en gemmes som områdets alternative
+     beskrivelse (højst 500 tegn).
    - Kan ansøgningen ikke ændres (status er ikke `Draft` eller
      `ChangeRequired`), vises beskeden om det, og søgningen skjules. Ændres
      status i en anden fane, viser oprettelsen samme besked.
-3. **Områder**: hvert område er et kort, og kun ét er åbent ad gangen.
-   - Kortets overskrift er "Område N" (h2), derunder vejnavnet (h3) og en
+3. **Områder** (nederst): hvert område er et kort, og kun ét er åbent ad gangen.
+   - Kortets overskrift er "Område N" (h4), derunder vejnavnet (h5) og en
      linje med vejstatus og om vejen er "Fundet på kortet" eller "Indtastet
      manuelt".
+   - Et lukket kort viser et kortudsnit
+     ([`AreaMapExcerpt.tsx`](../../apps/web/src/components/ui/map/AreaMapExcerpt.tsx)).
+     [`findAreaStretch.ts`](../../apps/web/src/components/ui/map/findAreaStretch.ts)
+     slår husnumrene op i Adressevælger og tegner vejen mellem dem langs
+     Vejdirektoratets vejnet. Uden husnumre vises et punkt på vejen. Findes
+     vejen ikke, står der, at kortudsnittet ikke kan vises. Udsnittet er skjult
+     for skærmlæsere, fordi samme oplysninger står som tekst i kortet.
    - Vejstatus kan rettes på alle områder. Vejnavn og postnummer kan kun
      rettes på en manuel vej. `Area.isManual` gemmer det, så det også gælder
      efter en genindlæsning. Feltet sættes kun ved oprettelse og kan ikke
@@ -129,8 +154,10 @@ Flow på siden (`/ansoegning/omraader?sag=<sagsnummer>`):
    - Sletning kræver bekræftelse (UC-035 trin 4).
    - Skifter man område med ugemte ændringer, spørger en dialog om man vil
      gemme eller kassere.
-   - Når man forlader trinnet, gemmes det åbne område. Mangler der felter,
-     vises en oversigt, og man bliver på trinnet.
+4. **Validering af trinnet**: "Næste" er blokeret, så længe
+   anvendelsesdetaljerne mangler, der ikke er mindst ét gemt område, et
+   område mangler felter, eller et område har ugemte ændringer. Fejlene vises
+   i master-detail'ens fejlboks og i trinlisten.
 
 ## Test
 
@@ -152,16 +179,17 @@ testarket for UC-034, UC-035 og UC-036.
 
 ## Pladsholdere
 
-Testansøgningerne, listen over dem og kortet (`map-placeholder.tsx`) er
-pladsholdere, indtil holdets egne features er klar. Hvad der kan udskiftes, og
+API'ets testansøgninger (`dev-applications`) og demo-data er pladsholdere,
+indtil holdets egne features er klar. Hvad der kan udskiftes, og
 hvordan, står i [Pladsholdere og sammenfletning](placeholders.md).
 
 ## Ikke bygget endnu
 
 - Vejstatus (kommunal eller privat) hentes ikke automatisk. Den skal på sigt
   komme fra en datakilde, så ansøgeren ikke selv skal vælge den.
-- Kortet er en pladsholder, så man kan hverken tegne på det (UC-004 trin 15)
-  eller vælge et område direkte på kortet (UC-035 A2).
+- Man kan ikke vælge et eksisterende område direkte på kortet (UC-035 A2).
+- Kortudsnittet gemmer ikke den tegnede strækning. Det findes igen ud fra
+  husnumrene, så en strækning uden husnumre vises som et punkt.
 - Sagsbehandleren får ikke besked, når et område ændres eller slettes under
   `ChangeRequired` (UC-035 A3, UC-017). Det er markeret med TODO i
   `areas.service.ts`.
