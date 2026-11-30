@@ -424,7 +424,12 @@
       }
     },
     "loading": "Loading the areas",
-    "loadError": "The areas could not be loaded. Try again later or contact support."
+    "loadError": "The areas could not be loaded. Try again later or contact support.",
+    "mapExcerpt": {
+      "loading": "Loading map excerpt…",
+      "unavailable": "The map excerpt cannot be shown for this road.",
+      "caption": "Map: © Klimadatastyrelsen and Vejdirektoratet"
+    }
   },
   "mapStep": {
     "title": "Map",

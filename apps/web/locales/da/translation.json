@@ -424,7 +424,12 @@
       }
     },
     "loading": "Henter områderne",
-    "loadError": "Områderne kunne ikke hentes, prøv igen senere eller kontakt supporten."
+    "loadError": "Områderne kunne ikke hentes, prøv igen senere eller kontakt supporten.",
+    "mapExcerpt": {
+      "loading": "Henter kortudsnit…",
+      "unavailable": "Kortudsnittet kan ikke vises for denne vej.",
+      "caption": "Kort: © Klimadatastyrelsen og Vejdirektoratet"
+    }
   },
   "mapStep": {
     "title": "Kort",

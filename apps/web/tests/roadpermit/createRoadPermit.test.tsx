@@ -53,6 +53,11 @@ vi.mock('../../src/components/ui/map/DataforsyningenMap', () => ({
   DataforsyningenMap: () => null,
 }));
 
+vi.mock('../../src/components/ui/map/AreaMapExcerpt', () => ({
+  /** Keeps the area cards from looking up map data. */
+  AreaMapExcerpt: () => null,
+}));
+
 const createDraft = vi.mocked(createRoadPermitDraft);
 const loadAreas = vi.mocked(getApplicationAreas);
 const createAreaRequest = vi.mocked(createArea);

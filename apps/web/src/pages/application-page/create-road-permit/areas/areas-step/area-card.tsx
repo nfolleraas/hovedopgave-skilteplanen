@@ -1,5 +1,6 @@
 import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { AreaMapExcerpt } from '../../../../../components/ui/map/AreaMapExcerpt';
 import type {
   AreaFormField,
   AreaFormValues,
@@ -16,6 +17,7 @@ import { areaCardIds } from './area-card-ids.js';
 import { AreaForm } from './area-form.js';
 
 export interface AreaDetails {
+  postalCode: string;
   houseNumberFrom: string | null;
   houseNumberTo: string | null;
   alternativeDescription: string | null;
@@ -174,26 +176,45 @@ export function AreaCard({
 
       {!isExpanded && details && (
         <Box
-          component="dl"
           sx={{
-            columnGap: 3,
-            display: 'flex',
-            flexWrap: 'wrap',
-            m: 0,
+            alignItems: 'start',
+            display: 'grid',
+            gap: 2,
+            gridTemplateColumns: { xs: '1fr', md: '1fr 280px' },
             mt: 1,
-            rowGap: 0.5,
           }}
         >
-          {detailFields.map((field) => (
-            <Box key={field} sx={{ display: 'flex', gap: 0.5 }}>
-              <Typography color="text.secondary" component="dt" variant="body2">
-                {t(areaFieldLabelKeys[field])}:
-              </Typography>
-              <Typography component="dd" sx={{ m: 0 }} variant="body2">
-                {details[field] || '–'}
-              </Typography>
-            </Box>
-          ))}
+          <Box
+            component="dl"
+            sx={{
+              columnGap: 3,
+              display: 'flex',
+              flexWrap: 'wrap',
+              m: 0,
+              rowGap: 0.5,
+            }}
+          >
+            {detailFields.map((field) => (
+              <Box key={field} sx={{ display: 'flex', gap: 0.5 }}>
+                <Typography
+                  color="text.secondary"
+                  component="dt"
+                  variant="body2"
+                >
+                  {t(areaFieldLabelKeys[field])}:
+                </Typography>
+                <Typography component="dd" sx={{ m: 0 }} variant="body2">
+                  {details[field] || '–'}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
+          <AreaMapExcerpt
+            houseNumberFrom={details.houseNumberFrom}
+            houseNumberTo={details.houseNumberTo}
+            postalCode={details.postalCode}
+            roadName={roadName}
+          />
         </Box>
       )}
 

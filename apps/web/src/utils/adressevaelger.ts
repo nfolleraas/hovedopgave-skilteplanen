@@ -3,6 +3,7 @@ type SearchResult = {
   id?: string;
   titel?: string;
   vejnavn?: string;
+  husnummer?: string;
   postnr?: string;
   postdistrikt?: string;
 };
