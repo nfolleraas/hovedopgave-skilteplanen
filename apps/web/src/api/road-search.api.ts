@@ -1,6 +1,6 @@
 import { env } from '../config/env.js';
 import type { RoadSearchResult } from '../types/area.types.js';
-import { type NamedRoad, toRoadSearchResults } from './mappers/road.mapper.js';
+import { parseNamedRoads, toRoadSearchResults } from './mappers/road.mapper.js';
 
 const gsearchUrl =
   'https://api.dataforsyningen.dk/rest/gsearch/v2.0/navngivenvej';
@@ -74,7 +74,7 @@ export const roadSearchService: RoadSearchService = {
       );
     }
 
-    const roads = (await response.json()) as NamedRoad[];
+    const roads = parseNamedRoads(await response.json());
     return roads.flatMap(toRoadSearchResults);
   },
 };
