@@ -8,7 +8,7 @@ import {
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { AxiosError } from 'axios';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getActors, updateActor } from '../../src/api/actors.api';
 import { getMunicipalities } from '../../src/api/municipalities.api';
 import {
@@ -159,7 +159,10 @@ async function fillRequiredDetails(user: UserEvent) {
 }
 
 describe('Road permit application', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   beforeEach(() => {
+    vi.stubEnv('VITE_DATAFORSYNINGEN_TOKEN', 'address-test-fixture');
     vi.mocked(getActors)
       .mockReset()
       .mockResolvedValue([
@@ -786,12 +789,14 @@ describe('Road permit application', () => {
           { type: 'husnummer', id: '1', titel: 'Parkvej 12' },
           {
             type: 'navngivenvejpostnummer',
+            titel: 'Parkvej, 5260 Odense S',
             vejnavn: 'Parkvej',
             postnr: '5260',
             postdistrikt: 'Odense S',
           },
           {
             type: 'navngivenvejpostnummer',
+            titel: 'Parkvej, 2750 Ballerup',
             vejnavn: 'Parkvej',
             postnr: '2750',
             postdistrikt: 'Ballerup',
@@ -812,9 +817,7 @@ describe('Road permit application', () => {
     });
     expect(screen.getAllByRole('option')).toHaveLength(2);
     expect(lookup).toHaveBeenCalledWith(
-      expect.objectContaining({
-        href: expect.stringContaining('maal=navngivenvejpostnummer'),
-      }),
+      expect.stringContaining('maal=navngivenvejpostnummer'),
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     await user.click(option);
@@ -836,11 +839,11 @@ describe('Road permit application', () => {
     const fullAddress = 'Parkvej 12, 5260 Odense S';
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: URL) =>
+      vi.fn(async (url: string) =>
         Response.json({
           status: 'ok',
           fund:
-            url.searchParams.get('tekst') === fullAddress
+            new URL(url).searchParams.get('tekst') === fullAddress
               ? [
                   {
                     type: 'husnummer',

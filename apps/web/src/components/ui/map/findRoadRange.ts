@@ -3,7 +3,10 @@ import { buffer } from 'ol/extent.js';
 import type Feature from 'ol/Feature.js';
 import type LineString from 'ol/geom/LineString.js';
 import { transform, transformExtent } from 'ol/proj.js';
-import { getAddressData } from '../../../utils/adressevaelger';
+import {
+  type AddressDetails,
+  lookupAddressDetails,
+} from '../../../api/addresses.api';
 import { compareHouseNumbers } from '../../../utils/validateHouseNumberRange';
 import type { RoadLocation } from '../../../utils/validateRoadLocation';
 import { findRoadName } from './findRoadName';
@@ -16,15 +19,6 @@ type Address = {
     component_thoroughfarename?: string;
     component_adminunitname_3?: string;
     status?: string;
-  };
-};
-
-type AddressDetails = {
-  husnummer?: {
-    vejnavn?: string;
-    husnummertekst?: string;
-    postnummer?: { postnr?: string; navn?: string };
-    navngivenvejkommunedel?: { kommune?: string; vejkode?: string };
   };
 };
 
@@ -94,24 +88,25 @@ export async function findRoadRange(
       candidates.map(async ({ id }) => {
         let request = requests.get(id);
         if (!request) {
-          request = getAddressData<AddressDetails>(
-            encodeURIComponent(id),
-            new URLSearchParams(),
-            lookupSignal,
-          );
+          request = lookupAddressDetails(id, lookupSignal);
           requests.set(id, request);
         }
-        const address = (await request.catch(() => undefined))?.husnummer;
-        const road = address?.navngivenvejkommunedel;
-        const number = address?.husnummertekst?.trim();
-        const name = address?.vejnavn?.trim();
+        const address = await request.catch(() => undefined);
+        const road = address?.roadCodes;
+        const number = address?.houseNumber?.trim();
+        const name = address?.street?.trim();
         if (
+          address &&
           name &&
           number &&
-          road?.kommune === codes.municipality &&
-          road.vejkode === codes.road
+          road?.municipality === codes.municipality &&
+          road.road === codes.road
         ) {
-          return { name, number, postalDistrict: address?.postnummer };
+          return {
+            name,
+            number,
+            postalDistrict: { postnr: address.postalCode, navn: address.city },
+          };
         }
       }),
     );

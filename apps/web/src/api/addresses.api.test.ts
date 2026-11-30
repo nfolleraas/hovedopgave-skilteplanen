@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  findRoadSuggestions,
   lookupAddress,
+  lookupAddressDetails,
+  parseAddressDetails,
   parseAddressLookup,
   parseAddressSuggestions,
   searchAddresses,
@@ -19,9 +22,15 @@ describe('Adressevælger response mapping', () => {
     await expect(searchAddresses('Testvej')).rejects.toThrow(
       'Address search is not configured.',
     );
-    await expect(lookupAddress('address-id')).rejects.toThrow(
-      'Address search is not configured.',
-    );
+    for (const request of [
+      lookupAddress,
+      lookupAddressDetails,
+      findRoadSuggestions,
+    ]) {
+      await expect(request('address-id')).rejects.toThrow(
+        'Address search is not configured.',
+      );
+    }
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -181,6 +190,8 @@ describe('Adressevælger response mapping', () => {
       for (const request of [
         () => searchAddresses('Testvej'),
         () => lookupAddress('address-id'),
+        () => lookupAddressDetails('address-id'),
+        () => findRoadSuggestions('Testvej'),
       ]) {
         const deadline = new AbortController();
         AbortSignal.timeout = (milliseconds) => {
@@ -208,7 +219,12 @@ describe('Adressevælger response mapping', () => {
   it('preserves caller cancellation for searches and lookups', async () => {
     const originalFetch = globalThis.fetch;
     try {
-      for (const request of [searchAddresses, lookupAddress]) {
+      for (const request of [
+        searchAddresses,
+        lookupAddress,
+        lookupAddressDetails,
+        findRoadSuggestions,
+      ]) {
         const controller = new AbortController();
         globalThis.fetch = (_input, options) =>
           new Promise((_resolve, reject) => {
@@ -244,6 +260,95 @@ describe('Adressevælger response mapping', () => {
       postalCode: '2100',
       city: 'København Ø',
     });
+  });
+
+  it('resolves map metadata through the configured actor client and rejects inactive addresses', async () => {
+    const husnummer = {
+      status: '3',
+      vejnavn: 'Testvej',
+      husnummertekst: '12',
+      postnummer: { postnr: '5000', navn: 'Odense' },
+      adgangspunkt: { geometri: { coordinates: [587000, 6142000] } },
+      navngivenvejkommunedel: { kommune: '0461', vejkode: '0106' },
+    };
+    const fetch = vi.fn(async (_input: RequestInfo | URL) =>
+      Response.json({ status: 'ok', husnummer }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    await expect(lookupAddressDetails('map-id')).resolves.toEqual({
+      street: 'Testvej',
+      houseNumber: '12',
+      postalCode: '5000',
+      city: 'Odense',
+      coordinates: [587000, 6142000],
+      roadCodes: { municipality: '0461', road: '0106' },
+    });
+    const url = new URL(String(fetch.mock.calls[0]?.[0]));
+    expect(url.pathname).toBe('/husnumre/map-id');
+    expect(url.searchParams.get('token')).toBe('address-test-fixture');
+    expect(() =>
+      parseAddressDetails({
+        status: 'ok',
+        husnummer: { ...husnummer, status: '5' },
+      }),
+    ).toThrow(/current/);
+    expect(() =>
+      parseAddressDetails({
+        status: 'ok',
+        husnummer: {
+          ...husnummer,
+          adgangspunkt: { geometri: { coordinates: ['587000', 6142000] } },
+        },
+      }),
+    ).toThrow(/coordinates/);
+    expect(() =>
+      parseAddressDetails({
+        status: 'ok',
+        husnummer: {
+          ...husnummer,
+          navngivenvejkommunedel: { kommune: '0461' },
+        },
+      }),
+    ).toThrow(/road codes/);
+  });
+
+  it('keeps road districts distinct and deduplicates full addresses using the shared client', async () => {
+    const fetch = vi.fn(async (_input: RequestInfo | URL) =>
+      Response.json({
+        status: 'ok',
+        fund: [
+          {
+            type: 'navngivenvejpostnummer',
+            titel: 'Testvej, 5000 Odense',
+            vejnavn: 'Testvej',
+            postnr: '5000',
+            postdistrikt: 'Odense',
+          },
+          {
+            type: 'husnummer',
+            id: '1',
+            titel: 'Testvej 12, 5000 Odense',
+            vejnavn: 'Testvej',
+          },
+          {
+            type: 'navngivenvejpostnummer',
+            titel: 'Testvej, 5200 Odense V',
+            vejnavn: 'Testvej',
+            postnr: '5200',
+            postdistrikt: 'Odense V',
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    await expect(findRoadSuggestions('Testvej')).resolves.toEqual([
+      { road: 'Testvej', postalCode: '5000', city: 'Odense' },
+      { road: 'Testvej', postalCode: '5200', city: 'Odense V' },
+    ]);
+    const url = new URL(String(fetch.mock.calls[0]?.[0]));
+    expect(url.searchParams.get('token')).toBe('address-test-fixture');
+    expect(url.searchParams.get('maal')).toBe('navngivenvejpostnummer');
+    expect(url.searchParams.get('maksimum')).toBe('200');
   });
 
   it('rejects inactive or incomplete lookup results', () => {
