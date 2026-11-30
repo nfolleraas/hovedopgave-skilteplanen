@@ -113,12 +113,9 @@ export default function AddressAutocomplete({
         <TextField
           {...params}
           error={Boolean(fieldError)}
-          helperText={
-            fieldError ??
-            'Vælg en adresse med husnummer. Hvis du vælger en vej, kan du søge videre efter husnummeret.'
-          }
+          helperText={fieldError}
           label="Adresse"
-          placeholder="Søg efter adresse..."
+          placeholder="Søg efter adresse med husnummer"
           required
           slotProps={{
             ...params.slotProps,
