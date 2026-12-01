@@ -25,7 +25,7 @@ import {
 export default function ProfilePage(): ReactElement {
   const { t } = useTranslation();
   const [profile, setProfile] = useState<ApplicantProfile>();
-  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<ApplicantProfile>();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loadError, setLoadError] = useState<'unavailable' | 'loadError'>();
@@ -48,6 +48,18 @@ export default function ProfilePage(): ReactElement {
     return () => controller.abort();
   }, []);
 
+  const changes = draft && {
+    name: draft.name.trim(),
+    email: draft.email.trim().toLowerCase(),
+    phoneNumber: draft.phoneNumber.trim(),
+  };
+  const hasChanges =
+    profile &&
+    changes &&
+    (changes.name !== profile.name ||
+      changes.email !== profile.email ||
+      changes.phoneNumber !== profile.phoneNumber);
+
   /**
    * Submits edits and displays field errors or the saved profile.
    *
@@ -55,21 +67,14 @@ export default function ProfilePage(): ReactElement {
    */
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (!profile || saving) return;
-    const data = new FormData(event.currentTarget);
+    if (!changes || !hasChanges || saving) return;
     setSaving(true);
     setSaveError(undefined);
     setFieldError(undefined);
 
     try {
-      setProfile(
-        await updateApplicantProfile({
-          name: String(data.get('name') ?? ''),
-          email: String(data.get('email') ?? ''),
-          phoneNumber: String(data.get('phoneNumber') ?? ''),
-        }),
-      );
-      setEditing(false);
+      setProfile(await updateApplicantProfile(changes));
+      setDraft(undefined);
       setSaved(true);
     } catch (error) {
       if (error instanceof ApplicantProfileError && error.fields.length) {
@@ -89,20 +94,20 @@ export default function ProfilePage(): ReactElement {
 
   const fields = [
     {
-      name: 'name',
+      name: 'name' as const,
       label: t('profile.name'),
       value: profile?.name,
       autoComplete: profile?.type === 'Business' ? 'organization' : 'name',
     },
     {
-      name: 'email',
+      name: 'email' as const,
       label: t('profile.email'),
       value: profile?.email,
       type: 'email',
       autoComplete: 'email',
     },
     {
-      name: 'phoneNumber',
+      name: 'phoneNumber' as const,
       label: t('profile.phoneNumber'),
       value: profile?.phoneNumber,
       type: 'tel',
@@ -139,7 +144,7 @@ export default function ProfilePage(): ReactElement {
             <Typography role="status">{t('profile.loading')}</Typography>
           )}
           {saved && <Alert severity="success">{t('profile.saved')}</Alert>}
-          {profile && editing && (
+          {profile && draft && (
             <Box component="form" noValidate onSubmit={save}>
               <Stack spacing={2}>
                 {saveError && (
@@ -150,12 +155,11 @@ export default function ProfilePage(): ReactElement {
                   </Alert>
                 )}
                 <Box className="applicant-field-grid">
-                  {fields.map(({ name, label, value, type, autoComplete }) => {
+                  {fields.map(({ name, label, type, autoComplete }) => {
                     const invalid = fieldError?.fields.includes(name);
                     return (
                       <TextField
                         autoComplete={autoComplete}
-                        defaultValue={value}
                         disabled={saving}
                         error={invalid}
                         helperText={
@@ -169,19 +173,27 @@ export default function ProfilePage(): ReactElement {
                         key={name}
                         label={label}
                         name={name}
+                        onChange={(event) =>
+                          setDraft({ ...draft, [name]: event.target.value })
+                        }
                         required
                         type={type}
+                        value={draft[name]}
                       />
                     );
                   })}
                 </Box>
                 <Stack direction="row" spacing={2}>
-                  <Button disabled={saving} type="submit" variant="contained">
+                  <Button
+                    disabled={saving || !hasChanges}
+                    type="submit"
+                    variant="contained"
+                  >
                     {t('profile.save')}
                   </Button>
                   <Button
                     disabled={saving}
-                    onClick={() => setEditing(false)}
+                    onClick={() => setDraft(undefined)}
                     variant="outlined"
                   >
                     {t('profile.cancel')}
@@ -190,7 +202,7 @@ export default function ProfilePage(): ReactElement {
               </Stack>
             </Box>
           )}
-          {profile && !editing && (
+          {profile && !draft && (
             <>
               <Box
                 className="applicant-field-grid"
@@ -216,7 +228,7 @@ export default function ProfilePage(): ReactElement {
                   setFieldError(undefined);
                   setSaveError(undefined);
                   setSaved(false);
-                  setEditing(true);
+                  setDraft(profile);
                 }}
                 variant="outlined"
               >

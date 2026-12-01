@@ -158,8 +158,7 @@ export default function ApplicantForm({
           {title}
         </Typography>
         <Alert role="status" severity="info">
-          Vi har modtaget din anmodning. Kontakt support, hvis du har brug for
-          hjælp til din profil.
+          Du er oprettet i systemet
         </Alert>
         <Button onClick={() => navigate('/')} sx={{ mt: 3 }} variant="outlined">
           Til forsiden

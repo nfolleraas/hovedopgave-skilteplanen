@@ -15,16 +15,8 @@ export function mapApplicantCreateError(
     error instanceof Prisma.PrismaClientKnownRequestError &&
     error.code === 'P2002'
   ) {
-    const target = Array.isArray(error.meta?.target)
-      ? error.meta.target.join(',')
-      : String(error.meta?.target ?? '');
-
-    if (
-      options?.includeField &&
-      (target.includes('email') ||
-        target.includes('Applicant_email') ||
-        target.includes('email_lower'))
-    ) {
+    // Email is the only unique field written by a profile update.
+    if (options?.includeField) {
       throw new ConflictException({
         message:
           'Den angivne e-mailadresse kan ikke bruges. Indtast en anden e-mailadresse.',

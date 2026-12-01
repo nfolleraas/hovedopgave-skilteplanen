@@ -75,6 +75,13 @@ export class ApplicantsService {
     try {
       const profile = await this.findProfile(uuid);
       const data = validateProfile(input, profile.type === 'Business');
+      if (
+        data.name === profile.name &&
+        data.email === profile.email &&
+        data.phoneNumber === profile.phoneNumber
+      ) {
+        return profile;
+      }
       updatedProfile = await this.applicantsRepository.updateActiveProfile(
         uuid,
         profile.type,

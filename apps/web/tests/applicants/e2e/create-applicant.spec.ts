@@ -76,7 +76,7 @@ for (const { route, applicantType, heading } of [
     expect(response.status()).toBe(202);
     expect(await response.json()).toEqual({ status: 'received' });
     await expect(page.getByRole('status')).toHaveText(
-      'Vi har modtaget din anmodning. Kontakt support, hvis du har brug for hjælp til din profil.',
+      'Du er oprettet i systemet',
     );
     await page.getByRole('button', { name: 'Til forsiden' }).click();
     await expect(page).toHaveURL('/');

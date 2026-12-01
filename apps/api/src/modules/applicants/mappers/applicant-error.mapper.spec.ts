@@ -20,11 +20,10 @@ describe('mapApplicantCreateError', () => {
     },
   );
 
-  it('identifies the email field when saving a profile', () => {
+  it('identifies a profile email conflict without a Prisma target', () => {
     const error = new Prisma.PrismaClientKnownRequestError('duplicate', {
       code: 'P2002',
       clientVersion: 'test',
-      meta: { target: ['email'] },
     });
 
     expect(() =>

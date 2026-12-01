@@ -178,6 +178,19 @@ describe('ApplicantsService', () => {
       repository.findActiveProfile.mockResolvedValue(profile);
     });
 
+    it('returns an unchanged profile without saving or logging', async () => {
+      await expect(
+        service.updateProfile({
+          ...input,
+          name: ` ${profile.name} `,
+          email: profile.email.toUpperCase(),
+        }),
+      ).resolves.toEqual(profile);
+
+      expect(repository.updateActiveProfile).not.toHaveBeenCalled();
+      expect(Logger.prototype.log).not.toHaveBeenCalled();
+    });
+
     it('logs the configured applicant after a successful update', async () => {
       const updated = { ...profile, ...input };
       repository.updateActiveProfile.mockResolvedValue(updated);
