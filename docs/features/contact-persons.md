@@ -32,7 +32,7 @@ Skemaet for `Actor`, `Address` og `ContactPerson` er kopieret fra
 `AktørUseCase`-branchen. Der er ingen unik-begrænsning på `actorId` eller
 `applicationId`, så både en aktør og en ansøgning kan have flere
 kontaktpersoner (migrationen
-`20261112120000_allow_multiple_contact_persons_per_actor`).
+`20261201000000_allow_multiple_contact_persons_per_actor`).
 
 ## API
 

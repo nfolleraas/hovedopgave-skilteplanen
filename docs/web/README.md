@@ -26,23 +26,17 @@ for accessible pages and components, including screen readers, keyboard-only
 navigation, visual accessibility, and clear language for non-technical users.
 
 Address lookups call Adressevælger directly from the browser using the public
-`VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN` setting in `.devcontainer/.env`, also
-used by the map. CVR lookups call APICVR directly. Neither lookup uses the
-application proxy.
+`VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN` setting, also used by the map. Configure
+it in `apps/web/.env` and restart Vite after changing it. CVR lookups call
+APICVR directly. Neither lookup uses the application proxy.
 
-## Temporary feature placeholders
+## Actors and contact persons
 
-Contact persons are implemented in a separate branch. Actor forms must allow
-saving without contact details or availability, and the active submission
-mapper omits contact-person data. The API temporarily creates a placeholder
-contact person for each non-private actor. Keep the placeholder shapes until
-that feature is integrated.
-
-Road-permit step 4, **Aktør**, embeds the actor list and create/edit dialogs.
-Actors are saved immediately against the draft's actual case number and loaded
-with the API's `caseNumber` filter. Actors are optional, and the summary displays
-any saved actors. The first actor supplies the legacy contact fields in the
-submission payload until that contract changes; an empty list sends blank fields.
+Road-permit step 4, **Aktør**, embeds the actor list and create/edit dialogs,
+with each actor's contact persons inside it. Actors are saved immediately
+against the draft's actual case number and loaded with the API's `caseNumber`
+filter. An application needs at least one contact person before it can be
+submitted. See [contact persons](../features/contact-persons.md).
 
 ## Common commands
 
