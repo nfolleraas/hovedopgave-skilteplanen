@@ -1,12 +1,15 @@
-import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
-import type { Applicant } from '../../generated/prisma/client.js';
+import {
+  Body,
+  ConflictException,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import type { ApplicantProfile } from './applicants.repository.js';
 import { ApplicantsService } from './applicants.service.js';
-
-type CreatedApplicant = Pick<
-  Applicant,
-  'uuid' | 'name' | 'type' | 'phoneNumber' | 'email' | 'cvrNumber' | 'addressId'
->;
 
 @Controller('applicants')
 export class ApplicantsController {
@@ -42,13 +45,20 @@ export class ApplicantsController {
    * Handles requests to create a private or business applicant.
    *
    * @param data - Applicant and address fields from the request body.
-   * @returns The created applicant.
+   * @returns Acknowledgment of the request regardless of contact uniqueness.
    */
   @Post()
-  async createApplicant(@Body() data: unknown): Promise<CreatedApplicant> {
-    const { uuid, name, type, phoneNumber, email, cvrNumber, addressId } =
+  @HttpCode(HttpStatus.ACCEPTED)
+  async createApplicant(
+    @Body() data: unknown,
+  ): Promise<{ status: 'received' }> {
+    try {
       await this.applicantsService.createApplicant(data);
+    } catch (error) {
+      // The service only maps database uniqueness conflicts to this exception.
+      if (!(error instanceof ConflictException)) throw error;
+    }
 
-    return { uuid, name, type, phoneNumber, email, cvrNumber, addressId };
+    return { status: 'received' };
   }
 }

@@ -41,3 +41,27 @@ test('opens a private profile, cancels, validates and saves changes', async ({
   await expect(page.getByText('87654321')).toBeVisible();
   await expect(page.getByText('kontakt+test@example.dk')).toBeVisible();
 });
+
+test('shows CVR in the business profile overview and hides it during editing', async ({
+  page,
+}) => {
+  await page.route('**/api/applicants/profile', (route) =>
+    route.fulfill({
+      json: {
+        name: 'Testvirksomhed',
+        email: 'business@example.test',
+        phoneNumber: '12345678',
+        type: 'Business',
+        cvrNumber: '12345678',
+      },
+    }),
+  );
+
+  await page.goto('/profil');
+  await expect(page.getByText('CVR-nr.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Redigér profil' }).click();
+  await expect(page.getByText('CVR-nr.', { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Gem', exact: true }),
+  ).toBeVisible();
+});

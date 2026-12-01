@@ -1,20 +1,6 @@
 export const applicantSaveError =
   'Kunne ikke gemme ansøgeren. Prøv igen senere eller kontakt support.';
 
-export class ApplicantSaveError extends Error {
-  readonly field: 'email' | 'cvrNumber';
-  /**
-   * Creates an error that the form can display beside a duplicate field.
-   *
-   * @param message - User-facing explanation from the API.
-   * @param field - Applicant field associated with the error.
-   */
-  constructor(message: string, field: 'email' | 'cvrNumber') {
-    super(message);
-    this.field = field;
-  }
-}
-
 export interface CreateApplicantInput {
   name: string;
   type: 'business' | 'private';
@@ -32,9 +18,9 @@ export interface ApplicantsActions {
    * Submits applicant and address fields to the creation endpoint.
    *
    * @param data - Applicant fields and selected address.
-   * @returns The parsed API response, if present.
+   * @returns A promise that resolves when the API acknowledges the request.
    */
-  createApplicant(data: CreateApplicantInput): Promise<unknown>;
+  createApplicant(data: CreateApplicantInput): Promise<void>;
 }
 
 /**
@@ -47,9 +33,9 @@ export function useApplicants(): ApplicantsActions {
    * Posts the applicant and maps API failures to user-facing errors.
    *
    * @param data - Applicant fields and selected address.
-   * @returns The parsed API response, or undefined when it has no usable JSON.
+   * @returns A promise that resolves when the API acknowledges the request.
    */
-  async function createApplicant(data: CreateApplicantInput): Promise<unknown> {
+  async function createApplicant(data: CreateApplicantInput): Promise<void> {
     const response = await fetch('/api/applicants', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -63,6 +49,8 @@ export function useApplicants(): ApplicantsActions {
     if (response.status >= 500) {
       throw new Error(applicantSaveError);
     }
+
+    if (response.status === 409) throw new Error(applicantSaveError);
 
     if (!response.ok) {
       let message = applicantSaveError;
@@ -80,21 +68,18 @@ export function useApplicants(): ApplicantsActions {
         }
       }
 
-      if (
-        typeof result === 'object' &&
-        result !== null &&
-        'fields' in result &&
-        Array.isArray(result.fields)
-      ) {
-        const [field] = result.fields;
-        if (field === 'email' || field === 'cvrNumber') {
-          throw new ApplicantSaveError(message, field);
-        }
-      }
       throw new Error(message);
     }
 
-    return result;
+    if (
+      response.status !== 202 ||
+      typeof result !== 'object' ||
+      result === null ||
+      !('status' in result) ||
+      result.status !== 'received'
+    ) {
+      throw new Error(applicantSaveError);
+    }
   }
 
   return { createApplicant };

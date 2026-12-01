@@ -174,14 +174,6 @@ export default function ProfilePage(): ReactElement {
                       />
                     );
                   })}
-                  {profile.type === 'Business' && (
-                    <TextField
-                      id="profile-cvr"
-                      label={t('profile.cvrNumber')}
-                      slotProps={{ htmlInput: { readOnly: true } }}
-                      value={profile.cvrNumber ?? ''}
-                    />
-                  )}
                 </Box>
                 <Stack direction="row" spacing={2}>
                   <Button disabled={saving} type="submit" variant="contained">

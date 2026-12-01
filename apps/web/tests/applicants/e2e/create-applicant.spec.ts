@@ -73,13 +73,12 @@ for (const { route, applicantType, heading } of [
     );
     await page.getByRole('button', { name: 'Gem ansøger' }).click();
     const response = await saved;
-    expect(response.status()).toBe(201);
-    expect(await response.json()).toMatchObject({
-      name: heading,
-      email: emailAddress,
-      type: applicantType,
-      cvrNumber: applicantType === 'Business' ? '12345678' : null,
-    });
+    expect(response.status()).toBe(202);
+    expect(await response.json()).toEqual({ status: 'received' });
+    await expect(page.getByRole('status')).toHaveText(
+      'Vi har modtaget din anmodning. Kontakt support, hvis du har brug for hjælp til din profil.',
+    );
+    await page.getByRole('button', { name: 'Til forsiden' }).click();
     await expect(page).toHaveURL('/');
   });
 }

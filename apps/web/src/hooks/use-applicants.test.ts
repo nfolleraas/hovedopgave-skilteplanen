@@ -8,9 +8,11 @@ afterEach(() => {
 });
 
 describe('useApplicants', () => {
-  it('returns the created applicant payload when the API responds OK', async () => {
+  it('accepts the same acknowledgment for any received application', async () => {
     globalThis.fetch = (async (_input, _init) => {
-      return new Response(JSON.stringify({ uuid: '123' }), { status: 201 });
+      return new Response(JSON.stringify({ status: 'received' }), {
+        status: 202,
+      });
     }) as typeof fetch;
 
     const { createApplicant } = useApplicants();
@@ -25,10 +27,10 @@ describe('useApplicants', () => {
         postalCode: '8000',
         city: 'Aarhus C',
       }),
-    ).resolves.toEqual({ uuid: '123' });
+    ).resolves.toBeUndefined();
   });
 
-  it('throws the API message when the request fails', async () => {
+  it('hides account details from a conflict response', async () => {
     globalThis.fetch = (async (_input, _init) => {
       return new Response(JSON.stringify({ message: 'Nope' }), { status: 409 });
     }) as typeof fetch;
@@ -45,7 +47,9 @@ describe('useApplicants', () => {
         postalCode: '8000',
         city: 'Aarhus C',
       }),
-    ).rejects.toThrow('Nope');
+    ).rejects.toThrow(
+      'Kunne ikke gemme ansøgeren. Prøv igen senere eller kontakt support.',
+    );
   });
 
   it('throws a combined API message array when the request fails', async () => {

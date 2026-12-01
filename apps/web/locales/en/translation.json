@@ -401,7 +401,7 @@
     "saved": "Your profile has been updated.",
     "connectionError": "The changes could not be saved because of a connection problem. Try again in a moment.",
     "saveError": "Could not save the changes. Try again.",
-    "duplicateEmail": "This email address is already in use. Try another email address.",
+    "duplicateEmail": "This email address cannot be used. Enter a different email address.",
     "invalidField": "Enter a valid value for {{field}}.",
     "save": "Save",
     "cancel": "Cancel",

@@ -130,7 +130,7 @@ describe('Applicants API', () => {
     const email = `applicant-e2e-${randomUUID()}@example.com`;
 
     try {
-      const response = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/applicants')
         .send({
           name: 'Test Applicant',
@@ -142,22 +142,13 @@ describe('Applicants API', () => {
           postalCode: '8000',
           city: 'Aarhus C',
         })
-        .expect(201);
+        .expect(202, { status: 'received' });
 
-      const applicantUuid = response.body.uuid as string;
-      expect(response.body).toMatchObject({
-        name: 'Test Applicant',
-        type: 'Private',
-        email,
-      });
-
-      expect(response.body).not.toHaveProperty('mitIdKey');
-      expect(response.body).not.toHaveProperty('skilteplanenKey');
-
-      const savedApplicant = await prisma.applicant.findUnique({
-        where: { uuid: applicantUuid },
+      const savedApplicant = await prisma.applicant.findFirstOrThrow({
+        where: { email },
         include: { address: true },
       });
+      const applicantUuid = savedApplicant.uuid;
       expect(
         await prisma.auditLog.findMany({
           where: { targetApplicantId: applicantUuid },
@@ -221,15 +212,23 @@ describe('Applicants API', () => {
     };
 
     try {
-      const [first, second] = await Promise.all([
-        client.post('/applicants').send(input).expect(201),
+      await Promise.all([
+        client
+          .post('/applicants')
+          .send(input)
+          .expect(202, { status: 'received' }),
         client
           .post('/applicants')
           .send({ ...input, email: secondEmail })
-          .expect(201),
+          .expect(202, { status: 'received' }),
       ]);
-      expect(first.body.addressId).toEqual(expect.any(String));
-      expect(second.body.addressId).toBe(first.body.addressId);
+      const applicants = await prisma.applicant.findMany({
+        where: { email: { in: [email, secondEmail] } },
+        select: { addressId: true },
+      });
+      expect(applicants).toHaveLength(2);
+      expect(applicants[0]?.addressId).toEqual(expect.any(String));
+      expect(applicants[1]?.addressId).toBe(applicants[0]?.addressId);
     } finally {
       const where = { email: { in: [email, secondEmail] } };
       const fixtures = await prisma.applicant.findMany({
@@ -271,7 +270,7 @@ describe('Applicants API', () => {
           postalCode: '8000',
           city: 'Aarhus C',
         })
-        .expect(201);
+        .expect(202, { status: 'received' });
 
       await request(app.getHttpServer())
         .post('/applicants')
@@ -285,7 +284,10 @@ describe('Applicants API', () => {
           postalCode: '8000',
           city: 'Aarhus C',
         })
-        .expect(409);
+        .expect(202, { status: 'received' });
+      expect(
+        await prisma.applicant.count({ where: { email: normalizedEmail } }),
+      ).toBe(1);
     } finally {
       const savedApplicant = await prisma.applicant.findFirst({
         where: { email: normalizedEmail },
@@ -328,7 +330,7 @@ describe('Applicants API', () => {
           postalCode: '8000',
           city: 'Aarhus C',
         })
-        .expect(201);
+        .expect(202, { status: 'received' });
 
       await request(app.getHttpServer())
         .post('/applicants')
@@ -343,7 +345,11 @@ describe('Applicants API', () => {
           postalCode: '8000',
           city: 'Aarhus C',
         })
-        .expect(409);
+        .expect(202, { status: 'received' });
+      expect(await prisma.applicant.count({ where: { cvrNumber } })).toBe(1);
+      expect(
+        await prisma.applicant.count({ where: { email: `other-${email}` } }),
+      ).toBe(0);
     } finally {
       const savedApplicant = await prisma.applicant.findFirst({
         where: { cvrNumber },

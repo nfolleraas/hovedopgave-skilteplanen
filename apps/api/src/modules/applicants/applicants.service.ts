@@ -141,7 +141,7 @@ export class ApplicantsService {
       applicant =
         await this.applicantsRepository.createApplicant(normalizedData);
     } catch (error: unknown) {
-      mapApplicantCreateError(error, { includeField: true });
+      mapApplicantCreateError(error);
     }
 
     this.logger.log({

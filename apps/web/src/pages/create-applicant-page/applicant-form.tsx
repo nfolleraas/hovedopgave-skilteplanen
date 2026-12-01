@@ -1,10 +1,16 @@
-import { Box, Button, Container, TextField, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Container,
+  TextField,
+  Typography,
+} from '@mui/material';
 import { type ReactElement, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { AddressSuggestion } from '../../api/applicant-addresses.api.js';
 import AddressAutocomplete from '../../components/address/address-autocomplete.js';
 import {
-  ApplicantSaveError,
   applicantSaveError,
   useApplicants,
 } from '../../hooks/use-applicants.js';
@@ -45,6 +51,7 @@ export default function ApplicantForm({
     {},
   );
   const [isSaving, setIsSaving] = useState(false);
+  const [received, setReceived] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   /**
@@ -133,18 +140,32 @@ export default function ApplicantForm({
         ...address,
       });
 
-      navigate('/');
+      setReceived(true);
     } catch (error) {
-      if (error instanceof ApplicantSaveError && error.field) {
-        setErrors({ [error.field]: error.message });
-      } else {
-        setSubmitError(
-          error instanceof Error ? error.message : applicantSaveError,
-        );
-      }
+      setSubmitError(
+        error instanceof Error ? error.message : applicantSaveError,
+      );
     } finally {
       setIsSaving(false);
     }
+  }
+
+  if (received) {
+    return (
+      <Container className="applicant-form" component="main" maxWidth="md">
+        <title>{title}</title>
+        <Typography component="h1" sx={{ mt: 5, mb: 3 }} variant="h4">
+          {title}
+        </Typography>
+        <Alert role="status" severity="info">
+          Vi har modtaget din anmodning. Kontakt support, hvis du har brug for
+          hjælp til din profil.
+        </Alert>
+        <Button onClick={() => navigate('/')} sx={{ mt: 3 }} variant="outlined">
+          Til forsiden
+        </Button>
+      </Container>
+    );
   }
 
   return (

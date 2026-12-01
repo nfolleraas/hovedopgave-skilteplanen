@@ -401,7 +401,7 @@
     "saved": "Profilen er opdateret.",
     "connectionError": "Ændringerne kunne ikke gemmes på grund af et forbindelsesproblem. Prøv igen om lidt.",
     "saveError": "Ændringerne kunne ikke gemmes. Prøv igen.",
-    "duplicateEmail": "E-mailadressen er allerede i brug. Prøv med en anden e-mailadresse.",
+    "duplicateEmail": "Den angivne e-mailadresse kan ikke bruges. Indtast en anden e-mailadresse.",
     "invalidField": "Indtast en gyldig værdi for {{field}}.",
     "save": "Gem",
     "cancel": "Annullér",
