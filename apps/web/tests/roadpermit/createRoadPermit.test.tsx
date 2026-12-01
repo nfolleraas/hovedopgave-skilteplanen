@@ -162,7 +162,10 @@ describe('Road permit application', () => {
   afterEach(() => vi.unstubAllEnvs());
 
   beforeEach(() => {
-    vi.stubEnv('VITE_DATAFORSYNINGEN_TOKEN', 'address-test-fixture');
+    vi.stubEnv(
+      'VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN',
+      'address-test-fixture',
+    );
     vi.mocked(getActors)
       .mockReset()
       .mockResolvedValue([
