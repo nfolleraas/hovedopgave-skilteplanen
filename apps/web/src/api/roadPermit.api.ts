@@ -1,4 +1,5 @@
 import { isAxiosError } from 'axios';
+import type { ApplicationType } from '../pages/actors-page/actor.types';
 import type {
   RoadPermitApplication,
   RoadPermitDraft,
@@ -35,9 +36,14 @@ export function createRoadPermitDraft() {
 export async function getRoadPermitDraft(caseNumber: string) {
   try {
     const response = await apiClient.get<{
+      type: ApplicationType;
       roadPermitDraft: RoadPermitDraftSnapshot;
     }>(`/road-permit/${encodeURIComponent(caseNumber)}`);
-    return { status: 'loaded', draft: response.roadPermitDraft } as const;
+    return {
+      status: 'loaded',
+      applicationType: response.type,
+      draft: response.roadPermitDraft,
+    } as const;
   } catch (error) {
     if (isAxiosError(error)) {
       switch (error.response?.status) {

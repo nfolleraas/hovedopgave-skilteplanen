@@ -111,6 +111,7 @@ export type CreateActorErrors = Partial<
 >;
 
 export type ActorFormProps = {
+  applicationType?: ApplicationType;
   initialActor?: SavedActor;
   onCancel: () => void;
   onSave: (actor: ActorSubmission) => void | Promise<void>;
