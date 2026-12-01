@@ -5,8 +5,12 @@
     "apps/*"
   ],
   "scripts": {
+    "deps:sync": "bun ci",
+    "predev": "bun run deps:sync",
     "dev": "bun run scripts/dev.mjs",
+    "precheck": "bun run deps:sync",
     "check": "biome check",
+    "precheck:fix": "bun run deps:sync",
     "check:fix": "biome check --write",
     "lint": "biome lint",
     "format": "biome format --write",

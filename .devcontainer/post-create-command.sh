@@ -44,7 +44,7 @@ sudo chown "$(id -u):$(id -g)" \
   "$REPO_ROOT/node_modules" \
   "$REPO_ROOT/apps/api/node_modules" \
   "$REPO_ROOT/apps/web/node_modules"
-bun install
+bun ci
 
 echo "Installing Playwright Chromium and its system dependencies"
 bun run --cwd apps/web playwright install --with-deps chromium

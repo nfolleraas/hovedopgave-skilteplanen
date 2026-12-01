@@ -56,7 +56,7 @@ Alt, som containeren har brug for, er beskrevet i `.devcontainer/`:
 2. Når du bliver bedt om det, vælg **Reopen in Container**. Hvis der ikke vises
    en prompt, skal du åbne kommandopaletten og køre **Dev Containers: Reopen in Container**.
 3. Vent på builden. Ved første kørsel henter VS Code billederne, installerer bun
-   og de fælles værktøjer, starter Postgres og pgweb og kører `bun install`
+   og de fælles værktøjer, starter Postgres og pgweb og kører `bun ci`
    automatisk. Devcontaineren installerer også Chromium til Playwright og gemmer
    browseren i et Docker-volume. Zsh konfigureres med Oh My Zsh, autosuggestions,
    syntax-highlighting og temaet `jnrowe`.
@@ -79,9 +79,9 @@ En kørende container opfanger ikke ændringer i konfigurationen. Enhver
 
 ### Ting at vide
 
-- `bun install` køres kun automatisk, når containeren først oprettes.
-  Efter at have hentet ændringer, der berører en `package.json`, skal du køre
-  den igen manuelt fra repo-roden.
+- `bun ci` køres automatisk, når containeren oprettes, og før `bun run dev`,
+  `bun run check` og `bun run check:fix`. Kommandoen synkroniserer de
+  installerede pakker med `bun.lock` uden at ændre lockfilen.
 - Hvis en port allerede er i brug på værten, vælger VS Code automatisk en anden
   ledig port, som vises i **Ports**-panelet.
 - `api`-appen når databasen som `db:5432` via miljøvariablen `DATABASE_URL`,
@@ -104,10 +104,10 @@ En kørende container opfanger ikke ændringer i konfigurationen. Enhver
 Alle kommandoer køres fra repo-roden, inde i containeren.
 
 ```bash
-bun install        # én gang, eller efter ændringer i afhængigheder
+bun run deps:sync  # valgfri manuel synkronisering med bun.lock
 bun run dev        # starter api, venter på et sundhedstjek og starter derefter web
-bun run check      # lint + format + import-sortering, rapportér kun; bruges i CI
-bun run check:fix  # samme, men skriver alle sikre rettelser
+bun run check      # synkroniserer pakker og kører Biome uden at skrive
+bun run check:fix  # synkroniserer pakker og skriver sikre Biome-rettelser
 bun run lint       # kun lint
 bun run format     # kun format, skriver
 bun run format:check  # kun format, rapportér
