@@ -1,11 +1,4 @@
-import { useTranslation } from 'react-i18next';
-
-export default function ContactsPage() {
- 
-
-  return (
-    <div>
-      
-    </div>
-  );
+import type { ReactElement } from 'react';
+export default function ContactsPage(): ReactElement {
+  return <main id="main-content" tabIndex={-1} />;
 }

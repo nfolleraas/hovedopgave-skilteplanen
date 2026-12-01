@@ -15,7 +15,5 @@
   "devDependencies": {
     "@biomejs/biome": "2.5.15"
   },
-  "dependencies": {
-    "i18next": "^26.7.1"
-  }
+  "dependencies": {}
 }
