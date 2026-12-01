@@ -27,11 +27,7 @@ export default function DocumentsPage({
         {t('documents.description')}
       </Typography>
 
-      <Stack
-        direction={'column'}
-        spacing={4}
-        sx={{ alignItems: 'stretch' }}
-      >
+      <Stack direction={'column'} spacing={4} sx={{ alignItems: 'stretch' }}>
         <DocumentDropZone
           applicationId={applicationId}
           documentType="Other"
