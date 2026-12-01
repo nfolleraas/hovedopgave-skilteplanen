@@ -9,12 +9,12 @@ trin den 9. oktober 2026.
 Et enkelt VS Code-devcontainer, der kører to apps fra samme repo samtidig,
 en PostgreSQL-database og pgweb som webbaseret databaseklient.
 
-| Del                         | Hvor                  | Kører på                                      |
-| --------------------------- | --------------------- | --------------------------------------------- |
-| React + TypeScript (Vite 8) | `apps/web`            | container port 5173                           |
-| NestJS 12 + TypeScript      | `apps/api`            | container port 3000, ruter under `/api`      |
-| Postgres 17                 | `db` compose service  | hostname `db`, port 5432, kun på compose-netværket |
-| pgweb                       | `pgweb` compose service | `http://localhost:8081`, forbinder til `db` |
+| Del                         | Hvor                    | Kører på                                           |
+| --------------------------- | ----------------------- | -------------------------------------------------- |
+| React + TypeScript (Vite 8) | `apps/web`              | container port 5173                                |
+| NestJS 12 + TypeScript      | `apps/api`              | container port 3000, ruter under `/api`            |
+| Postgres 17                 | `db` compose service    | hostname `db`, port 5432, kun på compose-netværket |
+| pgweb                       | `pgweb` compose service | `http://localhost:8081`, forbinder til `db`        |
 
 Start alt fra repo-roden inde i containeren:
 

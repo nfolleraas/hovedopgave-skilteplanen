@@ -1,4 +1,5 @@
 ---
+
 name: commit
 description: 'Use this skill when the user wants to make Git commits or types "/commit". The skill examines all repository changes, groups related files into coherent commits, writes Conventional Commits messages, and runs git commit. Do not use it when the user wants only a commit message and no commit. Do not use it to push, open a pull request, rebase, or change the commit history.'
 license: MIT
@@ -30,19 +31,19 @@ Make Git commits that follow the [Conventional Commits 1.0.0](https://www.conven
 
 Conventional Commits defines only `feat` and `fix`. The other types come from the Angular convention ([`@commitlint/config-conventional`](https://github.com/conventional-changelog/commitlint/tree/master/%40commitlint/config-conventional)). If the repository has its own list, use that list.
 
-| Type       | Use it for                                     |
-| ---------- | ---------------------------------------------- |
-| `feat`     | A new feature                                  |
-| `fix`      | A bug fix                                      |
-| `docs`     | Documentation only                             |
-| `style`    | Formatting only, with no change to the logic   |
-| `refactor` | A code change that is not a feature or a fix   |
-| `perf`     | A performance improvement                      |
-| `test`     | New or changed tests                           |
-| `build`    | The build system or the dependencies           |
-| `ci`       | The CI configuration                           |
-| `chore`    | Other maintenance                              |
-| `revert`   | A revert of an earlier commit                  |
+| Type       | Use it for                                   |
+| ---------- | -------------------------------------------- |
+| `feat`     | A new feature                                |
+| `fix`      | A bug fix                                    |
+| `docs`     | Documentation only                           |
+| `style`    | Formatting only, with no change to the logic |
+| `refactor` | A code change that is not a feature or a fix |
+| `perf`     | A performance improvement                    |
+| `test`     | New or changed tests                         |
+| `build`    | The build system or the dependencies         |
+| `ci`       | The CI configuration                         |
+| `chore`    | Other maintenance                            |
+| `revert`   | A revert of an earlier commit                |
 
 ## Breaking Changes
 

@@ -53,13 +53,13 @@ bun run --filter web test:e2e
 
 ## Tests
 
-| Command from `apps/web` | Coverage |
-| --- | --- |
-| `bun run test:unit` | Vitest unit and React integration tests |
-| `bun run test:e2e` | Local Playwright end-to-end tests |
-| `bun run test:e2e:ci` | Playwright using the existing CI environment |
-| `bun run test:ui` | Interactive Playwright runner |
-| `bun run test` | Both suites, starting with Vitest |
+| Command from `apps/web` | Coverage                                     |
+| ----------------------- | -------------------------------------------- |
+| `bun run test:unit`     | Vitest unit and React integration tests      |
+| `bun run test:e2e`      | Local Playwright end-to-end tests            |
+| `bun run test:e2e:ci`   | Playwright using the existing CI environment |
+| `bun run test:ui`       | Interactive Playwright runner                |
+| `bun run test`          | Both suites, starting with Vitest            |
 
 From the repository root, add `--filter web` after `bun run`.
 

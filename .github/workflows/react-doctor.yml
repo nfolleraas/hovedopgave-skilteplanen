@@ -47,12 +47,12 @@ jobs:
         # hardened CI, pin to a full commit SHA with a version comment instead:
         # uses: millionco/react-doctor@<sha>  # v2.x.x
         with:
-          blocking: error          # Gate level: "none" (advisory, the default) | "warning" | "error"
-        #   scope: full              # On PRs, scan the whole project instead of just changed files
-        #   comment: false           # Disable the sticky PR summary comment
-        #   comment-on-clean: false # Skip new comments for clean scans
-        #   review-comments: false   # Disable inline review comments on changed lines
-        #   commit-status: false     # Disable the commit status (score + counts, links to the run)
-        #   version: "0.4.0"         # Pin to a specific react-doctor version instead of "latest"
-          directory: apps/web      # Scan a sub-directory (default: ".")
+          blocking: error # Gate level: "none" (advisory, the default) | "warning" | "error"
+          #   scope: full              # On PRs, scan the whole project instead of just changed files
+          #   comment: false           # Disable the sticky PR summary comment
+          #   comment-on-clean: false # Skip new comments for clean scans
+          #   review-comments: false   # Disable inline review comments on changed lines
+          #   commit-status: false     # Disable the commit status (score + counts, links to the run)
+          #   version: "0.4.0"         # Pin to a specific react-doctor version instead of "latest"
+          directory: apps/web # Scan a sub-directory (default: ".")
         #   project: "web,admin"     # In a monorepo, scan specific workspace project(s)
