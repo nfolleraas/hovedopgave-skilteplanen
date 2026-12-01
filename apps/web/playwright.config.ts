@@ -53,7 +53,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'bun run --filter api start',
+      command: 'bun run --cwd apps/api start',
       env: { DATABASE_URL: databaseURL, NODE_ENV: 'development', PORT: '4300' },
       timeout: 120_000,
       url: `${apiURL}/api/health`,
