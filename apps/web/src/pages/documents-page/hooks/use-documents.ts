@@ -19,6 +19,11 @@ type ApplicationDocumentsState = Omit<
   applicationId: string;
 };
 
+/**
+ * Handles the empty documents state operation.
+ * @param applicationId - The application id
+ * @returns The operation result
+ */
 function emptyDocumentsState(applicationId: string): ApplicationDocumentsState {
   return {
     applicationId,
