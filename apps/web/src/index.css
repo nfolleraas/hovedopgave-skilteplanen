@@ -128,6 +128,12 @@ html body .MuiButtonBase-root.Mui-focusVisible {
   box-shadow: 0 0 0 6px #ffffff;
 }
 
+:is(.create-municipality-form, .update-municipality-form)
+  .MuiFormHelperText-root {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

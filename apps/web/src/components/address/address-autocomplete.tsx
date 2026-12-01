@@ -115,8 +115,12 @@ export default function AddressAutocomplete({
       renderInput={(params) => (
         <TextField
           {...params}
-          error={Boolean(errorMessage)}
-          helperText={errorMessage ?? t('address.help')}
+          error={Boolean(errorMessage) || lookupFailed}
+          helperText={
+            lookupFailed
+              ? t('address.lookupError')
+              : (errorMessage ?? t('address.help'))
+          }
           label={t('address.label')}
           placeholder={t('address.placeholder')}
           required

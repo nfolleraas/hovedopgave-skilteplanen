@@ -17,12 +17,15 @@ export class MunicipalitiesController {
   /**
    * Connects the HTTP routes to the service that validates and saves
    * municipality details.
+   * @param municipalitiesService - Service for municipality reads and writes.
    */
   constructor(private readonly municipalitiesService: MunicipalitiesService) {}
 
   /**
    * Returns the municipality and its address for the ID in the route. Returns
    * HTTP 404 when the municipality cannot be found.
+   * @param id - Municipality identifier from the route.
+   * @returns The municipality and its address.
    */
   @Get(':id')
   findById(
@@ -34,6 +37,8 @@ export class MunicipalitiesController {
   /**
    * Creates a municipality and its address from the request body. The service
    * validates the input before saving.
+   * @param data - Municipality fields from the request body.
+   * @returns The newly created municipality and its address.
    */
   @Post()
   create(
@@ -44,7 +49,9 @@ export class MunicipalitiesController {
 
   /**
    * Updates the municipality’s email address, phone number, and address.
-   * Returns the saved municipality details.
+   * @param id - Municipality identifier from the route.
+   * @param data - Editable fields from the request body.
+   * @returns The saved municipality and its address.
    */
   @Patch(':id')
   update(

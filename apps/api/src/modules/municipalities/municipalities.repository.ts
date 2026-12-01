@@ -19,6 +19,43 @@ interface MunicipalityUpdateResult {
   changedFields: ChangedMunicipalityField[];
 }
 
+/**
+ * Serializes municipality writes so subsequent reads see prior commits.
+ * @param tx - Active read-committed transaction.
+ */
+async function lockMunicipalityWrites(
+  tx: Prisma.TransactionClient,
+): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('municipality:write'))`;
+}
+
+/**
+ * Rejects an email address already used by another municipality.
+ * @param tx - Transaction holding the municipality write lock.
+ * @param email - Address to check, regardless of letter case.
+ * @param municipalityId - Municipality to exclude when updating an address.
+ */
+async function ensureEmailAvailable(
+  tx: Prisma.TransactionClient,
+  email: string,
+  municipalityId?: number,
+): Promise<void> {
+  const duplicate = await tx.municipality.findFirst({
+    where: {
+      ...(municipalityId === undefined ? {} : { id: { not: municipalityId } }),
+      email: { equals: email, mode: 'insensitive' },
+    },
+    select: { id: true },
+  });
+  if (duplicate) {
+    throw new ConflictException({
+      code: 'emailInUse',
+      message:
+        'Den angivne e-mailadresse kan ikke bruges. Indtast en anden e-mailadresse.',
+    });
+  }
+}
+
 @Injectable()
 export class MunicipalitiesRepository {
   /**
@@ -39,27 +76,56 @@ export class MunicipalitiesRepository {
   }
 
   /**
-   * Creates the municipality and a new address in one database operation.
-   * Returns the municipality with its associated address.
+   * Rejects duplicate names and emails before saving the municipality and address.
+   * @param data - Validated values for the new municipality.
+   * @returns The new municipality with its address.
    */
   create(data: CreateMunicipalityDto): Promise<MunicipalityWithAddress> {
-    return this.prisma.municipality.create({
-      data: {
-        name: data.name,
-        region: data.region,
-        email: data.email,
-        phoneNumber: data.phoneNumber,
-        address: {
-          create: {
-            street: data.address.street,
-            houseNumber: data.address.houseNumber,
-            postalCode: data.address.postalCode,
-            city: data.address.city,
+    return this.prisma.$transaction(
+      async (tx) => {
+        await lockMunicipalityWrites(tx);
+
+        const [duplicate] = await tx.$queryRaw<{ id: number }[]>`
+          SELECT id
+          FROM "Municipality"
+          WHERE regexp_replace(
+            regexp_replace(lower(normalize(btrim(name))), ' +', ' ', 'g'),
+            ' kommune$', ''
+          ) = regexp_replace(
+            regexp_replace(lower(normalize(btrim(${data.name}))), ' +', ' ', 'g'),
+            ' kommune$', ''
+          )
+          LIMIT 1
+        `;
+        if (duplicate) {
+          throw new ConflictException({
+            code: 'nameInUse',
+            message: 'Der findes allerede en kommune med det navn.',
+          });
+        }
+
+        await ensureEmailAvailable(tx, data.email);
+
+        return tx.municipality.create({
+          data: {
+            name: data.name,
+            region: data.region,
+            email: data.email,
+            phoneNumber: data.phoneNumber,
+            address: {
+              create: {
+                street: data.address.street,
+                houseNumber: data.address.houseNumber,
+                postalCode: data.address.postalCode,
+                city: data.address.city,
+              },
+            },
           },
-        },
+          include: { address: true },
+        });
       },
-      include: { address: true },
-    });
+      { isolationLevel: 'ReadCommitted' },
+    );
   }
 
   /**
@@ -72,6 +138,7 @@ export class MunicipalitiesRepository {
   ): Promise<MunicipalityUpdateResult> {
     return this.prisma.$transaction(
       async (tx) => {
+        await lockMunicipalityWrites(tx);
         const current = await tx.municipality.findUnique({
           where: { id },
           include: { address: true },
@@ -96,35 +163,16 @@ export class MunicipalitiesRepository {
           return { municipality: current, changedFields };
         }
 
-        if (emailChanged || phoneChanged) {
+        if (emailChanged) await ensureEmailAvailable(tx, data.email, id);
+        if (phoneChanged) {
           const duplicate = await tx.municipality.findFirst({
-            where: {
-              id: { not: id },
-              OR: [
-                ...(emailChanged
-                  ? [
-                      {
-                        email: {
-                          equals: data.email,
-                          mode: 'insensitive' as const,
-                        },
-                      },
-                    ]
-                  : []),
-                ...(phoneChanged ? [{ phoneNumber: data.phoneNumber }] : []),
-              ],
-            },
-            select: { email: true, phoneNumber: true },
+            where: { id: { not: id }, phoneNumber: data.phoneNumber },
+            select: { id: true },
           });
           if (duplicate) {
-            const emailInUse =
-              emailChanged &&
-              duplicate.email.toLowerCase() === data.email.toLowerCase();
             throw new ConflictException({
-              code: emailInUse ? 'emailInUse' : 'phoneNumberInUse',
-              message: emailInUse
-                ? 'E-mailadressen bruges allerede af en anden kommune'
-                : 'Telefonnummeret bruges allerede af en anden kommune',
+              code: 'phoneNumberInUse',
+              message: 'Telefonnummeret bruges allerede af en anden kommune',
             });
           }
         }
@@ -149,7 +197,7 @@ export class MunicipalitiesRepository {
         });
         return { municipality, changedFields };
       },
-      { isolationLevel: 'Serializable' },
+      { isolationLevel: 'ReadCommitted' },
     );
   }
 }

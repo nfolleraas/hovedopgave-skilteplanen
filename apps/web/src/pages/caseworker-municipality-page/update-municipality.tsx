@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router';
 import { mapMunicipalityToForm } from '../../api/mappers/municipalities.mapper.js';
 import {
   getMunicipality,
+  MunicipalityRequestError,
   MunicipalityValidationError,
   updateMunicipality,
 } from '../../api/municipalities.api.js';
@@ -27,6 +28,8 @@ import type {
 /**
  * Fetches the municipality for the given ID and shows a loading status, an
  * error, or the edit form populated with saved values.
+ * @param props - The selected municipality ID and whether to show the edit form.
+ * @returns The municipality details or edit form.
  */
 export default function UpdateMunicipality({
   editing,
@@ -37,7 +40,9 @@ export default function UpdateMunicipality({
 }): ReactElement {
   const { t } = useTranslation();
   const [municipality, setMunicipality] = useState<Municipality>();
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<
+    MunicipalityRequestError['code'] | 'unknown'
+  >();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -52,9 +57,11 @@ export default function UpdateMunicipality({
         if (!controller.signal.aborted) {
           setMunicipality(result);
         }
-      } catch {
+      } catch (error) {
         if (!controller.signal.aborted) {
-          setLoadError(true);
+          setLoadError(
+            error instanceof MunicipalityRequestError ? error.code : 'unknown',
+          );
         }
       }
     }
@@ -64,7 +71,13 @@ export default function UpdateMunicipality({
   }, [municipalityId]);
 
   if (loadError) {
-    return <Alert severity="error">{t('municipality.update.loadError')}</Alert>;
+    const loadMessages = {
+      notFound: t('municipality.update.notFound'),
+      connection: t('municipality.update.loadConnectionError'),
+      invalidResponse: t('municipality.update.loadResponseError'),
+      unknown: t('municipality.update.loadError'),
+    };
+    return <Alert severity="error">{loadMessages[loadError]}</Alert>;
   }
 
   if (!municipality) {
@@ -101,6 +114,8 @@ export default function UpdateMunicipality({
 /**
  * Lets the caseworker edit the municipality’s email address, phone number, and
  * address. Keeps a copy of the last saved values so the form can be reset.
+ * @param props - The municipality whose details are being edited.
+ * @returns The municipality edit form.
  */
 function MunicipalityUpdateForm({
   municipality,
@@ -120,8 +135,9 @@ function MunicipalityUpdateForm({
   const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>(
     'idle',
   );
-  const [validationCode, setValidationCode] =
-    useState<MunicipalityValidationError['code']>();
+  const [validationCode, setValidationCode] = useState<
+    MunicipalityValidationError['code'] | MunicipalityRequestError['code']
+  >();
   const saving = status === 'saving';
   const hasChanges =
     email !== saved.email ||
@@ -133,6 +149,12 @@ function MunicipalityUpdateForm({
         address.city !== saved.address.city));
   const canSave = !saving && address !== null && hasChanges;
   const validationMessages = {
+    invalidName: t('municipality.create.invalidName'),
+    nameInUse: t('municipality.create.nameInUse'),
+    invalidRegion: t('municipality.create.invalidRegion'),
+    connection: t('municipality.update.connectionError'),
+    notFound: t('municipality.update.notFound'),
+    invalidResponse: t('municipality.update.saveResponseError'),
     invalidEmail: t('municipality.update.invalidEmail'),
     emailInUse: t('municipality.update.emailInUse'),
     phoneNumberInUse: t('municipality.update.phoneNumberInUse'),
@@ -158,6 +180,7 @@ function MunicipalityUpdateForm({
   /**
    * Restores the supplied form values and remounts the address field with the
    * saved address, clearing any active search.
+   * @param values - The last saved values.
    */
   function resetForm(values: MunicipalityUpdate): void {
     setEmail(values.email);
@@ -170,6 +193,7 @@ function MunicipalityUpdateForm({
   /**
    * Checks the selected address and sends the three editable fields to the
    * API. Shows the saved response on success and keeps the draft on failure.
+   * @param event - The form submission event.
    */
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
@@ -177,6 +201,19 @@ function MunicipalityUpdateForm({
     event.preventDefault();
 
     if (!canSave || !address) {
+      return;
+    }
+
+    const emailInput = event.currentTarget.elements.namedItem('email');
+    if (!/^[0-9]{8}$/.test(phoneNumber)) {
+      setValidationCode('invalidPhoneNumber');
+      setStatus('error');
+      return;
+    }
+    if (emailInput instanceof HTMLInputElement && !emailInput.validity.valid) {
+      setValidationCode('invalidEmail');
+      setStatus('error');
+      emailInput.focus();
       return;
     }
 
@@ -194,7 +231,10 @@ function MunicipalityUpdateForm({
       setStatus('success');
     } catch (error) {
       setValidationCode(
-        error instanceof MunicipalityValidationError ? error.code : undefined,
+        error instanceof MunicipalityValidationError ||
+          error instanceof MunicipalityRequestError
+          ? error.code
+          : undefined,
       );
       setStatus('error');
     }
@@ -205,6 +245,7 @@ function MunicipalityUpdateForm({
       aria-busy={saving}
       className="update-municipality-form"
       component="form"
+      noValidate
       onSubmit={handleSubmit}
     >
       <Stack spacing={3}>
@@ -235,6 +276,11 @@ function MunicipalityUpdateForm({
           <PhoneNumberField
             disabled={saving}
             error={phoneInvalid}
+            helperText={
+              phoneInvalid && validationCode
+                ? validationMessages[validationCode]
+                : undefined
+            }
             onChange={setPhoneNumber}
             value={phoneNumber}
           />
@@ -243,7 +289,13 @@ function MunicipalityUpdateForm({
             disabled={saving}
             error={emailInvalid}
             fullWidth
+            helperText={
+              emailInvalid && validationCode
+                ? validationMessages[validationCode]
+                : undefined
+            }
             label={t('municipality.create.email')}
+            name="email"
             onChange={(event) => setEmail(event.target.value)}
             required
             slotProps={{ htmlInput: { pattern: /[^@]+@[^@]+\.[^@]+/.source } }}
@@ -255,7 +307,7 @@ function MunicipalityUpdateForm({
         <AddressAutocomplete
           disabled={saving}
           errorMessage={
-            addressError
+            addressError || address === null
               ? t('municipality.create.addressError')
               : addressValidationMessage
           }

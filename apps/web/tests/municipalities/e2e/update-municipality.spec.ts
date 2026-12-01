@@ -151,3 +151,19 @@ test('shows a specific validation error and keeps the draft when saving by keybo
   );
   await expect(email).toHaveValue('kladde@example.test');
 });
+
+test('shows a load error when the municipality response has no address', async ({
+  page,
+}) => {
+  await page.route('**/api/municipalities/7', (route) =>
+    route.fulfill({ json: { ...municipality, address: null } }),
+  );
+
+  await page.goto('/sagsbehandler/kommuner/7/opdater');
+  await expect(page.getByRole('alert')).toHaveText(
+    'Systemet sendte ufuldstændige kommuneoplysninger. Genindlæs siden. Kontakt support, hvis fejlen fortsætter.',
+  );
+  await expect(page.getByRole('button', { name: 'Gem ændringer' })).toHaveCount(
+    0,
+  );
+});

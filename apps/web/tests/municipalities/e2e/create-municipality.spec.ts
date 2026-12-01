@@ -18,7 +18,7 @@ test('creates a municipality from the administrator form', async ({ page }) => {
   );
 
   await page.route('**/api/municipalities', (route) =>
-    route.fulfill({ status: 201, json: municipality }),
+    route.fulfill({ status: 503 }),
   );
 
   await page.goto('/admin/kommuner/opret');
@@ -29,6 +29,10 @@ test('creates a municipality from the administrator form', async ({ page }) => {
   const name = page.getByRole('textbox', { name: 'Kommunens navn' });
   const region = page.getByRole('combobox', { name: 'Region' });
   const address = page.getByRole('combobox', { name: 'Adresse' });
+  await page.getByRole('button', { name: 'Gem kommune' }).click();
+  await expect(name).toHaveAccessibleDescription(
+    'Indtast kommunens navn med bogstaver og mellemrum.',
+  );
   for (const invalidName of ['Ærø 2', 'Ærø 😊', 'Ærø-Kommune']) {
     await name.fill(invalidName);
     expect(
@@ -64,12 +68,40 @@ test('creates a municipality from the administrator form', async ({ page }) => {
     .getByRole('option', { name: 'Vestergade 2, 5000 Odense C' })
     .click();
 
+  const save = page.getByRole('button', { name: 'Gem kommune' });
+  await save.click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'Kommunen kunne ikke oprettes på grund af et forbindelsesproblem. Prøv igen om lidt.',
+  );
+  await expect(email).toHaveValue(municipality.email);
+
+  await page.route('**/api/municipalities', (route) =>
+    route.fulfill({ status: 409, json: { code: 'nameInUse' } }),
+  );
+  await save.click();
+  await expect(name).toHaveAccessibleDescription(
+    'Der findes allerede en kommune med det navn. Gå til den eksisterende kommune for at ændre dens oplysninger.',
+  );
+  await expect(address).toHaveValue('Vestergade 2, 5000 Odense C');
+
+  await page.route('**/api/municipalities', (route) =>
+    route.fulfill({ status: 409, json: { code: 'emailInUse' } }),
+  );
+  await save.click();
+  await expect(email).toHaveAccessibleDescription(
+    'Den angivne e-mailadresse kan ikke bruges. Indtast en anden e-mailadresse.',
+  );
+  await expect(name).toHaveValue(municipality.name);
+
+  await page.route('**/api/municipalities', (route) =>
+    route.fulfill({ status: 201, json: municipality }),
+  );
   const requestPromise = page.waitForRequest(
     (request) =>
       request.method() === 'POST' &&
       request.url().endsWith('/api/municipalities'),
   );
-  await page.getByRole('button', { name: 'Gem kommune' }).click();
+  await save.click();
 
   expect((await requestPromise).postDataJSON()).toEqual({
     name: municipality.name,

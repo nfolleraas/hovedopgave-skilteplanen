@@ -1,11 +1,11 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../app.module.js';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { AppModule } from '../src/app.module.js';
+import { PrismaService } from '../src/modules/prisma/prisma.service.js';
 
 describe('Municipalities API', () => {
   let app: INestApplication<App> | undefined;
@@ -40,6 +40,13 @@ describe('Municipalities API', () => {
     }).compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
+    app.useGlobalPipes(
+      new ValidationPipe({
+        forbidNonWhitelisted: true,
+        transform: true,
+        whitelist: true,
+      }),
+    );
     prisma = app.get(PrismaService);
     await app.init();
   });
@@ -51,7 +58,13 @@ describe('Municipalities API', () => {
           const fixtures = await tx.municipality.findMany({
             where: {
               name: {
-                in: [initial.name, `${initial.name} changed`, other.name],
+                in: [
+                  initial.name,
+                  `${initial.name} changed`,
+                  other.name,
+                  `${initial.name} concurrent`,
+                  `${initial.name.toUpperCase()} Kommune`,
+                ],
               },
             },
             select: { id: true, addressId: true },
@@ -79,11 +92,27 @@ describe('Municipalities API', () => {
       .expect(({ body }) =>
         expect(body).toMatchObject({ code: 'invalidName' }),
       );
-    const created = await client
+    const responses = await Promise.all([
+      client.post('/api/municipalities').send(initial),
+      client.post('/api/municipalities').send(initial),
+    ]);
+    expect(responses.map(({ status }) => status).sort()).toEqual([201, 409]);
+    const created = responses.find(({ status }) => status === 201);
+    if (!created)
+      throw new Error('Expected the first municipality to be saved');
+    expect(responses.find(({ status }) => status === 409)?.body).toMatchObject({
+      code: 'nameInUse',
+    });
+    await client
       .post('/api/municipalities')
-      .send(initial)
-      .expect(201);
+      .send({ ...initial, name: `${initial.name.toUpperCase()} Kommune` })
+      .expect(409);
     expect(created.body).toMatchObject(initial);
+    await client
+      .post('/api/municipalities')
+      .send({ ...other, email: initial.email.toUpperCase() })
+      .expect(409)
+      .expect(({ body }) => expect(body).toMatchObject({ code: 'emailInUse' }));
 
     const path = `/api/municipalities/${created.body.id}`;
     const updated = {
@@ -99,7 +128,7 @@ describe('Municipalities API', () => {
         name: `${initial.name} changed`,
         region: 'Region Sjælland',
       })
-      .expect(200);
+      .expect(400);
     await client
       .patch(path)
       .send({ ...updated, phoneNumber: '123' })
@@ -130,5 +159,20 @@ describe('Municipalities API', () => {
       region: initial.region,
       addressId: created.body.addressId,
     });
+
+    const sharedEmail = `concurrent-${marker}@example.test`;
+    const concurrent = await Promise.all([
+      client.post('/api/municipalities').send({
+        ...other,
+        name: `${initial.name} concurrent`,
+        email: sharedEmail,
+      }),
+      client.patch(path).send({ ...updated, email: sharedEmail.toUpperCase() }),
+    ]);
+    const conflict = concurrent.find(({ status }) => status === 409);
+    expect(conflict?.body).toMatchObject({ code: 'emailInUse' });
+    expect(
+      concurrent.filter(({ status }) => status === 200 || status === 201),
+    ).toHaveLength(1);
   });
 });

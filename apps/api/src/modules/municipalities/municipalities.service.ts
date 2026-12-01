@@ -17,6 +17,7 @@ export class MunicipalitiesService {
   /**
    * Receives the repository that performs database operations for
    * municipalities.
+   * @param municipalitiesRepository - Persistence for municipalities.
    */
   constructor(
     private readonly municipalitiesRepository: MunicipalitiesRepository,
@@ -24,6 +25,8 @@ export class MunicipalitiesService {
 
   /**
    * Looks up the municipality and includes its address.
+   * @param id - Identifier of the requested municipality.
+   * @returns The municipality and its address.
    *
    * @throws NotFoundException if the ID does not match a municipality.
    */
@@ -39,7 +42,9 @@ export class MunicipalitiesService {
 
   /**
    * Validates the creation request and saves the municipality with its
-   * address. Returns the record saved by the database.
+   * address.
+   * @param data - The new municipality fields.
+   * @returns The municipality saved by the database.
    */
   async create(data: CreateMunicipalityDto): Promise<MunicipalityWithAddress> {
     validateCreateMunicipality(data);
@@ -59,7 +64,10 @@ export class MunicipalitiesService {
 
   /**
    * Validates the contact details and address and checks that the municipality
-   * exists before updating it. Returns the saved record.
+   * exists before updating it.
+   * @param id - Identifier of the municipality to update.
+   * @param data - Editable fields to save.
+   * @returns The saved municipality and its address.
    */
   async update(
     id: number,

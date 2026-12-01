@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 interface PhoneNumberFieldProps {
   disabled?: boolean;
   error?: boolean;
+  helperText?: string;
   onChange: (value: string) => void;
   value: string;
 }
@@ -15,6 +16,7 @@ interface PhoneNumberFieldProps {
 export default function PhoneNumberField({
   disabled,
   error,
+  helperText,
   onChange,
   value,
 }: PhoneNumberFieldProps): ReactElement {
@@ -26,6 +28,7 @@ export default function PhoneNumberField({
       disabled={disabled}
       error={error}
       fullWidth
+      helperText={helperText}
       label={t('municipality.create.phoneNumber')}
       onChange={(event) => onChange(event.target.value)}
       required

@@ -18,7 +18,7 @@ export default defineConfig({
   projects: [
     {
       name: 'municipalities',
-      testDir: './src/tests/municipalities',
+      testDir: './tests/municipalities/e2e',
       fullyParallel: false,
       use: { ...devices['Desktop Chrome'], locale: 'da-DK' },
     },
@@ -46,7 +46,7 @@ export default defineConfig({
       name: 'road-permit-chromium',
       testDir: './tests',
       testMatch: '**/*.spec.{ts,tsx}',
-      testIgnore: ['**/actors/**', '**/navigation/**'],
+      testIgnore: ['**/actors/**', '**/municipalities/**', '**/navigation/**'],
       use: {
         ...devices['Desktop Chrome'],
         actionTimeout: 8_000,

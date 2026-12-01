@@ -4,6 +4,7 @@ import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
 
 type MunicipalityValidationCode =
   | 'invalidName'
+  | 'invalidRegion'
   | 'invalidEmail'
   | 'invalidPhoneNumber'
   | 'invalidAddress'
@@ -116,7 +117,7 @@ export function validateCreateMunicipality(
   validateName(data);
 
   if (!hasText(data.region)) {
-    throw new BadRequestException('Region skal udfyldes');
+    throw validationError('invalidRegion', 'Region skal udfyldes');
   }
 
   validateContact(data);
