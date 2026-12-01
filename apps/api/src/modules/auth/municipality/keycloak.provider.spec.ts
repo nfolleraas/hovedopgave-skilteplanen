@@ -9,8 +9,8 @@ import {
 import type { KeycloakConfig } from '../../../config/keycloak.config.js';
 import { KeycloakProvider } from './keycloak.provider.js';
 
-const ISSUER = 'http://localhost:8080/realms/demo-municipality';
-const BACKCHANNEL = 'http://keycloak:8080/realms/demo-municipality';
+const ISSUER = 'http://localhost:8080/realms/odense-municipality';
+const BACKCHANNEL = 'http://keycloak:8080/realms/odense-municipality';
 const DISCOVERY_URL = `${BACKCHANNEL}/.well-known/openid-configuration`;
 const AUTHORIZATION_URL = `${ISSUER}/protocol/openid-connect/auth`;
 const TOKEN_URL = `${BACKCHANNEL}/protocol/openid-connect/token`;
@@ -87,7 +87,7 @@ describe('KeycloakProvider', () => {
     ).resolves.toEqual({
       issuer: ISSUER,
       subject: 'keycloak-user-id',
-      municipalityClaim: 'demo-kommune',
+      municipalityClaim: '10017',
       roles: ['municipal-employee', 'caseworker'],
     });
 
@@ -169,7 +169,7 @@ describe('KeycloakProvider', () => {
       if (url === USERINFO_URL) {
         return jsonResponse({
           sub: userInfoSubject,
-          municipality_id: 'demo-kommune',
+          municipality_id: '10017',
           realm_access: {
             roles: ['municipal-employee', 'caseworker'],
           },

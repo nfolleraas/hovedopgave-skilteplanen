@@ -15,10 +15,10 @@ import type { MunicipalityCaseWorkerRepository } from './municipality-case-worke
 
 const config: KeycloakConfig = {
   enabled: true,
-  issuerUrl: 'http://localhost:8080/realms/demo-municipality',
+  issuerUrl: 'http://localhost:8080/realms/odense-municipality',
   discoveryUrl:
-    'http://keycloak:8080/realms/demo-municipality/.well-known/openid-configuration',
-  backchannelRealmUrl: 'http://keycloak:8080/realms/demo-municipality',
+    'http://keycloak:8080/realms/odense-municipality/.well-known/openid-configuration',
+  backchannelRealmUrl: 'http://keycloak:8080/realms/odense-municipality',
   clientId: 'municipal-api',
   clientSecret: 'client-secret',
   redirectUri: 'http://localhost:5173/api/auth/municipality/callback',
@@ -56,7 +56,7 @@ describe('MunicipalityService', () => {
       completeAuthorization: vi.fn().mockResolvedValue({
         issuer: config.issuerUrl,
         subject: 'keycloak-user-id',
-        municipalityClaim: 'demo-kommune',
+        municipalityClaim: '10017',
         roles: ['municipal-employee', 'caseworker'],
       }),
     };
@@ -138,7 +138,7 @@ describe('MunicipalityService', () => {
     keycloak.completeAuthorization.mockResolvedValue({
       issuer: config.issuerUrl,
       subject: 'keycloak-user-id',
-      municipalityClaim: 'demo-kommune',
+      municipalityClaim: '10017',
       roles: ['municipal-employee'],
     });
 

@@ -1,8 +1,9 @@
 # Keycloak municipal SSO
 
-Skilteplanen uses a local Keycloak realm to simulate corporate login for a
-fictional municipality. Keycloak replaces the planned Microsoft Entra
-integration, but it does not replace Skilteplanen sessions.
+Skilteplanen uses a local Keycloak realm to simulate corporate login for
+Odense Kommune. The municipality record is development data, and the employees
+are fictional. Keycloak replaces the planned Microsoft Entra integration, but
+it does not replace Skilteplanen sessions.
 
 NestJS is the confidential OpenID Connect client. React only navigates to
 `GET /api/auth/municipality/start`; it never receives Keycloak configuration,
@@ -19,7 +20,7 @@ federation, or a source of real municipality-issued permissions.
 | --- | --- |
 | Browser and token issuer | `http://localhost:8080` |
 | API-to-Keycloak backchannel | `http://keycloak:8080` |
-| Realm | `demo-municipality` |
+| Realm | `odense-municipality` |
 | API login start | `http://localhost:5173/api/auth/municipality/start` |
 | Registered callback | `http://localhost:5173/api/auth/municipality/callback` |
 
@@ -31,7 +32,7 @@ UserInfo, and JWKS endpoints over the private Compose hostname.
 ## Realm import and backend client
 
 The dev container mounts
-`.devcontainer/keycloak/demo-municipality-realm.json` into Keycloak's import
+`.devcontainer/keycloak/odense-municipality-realm.json` into Keycloak's import
 directory and starts Keycloak with `--import-realm`. On the first start of a new
 Keycloak database, this creates the realm, client, roles, claims, and fictional
 employees automatically. Keycloak skips the import when the realm already
@@ -50,11 +51,13 @@ The imported OpenID Connect client has these settings:
 | PKCE method | `S256` |
 | Valid redirect URI | `http://localhost:5173/api/auth/municipality/callback` |
 
-The client secret and fictional employee passwords are substituted from
-`KEYCLOAK_CLIENT_SECRET`, `KEYCLOAK_ANNA_PASSWORD`, and
-`KEYCLOAK_LARS_PASSWORD` during import. The client is confidential because
-NestJS performs the code exchange; do not create `VITE_KEYCLOAK_*` variables
-or install a Keycloak adapter in React.
+The client secret is substituted from `KEYCLOAK_CLIENT_SECRET` during import.
+Both fictional employees intentionally use the hardcoded password `password`.
+This known security weakness is accepted because these local simulation users
+will never be used as real accounts. Do not copy this credential setup to a
+deployed environment. The client is confidential because NestJS performs the
+code exchange; do not create `VITE_KEYCLOAK_*` variables or install a Keycloak
+adapter in React.
 
 ## Configure municipal claims
 
@@ -68,7 +71,8 @@ The import creates these realm roles:
 It also adds these protocol mappers to `municipal-api`:
 
 1. A hardcoded string claim named `municipality_id` with value
-   `demo-kommune`. Include it in the ID token and UserInfo.
+   `10017`, the stable seeded Odense municipality ID. Include it in the ID
+   token and UserInfo.
 2. A realm-role mapper using the token claim name `realm_access.roles`.
    Include it in the ID token and UserInfo.
 
@@ -79,7 +83,7 @@ The imported fictional employees are:
 | `anna.jensen` | `11111111-1111-4111-8111-111111111111` | `municipal-employee`, `caseworker` |
 | `lars.nielsen` | `22222222-2222-4222-8222-222222222222` | `municipal-employee` |
 
-Their passwords come from the uncommitted dev-container environment. A user
+Both users have the intentionally insecure local password `password`. A user
 must have `caseworker` to complete the current municipal login flow.
 
 ## API environment
@@ -89,8 +93,8 @@ Configure the following values in the uncommitted dev-container environment or
 
 ```dotenv
 KEYCLOAK_ENABLED=true
-KEYCLOAK_ISSUER_URL=http://localhost:8080/realms/demo-municipality
-KEYCLOAK_BACKCHANNEL_REALM_URL=http://keycloak:8080/realms/demo-municipality
+KEYCLOAK_ISSUER_URL=http://localhost:8080/realms/odense-municipality
+KEYCLOAK_BACKCHANNEL_REALM_URL=http://keycloak:8080/realms/odense-municipality
 KEYCLOAK_CLIENT_ID=municipal-api
 KEYCLOAK_CLIENT_SECRET=<generated-client-secret>
 KEYCLOAK_REDIRECT_URI=http://localhost:5173/api/auth/municipality/callback
@@ -112,15 +116,16 @@ Run the development seed from the repository root:
 bun run --cwd apps/api db:seed
 ```
 
-The municipality-auth seeder creates the application-side records required for
-Anna's fixed Keycloak subject. It is idempotent and may be run repeatedly.
+The municipality-auth seeder links Anna's fixed Keycloak subject to the seeded
+Odense municipality. It is idempotent and may be run repeatedly. Municipality
+seeding must run first so the stable municipality ID `10017` exists.
 Before login, the application database must contain:
 
 1. A `CaseWorker` assigned to the correct municipality.
 2. A `MunicipalityAuthProvider` with:
    - `provider = KEYCLOAK`
    - the exact `KEYCLOAK_ISSUER_URL`
-   - `municipalityClaim = demo-kommune`
+   - `municipalityClaim = 10017`
    - the same municipality as the case worker
 3. A `CaseWorkerExternalIdentity` connecting that provider to the case worker,
    with `subject` equal to the Keycloak user's immutable ID (`sub`).

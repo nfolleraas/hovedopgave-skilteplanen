@@ -61,9 +61,9 @@ and supplying the local Keycloak client secret and fictional-user passwords.
 - The first implementation supports Signicat OIDC for applicants and a local
   Keycloak realm for fictional municipal employees, not arbitrary identity
   providers.
-- Keycloak represents a fictional `Demo Kommune` and is not an implementation
-  of KOMBIT's Context Handler, the official municipal SAML federation, or real
-  municipality-issued permissions.
+- Keycloak represents the seeded Odense municipality with fictional employees
+  and is not an implementation of KOMBIT's Context Handler, the official
+  municipal SAML federation, or real municipality-issued permissions.
 - The first implementation uses redirect-based OIDC, not Signicat's headless Authentication REST API.
 - No mobile-app or third-party API authentication is planned.
 - No access-token denylist or immediate per-token revocation is planned. Short access-token lifetimes limit the remaining validity window.
@@ -310,7 +310,7 @@ The applicant schema therefore needs to support `mitIdKey` for private applicant
 
 ### Keycloak simulation path
 
-1. Run a local Keycloak instance with the fictional `demo-municipality` realm.
+1. Run a local Keycloak instance with the `odense-municipality` realm.
 2. Configure a confidential Keycloak client owned by NestJS. Enable
    Authorization Code flow with S256 PKCE and register the exact backend
    callback URI `/api/auth/municipality/callback`. Store its client secret only
@@ -548,8 +548,8 @@ local Keycloak service, realm, fictional users, roles, and claims. Its React
 adapter and frontend token-handling steps do not apply to this repository; the
 backend-owned flow below is authoritative.
 
-1. Add the local Keycloak and PostgreSQL services and create the fictional
-   `demo-municipality` realm.
+1. Add the local Keycloak and PostgreSQL services and create the local
+   `odense-municipality` realm for the seeded Odense municipality.
 2. Configure fictional employees, departments, realm roles, a confidential
    backend OIDC client, S256 PKCE, `municipality_id`, the expected audience,
    and the exact API callback URI.

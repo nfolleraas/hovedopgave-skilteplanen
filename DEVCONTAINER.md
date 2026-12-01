@@ -19,11 +19,12 @@ Keycloak-installation med sin egen PostgreSQL-database.
 | Keycloak 26                 | `keycloak` compose service | `http://localhost:8080`, kommunal SSO-simulation |
 | Keycloak Postgres 17        | `keycloak-db` compose service | hostname `keycloak-db`, kun på compose-netværket |
 
-Keycloak importerer `demo-municipality`-realmet fra
-`.devcontainer/keycloak/demo-municipality-realm.json` første gang databasen er
+Keycloak importerer `odense-municipality`-realmet fra
+`.devcontainer/keycloak/odense-municipality-realm.json` første gang databasen er
 tom. Importen opretter den fortrolige backend-klient, claims, roller og fiktive
-medarbejdere; adgangskoder og klienthemmeligheden indsættes fra den lokale
-`.devcontainer/.env`.
+medarbejdere. Begge fiktive medarbejdere har med vilje den usikre adgangskode
+`password`, fordi kontiene aldrig bruges som rigtige brugere. Klienthemmeligheden
+indsættes fortsat fra den lokale `.devcontainer/.env`.
 
 Start alt fra repo-roden inde i containeren:
 

@@ -1,13 +1,11 @@
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
 
-export const demoMunicipalityId = 990_001;
-export const demoMunicipalityClaim = 'demo-kommune';
-export const demoKeycloakIssuer =
-  'http://localhost:8080/realms/demo-municipality';
-export const demoAnnaEmployeeNumber = 'DEMO-ANNA-001';
-export const demoAnnaKeycloakSubject = '11111111-1111-4111-8111-111111111111';
+const odenseMunicipalityId = 10_017;
+const odenseMunicipalityClaim = '10017';
+const odenseKeycloakIssuer = 'http://localhost:8080/realms/odense-municipality';
+const annaEmployeeNumber = 'ODENSE-ANNA-001';
+const annaKeycloakSubject = '11111111-1111-4111-8111-111111111111';
 
-const demoMunicipalityAddressId = '33333333-3333-4333-8333-333333333333';
 const keycloakOnlyPasswordHash = 'KEYCLOAK_AUTHENTICATION_ONLY';
 
 /**
@@ -17,44 +15,18 @@ const keycloakOnlyPasswordHash = 'KEYCLOAK_AUTHENTICATION_ONLY';
  * @returns The seeded municipality, case worker, provider, and identity link.
  */
 export async function seedMunicipalityAuthentication(prisma: PrismaClient) {
-  const address = await prisma.address.upsert({
-    where: { uuid: demoMunicipalityAddressId },
-    update: {
-      street: 'Demovej',
-      houseNumber: '1',
-      postalCode: '5000',
-      city: 'Odense C',
-    },
-    create: {
-      uuid: demoMunicipalityAddressId,
-      street: 'Demovej',
-      houseNumber: '1',
-      postalCode: '5000',
-      city: 'Odense C',
-    },
+  const municipality = await prisma.municipality.findUnique({
+    where: { id: odenseMunicipalityId },
   });
 
-  const municipality = await prisma.municipality.upsert({
-    where: { id: demoMunicipalityId },
-    update: {
-      name: 'Demo Kommune',
-      region: 'Region Syddanmark',
-      email: 'kommune@example.test',
-      phoneNumber: '70112233',
-      addressId: address.uuid,
-    },
-    create: {
-      id: demoMunicipalityId,
-      name: 'Demo Kommune',
-      region: 'Region Syddanmark',
-      email: 'kommune@example.test',
-      phoneNumber: '70112233',
-      addressId: address.uuid,
-    },
-  });
+  if (!municipality) {
+    throw new Error(
+      `Seeded Odense municipality ${odenseMunicipalityId} was not found.`,
+    );
+  }
 
   const caseWorker = await prisma.caseWorker.upsert({
-    where: { employeeNumber: demoAnnaEmployeeNumber },
+    where: { employeeNumber: annaEmployeeNumber },
     update: {
       name: 'Anna Jensen',
       email: 'anna@example.test',
@@ -63,7 +35,7 @@ export async function seedMunicipalityAuthentication(prisma: PrismaClient) {
       municipalityId: municipality.id,
     },
     create: {
-      employeeNumber: demoAnnaEmployeeNumber,
+      employeeNumber: annaEmployeeNumber,
       name: 'Anna Jensen',
       email: 'anna@example.test',
       passwordHash: keycloakOnlyPasswordHash,
@@ -77,16 +49,16 @@ export async function seedMunicipalityAuthentication(prisma: PrismaClient) {
     where: {
       provider_issuer_municipalityClaim: {
         provider: 'KEYCLOAK',
-        issuer: demoKeycloakIssuer,
-        municipalityClaim: demoMunicipalityClaim,
+        issuer: odenseKeycloakIssuer,
+        municipalityClaim: odenseMunicipalityClaim,
       },
     },
     update: { municipalityId: municipality.id },
     create: {
       municipalityId: municipality.id,
       provider: 'KEYCLOAK',
-      issuer: demoKeycloakIssuer,
-      municipalityClaim: demoMunicipalityClaim,
+      issuer: odenseKeycloakIssuer,
+      municipalityClaim: odenseMunicipalityClaim,
     },
   });
 
@@ -94,14 +66,14 @@ export async function seedMunicipalityAuthentication(prisma: PrismaClient) {
     where: {
       municipalityProviderId_subject: {
         municipalityProviderId: provider.uuid,
-        subject: demoAnnaKeycloakSubject,
+        subject: annaKeycloakSubject,
       },
     },
     update: { employeeNumber: caseWorker.employeeNumber },
     create: {
       employeeNumber: caseWorker.employeeNumber,
       municipalityProviderId: provider.uuid,
-      subject: demoAnnaKeycloakSubject,
+      subject: annaKeycloakSubject,
     },
   });
 

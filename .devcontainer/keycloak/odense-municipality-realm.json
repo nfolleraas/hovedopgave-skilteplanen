@@ -1,6 +1,6 @@
 {
-  "realm": "demo-municipality",
-  "displayName": "Demo Kommune",
+  "realm": "odense-municipality",
+  "displayName": "Odense Kommune",
   "enabled": true,
   "registrationAllowed": false,
   "resetPasswordAllowed": false,
@@ -49,7 +49,7 @@
           "consentRequired": false,
           "config": {
             "claim.name": "municipality_id",
-            "claim.value": "demo-kommune",
+            "claim.value": "10017",
             "jsonType.label": "String",
             "id.token.claim": "true",
             "access.token.claim": "true",
@@ -86,7 +86,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${KEYCLOAK_ANNA_PASSWORD}",
+          "value": "password",
           "temporary": false
         }
       ]
@@ -103,7 +103,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "${KEYCLOAK_LARS_PASSWORD}",
+          "value": "password",
           "temporary": false
         }
       ]

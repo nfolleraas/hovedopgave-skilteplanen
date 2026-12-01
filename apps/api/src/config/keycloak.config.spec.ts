@@ -2,9 +2,9 @@ import { createKeycloakConfig } from './keycloak.config.js';
 
 const validEnvironment = {
   KEYCLOAK_ENABLED: 'true',
-  KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/demo-municipality',
+  KEYCLOAK_ISSUER_URL: 'http://localhost:8080/realms/odense-municipality',
   KEYCLOAK_BACKCHANNEL_REALM_URL:
-    'http://keycloak:8080/realms/demo-municipality',
+    'http://keycloak:8080/realms/odense-municipality',
   KEYCLOAK_CLIENT_ID: 'municipal-api',
   KEYCLOAK_CLIENT_SECRET: 'test-client-secret',
   KEYCLOAK_REDIRECT_URI: 'http://localhost:5173/api/auth/municipality/callback',
@@ -20,10 +20,10 @@ describe('createKeycloakConfig', () => {
   it('separates browser-facing issuer and Compose backchannel URLs', () => {
     expect(createKeycloakConfig(validEnvironment)).toEqual({
       enabled: true,
-      issuerUrl: 'http://localhost:8080/realms/demo-municipality',
+      issuerUrl: 'http://localhost:8080/realms/odense-municipality',
       discoveryUrl:
-        'http://keycloak:8080/realms/demo-municipality/.well-known/openid-configuration',
-      backchannelRealmUrl: 'http://keycloak:8080/realms/demo-municipality',
+        'http://keycloak:8080/realms/odense-municipality/.well-known/openid-configuration',
+      backchannelRealmUrl: 'http://keycloak:8080/realms/odense-municipality',
       clientId: 'municipal-api',
       clientSecret: 'test-client-secret',
       redirectUri: 'http://localhost:5173/api/auth/municipality/callback',
@@ -53,14 +53,14 @@ describe('createKeycloakConfig', () => {
     expect(() =>
       createKeycloakConfig({
         ...validEnvironment,
-        KEYCLOAK_ISSUER_URL: 'http://keycloak:8080/realms/demo-municipality',
+        KEYCLOAK_ISSUER_URL: 'http://keycloak:8080/realms/odense-municipality',
       }),
     ).toThrow('KEYCLOAK_ISSUER_URL must be HTTPS');
     expect(() =>
       createKeycloakConfig({
         ...validEnvironment,
         KEYCLOAK_BACKCHANNEL_REALM_URL:
-          'http://attacker.example/realms/demo-municipality',
+          'http://attacker.example/realms/odense-municipality',
       }),
     ).toThrow('KEYCLOAK_BACKCHANNEL_REALM_URL must be HTTPS');
   });
