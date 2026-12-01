@@ -1,6 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
-import { seedApplication } from './seeders/application.seeder.js';
 import {
   seedMunicipalities,
   seedMunicipality,
@@ -20,9 +19,6 @@ const prisma = new PrismaClient({
 export async function seed(): Promise<void> {
   const municipalities = await seedMunicipalities(prisma);
   console.log('Seeded municipalities:', municipalities.length);
-
-  const application = await seedApplication(prisma);
-  console.log('Seeded application:', application.caseNumber);
 
   const municipality = await seedMunicipality(prisma);
   console.log(

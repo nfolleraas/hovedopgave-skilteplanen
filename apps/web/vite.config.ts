@@ -8,6 +8,7 @@ const apiTarget =
 
 // https://vite.dev/config/
 export default defineConfig({
+  envPrefix: ['VITE_API_', 'VITE_DATAFORSYNINGEN_TOKEN'],
   plugins: [react()],
   server: {
     host: true,

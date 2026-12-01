@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   type AddressSuggestion,
   searchAddresses,
-} from '../../api/addresses.api.js';
+} from '../../api/municipality-addresses.api.js';
 
 interface AddressAutocompleteProps {
   disabled?: boolean;

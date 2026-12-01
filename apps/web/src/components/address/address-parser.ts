@@ -1,4 +1,4 @@
-import type { AddressSuggestion } from '../../api/addresses.api.js';
+import type { AddressSuggestion } from '../../api/municipality-addresses.api.js';
 
 interface ParsedAddress {
   street: string;
