@@ -1,4 +1,5 @@
 import type { VerifiedAddress } from '../../api/addresses.api.js';
+import type { ApplicationType } from '../../types/application.types.js';
 
 // Actor role values in the public API contract, independent of Prisma output.
 export const ActorRole = {
@@ -11,11 +12,6 @@ export const ActorRole = {
 
 export type ActorRole = (typeof ActorRole)[keyof typeof ActorRole];
 export const actorRoles = Object.values(ActorRole);
-
-export type ApplicationType =
-  | 'ExcavationPermit'
-  | 'RoadUsePermit'
-  | 'RoadUsePermitEvent';
 
 export type ContactAvailability = 'Day' | 'Evening' | 'Night' | 'AllDay';
 

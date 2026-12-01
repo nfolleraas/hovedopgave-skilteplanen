@@ -1,10 +1,8 @@
 import { Dialog, DialogContent, DialogTitle } from '@mui/material';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
-import type {
-  ApplicationType,
-  SavedActor,
-} from '../../../actors-page/actor.types.js';
+import type { ApplicationType } from '../../../../types/application.types.js';
+import type { SavedActor } from '../../../actors-page/actor.types.js';
 import { ActorForm } from '../../../actors-page/actor-form.js';
 import type { ActorsPageContext } from '../../../actors-page/actors-page.context.js';
 import ActorsPage from '../../../actors-page/index.js';

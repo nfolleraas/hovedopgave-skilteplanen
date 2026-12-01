@@ -15,3 +15,33 @@ it('preserves the saved event application type when loading a draft', async () =
   });
   expect(get).toHaveBeenCalledWith('/road-permit/event-case');
 });
+
+it.each(['ExcavationPermit', 'RoadUsePermit', 'RoadUsePermitEvent'])(
+  'accepts the validated application type %s',
+  async (type) => {
+    vi.spyOn(apiClient, 'get').mockResolvedValueOnce({
+      type,
+      roadPermitDraft: {},
+    });
+
+    await expect(getRoadPermitDraft('case-number')).resolves.toEqual({
+      status: 'loaded',
+      applicationType: type,
+      draft: {},
+    });
+  },
+);
+
+it.each([undefined, null, '', 'UnknownPermit', ' RoadUsePermit ', 123, {}])(
+  'rejects an invalid application type %j before returning a loaded draft',
+  async (type) => {
+    vi.spyOn(apiClient, 'get').mockResolvedValueOnce({
+      type,
+      roadPermitDraft: {},
+    });
+
+    await expect(getRoadPermitDraft('case-number')).rejects.toThrow(
+      'Serveren returnerede en ugyldig ansøgningstype.',
+    );
+  },
+);

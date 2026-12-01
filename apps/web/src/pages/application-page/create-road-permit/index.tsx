@@ -24,7 +24,7 @@ import {
   MasterDetailGrid,
 } from '../../../components/layout/masterDetail/masterDetail';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
-import type { ApplicationType } from '../../actors-page/actor.types';
+import type { ApplicationType } from '../../../types/application.types';
 import { useApplicationActors } from '../../actors-page/use-application-actors';
 import {
   emptyMaterialDraft,
