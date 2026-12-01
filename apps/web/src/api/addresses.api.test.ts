@@ -125,13 +125,35 @@ describe('Adressevælger response mapping', () => {
     }
   });
 
-  it('ignores unsupported hits', () => {
-    expect(
-      parseAddressSuggestions({
-        status: 'ok',
-        fund: [null, {}, { type: 'unknown', titel: 'Unknown' }],
-      }),
-    ).toStrictEqual([]);
+  it('rejects the whole search when any suggestion is invalid or unsupported', async () => {
+    for (const item of [
+      null,
+      {},
+      { type: 'unknown', titel: 'Unknown' },
+      { type: 'husnummer', titel: 'Testvej 1' },
+      { type: 'husnummer', id: '   ', titel: 'Testvej 1' },
+      { type: 'vejnavn', titel: '   ' },
+    ]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          Response.json({
+            status: 'ok',
+            fund: [
+              { type: 'husnummer', id: 'address-id', titel: 'Testvej 1' },
+              item,
+            ],
+          }),
+        ),
+      );
+      try {
+        await expect(searchAddresses('Testvej')).rejects.toThrow(
+          /address suggestion/i,
+        );
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
   });
 
   it('rejects supported suggestions with missing or blank IDs and titles', () => {
@@ -352,6 +374,50 @@ describe('Adressevælger response mapping', () => {
     expect(url.searchParams.get('token')).toBe('address-test-fixture');
     expect(url.searchParams.get('maal')).toBe('navngivenvejpostnummer');
     expect(url.searchParams.get('maksimum')).toBe('200');
+  });
+
+  it('rejects the whole road search for invalid responses or individual results', async () => {
+    const road = {
+      type: 'navngivenvejpostnummer',
+      titel: 'Testvej, 5000 Odense',
+      vejnavn: 'Testvej',
+      postnr: '5000',
+      postdistrikt: 'Odense',
+    };
+    const invalidResults = [
+      null,
+      {},
+      { ...road, type: 'unknown' },
+      { ...road, type: 'vejnavn' },
+      { ...road, titel: '   ' },
+      { ...road, vejnavn: '   ' },
+      { ...road, postnr: '500' },
+      { ...road, postnr: 5000 },
+      { ...road, postdistrikt: '   ' },
+      { ...road, type: 'husnummer', id: '' },
+      {
+        type: 'husnummer',
+        id: 'address-id',
+        titel: 'Testvej 1',
+        vejnavn: 'Testvej',
+      },
+    ];
+    for (const response of [
+      null,
+      { status: 'error', fund: [] },
+      { status: 'ok', fund: {} },
+      ...invalidResults.map((item) => ({ status: 'ok', fund: [road, item] })),
+    ]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json(response)),
+      );
+      try {
+        await expect(findRoadSuggestions('Testvej')).rejects.toThrow();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
   });
 
   it('rejects inactive or incomplete lookup results', () => {

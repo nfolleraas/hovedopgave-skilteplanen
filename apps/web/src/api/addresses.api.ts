@@ -22,6 +22,12 @@ export interface VerifiedAddress {
   city: string;
 }
 
+interface AddressSearchResult {
+  type: string;
+  suggestion: AddressSuggestion;
+  source: Record<string, unknown>;
+}
+
 /**
  * Builds a direct Adressevælger URL using the configured public browser token.
  * @param path - House-number endpoint path
@@ -89,23 +95,30 @@ async function requestAddressData(
 }
 
 /**
- * Validates a search response and extracts selectable house numbers and
- * suggestions that refine the address search.
+ * Validates shared search fields and retains the source for road parsing.
  * @param data - Untrusted address search response
- * @returns Selectable house numbers and suggestions that refine the search
+ * @returns Validated results with mapped suggestions and source fields
+ * @throws If the response or any suggestion is invalid or unsupported
  */
-export function parseAddressSuggestions(data: unknown): AddressSuggestion[] {
+function parseAddressSearchResults(data: unknown): AddressSearchResult[] {
   if (!isObject(data) || data.status !== 'ok' || !Array.isArray(data.fund)) {
     throw new Error('Invalid address search response.');
   }
 
-  return data.fund.flatMap((item: unknown) => {
-    if (!isObject(item)) return [];
+  return data.fund.map((item: unknown) => {
+    if (!isObject(item) || !isText(item.titel)) {
+      throw new Error('Invalid address suggestion.');
+    }
+    const title = item.titel.trim();
     if (item.type === 'husnummer') {
-      if (!isText(item.id) || !isText(item.titel)) {
+      if (!isText(item.id)) {
         throw new Error('Invalid address suggestion.');
       }
-      return [{ id: item.id.trim(), title: item.titel.trim() }];
+      return {
+        type: item.type,
+        suggestion: { id: item.id.trim(), title },
+        source: item,
+      };
     }
     if (
       item.type === 'vejnavn' ||
@@ -113,38 +126,44 @@ export function parseAddressSuggestions(data: unknown): AddressSuggestion[] {
       item.type === 'navngivenvejpostnummerdel' ||
       item.type === 'vejnavnhusnummer'
     ) {
-      if (!isText(item.titel)) {
-        throw new Error('Invalid address suggestion.');
-      }
-      const title = item.titel.trim();
-      return [
-        {
-          id: `${item.type}:${title}`,
-          title,
-          searchText: title,
-        },
-      ];
+      return {
+        type: item.type,
+        suggestion: { id: `${item.type}:${title}`, title, searchText: title },
+        source: item,
+      };
     }
-    return [];
+    throw new Error('Unsupported address suggestion type.');
   });
 }
 
 /**
- * Validates and maps a current, complete house-number lookup response.
- * @param data - Untrusted house-number lookup response
- * @returns The verified address with normalized fields
+ * Maps validated search results to selectable addresses and refinements.
+ * @param data - Untrusted address search response
+ * @returns Suggestions, rejecting the entire response if any result is invalid
  */
-export function parseAddressLookup(data: unknown): VerifiedAddress {
+export function parseAddressSuggestions(data: unknown): AddressSuggestion[] {
+  return parseAddressSearchResults(data).map((result) => result.suggestion);
+}
+
+/**
+ * Validates a house-number response and retains its optional metadata.
+ * @param data - Untrusted house-number lookup response
+ * @returns The house-number object and normalized verified address
+ */
+function parseHouseNumber(data: unknown): {
+  houseNumber: Record<string, unknown>;
+  verified: VerifiedAddress;
+} {
   if (!isObject(data) || data.status !== 'ok' || !isObject(data.husnummer)) {
     throw new Error('Invalid address lookup response.');
   }
 
-  const address = data.husnummer;
-  const postal = address.postnummer;
+  const houseNumber = data.husnummer;
+  const postal = houseNumber.postnummer;
   if (
-    address.status !== '3' ||
-    !isText(address.vejnavn) ||
-    !isText(address.husnummertekst) ||
+    houseNumber.status !== '3' ||
+    !isText(houseNumber.vejnavn) ||
+    !isText(houseNumber.husnummertekst) ||
     !isObject(postal) ||
     !isText(postal.postnr) ||
     !/^\d{4}$/.test(postal.postnr.trim()) ||
@@ -154,11 +173,23 @@ export function parseAddressLookup(data: unknown): VerifiedAddress {
   }
 
   return {
-    street: address.vejnavn.trim(),
-    houseNumber: address.husnummertekst.trim(),
-    postalCode: postal.postnr.trim(),
-    city: postal.navn.trim(),
+    houseNumber,
+    verified: {
+      street: houseNumber.vejnavn.trim(),
+      houseNumber: houseNumber.husnummertekst.trim(),
+      postalCode: postal.postnr.trim(),
+      city: postal.navn.trim(),
+    },
   };
+}
+
+/**
+ * Validates and maps a current, complete house-number lookup response.
+ * @param data - Untrusted house-number lookup response
+ * @returns The verified address with normalized fields
+ */
+export function parseAddressLookup(data: unknown): VerifiedAddress {
+  return parseHouseNumber(data).verified;
 }
 
 /**
@@ -205,14 +236,10 @@ export async function lookupAddress(
  * @returns Verified address with optional map metadata
  */
 export function parseAddressDetails(data: unknown): AddressDetails {
-  const verified = parseAddressLookup(data);
-  if (!isObject(data) || !isObject(data.husnummer)) {
-    throw new Error('Invalid address lookup response.');
-  }
-  const address = data.husnummer;
+  const { houseNumber, verified } = parseHouseNumber(data);
   const result: AddressDetails = { ...verified };
-  if (address.adgangspunkt !== undefined) {
-    const point = address.adgangspunkt;
+  if (houseNumber.adgangspunkt !== undefined) {
+    const point = houseNumber.adgangspunkt;
     const geometry = isObject(point) ? point.geometri : undefined;
     const coordinates = isObject(geometry) ? geometry.coordinates : undefined;
     if (
@@ -225,8 +252,8 @@ export function parseAddressDetails(data: unknown): AddressDetails {
     }
     result.coordinates = [coordinates[0], coordinates[1]];
   }
-  if (address.navngivenvejkommunedel !== undefined) {
-    const codes = address.navngivenvejkommunedel;
+  if (houseNumber.navngivenvejkommunedel !== undefined) {
+    const codes = houseNumber.navngivenvejkommunedel;
     if (!isObject(codes) || !isText(codes.kommune) || !isText(codes.vejkode)) {
       throw new Error('Invalid address road codes.');
     }
@@ -262,6 +289,7 @@ export async function lookupAddressDetails(
  * @param query - Road search text
  * @param signal - Optional caller cancellation
  * @returns Road suggestions without requiring a house number
+ * @throws If any result is unsupported or lacks valid road and district fields
  */
 export async function findRoadSuggestions(
   query: string,
@@ -276,28 +304,24 @@ export async function findRoadSuggestions(
     }),
     signal,
   );
-  // Apply the same supported-result validation as the actor search.
-  parseAddressSuggestions(data);
-  if (!isObject(data) || !Array.isArray(data.fund)) {
-    throw new Error('Invalid address search response.');
-  }
+  const results = parseAddressSearchResults(data);
   const roads = new Map<string, RoadSuggestion>();
-  for (const item of data.fund) {
-    if (
-      !isObject(item) ||
-      !['navngivenvejpostnummer', 'husnummer'].includes(String(item.type))
-    )
-      continue;
+  for (const { type, suggestion, source: item } of results) {
+    if (type !== 'navngivenvejpostnummer' && type !== 'husnummer') {
+      throw new Error('Unsupported road suggestion type.');
+    }
     const district =
-      item.type === 'husnummer' && isText(item.titel)
-        ? item.titel.match(/,\s*(\d{4})\s+([^,]+)$/)
+      type === 'husnummer'
+        ? suggestion.title.match(/,\s*(\d{4})\s+([^,]+)$/)
         : undefined;
     const road = isText(item.vejnavn) ? item.vejnavn.trim() : '';
     const postalCode = isText(item.postnr) ? item.postnr.trim() : district?.[1];
     const city = isText(item.postdistrikt)
       ? item.postdistrikt.trim()
       : district?.[2]?.trim();
-    if (!road || !postalCode || !/^\d{4}$/.test(postalCode) || !city) continue;
+    if (!road || !postalCode || !/^\d{4}$/.test(postalCode) || !city) {
+      throw new Error('Invalid road suggestion.');
+    }
     roads.set(`${road}|${postalCode}`, { road, postalCode, city });
   }
   return [...roads.values()];

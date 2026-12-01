@@ -93,18 +93,14 @@ export async function findRoadRange(
         }
         const address = await request.catch(() => undefined);
         const road = address?.roadCodes;
-        const number = address?.houseNumber?.trim();
-        const name = address?.street?.trim();
         if (
           address &&
-          name &&
-          number &&
           road?.municipality === codes.municipality &&
           road.road === codes.road
         ) {
           return {
-            name,
-            number,
+            name: address.street,
+            number: address.houseNumber,
             postalDistrict: { postnr: address.postalCode, navn: address.city },
           };
         }
@@ -123,15 +119,13 @@ export async function findRoadRange(
   const startDistrict = start?.postalDistrict;
   const endDistrict = end?.postalDistrict;
   const districtsDiffer =
-    startDistrict?.postnr &&
-    endDistrict?.postnr &&
-    startDistrict.postnr !== endDistrict.postnr;
+    startDistrict && endDistrict && startDistrict.postnr !== endDistrict.postnr;
   const district = districtsDiffer ? undefined : (startDistrict ?? endDistrict);
   return {
     road: start?.name ?? end?.name ?? roadName,
     houseNumberFrom: numbers[0] ?? '',
     houseNumberTo: numbers[1] ?? '',
-    postalCode: district?.postnr?.trim() ?? '',
-    city: district?.navn?.trim() ?? '',
+    postalCode: district?.postnr ?? '',
+    city: district?.navn ?? '',
   };
 }
