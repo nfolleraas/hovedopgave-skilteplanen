@@ -10,7 +10,7 @@ export default defineConfig(() => {
   return {
     envDir,
     // Address lookups and the map use the public browser token.
-    envPrefix: ['VITE_API_', 'VITE_DATAFORSYNINGEN_TOKEN'],
+    envPrefix: ['VITE_API_', 'VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN'],
     plugins: [react()],
     server: {
       host: true,

@@ -8,12 +8,15 @@ import {
 
 describe('Adressevælger response mapping', () => {
   beforeEach(() => {
-    vi.stubEnv('VITE_DATAFORSYNINGEN_TOKEN', 'address-test-fixture');
+    vi.stubEnv(
+      'VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN',
+      'address-test-fixture',
+    );
   });
   afterEach(() => vi.unstubAllEnvs());
 
   it('rejects missing configuration before sending an address request', async () => {
-    vi.stubEnv('VITE_DATAFORSYNINGEN_TOKEN', '');
+    vi.stubEnv('VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN', '');
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     await expect(searchAddresses('Testvej')).rejects.toThrow(

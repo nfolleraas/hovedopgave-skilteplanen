@@ -17,7 +17,7 @@ export interface VerifiedAddress {
  * @returns The authenticated address lookup URL
  */
 function addressUrl(path: string): URL {
-  const token = import.meta.env.VITE_DATAFORSYNINGEN_TOKEN?.trim();
+  const token = import.meta.env.VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN?.trim();
   if (!token) throw new Error('Address search is not configured.');
   const url = new URL(path, 'https://adressevaelger.dk/husnumre/');
   url.searchParams.set('token', token);

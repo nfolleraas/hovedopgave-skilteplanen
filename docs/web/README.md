@@ -26,8 +26,9 @@ for accessible pages and components, including screen readers, keyboard-only
 navigation, visual accessibility, and clear language for non-technical users.
 
 Address lookups call Adressevælger directly from the browser using the public
-`VITE_DATAFORSYNINGEN_TOKEN` setting, also used by the map. CVR lookups call
-APICVR directly. Neither lookup uses the application proxy.
+`VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN` setting in `.devcontainer/.env`, also
+used by the map. CVR lookups call APICVR directly. Neither lookup uses the
+application proxy.
 
 ## Temporary feature placeholders
 
