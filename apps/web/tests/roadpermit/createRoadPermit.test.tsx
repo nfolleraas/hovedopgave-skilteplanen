@@ -825,7 +825,12 @@ describe('Road permit application', () => {
       Response.json({
         status: 'ok',
         fund: [
-          { type: 'husnummer', id: '1', titel: 'Parkvej 12' },
+          {
+            type: 'husnummer',
+            id: '1',
+            titel: 'Parkvej 12, 5260 Odense S',
+            vejnavn: 'Parkvej',
+          },
           {
             type: 'navngivenvejpostnummer',
             titel: 'Parkvej, 5260 Odense S',
