@@ -56,7 +56,8 @@ bun run --filter web test:e2e
 | Command from `apps/web` | Coverage |
 | --- | --- |
 | `bun run test:unit` | Vitest unit and React integration tests |
-| `bun run test:e2e` | Playwright end-to-end tests |
+| `bun run test:e2e` | Local Playwright end-to-end tests |
+| `bun run test:e2e:ci` | Playwright using the existing CI environment |
 | `bun run test:ui` | Interactive Playwright runner |
 | `bun run test` | Both suites, starting with Vitest |
 
@@ -70,11 +71,13 @@ use Vitest imports and assertions. The tests for road permits and their map tool
 interactions, with permit submission and map service responses mocked.
 
 The Playwright tests in [`roadpermit/e2e/`](../../apps/web/tests/roadpermit/e2e/)
-run Vite and the API against `DATABASE_URL` from `.devcontainer/.env`. The tests
-create and submit applications in that database. The dev container installs
-Chromium and its system dependencies on creation and caches the browser in the
-`playwright-browsers` Docker volume. Rebuild an existing dev container to pick up
-this setup, then run the following from the repository root inside the container:
+load runtime values from `.devcontainer/.env`, API values from `apps/api/.env`,
+and frontend values from `apps/web/.env`, then run Vite and the API against
+`DATABASE_URL`. The tests create and submit applications in that database. The
+dev container installs Chromium and its system dependencies on creation and
+caches the browser in the `playwright-browsers` Docker volume. Rebuild an
+existing dev container to pick up this setup, then run the following from the
+repository root inside the container:
 
 ```bash
 bun run --filter api db:generate
