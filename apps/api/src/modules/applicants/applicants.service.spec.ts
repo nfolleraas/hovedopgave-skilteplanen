@@ -1,5 +1,6 @@
 import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Prisma } from '../../generated/prisma/client.js';
 import { ApplicantsRepository } from './applicants.repository.js';
 import { ApplicantsService } from './applicants.service.js';
 import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
@@ -191,7 +192,7 @@ describe('ApplicantsService', () => {
       expect(repository.updateActiveProfile).toHaveBeenCalledExactlyOnceWith(
         applicantId,
         'Private',
-        { ...input, cvrNumber: null },
+        input,
       );
       expect(Logger.prototype.log).toHaveBeenCalledExactlyOnceWith({
         actorApplicantId: applicantId,
@@ -203,6 +204,38 @@ describe('ApplicantsService', () => {
         type: 'Private',
         change: 'updated',
       });
+    });
+
+    it('rejects a CVR change on a business profile before writing', async () => {
+      repository.findActiveProfile.mockResolvedValue({
+        ...profile,
+        type: 'Business',
+        cvrNumber: '12345678',
+      });
+
+      await expect(
+        service.updateProfile({ ...input, cvrNumber: '87654321' }),
+      ).rejects.toMatchObject({
+        status: 400,
+        response: { fields: ['cvrNumber'] },
+      });
+      expect(repository.updateActiveProfile).not.toHaveBeenCalled();
+      expect(Logger.prototype.log).not.toHaveBeenCalled();
+    });
+
+    it('reports an unavailable database connection without logging an update', async () => {
+      repository.findActiveProfile.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Database unavailable', {
+          code: 'P1001',
+          clientVersion: 'test',
+        }),
+      );
+
+      await expect(service.updateProfile(input)).rejects.toMatchObject({
+        status: 503,
+      });
+      expect(repository.updateActiveProfile).not.toHaveBeenCalled();
+      expect(Logger.prototype.log).not.toHaveBeenCalled();
     });
 
     it('does not log an update when persistence fails', async () => {

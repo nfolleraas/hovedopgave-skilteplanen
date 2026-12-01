@@ -76,9 +76,14 @@ describe('Applicants API', () => {
         cvrNumber: null,
       });
 
+      await api
+        .patch(path)
+        .send({ ...update, cvrNumber: '12345678' })
+        .expect(400);
+
       const result = await api
         .patch(path)
-        .send({ ...update, type: 'Business', cvrNumber: '12345678' })
+        .send({ ...update, type: 'Business' })
         .expect(200);
       expect(result.body).toEqual({
         ...update,

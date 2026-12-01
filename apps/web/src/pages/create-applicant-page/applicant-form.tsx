@@ -163,20 +163,12 @@ export default function ApplicantForm({
           value={isBusiness ? 'Erhverv' : 'Privat'}
         />
 
-        <Box
-          sx={{
-            display: 'grid',
-            columnGap: { xs: 2, md: 5 },
-            rowGap: 3,
-            gridTemplateColumns: {
-              xs: '1fr',
-              md: 'repeat(2, minmax(0, 1fr))',
-            },
-          }}
-        >
+        <Box className="applicant-field-grid">
           <TextField
+            autoComplete={isBusiness ? 'organization' : 'name'}
             error={Boolean(errors.name)}
             helperText={errors.name}
+            id="applicant-name"
             label="Navn"
             name="name"
             onChange={() => clearError('name')}
@@ -196,8 +188,10 @@ export default function ApplicantForm({
           />
 
           <TextField
+            autoComplete="tel-national"
             error={Boolean(errors.phoneNumber)}
             helperText={errors.phoneNumber}
+            id="applicant-phone"
             label="Telefonnummer"
             name="phone"
             onChange={() => clearError('phoneNumber')}
@@ -210,11 +204,14 @@ export default function ApplicantForm({
                 maxLength: 8,
               },
             }}
+            type="tel"
           />
 
           <TextField
+            autoComplete="email"
             error={Boolean(errors.email)}
             helperText={errors.email}
+            id="applicant-email"
             label="E-mail"
             name="email"
             onChange={() => clearError('email')}
@@ -238,6 +235,7 @@ export default function ApplicantForm({
             <TextField
               error={Boolean(errors.cvrNumber)}
               helperText={errors.cvrNumber}
+              id="applicant-cvr"
               label="CVR-nummer"
               name="cvr"
               onChange={() => clearError('cvrNumber')}

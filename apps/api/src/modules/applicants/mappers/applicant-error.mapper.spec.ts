@@ -13,7 +13,7 @@ describe('mapApplicantCreateError', () => {
 
     expect(() => mapApplicantCreateError(error)).toThrow(ConflictException);
     expect(() => mapApplicantCreateError(error)).toThrow(
-      'Der findes allerede en ansøger med den e-mail.',
+      'E-mailadressen er allerede i brug. Prøv med en anden e-mailadresse.',
     );
   });
 
@@ -26,7 +26,7 @@ describe('mapApplicantCreateError', () => {
 
     expect(() => mapApplicantCreateError(error)).toThrow(ConflictException);
     expect(() => mapApplicantCreateError(error)).toThrow(
-      'Der findes allerede en ansøger med det CVR-nummer.',
+      'CVR-nummeret er allerede i brug. Kontrollér nummeret.',
     );
   });
 

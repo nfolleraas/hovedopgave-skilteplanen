@@ -29,7 +29,7 @@ export default function ProfilePage(): ReactElement {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loadError, setLoadError] = useState<'unavailable' | 'loadError'>();
-  const [saveError, setSaveError] = useState(false);
+  const [saveError, setSaveError] = useState<'saveError' | 'connectionError'>();
   const [fieldError, setFieldError] = useState<ApplicantProfileError>();
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export default function ProfilePage(): ReactElement {
     if (!profile || saving) return;
     const data = new FormData(event.currentTarget);
     setSaving(true);
-    setSaveError(false);
+    setSaveError(undefined);
     setFieldError(undefined);
 
     try {
@@ -67,9 +67,6 @@ export default function ProfilePage(): ReactElement {
           name: String(data.get('name') ?? ''),
           email: String(data.get('email') ?? ''),
           phoneNumber: String(data.get('phoneNumber') ?? ''),
-          ...(profile.type === 'Business' && {
-            cvrNumber: String(data.get('cvrNumber') ?? ''),
-          }),
         }),
       );
       setEditing(false);
@@ -78,7 +75,12 @@ export default function ProfilePage(): ReactElement {
       if (error instanceof ApplicantProfileError && error.fields.length) {
         setFieldError(error);
       } else {
-        setSaveError(true);
+        setSaveError(
+          error instanceof ApplicantProfileError &&
+            [502, 503, 504].includes(error.status)
+            ? 'connectionError'
+            : 'saveError',
+        );
       }
     } finally {
       setSaving(false);
@@ -86,27 +88,38 @@ export default function ProfilePage(): ReactElement {
   }
 
   const fields = [
-    { name: 'name', label: t('profile.name'), value: profile?.name },
+    {
+      name: 'name',
+      label: t('profile.name'),
+      value: profile?.name,
+      autoComplete: profile?.type === 'Business' ? 'organization' : 'name',
+    },
     {
       name: 'email',
       label: t('profile.email'),
       value: profile?.email,
       type: 'email',
+      autoComplete: 'email',
     },
     {
       name: 'phoneNumber',
       label: t('profile.phoneNumber'),
       value: profile?.phoneNumber,
       type: 'tel',
+      autoComplete: 'tel-national',
     },
   ];
-  if (profile?.type === 'Business') {
-    fields.push({
-      name: 'cvrNumber',
-      label: t('profile.cvrNumber'),
-      value: profile.cvrNumber ?? '',
-    });
-  }
+  const profileFields =
+    profile?.type === 'Business'
+      ? [
+          ...fields,
+          {
+            name: 'cvrNumber',
+            label: t('profile.cvrNumber'),
+            value: profile.cvrNumber,
+          },
+        ]
+      : fields;
 
   const loadMessage =
     loadError === 'unavailable'
@@ -116,7 +129,7 @@ export default function ProfilePage(): ReactElement {
   return (
     <main className="applicant-profile">
       <title>{t('navigation.profile')}</title>
-      <Container maxWidth="sm" sx={{ py: { xs: 4, sm: 8 } }}>
+      <Container maxWidth="md" sx={{ py: { xs: 4, sm: 8 } }}>
         <Typography component="h1" sx={{ mb: 3 }} variant="h4">
           {t('navigation.profile')}
         </Typography>
@@ -130,30 +143,46 @@ export default function ProfilePage(): ReactElement {
             <Box component="form" noValidate onSubmit={save}>
               <Stack spacing={2}>
                 {saveError && (
-                  <Alert severity="error">{t('profile.saveError')}</Alert>
+                  <Alert severity="error">
+                    {saveError === 'connectionError'
+                      ? t('profile.connectionError')
+                      : t('profile.saveError')}
+                  </Alert>
                 )}
-                {fields.map(({ name, label, value, type }) => {
-                  const invalid = fieldError?.fields.includes(name);
-                  return (
+                <Box className="applicant-field-grid">
+                  {fields.map(({ name, label, value, type, autoComplete }) => {
+                    const invalid = fieldError?.fields.includes(name);
+                    return (
+                      <TextField
+                        autoComplete={autoComplete}
+                        defaultValue={value}
+                        disabled={saving}
+                        error={invalid}
+                        helperText={
+                          invalid
+                            ? fieldError?.status === 409
+                              ? t('profile.duplicateEmail')
+                              : t('profile.invalidField', { field: label })
+                            : undefined
+                        }
+                        id={`profile-${name}`}
+                        key={name}
+                        label={label}
+                        name={name}
+                        required
+                        type={type}
+                      />
+                    );
+                  })}
+                  {profile.type === 'Business' && (
                     <TextField
-                      defaultValue={value}
-                      disabled={saving}
-                      error={invalid}
-                      helperText={
-                        invalid
-                          ? fieldError?.status === 409
-                            ? t('profile.duplicate')
-                            : t('profile.invalidField', { field: label })
-                          : undefined
-                      }
-                      key={name}
-                      label={label}
-                      name={name}
-                      required
-                      type={type}
+                      id="profile-cvr"
+                      label={t('profile.cvrNumber')}
+                      slotProps={{ htmlInput: { readOnly: true } }}
+                      value={profile.cvrNumber ?? ''}
                     />
-                  );
-                })}
+                  )}
+                </Box>
                 <Stack direction="row" spacing={2}>
                   <Button disabled={saving} type="submit" variant="contained">
                     {t('profile.save')}
@@ -171,8 +200,12 @@ export default function ProfilePage(): ReactElement {
           )}
           {profile && !editing && (
             <>
-              <Box component="dl" sx={{ display: 'grid', gap: 2, my: 3 }}>
-                {fields.map(({ name, label, value }) => (
+              <Box
+                className="applicant-field-grid"
+                component="dl"
+                sx={{ my: 3 }}
+              >
+                {profileFields.map(({ name, label, value }) => (
                   <Box key={name}>
                     <Typography component="dt" sx={{ fontWeight: 600 }}>
                       {label}
@@ -189,7 +222,7 @@ export default function ProfilePage(): ReactElement {
               <Button
                 onClick={() => {
                   setFieldError(undefined);
-                  setSaveError(false);
+                  setSaveError(undefined);
                   setSaved(false);
                   setEditing(true);
                 }}

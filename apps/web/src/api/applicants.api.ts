@@ -13,11 +13,9 @@ export interface ApplicantProfileInput {
   name: string;
   email: string;
   phoneNumber: string;
-  cvrNumber?: string;
 }
 
-export interface ApplicantProfile
-  extends Omit<ApplicantProfileInput, 'cvrNumber'> {
+export interface ApplicantProfile extends ApplicantProfileInput {
   type: 'Private' | 'Business';
   cvrNumber: string | null;
 }
@@ -31,9 +29,14 @@ export class ApplicantProfileError extends Error {
    *
    * @param status - HTTP status of the failed request.
    * @param fields - Field names associated with the failure.
+   * @param options - Original cause for a failed connection.
    */
-  constructor(status: number, fields: readonly string[]) {
-    super('Profile request failed');
+  constructor(
+    status: number,
+    fields: readonly string[],
+    options?: ErrorOptions,
+  ) {
+    super('Profile request failed', options);
     this.status = status;
     this.fields = fields;
   }
@@ -74,7 +77,15 @@ function parseApplicantProfile(data: unknown): ApplicantProfile {
  * @throws {ApplicantProfileError} If the API returns a failed HTTP status.
  */
 async function requestProfile(options: RequestInit): Promise<ApplicantProfile> {
-  const response = await fetch('/api/applicants/profile', options);
+  let response: Response;
+  try {
+    response = await fetch('/api/applicants/profile', options);
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new ApplicantProfileError(503, [], { cause: error });
+    }
+    throw error;
+  }
   if (!response.ok) {
     const error: unknown = await response.json().catch(() => null);
     const fields =
@@ -106,7 +117,7 @@ export function getApplicantProfile(
 /**
  * Sends the editable profile fields to the API.
  *
- * @param data - Profile changes, including CVR for a business applicant.
+ * @param data - Editable profile fields.
  * @returns The saved profile fields.
  */
 export function updateApplicantProfile(

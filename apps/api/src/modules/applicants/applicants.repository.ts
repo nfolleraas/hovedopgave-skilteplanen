@@ -48,7 +48,7 @@ export class ApplicantsRepository {
   updateActiveProfile(
     uuid: string,
     type: Applicant['type'],
-    data: Pick<Applicant, 'name' | 'email' | 'phoneNumber' | 'cvrNumber'>,
+    data: Pick<Applicant, 'name' | 'email' | 'phoneNumber'>,
   ): Promise<ApplicantProfile> {
     return this.prisma.$transaction(async (tx) => {
       const profile = await tx.applicant.update({

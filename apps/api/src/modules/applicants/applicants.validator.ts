@@ -20,10 +20,7 @@ function isValidName(name: string, isBusiness: boolean): boolean {
   return (isBusiness ? businessNamePattern : personalNamePattern).test(name);
 }
 
-type ProfileFields = Pick<
-  Applicant,
-  'name' | 'email' | 'phoneNumber' | 'cvrNumber'
->;
+type ProfileFields = Pick<Applicant, 'name' | 'email' | 'phoneNumber'>;
 
 const houseNumberPattern = /^[0-9]+[a-z]?(?:[-/][0-9]+[a-z]?)?$/i;
 const postalCodePattern = /^[0-9]{4}$/;
@@ -47,8 +44,8 @@ function isAddressName(value: unknown): boolean {
  * Normalizes editable profile fields and reports invalid fields together.
  *
  * @param data - Untrusted profile input.
- * @param isBusiness - Whether an eight-digit CVR number is required.
- * @returns The normalized fields, with a null CVR for private applicants.
+ * @param isBusiness - Whether the applicant is a business.
+ * @returns The normalized editable fields.
  * @throws {BadRequestException} If any editable field is invalid.
  */
 export function validateProfile(
@@ -64,15 +61,17 @@ export function validateProfile(
     typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
   const phoneNumber =
     typeof input.phoneNumber === 'string' ? input.phoneNumber.trim() : '';
-  const cvrNumber =
-    typeof input.cvrNumber === 'string' ? input.cvrNumber.trim() : '';
   const fields: (keyof ProfileFields)[] = [];
 
   if (!isValidName(name, isBusiness)) fields.push('name');
   if (!emailPattern.test(email)) fields.push('email');
   if (!phoneOrCvrPattern.test(phoneNumber)) fields.push('phoneNumber');
-  if (isBusiness && !phoneOrCvrPattern.test(cvrNumber))
-    fields.push('cvrNumber');
+  if ('cvrNumber' in input) {
+    throw new BadRequestException({
+      message: 'CVR number cannot be changed',
+      fields: ['cvrNumber'],
+    });
+  }
 
   if (fields.length) {
     throw new BadRequestException({
@@ -81,7 +80,7 @@ export function validateProfile(
     });
   }
 
-  return { name, email, phoneNumber, cvrNumber: isBusiness ? cvrNumber : null };
+  return { name, email, phoneNumber };
 }
 
 /**

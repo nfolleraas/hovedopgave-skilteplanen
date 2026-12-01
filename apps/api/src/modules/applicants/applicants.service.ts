@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { type Applicant, Prisma } from '../../generated/prisma/client.js';
 import {
   type ApplicantProfile,
@@ -66,11 +71,10 @@ export class ApplicantsService {
    */
   async updateProfile(input: unknown): Promise<ApplicantProfile> {
     const uuid = this.getProfileApplicantId();
-    const profile = await this.findProfile(uuid);
-    const data = validateProfile(input, profile.type === 'Business');
-
     let updatedProfile: ApplicantProfile;
     try {
+      const profile = await this.findProfile(uuid);
+      const data = validateProfile(input, profile.type === 'Business');
       updatedProfile = await this.applicantsRepository.updateActiveProfile(
         uuid,
         profile.type,
@@ -82,6 +86,22 @@ export class ApplicantsService {
         error.code === 'P2025'
       ) {
         throw new NotFoundException();
+      }
+      const connectionCode =
+        error instanceof Prisma.PrismaClientKnownRequestError
+          ? error.code
+          : error instanceof Prisma.PrismaClientInitializationError
+            ? error.errorCode
+            : undefined;
+      if (
+        connectionCode === 'P1001' ||
+        connectionCode === 'P1002' ||
+        connectionCode === 'P1017'
+      ) {
+        throw new ServiceUnavailableException(
+          'Database connection unavailable',
+          { cause: error },
+        );
       }
       mapApplicantCreateError(error, { includeField: true });
     }

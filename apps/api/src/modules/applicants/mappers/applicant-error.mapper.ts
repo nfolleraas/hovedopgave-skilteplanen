@@ -24,7 +24,8 @@ export function mapApplicantCreateError(
       target.includes('Applicant_email') ||
       target.includes('email_lower')
     ) {
-      const message = 'Der findes allerede en ansøger med den e-mail.';
+      const message =
+        'E-mailadressen er allerede i brug. Prøv med en anden e-mailadresse.';
       throw new ConflictException(
         options?.includeField ? { message, fields: ['email'] } : message,
       );
@@ -35,7 +36,7 @@ export function mapApplicantCreateError(
       target.includes('Applicant_cvr') ||
       target.includes('cvr_number')
     ) {
-      const message = 'Der findes allerede en ansøger med det CVR-nummer.';
+      const message = 'CVR-nummeret er allerede i brug. Kontrollér nummeret.';
       throw new ConflictException(
         options?.includeField ? { message, fields: ['cvrNumber'] } : message,
       );
