@@ -63,7 +63,6 @@ const theme = createTheme({
     error: { main: '#F44336' },
     primary: { main: '#1562AD', contrastText: '#FFFFFF' },
     secondary: { main: '#424242', contrastText: '#FFFFFF' },
-    secondary: { main: '#424242', contrastText: '#FFFFFF' },
     success: { main: '#4CAF50' },
     text: { primary: '#212121', secondary: '#616161' },
   },
