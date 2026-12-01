@@ -159,7 +159,7 @@ Slettes en aktør, sletter API'et også dens kontaktpersoner, og
 | Slags | Hvor | Kør |
 | --- | --- | --- |
 | API unittest (regler og service) | `apps/api/src/modules/contact-persons/**/*.spec.ts` | `bun run --filter api test` |
-| API e2e (mod databasen i `TEST_DATABASE_URL`, springes over uden) | `apps/api/test/contact-persons.database.e2e-spec.ts` | `TEST_DATABASE_URL="$DATABASE_URL" bun run --filter api test:e2e .database.e2e-spec.ts` |
+| API e2e (mod databasen i `TEST_DATABASE_URL`, springes over uden) | `apps/api/test/contact-persons.database.e2e-spec.ts` | `TEST_DATABASE_URL="$DATABASE_URL" bun run --cwd apps/api test:api contact-persons` |
 | Web unittest (validering, reducer) | `apps/web/src/features/contact-persons/*.test.ts` | `bun run --filter web test:unit` |
 | Web komponenttest (trinnet i formularen) | `apps/web/src/pages/application-page/steps/contacts-step/contacts-step.test.tsx` | `bun run --filter web test:unit` |
 

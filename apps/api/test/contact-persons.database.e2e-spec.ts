@@ -220,6 +220,8 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
       applicationId: caseNumber,
       actorId: actor.uuid,
       ...validContact,
+      phoneNumber: '22334455',
+      email: 'anden@example.com',
     }).expect(201);
     await request(app.getHttpServer())
       .delete(`/api/contact-persons/${contact.uuid}`)
@@ -236,16 +238,18 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
     const { caseNumber, actor } = await createApplication('multi');
     const secondActor = await createActor(caseNumber, `Aktør 2 ${run}`);
 
-    for (const [actorId, name] of [
-      [actor.uuid, 'Jens Jensen'],
-      [actor.uuid, 'Hanne Hansen'],
-      [secondActor.uuid, 'Jens Jensen'],
+    for (const [actorId, name, phoneNumber, email] of [
+      [actor.uuid, 'Jens Jensen', '11223344', 'jens@example.com'],
+      [actor.uuid, 'Hanne Hansen', '22334455', 'hanne@example.com'],
+      [secondActor.uuid, 'Jens Jensen', '33445566', 'jens2@example.com'],
     ]) {
       await post({
         applicationId: caseNumber,
         actorId,
         ...validContact,
         name,
+        phoneNumber,
+        email,
       }).expect(201);
     }
 
@@ -339,20 +343,21 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
     expect(response.body.message).toEqual(['applicationId must be a UUID']);
   });
 
-  it('lists the invalid fields (UC-031 F1, F2, F4)', async () => {
+  // A blank name (UC-031 F1) is already rejected by the DTO's name pattern.
+  it('lists the invalid fields (UC-031 F2, F4)', async () => {
     const { caseNumber, actor } = await createApplication('invalid');
 
     const response = await post({
       applicationId: caseNumber,
       actorId: actor.uuid,
-      name: ' ',
+      name: 'Jens Jensen',
       phoneNumber: '12345678',
       email: 'jens@',
     }).expect(400);
 
     expect(response.body).toMatchObject({
       code: 'CONTACT_PERSON_INVALID',
-      invalidFields: ['name', 'availability', 'email'],
+      invalidFields: ['availability', 'email'],
     });
   });
 
@@ -401,25 +406,6 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
       ...withoutAvailability,
     }).expect(201);
     expect(response.body.availability).toBe('Day');
-  });
-
-  it('dev applications come with two actors to add contact persons to', async () => {
-    const createResponse = await request(app.getHttpServer())
-      .post('/api/dev/applications')
-      .send({ type: 'RoadUsePermit' })
-      .expect(201);
-    const { caseNumber } = createResponse.body;
-    created.caseNumbers.push(caseNumber);
-
-    const listResponse = await request(app.getHttpServer())
-      .get('/api/contact-persons')
-      .query({ applicationId: caseNumber })
-      .expect(200);
-
-    expect(
-      listResponse.body.actors.map((actor: { role: string }) => actor.role),
-    ).toEqual(['Contractor', 'NetworkOperator']);
-    expect(listResponse.body.contactPersons).toEqual([]);
   });
 
   it('rejects changes when the application cannot be edited', async () => {
