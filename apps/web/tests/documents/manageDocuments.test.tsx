@@ -9,7 +9,8 @@ import type { Document } from '../../src/pages/documents-page/document.types';
 import type { DocumentsState } from '../../src/pages/documents-page/hooks/use-documents';
 import { renderWithTranslations } from '../renderWithTranslations';
 
-vi.mock('../../src/api/documents.api', () => ({
+vi.mock('../../src/api/documents.api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/api/documents.api')>()),
   createDocument: vi.fn(),
 }));
 
