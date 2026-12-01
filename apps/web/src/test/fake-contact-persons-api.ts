@@ -4,12 +4,15 @@ import {
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { axiosClient } from '../api/client.api.js';
+import type { SavedActor } from '../pages/actors-page/actor.types.js';
 import type {
   ContactPerson,
-  ContactPersonActor,
   ContactPersonApplication,
 } from '../types/contact-person.types.js';
 import { ActorRole, Availability } from '../types/prisma-enums.js';
+
+/** An actor without its contact persons, which the fake keeps separately. */
+type TestActor = Omit<SavedActor, 'contactPersons'>;
 
 export interface SentRequest {
   method: string;
@@ -17,11 +20,11 @@ export interface SentRequest {
   body: Record<string, unknown> | undefined;
 }
 
-/** Builds an actor as the contact persons API returns it. */
+/** Builds an actor as the actors API returns it, without contact persons. */
 export function buildActor(
   uuid: string,
-  overrides: Partial<ContactPersonActor> = {},
-): ContactPersonActor {
+  overrides: Partial<TestActor> = {},
+): TestActor {
   return {
     uuid,
     name: 'Graveselskabet A/S',
@@ -31,6 +34,7 @@ export function buildActor(
     cvrNumber: '33333333',
     department: null,
     address: {
+      uuid: `${uuid}-address`,
       street: 'Demovej',
       houseNumber: '10',
       postalCode: '5000',
@@ -67,7 +71,7 @@ export function buildContactPerson(
 export class FakeContactPersonsApi {
   readonly requests: SentRequest[] = [];
   private readonly contactPersons = new Map<string, ContactPerson>();
-  private actors: ContactPersonActor[] = [];
+  private actors: TestActor[] = [];
   private nextId = 1;
   private nextFailure: { status: number; body: unknown } | null = null;
   private originalAdapter: InternalAxiosRequestConfig['adapter'];
@@ -117,7 +121,7 @@ export class FakeContactPersonsApi {
   }
 
   /** Actors on the application when the test starts. */
-  withActors(...actors: ContactPersonActor[]): this {
+  withActors(...actors: TestActor[]): this {
     this.actors = actors;
     return this;
   }
@@ -154,7 +158,6 @@ export class FakeContactPersonsApi {
         200,
         this.actors.map((actor) => ({
           ...actor,
-          address: { ...actor.address, uuid: `${actor.uuid}-address` },
           contactPersons: [...this.contactPersons.values()].filter(
             (contactPerson) => contactPerson.actorId === actor.uuid,
           ),
@@ -173,7 +176,6 @@ export class FakeContactPersonsApi {
     if (method === 'GET' && path === '/api/contact-persons') {
       return json(200, {
         application: this.application,
-        actors: this.actors,
         contactPersons: [...this.contactPersons.values()],
       });
     }

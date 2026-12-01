@@ -1,5 +1,5 @@
 import type { WizardApplication } from './application.types.js';
-import type { ActorRole, Availability } from './prisma-enums.js';
+import type { Availability } from './prisma-enums.js';
 
 /** Contact person as returned by the contact persons API. */
 export interface ContactPerson {
@@ -15,28 +15,8 @@ export interface ContactPerson {
 
 export type ContactPersonApplication = WizardApplication;
 
-/** An actor on the application, as the contact persons API returns it. */
-export interface ContactPersonActor {
-  uuid: string;
-  name: string;
-  role: ActorRole;
-  phoneNumber: string;
-  email: string;
-  cvrNumber: string | null;
-  department: string | null;
-  address: ActorAddress;
-}
-
-export interface ActorAddress {
-  street: string;
-  houseNumber: string;
-  postalCode: string;
-  city: string;
-}
-
 export interface ApplicationContactPersons {
   application: ContactPersonApplication;
-  actors: ContactPersonActor[];
   contactPersons: ContactPerson[];
 }
 

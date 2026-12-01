@@ -185,16 +185,6 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
       .expect(200);
     expect(listResponse.body).toEqual({
       application: { caseNumber, type: 'ExcavationPermit', status: 'Draft' },
-      actors: [
-        expect.objectContaining({
-          uuid: actor.uuid,
-          name: actor.name,
-          role: 'Contractor',
-          phoneNumber: actor.phoneNumber,
-          email: actor.email,
-          address: expect.objectContaining({ postalCode: '5220' }),
-        }),
-      ],
       contactPersons: [contact],
     });
 
@@ -343,37 +333,21 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
     expect(response.body.message).toEqual(['applicationId must be a UUID']);
   });
 
-  // A blank name (UC-031 F1) is already rejected by the DTO's name pattern.
-  it('lists the invalid fields (UC-031 F2, F4)', async () => {
+  it('lists every invalid field (UC-031 F1 to F4)', async () => {
     const { caseNumber, actor } = await createApplication('invalid');
 
     const response = await post({
       applicationId: caseNumber,
       actorId: actor.uuid,
-      name: 'Jens Jensen',
-      phoneNumber: '12345678',
+      name: ' ',
+      phoneNumber: '1234567',
       email: 'jens@',
     }).expect(400);
 
     expect(response.body).toMatchObject({
       code: 'CONTACT_PERSON_INVALID',
-      invalidFields: ['availability', 'email'],
+      invalidFields: ['name', 'availability', 'phoneNumber', 'email'],
     });
-  });
-
-  it('rejects a phone number that is not 8 digits in the DTO (UC-031 F3)', async () => {
-    const { caseNumber, actor } = await createApplication('phone');
-
-    // The DTO rejects the format before the service runs, so the body is
-    // Nest's validation error and not { code, invalidFields }.
-    const response = await post({
-      applicationId: caseNumber,
-      actorId: actor.uuid,
-      ...validContact,
-      phoneNumber: '1234567',
-    }).expect(400);
-
-    expect(response.body.message).toEqual(['phoneNumber must be 8 digits']);
   });
 
   it('rejects unknown fields through the controller ValidationPipe', async () => {

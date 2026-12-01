@@ -3,6 +3,7 @@ import {
   type ActorSubmission,
   type SavedActor,
 } from '../pages/actors-page/actor.types.js';
+import { Availability } from '../types/prisma-enums.js';
 import { apiClient } from './client.api.js';
 
 /**
@@ -53,7 +54,7 @@ function isSavedActor(value: unknown): value is SavedActor {
         isText(person.name) &&
         isText(person.email) &&
         isText(person.phoneNumber) &&
-        ['Day', 'Evening', 'Night', 'AllDay'].some(
+        Object.values(Availability).some(
           (availability) => availability === person.availability,
         ),
     )

@@ -19,9 +19,7 @@ import {
 } from './dto/create-contact-person.dto.js';
 import { UpdateContactPersonDto } from './dto/update-contact-person.dto.js';
 import {
-  type ContactPersonActorResponse,
   type ContactPersonResponse,
-  toContactPersonActorResponse,
   toContactPersonResponse,
 } from './mappers/contact-person.mapper.js';
 import {
@@ -36,8 +34,6 @@ import {
 
 export interface ApplicationContactPersons {
   application: ContactPersonApplication;
-  /** The actors on the application. Each can have several contact persons. */
-  actors: ContactPersonActorResponse[];
   contactPersons: ContactPersonResponse[];
 }
 
@@ -49,14 +45,11 @@ export class ContactPersonsService {
     applicationId: string,
   ): Promise<ApplicationContactPersons> {
     const application = await this.getApplication(applicationId);
-    const [actors, contactPersons] = await Promise.all([
-      this.contactPersons.getActorsByApplication(applicationId),
-      this.contactPersons.getAllByApplication(applicationId),
-    ]);
+    const contactPersons =
+      await this.contactPersons.getAllByApplication(applicationId);
 
     return {
       application,
-      actors: actors.map(toContactPersonActorResponse),
       contactPersons: contactPersons.map(toContactPersonResponse),
     };
   }

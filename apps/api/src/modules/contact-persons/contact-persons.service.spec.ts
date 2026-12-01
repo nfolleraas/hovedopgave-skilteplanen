@@ -2,7 +2,6 @@ import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '../../generated/prisma/client.js';
 import {
-  ActorRole,
   ApplicationType,
   Availability,
   Status,
@@ -35,21 +34,7 @@ function buildContactPerson(overrides: Record<string, unknown> = {}) {
   };
 }
 
-const actor = {
-  uuid: 'actor-1',
-  name: 'Graveselskabet',
-  role: ActorRole.Contractor,
-  phoneNumber: '33333333',
-  email: 'kontakt@graveselskabet.example',
-  cvrNumber: '33333333',
-  department: null,
-  address: {
-    street: 'Demovej',
-    houseNumber: '10',
-    postalCode: '5000',
-    city: 'Odense C',
-  },
-};
+const actor = { uuid: 'actor-1' };
 
 const createDto = {
   applicationId: 'APP-1',
@@ -78,7 +63,6 @@ describe('ContactPersonsService', () => {
     countByApplication: ReturnType<typeof vi.fn>;
     findDuplicate: ReturnType<typeof vi.fn>;
     getApplication: ReturnType<typeof vi.fn>;
-    getActorsByApplication: ReturnType<typeof vi.fn>;
     getActorOnApplication: ReturnType<typeof vi.fn>;
   };
 
@@ -92,7 +76,6 @@ describe('ContactPersonsService', () => {
       countByApplication: vi.fn(),
       findDuplicate: vi.fn().mockResolvedValue(null),
       getApplication: vi.fn(),
-      getActorsByApplication: vi.fn().mockResolvedValue([actor]),
       getActorOnApplication: vi.fn().mockResolvedValue(actor),
     };
 
@@ -107,14 +90,13 @@ describe('ContactPersonsService', () => {
   });
 
   describe('findByApplication', () => {
-    it('returns the application with its actors and contact persons', async () => {
+    it('returns the application with its contact persons', async () => {
       repository.getApplication.mockResolvedValue(buildApplication());
       repository.getAllByApplication.mockResolvedValue([buildContactPerson()]);
 
       const result = await service.findByApplication('APP-1');
 
       expect(result.application.caseNumber).toBe('APP-1');
-      expect(result.actors).toEqual([actor]);
       expect(result.contactPersons).toHaveLength(1);
       expect(result.contactPersons[0]).toEqual({
         uuid: 'contact-1',

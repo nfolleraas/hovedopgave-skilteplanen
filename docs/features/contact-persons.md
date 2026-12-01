@@ -41,7 +41,7 @@ Koden ligger i
 
 | Endpoint | Formål | Use case |
 | --- | --- | --- |
-| `GET /api/contact-persons?applicationId=` | Ansøgningens type og status, aktører og kontaktpersoner | – |
+| `GET /api/contact-persons?applicationId=` | Ansøgningens type og status og dens kontaktpersoner. Aktørerne hentes fra `GET /api/actors` | – |
 | `GET /api/contact-persons/:id` | Én kontaktperson | – |
 | `POST /api/contact-persons` | Opret kontaktperson på en aktør | UC-031 |
 | `PATCH /api/contact-persons/:id` | Opdater kontaktperson | UC-033 |
@@ -74,10 +74,10 @@ Reglerne ligger i
 - `PATCH` lægger de gemte værdier og ændringerne sammen og validerer hele
   kontaktpersonen.
 
-Maks. længder og formater tjekkes i
-[`dto/create-contact-person.dto.ts`](../../apps/api/src/modules/contact-persons/dto/create-contact-person.dto.ts):
-navn 200 tegn og e-mail 254 tegn. Et telefonnummer, der ikke er 8 cifre,
-afvises allerede af DTO'en med Nests standardfejl. Webappen bruger de samme
+[`dto/create-contact-person.dto.ts`](../../apps/api/src/modules/contact-persons/dto/create-contact-person.dto.ts)
+tjekker kun typer og maks. længder: navn 200 tegn og e-mail 254 tegn.
+Formaterne tjekkes ét sted, i reglerne ovenfor, så alle ugyldige felter
+returneres samlet som `CONTACT_PERSON_INVALID`. Webappen bruger de samme
 grænser.
 
 Alle fejl har formen `{ code, message }`.

@@ -5,24 +5,21 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   MaxLength,
 } from 'class-validator';
 import { Availability } from '../../../generated/prisma/enums.js';
 
 /**
- * Contact person fields shared by create and update. Whether availability
- * can be chosen depends on the application type, so that is checked in the
- * service (UC-031 A1).
+ * Contact person fields shared by create and update. The DTO only checks
+ * types and lengths. The formats, and whether availability can be chosen for
+ * the application type (UC-031 A1), are checked once in
+ * `rules/contact-person-rules.ts`, so every invalid field is reported as
+ * `CONTACT_PERSON_INVALID` with `invalidFields`.
  */
 export class ContactPersonFieldsDto {
   @ApiProperty({ example: 'Jens Jensen', maxLength: 200 })
   @IsString()
-  @IsNotEmpty()
   @MaxLength(200)
-  @Matches(/^\s*\p{L}[\p{L}\p{M}' -]*$/u, {
-    message: 'name may only contain letters, spaces, hyphens and apostrophes',
-  })
   name: string;
 
   @ApiPropertyOptional({
@@ -42,12 +39,11 @@ export class ContactPersonFieldsDto {
     example: '12345678',
     pattern: '^\\d{8}$',
   })
-  @Matches(/^\d{8}$/, { message: 'phoneNumber must be 8 digits' })
+  @IsString()
   phoneNumber: string;
 
   @ApiProperty({ example: 'jens@example.com', maxLength: 254 })
   @IsString()
-  @IsNotEmpty()
   @MaxLength(254)
   email: string;
 }
