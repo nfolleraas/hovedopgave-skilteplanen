@@ -64,7 +64,9 @@ export class DocumentsController {
    * @returns The application's stored documents
    */
   @Get()
-  async findAll(@Query('applicationId') applicationId?: string): Promise<Document[]> {
+  async findAll(
+    @Query('applicationId') applicationId?: string,
+  ): Promise<Document[]> {
     return await this.documentsService.findAll(applicationId);
   }
 

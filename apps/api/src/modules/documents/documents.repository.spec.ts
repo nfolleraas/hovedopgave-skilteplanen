@@ -10,7 +10,7 @@ describe('DocumentsRepository', () => {
     document: {
       create: ReturnType<typeof vi.fn>;
       findMany: ReturnType<typeof vi.fn>;
-      findUniqueOrThrow: ReturnType<typeof vi.fn>;
+      findUnique: ReturnType<typeof vi.fn>;
       delete: ReturnType<typeof vi.fn>;
     };
   };
@@ -20,7 +20,7 @@ describe('DocumentsRepository', () => {
       document: {
         create: vi.fn(),
         findMany: vi.fn(),
-        findUniqueOrThrow: vi.fn(),
+        findUnique: vi.fn(),
         delete: vi.fn(),
       },
     };
@@ -63,10 +63,10 @@ describe('DocumentsRepository', () => {
 
   it('gets a document by uuid', async () => {
     const result = { uuid: 'document-1' };
-    prisma.document.findUniqueOrThrow.mockResolvedValue(result);
+    prisma.document.findUnique.mockResolvedValue(result);
 
     await expect(repository.get('document-1')).resolves.toBe(result);
-    expect(prisma.document.findUniqueOrThrow).toHaveBeenCalledWith({
+    expect(prisma.document.findUnique).toHaveBeenCalledWith({
       where: { uuid: 'document-1' },
       include: { signPlan: true },
     });

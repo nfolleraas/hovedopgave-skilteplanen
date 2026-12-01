@@ -17,8 +17,8 @@ export class DocumentsRepository {
     });
   }
 
-  async get(uuid: string): Promise<Document> {
-    return await this.prisma.document.findUniqueOrThrow({
+  async get(uuid: string): Promise<Document | null> {
+    return await this.prisma.document.findUnique({
       where: { uuid },
       include: { signPlan: true },
     });

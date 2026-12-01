@@ -7,6 +7,7 @@ import { DocumentsService } from './documents.service.js';
 import { CreateDocumentDto } from './dto/create-document.dto.js';
 
 describe('DocumentsService', () => {
+  const originalPublicUrl = process.env.PUBLIC_URL;
   let service: DocumentsService;
   let repository: {
     add: ReturnType<typeof vi.fn>;
@@ -20,6 +21,7 @@ describe('DocumentsService', () => {
   };
 
   beforeEach(async () => {
+    process.env.PUBLIC_URL = 'https://documents.example.com/';
     repository = {
       add: vi.fn(),
       getAll: vi.fn(),
@@ -37,6 +39,15 @@ describe('DocumentsService', () => {
     }).compile();
 
     service = module.get<DocumentsService>(DocumentsService);
+  });
+
+  afterAll(() => {
+    if (originalPublicUrl === undefined) {
+      delete process.env.PUBLIC_URL;
+      return;
+    }
+
+    process.env.PUBLIC_URL = originalPublicUrl;
   });
 
   it('should be defined', () => {
@@ -68,7 +79,9 @@ describe('DocumentsService', () => {
       expect(repository.add).toHaveBeenCalledWith({
         name: 'Traffic plan',
         documentType: DocumentType.Other,
-        url: expect.stringContaining('/applications/APP-123/documents/'),
+        url: expect.stringMatching(
+          /^https:\/\/documents\.example\.com\/applications\/APP-123\/documents\//,
+        ),
         r2ObjectKey: expect.stringMatching(
           new RegExp(`^applications/APP-123/documents/.*\\.${extension}$`),
         ),
@@ -126,6 +139,31 @@ describe('DocumentsService', () => {
     expect(repository.add).not.toHaveBeenCalled();
   });
 
+  it.each([undefined, 'not-a-url', 'ftp://documents.example.com'])(
+    'rejects invalid PUBLIC_URL configuration before uploading: %s',
+    async (publicUrl) => {
+      if (publicUrl === undefined) {
+        delete process.env.PUBLIC_URL;
+      } else {
+        process.env.PUBLIC_URL = publicUrl;
+      }
+      const dto = {
+        name: 'Traffic plan',
+        applicationId: 'APP-123',
+      } as CreateDocumentDto;
+
+      await expect(
+        service.create(dto, {
+          buffer: Buffer.from('document'),
+          mimetype: 'application/pdf',
+          originalname: 'traffic-plan.pdf',
+        } as Express.Multer.File),
+      ).rejects.toThrow(/PUBLIC_URL/);
+      expect(r2Service.upload).not.toHaveBeenCalled();
+      expect(repository.add).not.toHaveBeenCalled();
+    },
+  );
+
   it('delegates application-scoped reads and deletes to the repository', async () => {
     const documents = [{ uuid: 'document-1' }];
     const document = { uuid: 'document-1', r2ObjectKey: 'documents/file.pdf' };
@@ -142,6 +180,21 @@ describe('DocumentsService', () => {
     expect(repository.get).toHaveBeenCalledWith('document-1');
     expect(repository.delete).toHaveBeenCalledWith('document-1');
     expect(r2Service.delete).toHaveBeenCalledWith('documents/file.pdf');
+  });
+
+  it('keeps the document record and surfaces an R2 deletion failure', async () => {
+    const error = new Error('R2 deletion failed');
+    const document = {
+      uuid: 'document-1',
+      r2ObjectKey: 'documents/file.pdf',
+    };
+    repository.get.mockResolvedValue(document);
+    r2Service.delete.mockRejectedValue(error);
+
+    await expect(service.remove('document-1')).rejects.toBe(error);
+
+    expect(r2Service.delete).toHaveBeenCalledWith('documents/file.pdf');
+    expect(repository.delete).not.toHaveBeenCalled();
   });
 
   it('rejects a document list request without an application ID', async () => {

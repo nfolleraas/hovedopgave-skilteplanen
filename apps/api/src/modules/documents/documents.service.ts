@@ -31,6 +31,8 @@ export class DocumentsService {
   ): Promise<Document> {
     if (!file) throw new BadRequestException('A document file is required.');
 
+    const publicUrl = this.getPublicUrl();
+
     const extension = getAllowedDocumentFileExtension(
       file.originalname,
       file.mimetype,
@@ -58,7 +60,7 @@ export class DocumentsService {
       throw error;
     }
 
-    const url = `${process.env.PUBLIC_URL}/${key}`;
+    const url = `${publicUrl}/${key}`;
 
     const mappedCreateDocument = mapCreateDocument(dto, url, key);
 
@@ -112,22 +114,40 @@ export class DocumentsService {
   }
 
   /**
-   * Deletes a document record and attempts to remove its stored object.
+   * Deletes a stored object before removing its retryable database record.
    * @param uuid - The document identifier
-   * @returns A promise that resolves when the removal attempt is complete
+   * @returns A promise that resolves when the document has been removed
    */
   async remove(uuid: string): Promise<void> {
-    try {
-      const document = await this.documentsRepository.delete(uuid);
+    const document = await this.findOne(uuid);
 
-      try {
-        await this.r2Service.delete(document.r2ObjectKey);
-      } catch (error) {
-        console.error('Failed to delete document from R2.\n\n', error);
-      }
-    } catch (error) {
-      console.error('Failed to remove document from the database.\n\n', error);
-      throw error;
+    await this.r2Service.delete(document.r2ObjectKey);
+    await this.documentsRepository.delete(uuid);
+  }
+
+  /**
+   * Validates and normalizes the configured public object URL.
+   * @returns The public URL without trailing slashes
+   */
+  private getPublicUrl(): string {
+    const configuredPublicUrl = process.env.PUBLIC_URL?.trim();
+    if (!configuredPublicUrl) {
+      throw new Error('PUBLIC_URL must be configured.');
     }
+
+    let publicUrl: URL;
+    try {
+      publicUrl = new URL(configuredPublicUrl);
+    } catch (error) {
+      throw new Error('PUBLIC_URL must be a valid HTTP or HTTPS URL.', {
+        cause: error,
+      });
+    }
+
+    if (publicUrl.protocol !== 'http:' && publicUrl.protocol !== 'https:') {
+      throw new Error('PUBLIC_URL must be a valid HTTP or HTTPS URL.');
+    }
+
+    return configuredPublicUrl.replace(/\/+$/, '');
   }
 }
