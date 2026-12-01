@@ -96,9 +96,9 @@ Alle fejl har formen `{ code, message }`.
 ### I ansøgningen om råden over vej
 
 Trinnet »Kontaktoplysninger« i formularen på
-`/ansoegning/opret-vejtilladelse?draft=<sagsnummer>` viser det samme trin
-([`ContactPersonsPage.tsx`](../../apps/web/src/pages/application-page/create-road-permit/pages/ContactPersonsPage.tsx)
-med `embedded`), så formularens trinliste står for overskrift, »Tilbage« og
+`/ansoegning/opret-vejtilladelse?draft=<sagsnummer>` viser trinnet
+([`ContactPersonsPage.tsx`](../../apps/web/src/pages/application-page/create-road-permit/pages/ContactPersonsPage.tsx)),
+og formularens trinliste står for overskrift, »Tilbage« og
 »Næste«. [`useContactPersons.ts`](../../apps/web/src/pages/application-page/create-road-permit/useContactPersons.ts)
 henter kontaktpersonerne, og reduceren ligger i formularen. Trinnet er kun
 gyldigt med mindst én gemt kontaktperson og ingen åben, ugemt formular.
@@ -109,26 +109,19 @@ kontaktpersoner med `400` og koden `CONTACT_PERSON_REQUIRED`.
 Nye kladder får demo-aktørerne som pladsholder (se
 [pladsholdere](placeholders.md)), så der kan oprettes kontaktpersoner.
 
-### Flow i wizarden
+### Flow
 
-Wizarden (`/ansoegning?sag=<sagsnummer>&trin=contactInfo`) har ikke længere en
-rute, men koden ligger i
-[`contact-wizard.tsx`](../../apps/web/src/pages/application-page/contact-wizard.tsx),
-så den kan flettes med `Feature-CreateArea`. Trinnets komponenttest bruger den.
-
-1. Siden henter ansøgningen, dens aktører og kontaktpersoner én gang fra
-   `GET /api/contact-persons`. Reduceren ligger på siden, så kontaktpersonerne
-   bevares, når man skifter trin.
-2. Til venstre er kontaktpersonerne, grupperet efter aktør
-   (»Entreprenør · Graveselskabet A/S«). Kun aktører med kontaktpersoner
-   vises. Hver kontaktperson er et kort, ligesom et område på trinnet
-   Områder, med navn, tilgængelighed, telefonnummer og e-mail og knapperne
-   »Redigér« og »Slet«. En ny kontaktperson vises som et stiplet kort, indtil
-   den er gemt. Til højre er formularen. På smalle skærme ligger formularen
-   under listen.
-3. **Opret** (UC-031): »+ Tilføj kontaktperson« åbner formularen. Ansøgeren
-   vælger aktør (»Tilknyt til aktør«), navn, tilgængelighed, telefonnummer og
-   e-mail og vælger »Gem kontaktperson«.
+1. [`useContactPersons.ts`](../../apps/web/src/pages/application-page/create-road-permit/useContactPersons.ts)
+   henter ansøgningen, dens aktører og kontaktpersoner én gang fra
+   `GET /api/contact-persons`. Reduceren ligger i formularen, så
+   kontaktpersonerne bevares, når man skifter trin. Fejler hentningen, vises
+   en fejl med »Prøv igen«.
+2. Hver aktør er en sektion, der kan foldes ud, med aktørens rolle, adresse og
+   kontaktpersoner. Sektionerne starter foldet sammen. Formularen åbner inde i
+   den aktør, den hører til.
+3. **Opret** (UC-031): »Opret kontakt« hos en aktør åbner formularen.
+   Ansøgeren udfylder navn, tilgængelighed, telefonnummer og e-mail og vælger
+   »Gem kontaktperson«.
 4. **Opdater** (UC-033): »Redigér« åbner formularen med de gemte værdier.
    Aktøren vises, men kan ikke ændres. »Gem ændringer« gemmer.
 5. **Slet** (UC-032): »Slet« viser en bekræftelsesdialog med kontaktpersonens
@@ -154,11 +147,8 @@ så den kan flettes med `Feature-CreateArea`. Trinnets komponenttest bruger den.
      browseren først.
 8. Skifter man til en anden kontaktperson med ugemte ændringer, spørger en
    dialog, om man vil gemme eller kassere.
-9. Når man forlader trinnet (»Næste«, »Tilbage« eller trinlisten), gemmes en
-   åben formular med ændringer. Er den ugyldig, bliver man på trinnet.
-   »Næste« kræver mindst én gemt kontaktperson (UC-004 F7).
-10. Kan ansøgningen ikke ændres, vises en besked, og knapperne til at oprette,
-    redigere og slette skjules.
+9. Kan ansøgningen ikke ændres, vises en besked, og knapperne til at oprette,
+   redigere og slette skjules.
 
 ## Test
 
@@ -166,8 +156,8 @@ så den kan flettes med `Feature-CreateArea`. Trinnets komponenttest bruger den.
 | --- | --- | --- |
 | API unittest (regler og service) | `apps/api/src/modules/contact-persons/**/*.spec.ts` | `bun run --filter api test` |
 | API e2e (mod databasen i `TEST_DATABASE_URL`, springes over uden) | `apps/api/test/contact-persons.database.e2e-spec.ts` | `TEST_DATABASE_URL="$DATABASE_URL" bun run --filter api test:e2e .database.e2e-spec.ts` |
-| Web unittest (validering, reducer) | `apps/web/src/features/contact-persons/*.test.ts` | `bun run --filter web test` |
-| Web komponenttest (trinnet i wizarden) | `apps/web/src/pages/application-page/steps/contacts-step/contacts-step.test.tsx` | `bun run --filter web test` |
+| Web unittest (validering, reducer) | `apps/web/src/features/contact-persons/*.test.ts` | `bun run --filter web test:bun` |
+| Web komponenttest (trinnet i formularen) | `apps/web/src/pages/application-page/steps/contacts-step/contacts-step.test.tsx` | `bun run --filter web test:bun` |
 
 - Service-testene bruger en falsk `ContactPersonsRepository`, så de kræver
   ikke databasen.
@@ -179,9 +169,9 @@ så den kan flettes med `Feature-CreateArea`. Trinnets komponenttest bruger den.
 
 ## Pladsholdere
 
-Testansøgningerne, listen over dem og de øvrige trin i wizarden er
-pladsholdere, indtil holdets egne features er klar. Hvad der kan udskiftes, og
-hvordan, står i [Pladsholdere og sammenfletning](placeholders.md).
+Demo-aktørerne og demo-data er pladsholdere, indtil holdets egne features er
+klar. Hvad der kan udskiftes, og hvordan, står i
+[Pladsholdere og sammenfletning](placeholders.md).
 
 ## Ikke bygget endnu
 

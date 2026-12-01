@@ -1,11 +1,4 @@
-import { Alert, Box } from '@mui/material';
-import {
-  type Dispatch,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type Dispatch, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   createContactPerson,
@@ -31,9 +24,6 @@ import type {
   ContactPersonActor,
   ContactPersonFormField,
 } from '../../../../types/contact-person.types.js';
-import { WizardFooter } from '../../components/wizard-footer.js';
-import type { LeaveGuard } from '../step-props.js';
-import { useLeaveGuard } from '../use-leave-guard.js';
 import { ActorList } from './actor-list.js';
 import { ContactPanel } from './contact-panel.js';
 import { saveErrorMessage } from './contact-step-errors.js';
@@ -56,39 +46,25 @@ interface ContactsStepProps {
   actors: ContactPersonActor[];
   state: ContactPersonEditState;
   dispatch: Dispatch<ContactPersonEditAction>;
-  /**
-   * Shown inside another form, such as the road-permit form, which renders
-   * the heading and the step navigation and checks the step itself.
-   */
-  embedded?: boolean;
-  /** Lets the page save the open form when another step is chosen. */
-  leaveGuard?: RefObject<LeaveGuard | null>;
-  onBack?: () => void;
-  onNext?: () => void;
 }
 
 /**
  * Contact persons on the application: create (UC-031), delete (UC-032) and
  * update (UC-033). Each actor is a collapsible section with its contact
- * persons, and the form opens inside the actor it belongs to.
+ * persons, and the form opens inside the actor it belongs to. The road-permit
+ * form renders the heading and the step navigation and checks the step.
  */
 export function ContactsStep({
   application,
   actors,
   state,
   dispatch,
-  embedded = false,
-  leaveGuard,
-  onBack,
-  onNext,
 }: ContactsStepProps) {
   const { t } = useTranslation();
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ContactPerson | null>(null);
   const [notice, setNotice] = useState<ContactNotice | null>(null);
-  const [showMissing, setShowMissing] = useState(false);
-  const missingRef = useRef<HTMLDivElement>(null);
   // Element to focus after the next render, e.g. when a button disappears.
   // It waits while a dialog holds focus.
   const setFocusId = usePendingFocus(
@@ -103,12 +79,7 @@ export function ContactsStep({
   const errors = state.draft ? validateContactPerson(type, state.draft) : {};
   const hasUnsavedChanges = isDirty(state);
 
-  useEffect(() => {
-    if (showMissing) missingRef.current?.focus();
-  }, [showMissing]);
-
-  // Warn before the tab is closed or reloaded with unsaved changes. Moving
-  // between steps saves instead, through the leave guard below.
+  // Warn before the tab is closed or reloaded with unsaved changes.
   useEffect(() => {
     if (!hasUnsavedChanges) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -174,7 +145,6 @@ export function ContactsStep({
           );
       dispatch({ type: 'saved', key: active.key, contactPerson });
       setFocusId(contactListIds.edit(contactPerson.uuid));
-      setShowMissing(false);
       setNotice({
         severity: 'success',
         message: active.saved
@@ -190,33 +160,6 @@ export function ContactsStep({
     } finally {
       setIsSaving(false);
     }
-  }
-
-  /**
-   * Leaving the step saves the open form, so going back and forth shows
-   * what is stored. Invalid input keeps the user on the step.
-   */
-  async function saveIfDirty(): Promise<boolean> {
-    if (!isDirty(state)) return true;
-    return await save();
-  }
-
-  useLeaveGuard(leaveGuard, saveIfDirty);
-
-  async function handleBack() {
-    if (await saveIfDirty()) onBack?.();
-  }
-
-  /** The application needs at least one contact person (UC-004 F7). */
-  async function handleNext() {
-    const savesNew = isDirty(state) && active !== undefined && !active.saved;
-    if (!(await saveIfDirty())) return;
-    if (savedCount + (savesNew ? 1 : 0) === 0) {
-      setShowMissing(true);
-      missingRef.current?.focus();
-      return;
-    }
-    onNext?.();
   }
 
   function handleAdd(actorId: string) {
@@ -260,13 +203,9 @@ export function ContactsStep({
   );
 
   return (
-    <Box
-      aria-labelledby={embedded ? undefined : 'step-title'}
-      component={embedded ? 'div' : 'section'}
-    >
+    <>
       <ContactsStepHeader
         canEdit={canEdit}
-        embedded={embedded}
         notice={notice}
         onCloseNotice={() => setNotice(null)}
       />
@@ -284,7 +223,7 @@ export function ContactsStep({
               errors={errors}
               fieldSet={fieldSet}
               // The road-permit form renders the step heading as h2.
-              headingLevel={embedded ? 5 : 4}
+              headingLevel={5}
               isNew={!active.saved}
               isSaving={isSaving}
               // A new form starts without "left field" errors.
@@ -300,25 +239,11 @@ export function ContactsStep({
             />
           )
         }
-        headingLevel={embedded ? 3 : 2}
+        headingLevel={3}
         onAdd={handleAdd}
         onDelete={handleDelete}
         onEdit={handleEdit}
       />
-
-      {showMissing && savedCount === 0 && (
-        <Alert ref={missingRef} severity="error" sx={{ mt: 3 }} tabIndex={-1}>
-          {t('contacts.atLeastOne')}
-        </Alert>
-      )}
-
-      {!embedded && (
-        <WizardFooter
-          busy={isSaving}
-          onBack={() => void handleBack()}
-          onNext={() => void handleNext()}
-        />
-      )}
 
       <DeleteContactDialog
         actorName={deleteTarget ? actorName(deleteTarget.actorId) : ''}
@@ -355,6 +280,6 @@ export function ContactsStep({
         }}
         open={pendingEntry !== undefined}
       />
-    </Box>
+    </>
   );
 }

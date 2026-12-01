@@ -13,8 +13,3 @@ export const labelAboveSlots = {
   },
   input: { notched: false },
 };
-
-/** Turns a field path such as `actors.<id>.email` into a valid element id. */
-export function fieldId(path: string): string {
-  return `field-${path.replace(/[^a-zA-Z0-9-]/g, '-')}`;
-}

@@ -34,7 +34,6 @@ export function ContactPersonsPage({ contacts }: ContactPersonsPageProps) {
       actors={load.actors}
       application={load.application}
       dispatch={dispatch}
-      embedded
       state={state}
     />
   );

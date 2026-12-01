@@ -73,7 +73,6 @@ apps/api/
 │   │   ├── auth/              Authentication controller, service, DTOs
 │   │   ├── contact-persons/   Contact persons (UC-031–033): controller,
 │   │   │                      service, repository, DTOs, mapper, and rules
-│   │   ├── dev-applications/  Test-only applications; not loaded in production
 │   │   ├── health/            Database-backed health endpoint
 │   │   └── prisma/            Prisma NestJS module and service
 │   ├── app.module.ts          Root NestJS module

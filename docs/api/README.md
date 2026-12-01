@@ -40,5 +40,5 @@ for shared development instructions.
   and generic Prisma seeder examples.
 - [Contact persons](../features/contact-persons.md): the contact persons
   endpoints and their rules.
-- [Placeholders](../features/placeholders.md): the test-only
-  `dev-applications` module and how to replace it.
+- [Placeholders](../features/placeholders.md): the demo actors and seed data
+  and how to replace them.

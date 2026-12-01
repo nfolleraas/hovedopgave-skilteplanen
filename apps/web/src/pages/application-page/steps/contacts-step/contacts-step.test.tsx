@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   buildActor,
@@ -9,7 +9,8 @@ import {
 import { renderWithProviders } from '../../../../test/render.js';
 import type { ContactPersonApplication } from '../../../../types/contact-person.types.js';
 import { ActorRole } from '../../../../types/prisma-enums.js';
-import ApplicationPage from '../../contact-wizard.js';
+import { ContactPersonsPage } from '../../create-road-permit/pages/ContactPersonsPage.js';
+import { useContactPersons } from '../../create-road-permit/useContactPersons.js';
 
 const contractor = buildActor('actor-1', {
   name: 'Graveselskabet A/S',
@@ -25,13 +26,22 @@ let api: FakeContactPersonsApi | null = null;
 afterEach(() => {
   api?.restore();
   api = null;
-  // Each test starts with an empty draft in the wizard.
-  sessionStorage.clear();
 });
+
+/** The contacts step as the road-permit form shows it for APP-1. */
+function ContactsForApp1() {
+  return <ContactPersonsPage contacts={useContactPersons('APP-1')} />;
+}
+
+async function waitForLoad() {
+  await waitFor(() =>
+    expect(screen.queryByText('Henter kontaktpersoner…')).toBeNull(),
+  );
+}
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/** Opens the contacts step of APP-1 in the wizard with the fake API. */
+/** Opens the contacts step of APP-1 with the fake API. */
 async function renderStep(
   setup: (api: FakeContactPersonsApi) => void = () => {},
   application?: ContactPersonApplication,
@@ -39,14 +49,9 @@ async function renderStep(
 ) {
   api = new FakeContactPersonsApi(application).install();
   setup(api);
-  window.history.replaceState(
-    null,
-    '',
-    '/ansoegning?sag=APP-1&trin=contactInfo',
-  );
   const user = userEvent.setup();
-  renderWithProviders(<ApplicationPage />);
-  await screen.findByRole('heading', { level: 1, name: 'Kontaktoplysninger' });
+  renderWithProviders(<ContactsForApp1 />);
+  await waitForLoad();
   if (expand) await expandActors(user);
   return { user, api };
 }
@@ -495,47 +500,21 @@ describe('ContactsStep', () => {
     expect(screen.queryByRole('button', { name: /^Opret kontakt/ })).toBeNull();
   });
 
-  test('Next needs at least one contact person (UC-004 F7)', async () => {
-    const { user } = await renderStep((fake) => fake.withActors(contractor));
-
-    await user.click(button('Næste'));
-
-    expect(
-      screen.getByText(
-        'Der skal være mindst én kontaktperson, før du kan gå videre.',
-      ),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Kontaktoplysninger' }),
-    ).toBeTruthy();
-  });
-
-  test('Next saves the open form before moving on', async () => {
-    const { user, api } = await renderStep((fake) =>
-      fake.withActors(contractor),
-    );
-
-    await user.click(button(addAtContractor));
-    await fillContact(user);
-    await user.click(button('Næste'));
-
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Kort' }),
-    ).toBeTruthy();
-    expect(api.changes()).toHaveLength(1);
-    expect(api.changes()[0]?.method).toBe('POST');
-  });
-
-  test('shows a Danish message when the application does not exist', async () => {
+  test('shows an error with a retry when loading fails', async () => {
     api = new FakeContactPersonsApi().install();
     api.failNext(404, { code: 'APPLICATION_NOT_FOUND' });
-    window.history.replaceState(null, '', '/ansoegning?sag=MISSING');
-    renderWithProviders(<ApplicationPage />);
+    renderWithProviders(<ContactsForApp1 />);
 
     expect(
-      await screen.findByText('Ansøgningen blev ikke fundet.'),
+      await screen.findByText('Kontaktpersonerne kunne ikke hentes.'),
     ).toBeTruthy();
+    await userEvent.setup().click(button('Prøv igen'));
+    await waitForLoad();
+    expect(
+      screen.queryByText('Kontaktpersonerne kunne ikke hentes.'),
+    ).toBeNull();
   });
+
   test('shows a format error as soon as the field is left', async () => {
     const { user } = await renderStep((fake) => fake.withActors(contractor));
 
