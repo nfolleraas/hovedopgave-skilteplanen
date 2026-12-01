@@ -4,15 +4,15 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { expect, it, vi } from 'vitest';
-import { AppModule } from '../../app.module.js';
+import { AppModule } from '../src/app.module.js';
 import {
   ApplicantType,
   ApplicationType,
   TrafficChange,
-} from '../../generated/prisma/client.js';
-import { PrismaService } from '../prisma/prisma.service.js';
-import { CaseWorkersRepository } from './case-workers.repository.js';
-import { CaseWorkersService } from './case-workers.service.js';
+} from '../src/generated/prisma/client.js';
+import { CaseWorkersRepository } from '../src/modules/case-workers/case-workers.repository.js';
+import { CaseWorkersService } from '../src/modules/case-workers/case-workers.service.js';
+import { PrismaService } from '../src/modules/prisma/prisma.service.js';
 
 /** Exercises the caseworker use cases against PostgreSQL and removes its fixtures afterward. */
 async function verifyCaseWorkerLifecycle(): Promise<void> {
@@ -178,6 +178,30 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
         where: { municipalityId: fixture.id },
       }),
     ).toBe(2);
+
+    const rejectedEmployeeNumber = `02${marker}`;
+    const repository = new CaseWorkersRepository(prisma);
+    await expect(
+      repository.create(input.employeeNumber, {
+        employeeNumber: rejectedEmployeeNumber,
+        name: input.name,
+        email: `rejected-${marker}@example.test`,
+        phoneNumber: input.phoneNumber,
+        passwordHash: saved.passwordHash,
+        isSuperUser: false,
+        municipalityId: fixture.id,
+      }),
+    ).resolves.toEqual({ conflict: 'forbidden' });
+    expect(
+      await prisma.caseWorker.count({
+        where: { employeeNumber: rejectedEmployeeNumber },
+      }),
+    ).toBe(0);
+    expect(
+      await prisma.auditLog.count({
+        where: { targetEmployeeNumber: rejectedEmployeeNumber },
+      }),
+    ).toBe(0);
 
     const update = {
       name: 'Anne Marie Müller',

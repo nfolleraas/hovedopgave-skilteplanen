@@ -25,17 +25,56 @@ type SaveErrorCode =
 export class CaseWorkerSaveError extends Error {
   readonly code: SaveErrorCode;
 
+  /** Creates an error for the UI message identified by code. */
   constructor(code: SaveErrorCode) {
     super(code);
     this.code = code;
   }
 }
 
+/**
+ * Checks whether a JSON value contains the complete public caseworker shape.
+ * @param value - Untrusted API response value.
+ * @returns Whether the value can be used as a caseworker.
+ */
+function isCaseWorker(value: unknown): value is CaseWorker {
+  if (typeof value !== 'object' || value === null) return false;
+
+  return (
+    'employeeNumber' in value &&
+    typeof value.employeeNumber === 'string' &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    'email' in value &&
+    typeof value.email === 'string' &&
+    'phoneNumber' in value &&
+    typeof value.phoneNumber === 'string' &&
+    'isSuperUser' in value &&
+    typeof value.isSuperUser === 'boolean' &&
+    'municipalityId' in value &&
+    typeof value.municipalityId === 'number' &&
+    Number.isInteger(value.municipalityId) &&
+    value.municipalityId > 0
+  );
+}
+
+/**
+ * Validates a saved caseworker or translates the API error for the form.
+ * @param response - Response from the create or update endpoint.
+ * @param fallback - Message code for an unrecognized API error.
+ * @returns The validated caseworker.
+ */
 async function readSavedCaseWorker(
   response: Response,
   fallback: 'saveError' | 'updateSaveError',
 ): Promise<CaseWorker> {
-  if (response.ok) return response.json();
+  if (response.ok) {
+    const worker: unknown = await response.json();
+    if (!isCaseWorker(worker)) {
+      throw new Error('Invalid caseworker in save response');
+    }
+    return worker;
+  }
 
   const body: unknown = await response.json().catch(() => null);
   if (typeof body === 'object' && body !== null && 'message' in body) {
@@ -56,13 +95,17 @@ async function readSavedCaseWorker(
   }
 }
 
-/** Loads the sagsbehandlere available to the current superuser. */
+/** Loads the caseworkers available to the current superuser. */
 export async function getCaseWorkers(
   signal: AbortSignal,
 ): Promise<CaseWorker[]> {
   const response = await fetch(apiUrl, { signal });
   if (!response.ok) throw new Error('Could not load caseworkers');
-  return response.json();
+  const workers: unknown = await response.json();
+  if (!Array.isArray(workers) || !workers.every(isCaseWorker)) {
+    throw new Error('Invalid caseworker list in API response');
+  }
+  return workers;
 }
 
 /** Creates a caseworker and reports the reason if the API rejects the save. */

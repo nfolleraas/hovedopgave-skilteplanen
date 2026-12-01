@@ -126,6 +126,10 @@ export class CaseWorkersService {
       return result.caseWorker;
     }
 
+    if (result.conflict === 'forbidden') {
+      throw new ForbiddenException('Superuser access is required');
+    }
+
     if (result.conflict === 'employeeNumber') {
       throw new ConflictException('Employee number already exists');
     }

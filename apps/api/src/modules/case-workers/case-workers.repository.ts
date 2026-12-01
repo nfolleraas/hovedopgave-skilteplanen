@@ -18,7 +18,7 @@ export type CaseWorkerDetails = Prisma.CaseWorkerGetPayload<{
 
 type CreateResult =
   | { caseWorker: CaseWorkerDetails }
-  | { conflict: 'email' | 'employeeNumber' };
+  | { conflict: 'forbidden' | 'email' | 'employeeNumber' };
 
 type UpdateResult =
   | { caseWorker: CaseWorkerDetails; changed: boolean }
@@ -107,8 +107,19 @@ export class CaseWorkersRepository {
   ): Promise<CreateResult> {
     try {
       return await this.prisma.$transaction(
-        /** Checks the email and inserts the caseworker in one transaction. */
+        /** Verifies access and inserts the caseworker in one transaction. */
         async (tx) => {
+          const municipalityId = await lockActorMunicipality(
+            tx,
+            actorEmployeeNumber,
+          );
+          if (
+            municipalityId === null ||
+            municipalityId !== data.municipalityId
+          ) {
+            return { conflict: 'forbidden' };
+          }
+
           await lockEmail(tx, data.email);
 
           const existing = await tx.caseWorker.findFirst({

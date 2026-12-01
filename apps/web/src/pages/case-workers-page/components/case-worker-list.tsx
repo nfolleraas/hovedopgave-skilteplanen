@@ -86,6 +86,7 @@ export default function CaseWorkerList({
     setUpdatedName(undefined);
   }
 
+  /** Closes the dialog and clears the selected caseworker. */
   function closeForm(): void {
     setCreating(false);
     setEditing(undefined);
