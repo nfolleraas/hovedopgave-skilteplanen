@@ -33,6 +33,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { visuallyHidden } from '../../../../components/ui/visuallyHidden';
+import type { SavedActor } from '../../../actors-page/actor.types';
 import type {
   CompanyInformation,
   MaterialEntry,
@@ -57,6 +58,7 @@ type SummaryAndSubmissionPageProps = {
   municipalityName: string | null;
   materials: MaterialEntry[];
   usageDetails: UsageDetails;
+  actors: SavedActor[];
   contactPersons: {
     id: string;
     name: string;
@@ -74,6 +76,7 @@ type SummaryAndSubmissionPageProps = {
     municipality: ReturnType<typeof validateMunicipalityAndTitle>;
     usage: ReturnType<typeof validateUsageDetails>;
     contact: string[];
+    actors?: string;
     materials: string[];
     trafficChange?: string;
     trafficMeasure?: string;
@@ -230,12 +233,14 @@ function hasSummaryErrors(validationErrors: ValidationErrors): boolean {
     municipality,
     usage,
     materials,
+    actors,
     contact,
     trafficChange,
     trafficMeasure,
   } = validationErrors;
   return [
     materials.length > 0,
+    Boolean(actors),
     contact.length > 0,
     Boolean(trafficChange),
     Boolean(trafficMeasure),
@@ -281,7 +286,7 @@ function MaterialsSummary({
   );
 }
 
-/** The contact persons, or why the step is not complete. */
+/** The contact persons of the actors, or why the step is not complete. */
 function ContactPersonsSummary({
   contactPersons,
   contactError,
@@ -291,7 +296,7 @@ function ContactPersonsSummary({
 }) {
   const { t } = useTranslation();
   return (
-    <SummarySection title={t('permit.steps.contact')}>
+    <>
       {contactPersons.length > 0 && (
         <PermitTable
           columns={[
@@ -301,7 +306,7 @@ function ContactPersonsSummary({
             { label: t('permit.contact.phone') },
             { label: t('permit.contact.email') },
           ]}
-          label={t('permit.steps.contact')}
+          label={t('actors.contacts')}
           rows={contactPersons.map((person) => ({
             id: person.id,
             cells: [
@@ -315,7 +320,7 @@ function ContactPersonsSummary({
         />
       )}
       {contactError && <SummaryIssue message={contactError} />}
-    </SummarySection>
+    </>
   );
 }
 
@@ -616,6 +621,7 @@ export function SummaryAndSubmissionPage({
   municipalityName,
   materials,
   usageDetails,
+  actors,
   contactPersons,
   roadMarking,
   applicant,
@@ -725,10 +731,32 @@ export function SummaryAndSubmissionPage({
       <Divider />
       <MaterialsSummary materialError={materialError} materials={materials} />
       <Divider />
-      <ContactPersonsSummary
-        contactError={contactError}
-        contactPersons={contactPersons}
-      />
+      <SummarySection title={t('permit.steps.contact')}>
+        {actors.map((actor) => (
+          <SummaryFacts
+            entries={[
+              [t('actors.role'), t(`actors.roles.${actor.role}`)],
+              [t('permit.contact.name'), actor.name],
+              [t('permit.contact.phone'), actor.phoneNumber],
+              [t('permit.contact.email'), actor.email],
+              [
+                t('actors.address'),
+                `${actor.address.street} ${actor.address.houseNumber}, ${actor.address.postalCode} ${actor.address.city}`,
+              ],
+              [t('permit.summary.cvr'), actor.cvrNumber ?? '—'],
+              [t('permit.summary.department'), actor.department ?? '—'],
+            ]}
+            key={actor.uuid}
+          />
+        ))}
+        <ContactPersonsSummary
+          contactError={contactError}
+          contactPersons={contactPersons}
+        />
+        {validationErrors?.actors && (
+          <SummaryIssue message={validationErrors.actors} />
+        )}
+      </SummarySection>
       <Divider />
       <SummarySection title={t('permit.usage.location')}>
         <SummaryFacts

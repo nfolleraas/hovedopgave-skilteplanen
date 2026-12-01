@@ -1,4 +1,4 @@
-import { type Dispatch, useEffect, useState } from 'react';
+import { type Dispatch, type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   createContactPerson,
@@ -21,10 +21,9 @@ import { usePendingFocus } from '../../../../hooks/use-pending-focus.js';
 import type { WizardApplication } from '../../../../types/application.types.js';
 import type {
   ContactPerson,
-  ContactPersonActor,
   ContactPersonFormField,
 } from '../../../../types/contact-person.types.js';
-import { ActorList } from './actor-list.js';
+import { ContactList } from './contact-list.js';
 import { ContactPanel } from './contact-panel.js';
 import { saveErrorMessage } from './contact-step-errors.js';
 import {
@@ -43,22 +42,25 @@ import {
 interface ContactsStepProps {
   application: WizardApplication;
   /** The actors on the application. A contact person belongs to one. */
-  actors: ContactPersonActor[];
+  actors: { uuid: string; name: string }[];
   state: ContactPersonEditState;
   dispatch: Dispatch<ContactPersonEditAction>;
+  /** Renders the actors, each with `contactsFor(actor)` as its contacts. */
+  children: (contactsFor: (actorId: string) => ReactNode) => ReactNode;
 }
 
 /**
  * Contact persons on the application: create (UC-031), delete (UC-032) and
- * update (UC-033). Each actor is a collapsible section with its contact
- * persons, and the form opens inside the actor it belongs to. The road-permit
- * form renders the heading and the step navigation and checks the step.
+ * update (UC-033). The contact persons are listed inside the actor they
+ * belong to, and the form opens there. The road-permit form renders the
+ * heading and the step navigation and checks the step.
  */
 export function ContactsStep({
   application,
   actors,
   state,
   dispatch,
+  children,
 }: ContactsStepProps) {
   const { t } = useTranslation();
   const [isSaving, setIsSaving] = useState(false);
@@ -97,7 +99,7 @@ export function ContactsStep({
 
   /**
    * When a contact person disappears, focus the next one of the same actor,
-   * or that actor's Add button. Other actors' sections may be collapsed.
+   * or that actor's Add button.
    */
   function focusAfterRemoving(key: string) {
     const removed = state.entries.find((entry) => entry.key === key);
@@ -198,6 +200,23 @@ export function ContactsStep({
       focusAfterRemoving,
     });
 
+  const contactForm = state.draft && active && (
+    <ContactPanel
+      errors={errors}
+      fieldSet={fieldSet}
+      isNew={!active.saved}
+      isSaving={isSaving}
+      // A new form starts without "left field" errors.
+      key={active.key}
+      onCancel={handleCancel}
+      onChange={(field, value) => dispatch({ type: 'change', field, value })}
+      onSave={() => void save()}
+      saveError={saveError}
+      showAllErrors={state.showErrors}
+      values={state.draft}
+    />
+  );
+
   const pendingEntry = state.entries.find(
     (entry) => entry.key === state.pendingKey,
   );
@@ -210,40 +229,22 @@ export function ContactsStep({
         onCloseNotice={() => setNotice(null)}
       />
 
-      <ActorList
-        activeKey={state.activeKey}
-        actors={actors}
-        addDisabled={hasUnsavedChanges || isSaving}
-        canEdit={canEdit}
-        entries={state.entries}
-        form={
-          active &&
-          state.draft && (
-            <ContactPanel
-              errors={errors}
-              fieldSet={fieldSet}
-              // The road-permit form renders the step heading as h2.
-              headingLevel={5}
-              isNew={!active.saved}
-              isSaving={isSaving}
-              // A new form starts without "left field" errors.
-              key={active.key}
-              onCancel={handleCancel}
-              onChange={(field, value) =>
-                dispatch({ type: 'change', field, value })
-              }
-              onSave={() => void save()}
-              saveError={saveError}
-              showAllErrors={state.showErrors}
-              values={state.draft}
-            />
-          )
-        }
-        headingLevel={3}
-        onAdd={handleAdd}
-        onDelete={handleDelete}
-        onEdit={handleEdit}
-      />
+      {children((actorId) => (
+        <ContactList
+          activeKey={state.activeKey}
+          actorId={actorId}
+          actorName={actorName(actorId)}
+          addDisabled={hasUnsavedChanges || isSaving}
+          canEdit={canEdit}
+          entries={state.entries.filter(
+            (entry) => entry.saved && entry.actorId === actorId,
+          )}
+          form={active?.actorId === actorId && state.draft && contactForm}
+          onAdd={handleAdd}
+          onDelete={handleDelete}
+          onEdit={handleEdit}
+        />
+      ))}
 
       <DeleteContactDialog
         actorName={deleteTarget ? actorName(deleteTarget.actorId) : ''}

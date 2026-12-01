@@ -58,10 +58,11 @@ export function buildContactPerson(
 }
 
 /**
- * An in-memory stand-in for the contact persons endpoints, installed as
- * the adapter of the shared Axios client. It stores contact persons like the API does and records every
- * request, so tests can check what the web app sent. It does not repeat the
- * API's validation; use `failNext` to answer with an API error.
+ * An in-memory stand-in for the contact persons endpoints and the actor list,
+ * installed as the adapter of the shared Axios client. It stores contact
+ * persons like the API does and records every request, so tests can check
+ * what the web app sent. It does not repeat the API's validation; use
+ * `failNext` to answer a contact persons request with an API error.
  */
 export class FakeContactPersonsApi {
   readonly requests: SentRequest[] = [];
@@ -147,6 +148,19 @@ export class FakeContactPersonsApi {
     const method = init.method ?? 'GET';
     const path = url.split('?')[0];
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
+    // The actor list, as GET /api/actors returns it for the actor step.
+    if (method === 'GET' && path === '/api/actors') {
+      return json(
+        200,
+        this.actors.map((actor) => ({
+          ...actor,
+          address: { ...actor.address, uuid: `${actor.uuid}-address` },
+          contactPersons: [...this.contactPersons.values()].filter(
+            (contactPerson) => contactPerson.actorId === actor.uuid,
+          ),
+        })),
+      );
+    }
     this.requests.push({ method, path, body });
 
     if (this.nextFailure) {

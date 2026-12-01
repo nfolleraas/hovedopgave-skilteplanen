@@ -1,14 +1,23 @@
 import { Alert, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import type { ActorsPageContext } from '../../../actors-page/actors-page.context.js';
 import { ContactsStep } from '../../steps/contacts-step/contacts-step.js';
 import type { useContactPersons } from '../useContactPersons.js';
+import { ActorsSection } from './ActorsSection.js';
 
 type ContactPersonsPageProps = {
+  actorContext: ActorsPageContext;
   contacts: ReturnType<typeof useContactPersons>;
 };
 
-/** Lets the applicant add, edit, and delete the draft's contact persons. */
-export function ContactPersonsPage({ contacts }: ContactPersonsPageProps) {
+/**
+ * The actors on the draft, each with its contact persons. Actors are created,
+ * updated and deleted here, and so are their contact persons.
+ */
+export function ContactPersonsPage({
+  actorContext,
+  contacts,
+}: ContactPersonsPageProps) {
   const { t } = useTranslation();
   const { load, state, dispatch, retry } = contacts;
 
@@ -31,10 +40,17 @@ export function ContactPersonsPage({ contacts }: ContactPersonsPageProps) {
   }
   return (
     <ContactsStep
-      actors={load.actors}
+      actors={actorContext.actors}
       application={load.application}
       dispatch={dispatch}
       state={state}
-    />
+    >
+      {(contactsFor) => (
+        <ActorsSection
+          context={actorContext}
+          renderContacts={(actor) => contactsFor(actor.uuid)}
+        />
+      )}
+    </ContactsStep>
   );
 }

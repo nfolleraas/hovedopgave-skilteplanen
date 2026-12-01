@@ -17,7 +17,6 @@ export function validateMunicipalityAndTitle(
       : t('permit.errors.municipality'),
   };
 }
-
 /** Checks whether the material editor has an active edit or unsaved input. */
 export function hasMaterialDraft(draft: MaterialDraft) {
   return Boolean(

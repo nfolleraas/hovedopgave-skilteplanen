@@ -3,17 +3,14 @@
     "title": "Siden blev ikke fundet"
   },
   "navigation": {
-    "skipToMain": "Spring til hovedindhold",
-    "home": "Hjem",
     "application": "Ansøgning",
-    "messages": "Beskeder",
+    "skipToMain": "Spring til hovedindhold",
     "openUserMenu": "Åbn brugermenu",
     "settings": "Indstillinger",
     "logOut": "Log af",
     "language": "Sprog",
     "danish": "Dansk",
     "english": "Engelsk",
-    "logoHome": "Ansøgningsplatformen – gå til forsiden",
     "main": "Hovednavigation"
   },
   "footer": {
@@ -48,7 +45,7 @@
       "municipalityHeading": "Kommune & titel",
       "usage": "Detaljer om anvendelse",
       "materials": "Materiale",
-      "contact": "Kontaktoplysninger",
+      "contact": "Aktør",
       "roadMarking": "Afmærkning",
       "documents": "Dokumenter og tegninger",
       "summary": "Opsummering & indsendelse"
@@ -190,8 +187,9 @@
       "notProvided": "Ikke angivet",
       "submissionSuccess": "Din ansøgning er indsendt.",
       "submissionPending": "Sender ansøgningen…",
-      "exampleApplicant": "Ansøger (eksempeloplysninger)",
+      "cvr": "CVR-nummer",
       "department": "Afdeling",
+      "exampleApplicant": "Ansøger (eksempeloplysninger)",
       "address1": "Adresse 1",
       "address2": "Adresse 2",
       "postalCode": "Postnummer",
@@ -200,11 +198,14 @@
       "directPhone": "Direkte telefon",
       "mobile": "Mobil",
       "companyPhone": "Firmatelefon",
-      "cvr": "CVR-nummer",
       "confirmTitle": "Bekræft oplysninger",
       "confirmLabel": "Jeg bekræfter, at oplysningerne er korrekte og afgivet på tro og love.",
       "seeMissingFields": "Se hvad der mangler",
       "validationError": "Ret de markerede felter."
+    },
+    "actors": {
+      "loading": "Henter aktører…",
+      "loadError": "Aktørerne kunne ikke hentes. Prøv igen i trin 4."
     },
     "title": "Opret vejtilladelse",
     "municipality": {
@@ -316,13 +317,6 @@
   },
   "wizard": {
     "enums": {
-      "ActorRole": {
-        "Supplier": "Leverandør",
-        "Contractor": "Entreprenør",
-        "NetworkOperator": "Ledningsejer",
-        "ProjectCoordinator": "Projektkoordinator",
-        "Private": "Privat"
-      },
       "Availability": {
         "Day": "Dag",
         "Evening": "Aften",
@@ -333,6 +327,58 @@
   },
   "applicationWizard": {
     "caseNotFound": "Ansøgningen blev ikke fundet."
+  },
+  "actors": {
+    "loading": "Henter aktører…",
+    "retry": "Prøv igen",
+    "empty": "Der er endnu ingen aktører på ansøgningen.",
+    "deleted": "{{name}} er slettet.",
+    "update": "Opdater",
+    "updateLabel": "Opdater {{name}}",
+    "delete": "Slet",
+    "deleteLabel": "Slet {{name}}",
+    "phoneNumber": "Telefonnummer",
+    "email": "E-mail",
+    "department": "Afdeling",
+    "contacts": "Kontaktpersoner",
+    "noContacts": "Der er endnu ingen kontaktpersoner på aktøren.",
+    "create": "Opret aktør",
+    "cvrNumber": "CVR-nummer",
+    "cvrLookupHint": "Bekræft CVR-nummeret for at hente virksomhedens oplysninger.",
+    "cvrLookupSearch": "Søg",
+    "errors": {
+      "load": "Aktørerne kunne ikke hentes. Prøv igen.",
+      "addressLookup": "Adressen kunne ikke verificeres. Prøv igen.",
+      "name": "Navn må kun indeholde bogstaver.",
+      "notFound": "Aktøren findes ikke længere. Opdater siden.",
+      "delete": "Aktøren kunne ikke slettes. Prøv igen."
+    },
+    "addressSearching": "Søger efter adresser…",
+    "addressSearchHint": "Skriv mindst 3 tegn for at søge.",
+    "addressClear": "Ryd adresse",
+    "addressClose": "Luk adresseforslag",
+    "addressNoMatches": "Ingen adresser fundet. Prøv en mere præcis søgning.",
+    "addressOpen": "Vis adresseforslag",
+    "address": "Adresse",
+    "addressPlaceholder": "Vejnavn, nr., postnr. og by",
+    "roles": {
+      "Supplier": "Leverandør",
+      "Contractor": "Entreprenør",
+      "NetworkOperator": "Ledningsejer",
+      "ProjectCoordinator": "Projektkoordinator",
+      "Private": "Privat"
+    },
+    "role": "Rolle",
+    "deleteDescription": "Er du sikker på, at du vil slette {{name}}? Aktørens kontaktpersoner bliver også slettet."
+  },
+  "dialogs": {
+    "deleteConfirmation": {
+      "title": "Bekræft sletning",
+      "description": "Er du sikker på, at du vil slette {{name}}? Handlingen kan ikke fortrydes.",
+      "cancel": "Annuller",
+      "deleting": "Sletter…",
+      "confirm": "Slet"
+    }
   },
   "application": {
     "drafts": {
@@ -356,9 +402,6 @@
     "intro": "Velkommen til Ansøgningsplatformen"
   },
   "contacts": {
-    "unknownActor": "Ukendt aktør",
-    "noActors": "Ansøgningen har ingen aktører endnu. Tilføj en aktør under »Øvrige aktører«, før du opretter en kontaktperson.",
-    "none": "Der er ingen kontaktpersoner endnu.",
     "addContact": "Opret kontakt",
     "newContact": "Ny kontaktperson",
     "openInForm": "Redigeres i formularen",
@@ -418,24 +461,9 @@
       "phoneNumber": "Telefonnummer",
       "email": "E-mail"
     },
-    "actorFields": {
-      "role": "Rolle",
-      "phoneNumber": "Telefonnummer",
-      "email": "E-mail",
-      "address": "Adresse",
-      "cvrNumber": "CVR-nummer",
-      "department": "Afdeling"
-    },
-    "notProvided": "Ikke oplyst",
-    "updateActor": "Opdater",
-    "deleteActor": "Slet",
-    "createActor": "Opret aktør",
-    "actorActionsPending": "Aktører oprettes, opdateres og slettes under et andet trin, som ikke er lavet endnu.",
-    "contactsHeading": "Kontaktpersoner",
     "addContactFor": "Opret kontakt hos {{name}}",
     "phoneLine": "Telefonnummer: {{phone}}",
-    "emailLine": "E-mail: {{email}}",
-    "availabilityLine": "Tilgængelighed: {{availability}}"
+    "emailLine": "E-mail: {{email}}"
   },
   "login": {
     "title": "Log ind",

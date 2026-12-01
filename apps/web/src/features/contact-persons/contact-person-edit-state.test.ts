@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import type { ContactPerson } from '../../types/contact-person.types.js';
 import { Availability } from '../../types/prisma-enums.js';
 import {

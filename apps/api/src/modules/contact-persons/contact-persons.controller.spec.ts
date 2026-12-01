@@ -1,7 +1,6 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { vi } from 'vitest';
-import { dtoValidationPipe } from '../../common/dto-validation.pipe.js';
 import { ContactPersonsController } from './contact-persons.controller.js';
 import { ContactPersonsService } from './contact-persons.service.js';
 import { CreateContactPersonDto } from './dto/create-contact-person.dto.js';
@@ -92,8 +91,12 @@ describe('ContactPersonsController', () => {
 });
 
 describe('FindContactPersonsQueryDto', () => {
-  // The same pipe the controller uses through @UsePipes.
-  const pipe = dtoValidationPipe();
+  // The same global pipe as main.ts.
+  const pipe = new ValidationPipe({
+    forbidNonWhitelisted: true,
+    transform: true,
+    whitelist: true,
+  });
   const validate = (value: unknown) =>
     pipe.transform(value, {
       type: 'query',

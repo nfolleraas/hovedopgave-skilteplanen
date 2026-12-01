@@ -8,22 +8,22 @@ import {
 } from '../../../features/contact-persons/contact-person-edit-state.js';
 import { availabilityLabelKeys } from '../../../features/contact-persons/contact-person-labels.js';
 import type { WizardApplication } from '../../../types/application.types.js';
-import type { ContactPersonActor } from '../../../types/contact-person.types.js';
+import type { ActorsPageContext } from '../../actors-page/actors-page.context.js';
 
 type ContactPersonsLoad =
   | { status: 'loading' }
   | { status: 'error' }
-  | {
-      status: 'ready';
-      application: WizardApplication;
-      actors: ContactPersonActor[];
-    };
+  | { status: 'ready'; application: WizardApplication };
 
 /**
- * Loads the draft's contact persons and actors once. The edit state lives in
- * the form, so an open contact person survives a change of step.
+ * Loads the draft's contact persons once. The edit state lives in the form,
+ * so an open contact person survives a change of step. The actors come from
+ * the actor step, which also deletes an actor's contact persons.
  */
-export function useContactPersons(caseNumber: string) {
+export function useContactPersons(
+  caseNumber: string,
+  actorContext: ActorsPageContext,
+) {
   const [state, dispatch] = useReducer(
     contactPersonEditReducer,
     initialContactPersonEditState,
@@ -35,10 +35,10 @@ export function useContactPersons(caseNumber: string) {
 
     let active = true;
     void getApplicationContactPersons(caseNumber).then(
-      ({ application, actors, contactPersons }) => {
+      ({ application, contactPersons }) => {
         if (!active) return;
         dispatch({ type: 'loaded', contactPersons });
-        setLoad({ status: 'ready', application, actors });
+        setLoad({ status: 'ready', application });
       },
       () => {
         if (active) setLoad({ status: 'error' });
@@ -49,8 +49,18 @@ export function useContactPersons(caseNumber: string) {
     };
   }, [caseNumber, load.status]);
 
+  const { actors, isLoading, loadFailed } = actorContext;
+  // Drop the contact persons of a deleted actor, as the API has done.
+  useEffect(() => {
+    if (isLoading || loadFailed) return;
+    for (const entry of state.entries) {
+      if (!actors.some(({ uuid }) => uuid === entry.actorId)) {
+        dispatch({ type: 'removed', key: entry.key });
+      }
+    }
+  }, [actors, isLoading, loadFailed, state.entries]);
+
   const { t } = useTranslation();
-  const actors = load.status === 'ready' ? load.actors : [];
   // The saved contact persons, as the summary shows them.
   const rows = state.entries.flatMap(({ saved }) =>
     saved

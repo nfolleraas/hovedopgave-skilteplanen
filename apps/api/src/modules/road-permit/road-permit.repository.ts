@@ -10,7 +10,6 @@ import { ApplicationType, Status } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import type { CreateRoadPermitData } from './mappers/road-permit.mapper.js';
-import { placeholderActorIds } from './placeholder-actors.js';
 
 const editableDraft = {
   type: ApplicationType.RoadUsePermit,
@@ -25,11 +24,6 @@ export class RoadPermitRepository {
 
   /** Creates an application before its permit, applicant, or location details exist. */
   async create() {
-    // Seeded demo actors, so contact persons can be added (placeholder).
-    const actors = await this.prisma.actor.findMany({
-      where: { uuid: { in: placeholderActorIds } },
-      select: { uuid: true },
-    });
     return this.prisma.application.create({
       data: {
         title: '',
@@ -37,7 +31,6 @@ export class RoadPermitRepository {
         type: ApplicationType.RoadUsePermit,
         status: Status.Draft,
         roadPermitDraft: {},
-        actors: { connect: actors },
       },
       select: { caseNumber: true, status: true },
     });

@@ -182,18 +182,67 @@ test('validates, reviews and submits a road permit against its existing draft', 
   ).toBeVisible();
   await next.click();
 
-  // New drafts get the seeded demo actors, so a contact person can be added.
-  // Actor cards start collapsed, so open the first one to reach its button.
-  await page
-    .locator('button[aria-controls^="actor-"][aria-expanded="false"]')
-    .first()
+  await page.route('https://adressevaelger.dk/husnumre/soeg?*', (route) =>
+    route.fulfill({
+      json: {
+        status: 'ok',
+        fund: [
+          { type: 'husnummer', id: 'permit-actor-address', titel: mapAddress },
+        ],
+      },
+    }),
+  );
+  await page.route(
+    'https://adressevaelger.dk/husnumre/permit-actor-address?*',
+    (route) =>
+      route.fulfill({
+        json: {
+          status: 'ok',
+          husnummer: {
+            status: '3',
+            vejnavn: 'Parkvej',
+            husnummertekst: '12',
+            postnummer: { postnr: '5260', navn: 'Odense S' },
+          },
+        },
+      }),
+  );
+  await page.getByRole('button', { name: 'Create actor', exact: true }).click();
+  const actorEditor = page.getByRole('dialog', { name: 'Opret aktør' });
+  await actorEditor
+    .getByRole('combobox', { name: 'Role', exact: false })
     .click();
-  await page.getByRole('button', { name: /^Create contact at / }).click();
-  await page.getByLabel(/^name\b/i).fill('Test Contact');
-  await page.getByLabel('Phone number').fill('12345678');
-  await page.getByLabel(/^email\b/i).fill('test@example.com');
+  await page.getByRole('option', { name: 'Private', exact: true }).click();
+  await actorEditor.getByLabel(/^Navn\b/).fill('Test Contact');
+  await actorEditor
+    .getByLabel('Telefonnummer', { exact: false })
+    .fill('12345678');
+  await actorEditor.getByLabel(/^E-mail\b/).fill('test@example.com');
+  await actorEditor
+    .getByRole('combobox', { name: 'Address' })
+    .fill('Parkvej 12');
+  const addressLookup = page.waitForResponse(
+    'https://adressevaelger.dk/husnumre/permit-actor-address?*',
+  );
+  await page.getByRole('option', { name: mapAddress }).click();
+  await addressLookup;
+  await actorEditor
+    .getByRole('button', { name: 'Gem aktør', exact: true })
+    .click();
+  await expect(actorEditor).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Test Contact', exact: true }),
+  ).toBeVisible();
+  // A contact person belongs to an actor; the actor's card starts collapsed.
+  await page.getByRole('button', { name: 'Test Contact', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Create contact at Test Contact' })
+    .click();
+  await page.getByLabel(/^name\b/i).fill('Site Contact');
+  await page.getByLabel('Phone number').fill('87654321');
+  await page.getByLabel(/^email\b/i).fill('site@example.com');
   await page.getByRole('button', { name: 'Save contact person' }).click();
-  await expect(page.getByText('Test Contact').first()).toBeVisible();
+  await expect(page.getByText('Site Contact').first()).toBeVisible();
   await next.click();
 
   await page.getByRole('combobox', { name: 'Traffic changes' }).click();
@@ -211,7 +260,9 @@ test('validates, reviews and submits a road permit against its existing draft', 
   ).toBeVisible();
   await expect(page.getByText('Nov 16, 2030')).toBeVisible();
   await expect(page.getByText('Road work on Parkvej')).toBeVisible();
-  await expect(page.getByText('Test Contact')).toBeVisible();
+  // The actor, and its contact person in the contact persons table.
+  await expect(page.getByText('Test Contact').first()).toBeVisible();
+  await expect(page.getByText('Site Contact')).toBeVisible();
   await expect(page.getByText('Stopping and parking')).toBeVisible();
   await expect(
     page

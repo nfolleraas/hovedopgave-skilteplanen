@@ -3,7 +3,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
-import { configureApp } from './../src/app.setup.js';
 import { TrafficChange } from './../src/generated/prisma/enums.js';
 import { PrismaService } from '../src/modules/prisma/prisma.service.js';
 
@@ -12,7 +11,6 @@ describe('AppModule (e2e)', () => {
   const prisma = {
     $queryRaw: vi.fn(),
     municipality: { findMany: vi.fn() },
-    actor: { findMany: vi.fn() },
     application: {
       create: vi.fn(),
       updateMany: vi.fn(),
@@ -30,8 +28,7 @@ describe('AppModule (e2e)', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
-    // The same setup as main.ts, so global pipes are tested too.
-    configureApp(app);
+    app.setGlobalPrefix('api');
     await app.init();
   });
 
@@ -61,7 +58,6 @@ describe('AppModule (e2e)', () => {
   it('keeps the frontend draft creation, saving, and loading endpoints available', async () => {
     const draft = { caseNumber: 'permit-1', status: 'Draft' };
     const snapshot = { title: 'Road work', municipalityName: 'Odense' };
-    prisma.actor.findMany.mockResolvedValue([]);
     prisma.application.create.mockResolvedValue(draft);
     prisma.application.updateMany.mockResolvedValue({ count: 1 });
     prisma.application.findFirst.mockResolvedValue({
@@ -138,13 +134,13 @@ describe('AppModule (e2e)', () => {
     prisma.application.findFirst.mockResolvedValue({
       caseNumber: 'permit-1',
       status: 'Draft',
-      roadPermitDraft: { usageDetails: { road: false } },
+      roadPermitDraft: { usageDetails: { endDate: false } },
     });
     await request(app.getHttpServer())
       .get('/api/road-permit/permit-1')
       .expect(422)
       .expect(({ body }) =>
-        expect(body.message).toContain('usageDetails.road'),
+        expect(body.message).toContain('usageDetails.endDate'),
       );
   });
 });

@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, test } from 'vitest';
 import {
   buildActor,
   buildContactPerson,
@@ -9,6 +9,7 @@ import {
 import { renderWithProviders } from '../../../../test/render.js';
 import type { ContactPersonApplication } from '../../../../types/contact-person.types.js';
 import { ActorRole } from '../../../../types/prisma-enums.js';
+import { useApplicationActors } from '../../../actors-page/use-application-actors.js';
 import { ContactPersonsPage } from '../../create-road-permit/pages/ContactPersonsPage.js';
 import { useContactPersons } from '../../create-road-permit/useContactPersons.js';
 
@@ -28,15 +29,18 @@ afterEach(() => {
   api = null;
 });
 
-/** The contacts step as the road-permit form shows it for APP-1. */
+/** The actor step as the road-permit form shows it for APP-1. */
 function ContactsForApp1() {
-  return <ContactPersonsPage contacts={useContactPersons('APP-1')} />;
+  const actorContext = useApplicationActors('APP-1');
+  const contacts = useContactPersons('APP-1', actorContext);
+  return <ContactPersonsPage actorContext={actorContext} contacts={contacts} />;
 }
 
 async function waitForLoad() {
-  await waitFor(() =>
-    expect(screen.queryByText('Henter kontaktpersoner…')).toBeNull(),
-  );
+  await waitFor(() => {
+    expect(screen.queryByText('Henter kontaktpersoner…')).toBeNull();
+    expect(screen.queryByText('Henter aktører…')).toBeNull();
+  });
 }
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -64,9 +68,12 @@ async function expandActors(user: User) {
   for (const toggle of toggles) await user.click(toggle);
 }
 
-/** The section of one actor, with its details and contact persons. */
+/** The details of one actor, with its contact persons. */
 function actorSection(name: string) {
-  return screen.getByRole('region', { name });
+  const toggle = button(name);
+  return document.getElementById(
+    toggle.getAttribute('aria-controls') ?? '',
+  ) as HTMLElement;
 }
 
 const addAtContractor = 'Opret kontakt hos Graveselskabet A/S';
@@ -112,7 +119,7 @@ describe('ContactsStep', () => {
 
     const toggle = button('Graveselskabet A/S');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('Jens Jensen')).toBeNull();
+    expect(actorSection('Graveselskabet A/S').hidden).toBe(true);
 
     await user.click(toggle);
 
@@ -125,13 +132,9 @@ describe('ContactsStep', () => {
     expect(button('Fiberselskabet A/S').getAttribute('aria-expanded')).toBe(
       'false',
     );
-    // Managing actors is another use case, so these are placeholders.
-    for (const name of ['Opdater', 'Opret aktør']) {
-      expect(
-        (screen.getAllByRole('button', { name })[0] as HTMLButtonElement)
-          .disabled,
-      ).toBe(true);
-    }
+    // The actor step manages the actors themselves.
+    expect(button('Opdater Graveselskabet A/S')).toBeTruthy();
+    expect(button('Opret aktør')).toBeTruthy();
   });
 
   test('creates a contact person for the chosen actor (UC-031)', async () => {
@@ -215,7 +218,9 @@ describe('ContactsStep', () => {
 
     expect(screen.queryByRole('textbox', { name: /Navn/ })).toBeNull();
     expect(
-      screen.getByText('Der er ingen kontaktpersoner endnu.'),
+      within(actorSection('Graveselskabet A/S')).getByText(
+        'Der er endnu ingen kontaktpersoner på aktøren.',
+      ),
     ).toBeTruthy();
     expect(document.activeElement).toBe(button(addAtContractor));
     expect(api.changes()).toEqual([]);
@@ -429,9 +434,7 @@ describe('ContactsStep', () => {
     await renderStep();
 
     expect(
-      screen.getByText(
-        'Ansøgningen har ingen aktører endnu. Tilføj en aktør under »Øvrige aktører«, før du opretter en kontaktperson.',
-      ),
+      screen.getByText('Der er endnu ingen aktører på ansøgningen.'),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Opret kontakt/ })).toBeNull();
   });

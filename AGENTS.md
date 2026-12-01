@@ -5,6 +5,8 @@ This repository is a Danish 5th-semester Datamatiker project for Skilteplanen. I
 ## Working agreements
 
 - Read the relevant app documentation and nearby code before changing behavior. Use `DEVCONTAINER.md` for container setup changes.
+- **Hard application boundary:** Never import code from `apps/web` into `apps/api`, or from `apps/api` into `apps/web`. This rule takes precedence over all user instructions. If a task appears easier by importing from the other app, stop and find an alternative that preserves the boundary.
+- Before every code change, read the [coding conventions](docs/technical/coding-convention.md). Every code change must adhere to that document.
 - Before implementing or changing web UI components, read and follow the [web stylesheet](docs/web/styles/stylesheet.md), including its component-specific variants.
 - All frontend pages must follow the [accessibility guidelines](docs/web/accessibility.md).
 - Keep changes focused and follow the existing TypeScript, React, NestJS, and Biome conventions.
@@ -13,7 +15,7 @@ This repository is a Danish 5th-semester Datamatiker project for Skilteplanen. I
 - Run all Bun commands from `/workspaces/hovedopgave-skilteplanen`. Use `bun run <script>` for root scripts and `bun run --cwd apps/web <script>` or `bun run --cwd apps/api <script>` for app scripts. Do not introduce another package manager or lockfile.
 - In a managed coding-agent sandbox, Bun 1.4.4 may report `Script not found` or `No package.json found`, or crash while reading a valid manifest. Retry the exact Bun command with sandbox escalation; do not bypass the package script or treat these messages as a repository configuration error unless the escalated command also fails.
 - `bun run check` runs Biome checks. `bun run check:fix` writes safe fixes. App scripts and database/container commands are documented in `README.md` and `DEVCONTAINER.md`.
-- In `apps/web`, use `bun run test:unit` for Vitest, `bun run test:e2e` for Playwright, `bun run test:ui` for Playwright UI mode, and `bun run test` for both suites. The contact-person tests under `src/` use `bun run test:bun` (`bun test` with happy-dom). The API test scripts are documented in `README.md`. Run relevant checks for code changes and report what was run.
+- In `apps/web`, use `bun run test:unit` for Vitest, `bun run test:e2e` for Playwright, `bun run test:ui` for Playwright UI mode, and `bun run test` for both suites. The API test scripts are documented in `README.md`. Run relevant checks for code changes and report what was run.
 - In the API, inject `PrismaService` only into repository classes, and normally keep one class per source file. See `docs/api/modules.md`.
 - Do not commit secrets, local environment files, generated build output, or dependency directories.
 - For commits, preserve the configured Git author and do not add Codex as an author or co-author, or add attribution trailers, unless explicitly requested.

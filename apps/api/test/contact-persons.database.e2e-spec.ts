@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { configureApp } from '../src/app.setup.js';
 import {
   ActorRole,
   ApplicantType,
@@ -114,7 +113,14 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
       imports: [AppModule],
     }).compile();
     app = moduleRef.createNestApplication();
-    configureApp(app);
+    app.setGlobalPrefix('api');
+    app.useGlobalPipes(
+      new ValidationPipe({
+        forbidNonWhitelisted: true,
+        transform: true,
+        whitelist: true,
+      }),
+    );
     await app.init();
     prisma = app.get(PrismaService);
   });
@@ -122,7 +128,7 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
   afterAll(async () => {
     if (prisma) {
       const caseNumber = { in: created.caseNumbers };
-      // Also collects the records the dev endpoint created.
+      // Also collects the applicants, actors and addresses linked to them.
       const applications = await prisma.application.findMany({
         where: { caseNumber },
         select: {

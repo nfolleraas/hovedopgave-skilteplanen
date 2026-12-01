@@ -15,6 +15,7 @@ import {
   MasterDetailGrid,
 } from '../../../components/layout/masterDetail/masterDetail';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
+import { useApplicationActors } from '../../actors-page/use-application-actors';
 import { DraftSaveBar, UnsavedDraftDialog } from './DraftControls';
 import {
   getRejectionErrors,
@@ -254,8 +255,9 @@ function RoadPermitForm({
   const [materials, setMaterials] = useState(initial.materials);
   const [materialDraft, setMaterialDraft] = useState(initial.materialDraft);
   const [usageDetails, setUsageDetails] = useState(initial.usageDetails);
+  const actorContext = useApplicationActors(caseNumber);
   // Contact persons are saved one by one through their own API.
-  const contacts = useContactPersons(caseNumber);
+  const contacts = useContactPersons(caseNumber, actorContext);
   const [roadMarking, setRoadMarking] = useState(initial.roadMarking);
 
   const [confirmed, setConfirmed] = useState(false);
@@ -308,8 +310,13 @@ function RoadPermitForm({
     unavailableMaterial?.message ??
     trafficChangeError;
   const usageErrors = validateUsageDetails(usageDetails, t);
+  const actorError = actorContext.isLoading
+    ? t('permit.actors.loading')
+    : actorContext.loadFailed
+      ? t('permit.actors.loadError')
+      : undefined;
   const contactPersons = contacts.rows;
-  const contactErrors = contacts.errors;
+  const contactErrors = actorError ? [actorError] : contacts.errors;
   const { materialErrors, trafficMeasureError, confirmationError } =
     getStepErrors(t, {
       materials,
@@ -371,10 +378,12 @@ function RoadPermitForm({
       ),
     },
     {
-      id: 'contact-information',
+      id: 'actors',
       label: t('permit.steps.contact'),
       validationErrors: contactErrors,
-      content: <ContactPersonsPage contacts={contacts} />,
+      content: (
+        <ContactPersonsPage actorContext={actorContext} contacts={contacts} />
+      ),
     },
 
     {
@@ -405,6 +414,7 @@ function RoadPermitForm({
       validationErrors: getValidationErrors({ confirmed: confirmationError }),
       content: (showErrors) => (
         <SummaryAndSubmissionPage
+          actors={actorContext.actors}
           applicant={{
             ...exampleApplicant,
             department: t('permit.summary.exampleDepartment'),
@@ -427,7 +437,8 @@ function RoadPermitForm({
               ? {
                   municipality: municipalityErrors,
                   usage: usageErrors,
-                  contact: contactErrors,
+                  actors: actorError,
+                  contact: contacts.errors,
                   materials: materialErrors,
                   trafficChange: trafficChangeError,
                   trafficMeasure: trafficMeasureError,

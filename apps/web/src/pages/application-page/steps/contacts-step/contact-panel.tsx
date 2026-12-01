@@ -14,8 +14,6 @@ import { contactPanelIds } from './contact-step-ids.js';
 interface ContactPanelProps {
   /** True for a contact person that has not been saved yet. */
   isNew: boolean;
-  /** Level of the form's heading inside its actor section. */
-  headingLevel: number;
   values: ContactPersonFormValues;
   /** Every current error; the form decides which ones to show. */
   errors: ContactPersonFieldErrors;
@@ -35,7 +33,6 @@ interface ContactPanelProps {
  */
 export function ContactPanel({
   isNew,
-  headingLevel,
   values,
   errors,
   showAllErrors,
@@ -62,7 +59,8 @@ export function ContactPanel({
       variant="outlined"
     >
       <Typography
-        component={`h${headingLevel}` as 'h4' | 'h5'}
+        // Inside the actor's "Kontaktpersoner" section, which is an h3.
+        component="h4"
         id={contactPanelIds.title}
         sx={{ fontWeight: 600, mb: 2 }}
         tabIndex={-1}

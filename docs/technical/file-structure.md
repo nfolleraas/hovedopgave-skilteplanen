@@ -104,7 +104,7 @@ apps/web/
 │   ├── hooks/                 Reusable React hooks
 │   ├── lib/                   Shared library integrations
 │   ├── pages/                 Route-level page components and tests
-│   ├── test/                  Test helpers and the happy-dom setup
+│   ├── test/                  Test helpers and fakes
 │   ├── types/                 Shared frontend and API types
 │   ├── utils/                 Small shared utilities
 │   ├── index.css              Global styles

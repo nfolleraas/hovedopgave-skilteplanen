@@ -91,29 +91,33 @@ Alle fejl har formen `{ code, message }`.
 | Redigeringstilstand (reducer) | [`features/contact-persons/contact-person-edit-state.ts`](../../apps/web/src/features/contact-persons/contact-person-edit-state.ts) |
 | Validering (spejler API'ets regler) | [`features/contact-persons/contact-person-validation.ts`](../../apps/web/src/features/contact-persons/contact-person-validation.ts) |
 | Tekstnøgler for enums og telefonformat | [`features/contact-persons/contact-person-labels.ts`](../../apps/web/src/features/contact-persons/contact-person-labels.ts) |
-| Trinnet Kontaktoplysninger | [`steps/contacts-step/`](../../apps/web/src/pages/application-page/steps/contacts-step/) |
+| Kontaktpersonerne i aktør-trinnet | [`steps/contacts-step/`](../../apps/web/src/pages/application-page/steps/contacts-step/) |
 
 ### I ansøgningen om råden over vej
 
-Trinnet »Kontaktoplysninger« i formularen på
-`/ansoegning/opret-vejtilladelse?draft=<sagsnummer>` viser trinnet
-([`ContactPersonsPage.tsx`](../../apps/web/src/pages/application-page/create-road-permit/pages/ContactPersonsPage.tsx)),
-og formularens trinliste står for overskrift, »Tilbage« og
-»Næste«. [`useContactPersons.ts`](../../apps/web/src/pages/application-page/create-road-permit/useContactPersons.ts)
+Trinnet »Aktør« i formularen på
+`/ansoegning/opret-vejtilladelse?draft=<sagsnummer>`
+([`ContactPersonsPage.tsx`](../../apps/web/src/pages/application-page/create-road-permit/pages/ContactPersonsPage.tsx))
+viser aktør-siden fra aktør-featuren (UC-040–042), hvor aktører oprettes,
+opdateres og slettes. Inde i hver aktør viser
+[`ContactsStep`](../../apps/web/src/pages/application-page/steps/contacts-step/contacts-step.tsx)
+aktørens kontaktpersoner, formularen og »Opret kontakt«. Formularens
+trinliste står for overskrift, »Tilbage« og »Næste«. [`useContactPersons.ts`](../../apps/web/src/pages/application-page/create-road-permit/useContactPersons.ts)
 henter kontaktpersonerne, og reduceren ligger i formularen. Trinnet er kun
 gyldigt med mindst én gemt kontaktperson og ingen åben, ugemt formular.
 Kontaktpersonerne gemmes enkeltvis gennem `/api/contact-persons`, ikke med
 kladden, og `POST /api/road-permit/:id/submit` afviser en ansøgning uden
 kontaktpersoner med `400` og koden `CONTACT_PERSON_REQUIRED`.
 
-Nye kladder får demo-aktørerne som pladsholder (se
-[pladsholdere](placeholders.md)), så der kan oprettes kontaktpersoner.
+Slettes en aktør, sletter API'et også dens kontaktpersoner, og
+`useContactPersons` fjerner dem fra formularen.
 
 ### Flow
 
 1. [`useContactPersons.ts`](../../apps/web/src/pages/application-page/create-road-permit/useContactPersons.ts)
-   henter ansøgningen, dens aktører og kontaktpersoner én gang fra
-   `GET /api/contact-persons`. Reduceren ligger i formularen, så
+   henter ansøgningen og kontaktpersonerne én gang fra
+   `GET /api/contact-persons`. Aktørerne kommer fra aktør-siden
+   (`GET /api/actors`). Reduceren ligger i formularen, så
    kontaktpersonerne bevares, når man skifter trin. Fejler hentningen, vises
    en fejl med »Prøv igen«.
 2. Hver aktør er en sektion, der kan foldes ud, med aktørens rolle, adresse og
@@ -156,8 +160,8 @@ Nye kladder får demo-aktørerne som pladsholder (se
 | --- | --- | --- |
 | API unittest (regler og service) | `apps/api/src/modules/contact-persons/**/*.spec.ts` | `bun run --filter api test` |
 | API e2e (mod databasen i `TEST_DATABASE_URL`, springes over uden) | `apps/api/test/contact-persons.database.e2e-spec.ts` | `TEST_DATABASE_URL="$DATABASE_URL" bun run --filter api test:e2e .database.e2e-spec.ts` |
-| Web unittest (validering, reducer) | `apps/web/src/features/contact-persons/*.test.ts` | `bun run --filter web test:bun` |
-| Web komponenttest (trinnet i formularen) | `apps/web/src/pages/application-page/steps/contacts-step/contacts-step.test.tsx` | `bun run --filter web test:bun` |
+| Web unittest (validering, reducer) | `apps/web/src/features/contact-persons/*.test.ts` | `bun run --filter web test:unit` |
+| Web komponenttest (trinnet i formularen) | `apps/web/src/pages/application-page/steps/contacts-step/contacts-step.test.tsx` | `bun run --filter web test:unit` |
 
 - Service-testene bruger en falsk `ContactPersonsRepository`, så de kræver
   ikke databasen.
@@ -165,13 +169,8 @@ Nye kladder får demo-aktørerne som pladsholder (se
   igen. Databasen skal have alle migrationer fra denne branch.
 - Komponenttesten bruger
   [`src/test/fake-contact-persons-api.ts`](../../apps/web/src/test/fake-contact-persons-api.ts),
-  en falsk udgave af API'et, der erstatter `fetch`.
-
-## Pladsholdere
-
-Demo-aktørerne og demo-data er pladsholdere, indtil holdets egne features er
-klar. Hvad der kan udskiftes, og hvordan, står i
-[Pladsholdere og sammenfletning](placeholders.md).
+  en falsk udgave af kontaktperson- og aktør-API'et, der erstatter Axios'
+  adapter.
 
 ## Ikke bygget endnu
 

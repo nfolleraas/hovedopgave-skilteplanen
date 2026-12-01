@@ -9,6 +9,7 @@ import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { AxiosError } from 'axios';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getActors, updateActor } from '../../src/api/actors.api';
 import { getApplicationContactPersons } from '../../src/api/contact-persons.api';
 import { getMunicipalities } from '../../src/api/municipalities.api';
 import {
@@ -46,6 +47,13 @@ vi.mock('../../src/api/contact-persons.api', () => ({
   deleteContactPerson: vi.fn(),
 }));
 
+vi.mock('../../src/api/actors.api', () => ({
+  getActors: vi.fn(),
+  createActor: vi.fn(),
+  updateActor: vi.fn(),
+  deleteActor: vi.fn(),
+}));
+
 vi.mock('../../src/components/ui/map/DataforsyningenMap', () => ({
   /** Replaces the map so the workflow tests can enter the address manually. */
   DataforsyningenMap: () => null,
@@ -61,32 +69,34 @@ const saveDraft = vi.mocked(saveRoadPermitDraft);
 const submitApplication = vi.mocked(submitRoadPermitApplication);
 const loadContacts = vi.mocked(getApplicationContactPersons);
 const draftId = 'draft-123';
-const contractor = {
-  uuid: 'actor-1',
-  name: 'Graveselskabet A/S',
-  role: 'Contractor',
-  phoneNumber: '33333333',
-  email: 'kontakt@graveselskabet.example',
+const testActor = {
+  uuid: 'actor-123',
+  role: 'Private',
+  name: 'Test Contact',
+  phoneNumber: '12345678',
+  email: 'test@example.com',
   cvrNumber: null,
   department: null,
   address: {
-    street: 'Demovej',
-    houseNumber: '10',
+    uuid: 'address-123',
+    street: 'Testvej',
+    houseNumber: '1',
     postalCode: '5000',
-    city: 'Odense C',
+    city: 'Odense',
   },
+  contactPersons: [],
 } as const;
 
 /** Opens the actor's section; actor sections start collapsed. */
 async function openActor(user: ReturnType<typeof userEvent.setup>) {
   await user.click(
-    await screen.findByRole('button', { name: contractor.name }),
+    await screen.findByRole('button', { name: testActor.name, exact: true }),
   );
 }
 const siteContact = {
   uuid: 'contact-1',
   applicationId: draftId,
-  actorId: contractor.uuid,
+  actorId: testActor.uuid,
   name: 'Site Contact',
   availability: 'AllDay',
   phoneNumber: '12345678',
@@ -101,7 +111,7 @@ function contactPersonsAnswer(contactPersons = [siteContact]) {
       type: 'RoadUsePermit',
       status: 'Draft',
     },
-    actors: [contractor],
+    actors: [],
     contactPersons,
   } as unknown as Awaited<ReturnType<typeof getApplicationContactPersons>>;
 }
@@ -190,6 +200,7 @@ async function fillRequiredDetails(user: UserEvent) {
   await next(user);
 
   // The draft already has a saved contact person.
+  expect(screen.getByRole('heading', { name: 'Actor' })).toBeTruthy();
   await openActor(user);
   await screen.findByText('Site Contact');
   await next(user);
@@ -207,6 +218,9 @@ async function fillRequiredDetails(user: UserEvent) {
 
 describe('Road permit application', () => {
   beforeEach(() => {
+    vi.mocked(getActors)
+      .mockReset()
+      .mockResolvedValue([{ ...testActor, contactPersons: [] }]);
     loadMaterialTypes
       .mockReset()
       .mockResolvedValue([
@@ -245,6 +259,42 @@ describe('Road permit application', () => {
       'fetch',
       vi.fn(async () => Response.json({ status: 'ok', fund: [] })),
     );
+  });
+
+  it('opens actor creation inside step four using the current application', async () => {
+    const user = userEvent.setup();
+    await renderPermitFlow();
+    await user.click(button('Actor'));
+    expect(getActors).toHaveBeenCalledWith(expect.any(AbortSignal), draftId);
+    await user.click(button('Create actor'));
+    expect(screen.getByRole('dialog', { name: 'Opret aktør' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Role' })).toBeTruthy();
+    await user.click(button('Annuller'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('heading', { name: 'Actor' })).toBeTruthy();
+  });
+
+  it('edits an actor without leaving the application and updates the summary', async () => {
+    const user = userEvent.setup();
+    await renderPermitFlow();
+    const [actor] = await vi.mocked(getActors).mock.results[0].value;
+    vi.mocked(updateActor).mockResolvedValueOnce({
+      ...actor,
+      phoneNumber: '87654321',
+    });
+    await user.click(button('Actor'));
+    await user.click(button('Update Test Contact'));
+    const phone = screen.getByRole('textbox', { name: 'Telefonnummer' });
+    await user.clear(phone);
+    await user.type(phone, '87654321');
+    await user.click(button('Opdater aktør'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(updateActor).toHaveBeenCalledWith(
+      'actor-123',
+      expect.objectContaining({ phoneNumber: '87654321' }),
+    );
+    await user.click(button('Review & submission'));
+    expect(screen.getByText('87654321')).toBeTruthy();
   });
 
   it('creates the draft from the application overview before opening the form', async () => {
@@ -546,10 +596,10 @@ describe('Road permit application', () => {
     });
     expect(firstStep.hasAttribute('aria-describedby')).toBe(false);
 
-    await user.click(steps.getByRole('button', { name: 'Contact details' }));
+    await user.click(steps.getByRole('button', { name: 'Actor' }));
 
     expect(document.activeElement).toBe(
-      screen.getByRole('heading', { name: 'Contact details' }),
+      screen.getByRole('heading', { name: 'Actor' }),
     );
     expect(
       steps.getByRole('button', {
@@ -737,22 +787,22 @@ describe('Road permit application', () => {
       }),
     ).toBeTruthy();
     await next(user);
-    expect(
-      screen.getByRole('heading', { name: 'Contact details' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Actor' })).toBeTruthy();
   });
 
   it('requires a saved contact person before advancing from the contact step', async () => {
     const user = userEvent.setup();
     loadContacts.mockResolvedValue(contactPersonsAnswer([]));
     await renderPermitFlow();
-    await user.click(button('Contact details'));
+    await user.click(button('Actor'));
     await openActor(user);
 
     expect(
-      await screen.findByText('There are no contact persons yet.'),
+      await screen.findByText(
+        'There are no contact persons for this actor yet.',
+      ),
     ).toBeTruthy();
-    expect(button('Create contact at Graveselskabet A/S')).toBeTruthy();
+    expect(button('Create contact at Test Contact')).toBeTruthy();
     await next(user);
     expect(
       within(screen.getByRole('alert')).getByText(
@@ -768,7 +818,7 @@ describe('Road permit application', () => {
       .mockRejectedValueOnce(new AxiosError('Network Error'))
       .mockResolvedValueOnce(contactPersonsAnswer());
     await renderPermitFlow();
-    await user.click(button('Contact details'));
+    await user.click(button('Actor'));
 
     expect(
       await screen.findByText('The contact persons could not be loaded.'),
@@ -903,6 +953,7 @@ describe('Road permit application', () => {
   });
 
   it('highlights incomplete summary fields and only scrolls when requested', async () => {
+    vi.mocked(getActors).mockResolvedValueOnce([]);
     const user = userEvent.setup();
     const scrollIntoView = vi.mocked(HTMLElement.prototype.scrollIntoView);
     scrollIntoView.mockClear();
@@ -958,7 +1009,7 @@ describe('Road permit application', () => {
     expect(screen.queryByText('Fix the highlighted fields.')).toBeNull();
   });
 
-  it('requires confirmation and redirects after showing submission success', async () => {
+  it('allows submission with a contact person and redirects after confirmation and success', async () => {
     const user = userEvent.setup();
     /** Keeps the request pending until the test has checked the spinner and disabled submit button. */
     let finishRequest: () => void = () => {

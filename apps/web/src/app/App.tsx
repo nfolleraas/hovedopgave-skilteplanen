@@ -1,5 +1,5 @@
 import { Button, Container, Typography } from '@mui/material';
-import { useEffect, useRef } from 'react';
+import { type ReactElement, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router';
 import Footer from '../components/layout/footer/footer.js';
@@ -7,11 +7,11 @@ import Navbar from '../components/layout/navbar/navbar.js';
 import { routes } from './router.js';
 
 /** Renders the translated fallback for routes that do not match a page. */
-export function NotFoundPage() {
+export function NotFoundPage(): ReactElement {
   const { t } = useTranslation();
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1}>
       <Container sx={{ py: 8 }}>
         <Typography component="h1" variant="h4">
           {t('notFound.title')}
@@ -25,7 +25,7 @@ export function NotFoundPage() {
  * Shown instead of the page when it fails to render, so the user gets a
  * Danish message and a way to try again instead of React Router's default.
  */
-export function RouteErrorPage() {
+export function RouteErrorPage(): ReactElement {
   const { t } = useTranslation();
 
   return (
@@ -43,8 +43,8 @@ export function RouteErrorPage() {
   );
 }
 
-/** Renders the route layout and moves focus to the main content after supported route changes. */
-export default function App() {
+/** Renders the shared layout and focuses content after supported route changes. */
+export default function App(): ReactElement {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const previousPath = useRef(pathname);
