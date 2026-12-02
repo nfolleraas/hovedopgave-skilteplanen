@@ -93,7 +93,8 @@ export default defineConfig({
     },
     {
       name: 'Applicant web',
-      command: `bun run vite --host 127.0.0.1 --port ${applicantWebPort} --strictPort`,
+      // Both Playwright frontends serve this Vite project on separate ports.
+      command: `bun run vite --host 127.0.0.1 --port ${applicantWebPort} --strictPort --bypass-lock`,
       env: {
         API_PROXY_TARGET: applicantApiURL,
         VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN: 'playwright-fixture',
