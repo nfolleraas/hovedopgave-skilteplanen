@@ -166,21 +166,22 @@ Kladdens sagsnummer er også områdernes `applicationId`.
 
 ## Test
 
-Testene er unittests af kernen. Komponenterne testes manuelt efter
-testarket for UC-034, UC-035 og UC-036.
+Testene er unittests af kernen og API-test af endpointsene. Komponenterne
+testes manuelt efter testarket for UC-034, UC-035 og UC-036.
 
-| Slags                                             | Hvor                                      | Kør                         |
-| ------------------------------------------------- | ----------------------------------------- | --------------------------- |
-| API unittest (regler og service)                  | `apps/api/src/modules/areas/**/*.spec.ts` | `bun run --filter api test` |
-| Web unittest (validering, reducer)                | `apps/web/tests/areas/*.test.ts`          | `bun run --filter web test` |
-| Web unittest (API-klient, vejsøgning, vej-mapper) | `apps/web/src/api/**/*.test.ts`           | `bun run --filter web test` |
+| Slags                                             | Hvor                                           | Kør                             |
+| ------------------------------------------------- | ---------------------------------------------- | ------------------------------- |
+| API unittest (regler, service og repository)      | `apps/api/src/modules/areas/**/*.spec.ts`      | `bun run --filter api test`     |
+| API-test (endpoints mod PostgreSQL)               | `apps/api/src/modules/areas/areas.api-spec.ts` | `bun run --filter api test:api` |
+| Web unittest (validering, reducer)                | `apps/web/tests/areas/*.test.ts`               | `bun run --filter web test`     |
+| Web unittest (API-klient, vejsøgning, vej-mapper) | `apps/web/src/api/**/*.test.ts`                | `bun run --filter web test`     |
 
-- Service-testene bruger en falsk `AreasRepository`, så de kræver ikke
-  databasen.
+- Service-testene bruger en falsk `AreasRepository`, og repository-testene en
+  falsk `PrismaService`, så de kræver ikke databasen.
+- API-testen starter hele `AppModule` med den globale `ValidationPipe` fra
+  `main.ts` og skriver til databasen i `DATABASE_URL`. Den opretter sine egne
+  ansøgninger og sletter dem igen.
 - Vejsøgningstestene erstatter `fetch`, så Dataforsyningen kaldes ikke.
-- [`src/test/fake-areas-api.ts`](../../apps/web/src/test/fake-areas-api.ts)
-  er en falsk udgave af område-API'et til komponenttest. Ingen test bruger den
-  i øjeblikket.
 
 ## Sammenfletning
 
