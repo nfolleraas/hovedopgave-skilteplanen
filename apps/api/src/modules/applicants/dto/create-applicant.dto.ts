@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  IsEmail,
   IsIn,
   IsObject,
   Matches,
@@ -9,7 +10,6 @@ import {
 import { ApplicantAddressDto } from './applicant-address.dto.js';
 import {
   businessNamePattern,
-  emailPattern,
   phoneOrCvrPattern,
   trimApplicantField,
 } from './applicant-field-rules.js';
@@ -27,7 +27,10 @@ export class CreateApplicantDto {
   phoneNumber!: string;
 
   @Transform(trimApplicantField)
-  @Matches(emailPattern, { message: 'Invalid email address' })
+  @IsEmail(
+    { allow_utf8_local_part: false },
+    { message: 'Invalid email address' },
+  )
   email!: string;
 
   @Transform(trimApplicantField)

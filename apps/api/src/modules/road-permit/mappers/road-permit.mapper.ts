@@ -1,6 +1,5 @@
 import type { Prisma } from '../../../generated/prisma/client.js';
 import {
-  ApplicantType,
   ApplicationType,
   TrafficCalmingMeasureType,
 } from '../../../generated/prisma/enums.js';
@@ -46,25 +45,21 @@ export function mapCreateRoadPermit(
       : ApplicationType.RoadUsePermit,
     trafficChanges: [...new Set(selectedTrafficChanges)],
     accessWays: dto.roadMarking.accessWays.trim() || null,
-    applicant: {
-      create: {
-        name: dto.applicant.name,
-        type: ApplicantType.Business,
-        phoneNumber: dto.applicant.companyPhone,
-        email: dto.applicant.email,
-        cvrNumber: dto.applicant.cvr,
-        mitIdKey: '', // TODO: Supply the authenticated applicant's MitID key.
-        address: applicantAddress
-          ? {
-              create: {
-                street: addressParts?.[1] ?? applicantAddress,
-                houseNumber: addressParts?.[2] ?? '',
-                postalCode: dto.applicant.postalCode,
-                city: dto.applicant.city,
-              },
-            }
-          : undefined,
-      },
+    // Until login provides a verified applicant ID, retain the submitted
+    // details on the case without creating or linking an applicant profile.
+    roadPermitApplicant: {
+      name: dto.applicant.name,
+      phoneNumber: dto.applicant.companyPhone,
+      email: dto.applicant.email,
+      cvrNumber: dto.applicant.cvr,
+      address: applicantAddress
+        ? {
+            street: addressParts?.[1] ?? applicantAddress,
+            houseNumber: addressParts?.[2] ?? '',
+            postalCode: dto.applicant.postalCode,
+            city: dto.applicant.city,
+          }
+        : null,
     },
     areas: {
       create: {

@@ -104,6 +104,7 @@ export class ApplicantsService {
    * Enforces the private name rule using the applicant's actual type.
    * @param name - Name already validated against the shared name format
    * @param isBusiness - Whether the applicant is a business
+   * @returns Nothing when the name is valid for the applicant type
    */
   private requireValidNameForType(name: string, isBusiness: boolean): void {
     if (!isBusiness && !personalNamePattern.test(name)) {

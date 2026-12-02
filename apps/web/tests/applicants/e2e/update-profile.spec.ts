@@ -42,6 +42,17 @@ test('opens a private profile, cancels, validates and saves changes', async ({
   await expect(page.getByText('kontakt+test@example.dk')).toBeVisible();
 });
 
+test('provides a keyboard shortcut to the profile content', async ({
+  page,
+}) => {
+  await page.goto('/profil');
+  await page.keyboard.press('Tab');
+  const skipLink = page.getByRole('link', { name: 'Spring til hovedindhold' });
+  await expect(skipLink).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+});
+
 test('shows CVR in the business profile overview and hides it during editing', async ({
   page,
 }) => {

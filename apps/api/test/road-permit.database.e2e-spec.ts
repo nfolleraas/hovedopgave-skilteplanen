@@ -12,26 +12,6 @@ import { roadPermitSubmission } from './fixtures/road-permit.js';
 // This suite writes to PostgreSQL. Use a disposable database with migrations applied.
 const databaseUrl = process.env.DATABASE_URL;
 
-/**
- * Builds submission data with an applicant reserved for this database test.
- * @param caseNumber - Draft identifier used to make the email unique
- * @param cvr - CVR number reserved for this test case
- * @returns Submission data for the permit repository
- */
-function mapTestSubmission(
-  caseNumber: string,
-  cvr: string,
-): ReturnType<typeof mapCreateRoadPermit> {
-  return mapCreateRoadPermit({
-    ...roadPermitSubmission,
-    applicant: {
-      ...roadPermitSubmission.applicant,
-      email: `road-permit-${caseNumber}@example.com`,
-      cvr,
-    },
-  });
-}
-
 describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -58,7 +38,7 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
     const { caseNumber } = await permits.create();
     const original = { title: 'Draft before submission' };
     await permits.update(caseNumber, original);
-    const data = mapTestSubmission(caseNumber, '12345679');
+    const data = mapCreateRoadPermit(roadPermitSubmission);
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
 
     await expect(permits.submit(caseNumber, data)).rejects.toThrow(
@@ -72,6 +52,7 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
           title: true,
           roadPermitDraft: true,
           applicantId: true,
+          roadPermitApplicant: true,
         },
       }),
     ).resolves.toEqual({
@@ -79,6 +60,7 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
       title: original.title,
       roadPermitDraft: original,
       applicantId: null,
+      roadPermitApplicant: null,
     });
     expect(
       await prisma.roadUsePermit.count({
@@ -103,7 +85,7 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
       },
     });
 
-    await permits.submit(caseNumber, mapTestSubmission(caseNumber, '12345680'));
+    await permits.submit(caseNumber, mapCreateRoadPermit(roadPermitSubmission));
 
     await expect(
       prisma.document.findUniqueOrThrow({ where: { uuid: document.uuid } }),
@@ -114,5 +96,37 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
         select: { status: true },
       }),
     ).resolves.toEqual({ status: Status.InProgress });
+  });
+  it('accepts two permits with the same submitted applicant details', async () => {
+    const where = { email: roadPermitSubmission.applicant.email };
+    const applicantCount = await prisma.applicant.count({ where });
+    const first = await permits.create();
+    const second = await permits.create();
+    const caseNumbers = [first.caseNumber, second.caseNumber];
+
+    await Promise.all(
+      caseNumbers.map((caseNumber) =>
+        permits.submit(caseNumber, mapCreateRoadPermit(roadPermitSubmission)),
+      ),
+    );
+
+    const applications = await prisma.application.findMany({
+      where: { caseNumber: { in: caseNumbers } },
+      select: { status: true, applicantId: true, roadPermitApplicant: true },
+    });
+    expect(applications).toHaveLength(2);
+    for (const application of applications) {
+      expect(application).toMatchObject({
+        status: Status.InProgress,
+        applicantId: null,
+        roadPermitApplicant: {
+          email: roadPermitSubmission.applicant.email,
+          cvrNumber: roadPermitSubmission.applicant.cvr,
+        },
+      });
+    }
+    await expect(prisma.applicant.count({ where })).resolves.toBe(
+      applicantCount,
+    );
   });
 });

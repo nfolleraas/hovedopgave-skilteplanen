@@ -12,10 +12,7 @@ import ApplicantFields, {
   type ApplicantErrors,
   type ApplicantField,
 } from './applicant-fields.js';
-import {
-  isValidCvrNumber,
-  isValidPhoneNumber,
-} from './applicant-validation.js';
+import { isEightDigits } from './applicant-validation.js';
 
 type ApplicantType = 'business' | 'private';
 
@@ -59,13 +56,14 @@ export default function ApplicantForm({
   /**
    * Fetches and fills the company details for the current CVR number.
    * @param value - CVR number entered in the form.
+   * @returns A promise that resolves after the lookup attempt
    */
   async function confirmCvr(value: string): Promise<void> {
     companyController.current?.abort();
     companyController.current = null;
     setLookingUpCompany(false);
     const cvrNumber = value.trim();
-    if (isSaving || !isValidCvrNumber(cvrNumber)) return;
+    if (isSaving || !isEightDigits(cvrNumber)) return;
     const controller = new AbortController();
     companyController.current = controller;
     setLookingUpCompany(true);
@@ -101,6 +99,7 @@ export default function ApplicantForm({
    * Dismisses the validation message when its field changes.
    *
    * @param field - Field whose error should be cleared.
+   * @returns Nothing
    */
   function clearError(field: ApplicantField): void {
     setErrors((previous) =>
@@ -112,6 +111,7 @@ export default function ApplicantForm({
    * Updates a contact field and clears its validation error.
    * @param field - Contact field being edited
    * @param value - Current input value
+   * @returns Nothing
    */
   function handleContactChange(
     field: keyof ApplicantContact,
@@ -124,6 +124,7 @@ export default function ApplicantForm({
   /**
    * Stores the latest address for submission.
    * @param address - Verified address, or null when the selection is cleared
+   * @returns Nothing
    */
   function handleAddressChange(address: VerifiedAddress | null): void {
     selectedAddressRef.current = address;
@@ -133,6 +134,7 @@ export default function ApplicantForm({
   /**
    * Updates the CVR field and starts its lookup when the number is complete.
    * @param value - Current CVR input
+   * @returns Nothing
    */
   function handleCvrChange(value: string): void {
     setCvr(value);
@@ -144,6 +146,7 @@ export default function ApplicantForm({
    * Validates the form and saves the applicant when all fields are valid.
    *
    * @param event - Submit event for the applicant form.
+   * @returns A promise that resolves after validation and any save attempt
    */
   async function handleSubmit(
     event: React.SubmitEvent<HTMLFormElement>,
@@ -174,7 +177,7 @@ export default function ApplicantForm({
         ? t('applicantRegistration.errors.businessNameInvalid')
         : t('applicantRegistration.errors.privateNameInvalid');
     }
-    if (!isValidPhoneNumber(phoneNumber)) {
+    if (!isEightDigits(phoneNumber)) {
       nextErrors.phoneNumber = t('applicantRegistration.errors.phoneInvalid');
     }
     if (
@@ -186,7 +189,7 @@ export default function ApplicantForm({
       nextErrors.address = t('applicantRegistration.errors.addressRequired');
     }
     if (isBusiness) {
-      if (!isValidCvrNumber(cvrNumber)) {
+      if (!isEightDigits(cvrNumber)) {
         nextErrors.cvrNumber = t('applicantRegistration.errors.cvrInvalid');
       } else if (company?.cvrNumber !== cvrNumber) {
         nextErrors.cvrNumber =

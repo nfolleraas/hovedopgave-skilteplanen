@@ -24,7 +24,10 @@ class RequestValidationPipe extends ValidationPipe {
   }
 }
 
-/** Creates the request validation pipe shared by the API and its HTTP tests. */
+/**
+ * Creates the request validation pipe shared by the API and its HTTP tests.
+ * @returns The pipe configured for validated, whitelisted request data
+ */
 export function createApiValidationPipe(): ValidationPipe {
   return new RequestValidationPipe({
     forbidNonWhitelisted: true,

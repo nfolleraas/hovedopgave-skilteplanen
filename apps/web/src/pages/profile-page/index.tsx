@@ -72,6 +72,7 @@ export default function ProfilePage(): ReactElement {
    * Submits edits and displays field errors or the saved profile.
    *
    * @param event - Submit event containing the edited profile fields.
+   * @returns A promise that resolves after the save attempt
    */
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -128,7 +129,7 @@ export default function ProfilePage(): ReactElement {
       : t('profile.loadError');
 
   return (
-    <main className="applicant-profile">
+    <main className="applicant-profile" id="main-content" tabIndex={-1}>
       <title>{t('navigation.profile')}</title>
       <Container
         maxWidth="md"

@@ -54,6 +54,9 @@ describe('Applicant request DTOs', () => {
 
   it.each([
     { email: 123 },
+    { email: '.navn@example.dk' },
+    { email: 'navn.@example.dk' },
+    { email: 'for..navn@example.dk' },
     { email: 'kontakt@exam+ple.dk' },
     { email: 'kontakt@example' },
     { name: 'Søren 😊' },
@@ -76,6 +79,16 @@ describe('Applicant request DTOs', () => {
         },
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('rejects invalid dot placement in a profile email', async () => {
+    const { name, phoneNumber } = applicant;
+    await expect(
+      pipe.transform(
+        { name, phoneNumber, email: 'for..navn@example.dk' },
+        { type: 'body', metatype: UpdateApplicantDto },
+      ),
+    ).rejects.toMatchObject({ status: 400, response: { fields: ['email'] } });
   });
 
   it('includes the rejected CVR field in a profile error', async () => {

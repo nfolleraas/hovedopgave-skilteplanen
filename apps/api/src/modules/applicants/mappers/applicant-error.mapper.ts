@@ -21,6 +21,7 @@ export function isApplicantUniqueConflict(error: unknown): boolean {
  * Converts known database failures into applicant API errors.
  * @param error - Error from persistence
  * @param operation - Operation that failed
+ * @returns Never returns because the mapped or original error is thrown
  */
 export function mapApplicantError(
   error: unknown,

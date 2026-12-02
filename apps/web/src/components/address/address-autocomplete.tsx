@@ -50,7 +50,11 @@ export default function AddressAutocomplete({
 
   useEffect(() => () => lookup.current?.abort(), []);
 
-  /** Resolves a selected house number and ignores cancelled lookups. */
+  /**
+   * Resolves a selected house number and ignores cancelled lookups.
+   * @param option - Selected address suggestion
+   * @returns A promise that resolves after the lookup attempt
+   */
   async function resolveAddress(option: AddressSuggestion): Promise<void> {
     const controller = new AbortController();
     lookup.current = controller;

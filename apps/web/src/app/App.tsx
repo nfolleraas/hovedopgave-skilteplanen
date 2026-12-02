@@ -32,6 +32,7 @@ export default function App(): ReactElement {
   const hasSkipTarget =
     pathname === routes.home ||
     pathname === routes.application ||
+    pathname === routes.profile ||
     pathname === routes.createRoadPermit;
 
   useEffect(() => {

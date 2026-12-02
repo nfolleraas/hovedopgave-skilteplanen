@@ -74,7 +74,7 @@ apps/api/
 │   ├── app.module.ts          Root NestJS module
 │   ├── app.service.ts         Root API service
 │   └── main.ts                API bootstrap and HTTP configuration
-├── test/                      API tests and database/browser test setup
+├── test/                      Shared test setup and fixtures
 ├── openapi.json               OpenAPI document
 ├── package.json               API scripts and dependencies
 └── vitest.config*.ts          Unit and API test configuration
@@ -82,7 +82,7 @@ apps/api/
 
 API modules are organized by business capability. A module's controller,
 service, repository, DTOs, mappers, and unit tests (`*.spec.ts`) stay together
-under its module folder. API tests (`*.api-spec.ts`) live under `apps/api/test/`.
+under its module folder. Feature API tests (`*.api-spec.ts`) live alongside their modules.
 
 ### Web: `apps/web/`
 

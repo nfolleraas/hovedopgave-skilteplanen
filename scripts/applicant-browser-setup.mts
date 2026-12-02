@@ -36,7 +36,10 @@ async function setUpBrowserDatabase(): Promise<() => Promise<void>> {
   let api: ReturnType<typeof spawn> | undefined;
   let apiExited: Promise<unknown> | undefined;
 
-  /** Stops the test API, removes its database, and closes the admin connection. */
+  /**
+   * Stops the test API, removes its database, and closes the admin connection.
+   * @returns A promise that resolves when test resources have been released
+   */
   async function cleanup(): Promise<void> {
     try {
       api?.kill();

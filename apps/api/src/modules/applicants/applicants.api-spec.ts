@@ -4,9 +4,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { vi } from 'vitest';
-import { createApiValidationPipe } from '../src/api-validation.pipe.js';
-import { AppModule } from '../src/app.module.js';
-import { PrismaService } from '../src/modules/prisma/prisma.service.js';
+import { createApiValidationPipe } from '../../api-validation.pipe.js';
+import { AppModule } from '../../app.module.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('Applicants API', () => {
   let app: INestApplication<App>;

@@ -1,8 +1,7 @@
 import { Transform } from 'class-transformer';
-import { Equals, Matches } from 'class-validator';
+import { Equals, IsEmail, Matches } from 'class-validator';
 import {
   businessNamePattern,
-  emailPattern,
   phoneOrCvrPattern,
   trimApplicantField,
 } from './applicant-field-rules.js';
@@ -13,7 +12,10 @@ export class UpdateApplicantDto {
   name!: string;
 
   @Transform(trimApplicantField)
-  @Matches(emailPattern, { message: 'Invalid email address' })
+  @IsEmail(
+    { allow_utf8_local_part: false },
+    { message: 'Invalid email address' },
+  )
   email!: string;
 
   @Transform(trimApplicantField)
