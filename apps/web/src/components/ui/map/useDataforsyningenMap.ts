@@ -140,10 +140,11 @@ export function useDataforsyningenMap({
   useEffect(() => {
     const source = tileLayerRef.current?.getSource();
     const names = { ...catalog, ...labelLayers };
+    const enabled = new Set<string>(enabledLayers);
     const layerNames = [
       baseLayerName,
       ...Object.entries(names)
-        .filter(([id]) => enabledLayers.includes(id as LayerId))
+        .filter(([id]) => enabled.has(id))
         .map(([, name]) => name),
     ].join(',');
 
@@ -152,7 +153,7 @@ export function useDataforsyningenMap({
     }
 
     for (const { id, layer } of roadLayersRef.current) {
-      layer.setVisible(enabledLayers.includes(id));
+      layer.setVisible(enabled.has(id));
     }
   }, [enabledLayers, catalog]);
 
