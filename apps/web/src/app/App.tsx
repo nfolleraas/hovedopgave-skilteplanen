@@ -1,9 +1,10 @@
-import { Container, Typography } from '@mui/material';
+import { Button, Container, Typography } from '@mui/material';
 import { type ReactElement, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet, useLocation } from 'react-router';
+import { Outlet, useLocation, useRouteError } from 'react-router';
 import Footer from '../components/layout/footer/footer.js';
 import Navbar from '../components/layout/navbar/navbar.js';
+import { reportError } from '../lib/report-error.js';
 import { routes } from './router.js';
 
 /** Renders the translated fallback for routes that do not match a page. */
@@ -16,6 +17,33 @@ export function NotFoundPage(): ReactElement {
         <Typography component="h1" variant="h4">
           {t('notFound.title')}
         </Typography>
+      </Container>
+    </main>
+  );
+}
+
+/**
+ * Renders the translated fallback when a page fails, instead of React
+ * Router's developer error screen, and reports the error for diagnosis.
+ */
+export function RouteErrorPage(): ReactElement {
+  const { t } = useTranslation();
+  const error = useRouteError();
+
+  useEffect(() => {
+    reportError('Rendering the page failed', error);
+  }, [error]);
+
+  return (
+    <main id="main-content" tabIndex={-1}>
+      <Container sx={{ py: 8 }}>
+        <Typography component="h1" variant="h4">
+          {t('routeError.title')}
+        </Typography>
+        <Typography sx={{ mt: 2 }}>{t('routeError.description')}</Typography>
+        <Button href="/" sx={{ mt: 3 }} variant="contained">
+          {t('routeError.home')}
+        </Button>
       </Container>
     </main>
   );

@@ -57,16 +57,6 @@ describe('RoadPermitService', () => {
         type: ApplicationType.RoadUsePermit,
         trafficChanges: [],
         accessWays: null,
-        areas: {
-          create: {
-            roadName: 'Adamsgade',
-            houseNumberFrom: '5',
-            houseNumberTo: '31',
-            postalCode: '5000',
-            city: 'Odense C',
-            alternativeDescription: 'Along the pavement',
-          },
-        },
         applicant: {
           create: expect.objectContaining({
             address: {
@@ -98,6 +88,8 @@ describe('RoadPermitService', () => {
         },
       }),
     );
+    // The areas are saved on the draft before submission, not from the form.
+    expect(repository.submit.mock.calls[0][1]).not.toHaveProperty('areas');
   });
 
   it.each([

@@ -7,5 +7,8 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.api-spec.ts', 'test/**/*.e2e-spec.ts'],
+    // Starting the whole Nest app can take over 10s in the dev container.
+    hookTimeout: 60_000,
+    testTimeout: 60_000,
   },
 });

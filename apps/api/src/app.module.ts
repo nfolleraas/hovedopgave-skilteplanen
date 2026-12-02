@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ActorsModule } from './modules/actors/actors.module.js';
+import { AreasModule } from './modules/areas/areas.module.js';
 import { DocumentsModule } from './modules/documents/documents.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { MunicipalityModule } from './modules/municipality/municipality.module.js';
@@ -12,6 +13,7 @@ import { SignPlansModule } from './modules/sign-plans/sign-plans.module.js';
   imports: [
     HealthModule,
     PrismaModule,
+    AreasModule,
     MunicipalityModule,
     ActorsModule,
     RoadPermitModule,
