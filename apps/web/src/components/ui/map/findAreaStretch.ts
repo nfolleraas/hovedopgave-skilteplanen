@@ -2,7 +2,10 @@ import type { Coordinate } from 'ol/coordinate.js';
 import { boundingExtent, buffer } from 'ol/extent.js';
 import type LineString from 'ol/geom/LineString.js';
 import { transform } from 'ol/proj.js';
-import { getAddressData, searchAddresses } from '../../../utils/adressevaelger';
+import {
+  lookupAddressDetails,
+  searchAddresses,
+} from '../../../api/addresses.api';
 import { mapProjection } from './mapLayers';
 import { readRoads } from './roadData';
 import { snapRoadLine } from './snapRoadLine';
@@ -23,14 +26,6 @@ export interface AreaStretch {
   line?: LineString;
 }
 
-type AddressDetails = {
-  husnummer?: {
-    postnummer?: { postnr?: string };
-    adgangspunkt?: { koordinater?: { x?: number; y?: number } };
-    navngivenvejkommunedel?: { kommune?: string; vejkode?: string };
-  };
-};
-
 type Address = {
   coordinate: Coordinate;
   codes?: { municipality: string; road: string };
@@ -44,13 +39,13 @@ const roadTolerance = 80;
 
 /**
  * Compares names and house numbers without case or surrounding spaces.
- * @param first - The value from Adressevælger, which may be missing
+ * @param first - The value from Adressevælger
  * @param second - The saved value
  * @returns True if the values are the same
  */
-function same(first: string | undefined, second: string) {
+function same(first: string, second: string) {
   return (
-    (first ?? '').trim().toLocaleLowerCase('da') ===
+    first.trim().toLocaleLowerCase('da') ===
     second.trim().toLocaleLowerCase('da')
   );
 }
@@ -72,41 +67,28 @@ async function findAddress(
   const text = houseNumber
     ? `${roadName} ${houseNumber}, ${postalCode}`
     : `${roadName}, ${postalCode}`;
-  const results = await searchAddresses(text, signal, { limit: 5 });
+  const suggestions = await searchAddresses(text, signal);
 
-  for (const result of results) {
+  for (const { id, searchText } of suggestions) {
+    // Road refinements carry search text instead of a house-number ID.
+    if (searchText !== undefined) continue;
+
+    const address = await lookupAddressDetails(id, signal);
     if (
-      result.type !== 'husnummer' ||
-      !result.id ||
-      !same(result.vejnavn, roadName) ||
-      (houseNumber && !same(result.husnummer, houseNumber))
+      !address.coordinates ||
+      address.postalCode !== postalCode ||
+      !same(address.street, roadName) ||
+      (houseNumber && !same(address.houseNumber, houseNumber))
     ) {
       continue;
     }
-    const { husnummer } = await getAddressData<AddressDetails>(
-      encodeURIComponent(result.id),
-      new URLSearchParams(),
-      signal,
-    );
-    const point = husnummer?.adgangspunkt?.koordinater;
-    if (
-      husnummer?.postnummer?.postnr !== postalCode ||
-      typeof point?.x !== 'number' ||
-      typeof point.y !== 'number'
-    ) {
-      continue;
-    }
-    const road = husnummer.navngivenvejkommunedel;
     return {
       coordinate: transform(
-        [point.x, point.y],
+        address.coordinates,
         addressProjection,
         mapProjection,
       ),
-      codes:
-        road?.kommune && road.vejkode
-          ? { municipality: road.kommune, road: road.vejkode }
-          : undefined,
+      codes: address.roadCodes,
     };
   }
 }

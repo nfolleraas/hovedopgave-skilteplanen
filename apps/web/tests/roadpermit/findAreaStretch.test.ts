@@ -3,14 +3,14 @@ import Feature from 'ol/Feature.js';
 import LineString from 'ol/geom/LineString.js';
 import { transform } from 'ol/proj.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  lookupAddressDetails,
+  searchAddresses,
+} from '../../src/api/addresses.api';
 import { findAreaStretch } from '../../src/components/ui/map/findAreaStretch';
 import { readRoads } from '../../src/components/ui/map/roadData';
-import {
-  getAddressData,
-  searchAddresses,
-} from '../../src/utils/adressevaelger';
 
-vi.mock('../../src/utils/adressevaelger');
+vi.mock('../../src/api/addresses.api');
 vi.mock('../../src/components/ui/map/roadData');
 
 /** Address points in ETRS89 / UTM 32N, as Adressevælger returns them. */
@@ -23,23 +23,17 @@ const addresses: Record<string, { x: number; y: number; postnr: string }> = {
 function stubAddresses() {
   vi.mocked(searchAddresses).mockImplementation(async (text) => {
     const number = text.match(/^Adamsgade (\w+),/)?.[1] ?? '';
-    return [
-      {
-        type: 'husnummer',
-        id: number,
-        vejnavn: 'Adamsgade',
-        husnummer: number,
-      },
-    ];
+    return [{ id: number, title: `Adamsgade ${number}, 5000 Odense C` }];
   });
-  vi.mocked(getAddressData).mockImplementation(async (id) => {
+  vi.mocked(lookupAddressDetails).mockImplementation(async (id) => {
     const address = addresses[id];
     return {
-      husnummer: {
-        postnummer: { postnr: address.postnr },
-        adgangspunkt: { koordinater: { x: address.x, y: address.y } },
-        navngivenvejkommunedel: { kommune: '0461', vejkode: '0106' },
-      },
+      street: 'Adamsgade',
+      houseNumber: id,
+      postalCode: address.postnr,
+      city: 'Odense C',
+      coordinates: [address.x, address.y],
+      roadCodes: { municipality: '0461', road: '0106' },
     };
   });
 }
@@ -113,18 +107,17 @@ describe('findAreaStretch', () => {
     expect(searchAddresses).toHaveBeenCalledExactlyOnceWith(
       'Adamsgade, 5000',
       expect.any(AbortSignal),
-      { limit: 5 },
     );
   });
 
   it('fails when Adressevælger cannot be reached', async () => {
     vi.mocked(searchAddresses).mockRejectedValue(
-      new Error('Address request failed'),
+      new Error('Address search failed.'),
     );
 
     await expect(
       findAreaStretch(place, new AbortController().signal),
-    ).rejects.toThrow('Address request failed');
+    ).rejects.toThrow('Address search failed.');
   });
 
   it('fails when the road network cannot be read', async () => {

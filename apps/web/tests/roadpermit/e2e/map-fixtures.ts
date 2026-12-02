@@ -36,12 +36,14 @@ export async function mockMapServices(page: Page) {
           ? [
               {
                 type: 'navngivenvejpostnummer',
+                titel: `${road}, ${postalCode} ${city}`,
                 vejnavn: road,
                 postnr: postalCode,
                 postdistrikt: city,
               },
               {
                 type: 'navngivenvejpostnummer',
+                titel: `${road}, 2750 Ballerup`,
                 vejnavn: road,
                 postnr: '2750',
                 postdistrikt: 'Ballerup',
@@ -55,7 +57,12 @@ export async function mockMapServices(page: Page) {
     route.fulfill({
       headers: cors,
       json: {
+        status: 'ok',
         husnummer: {
+          status: '3',
+          vejnavn: road,
+          husnummertekst: '12',
+          postnummer: { postnr: postalCode, navn: city },
           adgangspunkt: { geometri: { coordinates: addressPoint } },
         },
       },
@@ -131,7 +138,9 @@ export async function mockMapServices(page: Page) {
         route.fulfill({
           headers: cors,
           json: {
+            status: 'ok',
             husnummer: {
+              status: '3',
               vejnavn: road,
               husnummertekst: houseNumber,
               postnummer: { postnr: postalCode, navn: city },

@@ -1,6 +1,6 @@
 import WMSCapabilities from 'ol/format/WMSCapabilities.js';
+import { env } from '../../../config/env';
 import { roadReferenceLayerName } from './roadData';
-import {env} from '../../../config/env';
 
 export const token = env.dataforsyningenToken ?? '';
 export const wmsUrl = 'https://api.dataforsyningen.dk/wms/forvaltning2';

@@ -108,15 +108,13 @@ Kladdens sagsnummer er også områdernes `applicationId`.
    er fælles for hele ansøgningen, så pop-op'en er udfyldt med de seneste
    værdier næste gang. "Indtast vej manuelt" tilføjer et tomt område nederst
    og flytter fokus ned til det (UC-034 A3).
-   - Vejsøgningen kalder Dataforsyningens GSearch (`navngivenvej`) direkte fra
-     browseren i
+   - Vejsøgningen bruger den fælles Adressevælger-klient
+     ([`addresses.api.ts`](../../apps/web/src/api/addresses.api.ts)) via
      [`road-search.api.ts`](../../apps/web/src/api/road-search.api.ts).
-     Tokenet ligger i `VITE_DATAFORSYNINGEN_TOKEN`, det samme som kortet og
-     adresseopslaget bruger. Vite lægger det i browserkoden, så det er synligt
-     for brugerne af siden.
-   - Søgeteksten er højst 100 tegn. Tegn som `&`, `|`, `:` og anførselstegn
-     erstattes af mellemrum, før der søges, fordi GSearch ellers kan svare
-     HTTP 400. Bogstaver (også æ, ø, å), tal og punktum bevares.
+     Tokenet ligger i `VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN`, det samme som
+     kortet og adresseopslaget bruger. Vite lægger det i browserkoden, så det
+     er synligt for brugerne af siden.
+   - Søgeteksten er højst 100 tegn, og listen viser højst 20 veje.
    - Klik eller Enter på en vej åbner pop-op'en. "Ingen veje fundet" vises i
      listen, og en fejl i søgningen vises som en `Alert` under feltet.
    - En vej, der krydser flere postnumre, vises én gang pr. postnummer, fordi
@@ -202,9 +200,3 @@ Hvad områderne er afhængige af, og hvordan de flettes sammen med holdets
 - Sletning bliver ikke logget (UC-035 trin 8).
 - Område-endpoints har ingen login-kontrol, så det tjekkes ikke, at
   ansøgeren ejer ansøgningen (UC-035 forudsætning).
-- Dataforsyningen har meddelt, at GSearch lukker omkring 1. november 2026
-  (se [GSearch-dokumentationen](https://docs.dataforsyningen.dk/#gsearch)).
-  Vejsøgningen skal flyttes til den efterfølgende tjeneste, når den kendes.
-  Kun [`road-search.api.ts`](../../apps/web/src/api/road-search.api.ts) og
-  [`road.mapper.ts`](../../apps/web/src/api/mappers/road.mapper.ts) skal
-  ændres.

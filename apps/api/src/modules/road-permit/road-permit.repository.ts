@@ -12,7 +12,9 @@ import type { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import type { CreateRoadPermitData } from './mappers/road-permit.mapper.js';
 
 const editableDraft = {
-  type: ApplicationType.RoadUsePermit,
+  type: {
+    in: [ApplicationType.RoadUsePermit, ApplicationType.RoadUsePermitEvent],
+  },
   status: Status.Draft,
   roadUsePermit: null,
 } satisfies Prisma.ApplicationWhereInput;
@@ -94,7 +96,9 @@ export class RoadPermitRepository {
     return drafts.map(({ caseNumber, title, type, roadUsePermit }) => ({
       caseNumber,
       title,
-      canResume: type === editableDraft.type && roadUsePermit === null,
+      canResume:
+        editableDraft.type.in.some((allowedType) => allowedType === type) &&
+        roadUsePermit === null,
     }));
   }
 
@@ -102,7 +106,12 @@ export class RoadPermitRepository {
   async findOne(id: string) {
     const draft = await this.prisma.application.findFirst({
       where: { ...editableDraft, caseNumber: id },
-      select: { caseNumber: true, status: true, roadPermitDraft: true },
+      select: {
+        caseNumber: true,
+        type: true,
+        status: true,
+        roadPermitDraft: true,
+      },
     });
     if (!draft) throw new NotFoundException('Road-permit draft not found.');
     return draft;

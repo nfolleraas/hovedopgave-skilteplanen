@@ -8,7 +8,7 @@ import {
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { AxiosError } from 'axios';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getActors, updateActor } from '../../src/api/actors.api';
 import { createArea, getApplicationAreas } from '../../src/api/areas.api';
 import { getMunicipalities } from '../../src/api/municipalities.api';
@@ -203,7 +203,13 @@ async function fillRequiredDetails(user: UserEvent) {
 }
 
 describe('Road permit application', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   beforeEach(() => {
+    vi.stubEnv(
+      'VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN',
+      'address-test-fixture',
+    );
     vi.mocked(getActors)
       .mockReset()
       .mockResolvedValue([
@@ -271,7 +277,11 @@ describe('Road permit application', () => {
         city: 'Odense C',
       },
     ];
-    loadDraft.mockReset().mockResolvedValue({ status: 'loaded', draft: {} });
+    loadDraft.mockReset().mockResolvedValue({
+      status: 'loaded',
+      applicationType: 'RoadUsePermit',
+      draft: {},
+    });
     listDrafts.mockReset().mockResolvedValue([]);
     saveDraft.mockReset().mockResolvedValue(undefined);
     submitApplication.mockReset();
@@ -293,6 +303,35 @@ describe('Road permit application', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('heading', { name: 'Actor' })).toBeTruthy();
   });
+
+  it.each(['RoadUsePermit', 'RoadUsePermitEvent'] as const)(
+    'uses the saved %s application type for the available actor roles',
+    async (applicationType) => {
+      loadDraft.mockResolvedValueOnce({
+        status: 'loaded',
+        applicationType,
+        draft: {},
+      });
+      const user = userEvent.setup();
+      await renderPermitFlow();
+      await user.click(button('Actor'));
+      await user.click(button('Create actor'));
+      await user.click(screen.getByRole('combobox', { name: /role/i }));
+
+      const supplier = screen.queryByRole('option', { name: 'Supplier' });
+      expect(
+        screen.queryByRole('option', { name: 'Network operator' }),
+      ).toBeNull();
+      const contractor = screen.queryByRole('option', { name: 'Contractor' });
+      if (applicationType === 'RoadUsePermitEvent') {
+        expect(supplier).toBeTruthy();
+        expect(contractor).toBeNull();
+      } else {
+        expect(supplier).toBeNull();
+        expect(contractor).toBeTruthy();
+      }
+    },
+  );
 
   it('edits an actor without leaving the application and updates the summary', async () => {
     const user = userEvent.setup();
@@ -340,6 +379,7 @@ describe('Road permit application', () => {
     ]);
     loadDraft.mockResolvedValueOnce({
       status: 'loaded',
+      applicationType: 'RoadUsePermit',
       draft: { title: 'Road work' },
     });
     await renderPermitFlow(routes.application);
@@ -404,6 +444,7 @@ describe('Road permit application', () => {
   it('loads the saved fields without creating a new draft', async () => {
     loadDraft.mockResolvedValueOnce({
       status: 'loaded',
+      applicationType: 'RoadUsePermit',
       draft: {
         title: 'Saved title',
         municipalityName: 'Odense',
@@ -737,6 +778,7 @@ describe('Road permit application', () => {
     loadMaterialTypes.mockRejectedValueOnce(new Error('Unavailable'));
     loadDraft.mockResolvedValue({
       status: 'loaded',
+      applicationType: 'RoadUsePermit',
       draft: { materialDraft: { type: 'Scaffolding', quantity: '2' } },
     });
     await renderPermitFlow();
