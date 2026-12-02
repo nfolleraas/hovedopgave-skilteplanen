@@ -1,4 +1,5 @@
 ---
+
 name: Quick research
 description: Answer user prompts with concise, evidence-backed research and include every source used.
 tools: ['read', 'search', 'web']

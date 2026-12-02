@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { Municipality } from '../../../api/municipalities.api';
 import { validateRoadLocation } from '../../../utils/validateRoadLocation';
+import type { Document } from '../../documents-page/document.types';
 import type { MaterialDraft, UsageDetails } from './formTypes';
 
 /** Requires a nonblank title and a municipality from the supported list. */
@@ -45,5 +46,14 @@ export function validateUsageDetails(value: UsageDetails, t: TFunction) {
     startDate: value.startDate ? undefined : t('permit.errors.startDate'),
     endDate,
     ...validateRoadLocation(value, t),
+  };
+}
+
+/** Requires at least one sign plan; other uploaded documents are optional. */
+export function validateRequiredSignPlan(documents: Document[], t: TFunction) {
+  return {
+    signPlan: documents.some(({ documentType }) => documentType === 'SignPlan')
+      ? undefined
+      : t('permit.errors.signPlanRequired'),
   };
 }
