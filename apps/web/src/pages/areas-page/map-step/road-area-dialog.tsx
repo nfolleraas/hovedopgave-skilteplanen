@@ -116,18 +116,19 @@ export function RoadAreaDialog({
 
     setIsSaving(true);
     setSaveError(null);
-    const error = await onSave({
-      ...values,
-      road: values.road.trim(),
-      houseNumberFrom: values.houseNumberFrom.trim(),
-      houseNumberTo: values.houseNumberTo.trim(),
-      postalCode: values.postalCode.trim(),
-      city: values.city.trim(),
-      locationDescription: values.locationDescription.trim(),
-    });
-    // On success the dialog closes, so only a failure updates it.
-    if (error) {
-      setSaveError(error);
+    try {
+      const error = await onSave({
+        ...values,
+        road: values.road.trim(),
+        houseNumberFrom: values.houseNumberFrom.trim(),
+        houseNumberTo: values.houseNumberTo.trim(),
+        postalCode: values.postalCode.trim(),
+        city: values.city.trim(),
+        locationDescription: values.locationDescription.trim(),
+      });
+      // On success the dialog closes, so only a failure shows a message.
+      if (error) setSaveError(error);
+    } finally {
       setIsSaving(false);
     }
   }
