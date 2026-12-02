@@ -506,7 +506,7 @@
     "intro": "Velkommen til Ansøgningsplatformen"
   },
   "login": {
-    "title": "",
-    "formPlaceholder": ""
+    "title": "Log ind",
+    "formPlaceholder": "Loginformularen vises her."
   }
 }
