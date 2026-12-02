@@ -25,14 +25,19 @@ containerne.
 
 ## ENV
 
-Når du har klonet projektet, skal du oprette en lokal `.env`-fil i `.devcontainer/`. Filen indeholder de indstillinger og hemmelige værdier, projektet skal bruge for at køre, og den bliver ikke delt via Git.
+Når du har klonet projektet, skal du oprette tre lokale `.env`-filer. De indeholder de indstillinger og hemmelige værdier, projektet skal bruge for at køre, og de bliver ikke delt via Git.
+
+| Fil | Bruges af |
+| --- | --- |
+| `.devcontainer/.env` | Dev containeren og databasen (`POSTGRES_*` og `DATABASE_URL`) |
+| `apps/api/.env` | API'et, når det startes med `bun run dev` og i Playwright-testene |
+| `apps/web/.env` | Webappen (Vite), fx `VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN` |
 
 ### Opsætning
 
-1. Gå til mappen `.devcontainer/`.
-2. Kopiér `.env.example`, og omdøb kopien til `.env`.
-3. Åbn `.env`, og erstat alle værdier med `<>` omkring (inkl. `<` og `>`) med de rigtige værdier fra Discord.
-4. Åbn projektet i dev containeren: tryk `Ctrl+Shift+P` og vælg `Dev Containers: Open Folder in Dev Container`.
+1. Kopiér `.env.example` i hver af mapperne `.devcontainer/`, `apps/api/` og `apps/web/`, og omdøb kopien til `.env`.
+2. Åbn hver `.env`, og erstat alle værdier med `<>` omkring (inkl. `<` og `>`) med de rigtige værdier fra Discord.
+3. Åbn projektet i dev containeren: tryk `Ctrl+Shift+P` og vælg `Dev Containers: Open Folder in Dev Container`.
 
 ## Brug af dev containeren
 

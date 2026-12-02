@@ -74,7 +74,7 @@ use Vitest imports and assertions. The tests for road permits and their map tool
 interactions, with permit submission and map service responses mocked.
 
 The Playwright tests in [`roadpermit/e2e/`](../../apps/web/tests/roadpermit/e2e/)
-run Vite and the API against `DATABASE_URL` from `.devcontainer/.env`. The tests
+run Vite and the API against `DATABASE_URL` from `apps/api/.env`. The tests
 create and submit applications in that database. The dev container installs
 Chromium and its system dependencies on creation and caches the browser in the
 `playwright-browsers` Docker volume. Rebuild an existing dev container to pick up

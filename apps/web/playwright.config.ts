@@ -5,7 +5,7 @@ const apiURL = 'http://127.0.0.1:4300';
 const databaseURL = process.env.DATABASE_URL;
 
 if (!databaseURL) {
-  throw new Error('Set DATABASE_URL in .devcontainer/.env or the environment.');
+  throw new Error('Set DATABASE_URL in apps/api/.env or the environment.');
 }
 
 export default defineConfig({
