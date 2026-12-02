@@ -8,7 +8,6 @@ import {
   Param,
   Patch,
   Post,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import type { CaseWorkerDetails } from './case-workers.repository.js';
 import { CaseWorkersService } from './case-workers.service.js';
@@ -23,7 +22,7 @@ export class CaseWorkersController {
   /** Lists caseworkers in the configured superuser’s municipality. */
   @Get()
   async findAll(): Promise<CaseWorkerDetails[]> {
-    return this.service.findAll(this.resolveActor());
+    return this.service.findAll(this.service.resolveDemoActor());
   }
 
   /** Retrieves one caseworker in the configured superuser’s municipality. */
@@ -31,13 +30,16 @@ export class CaseWorkersController {
   async findOne(
     @Param('employeeNumber') employeeNumber: string,
   ): Promise<CaseWorkerDetails> {
-    return this.service.findOne(this.resolveActor(), employeeNumber);
+    return this.service.findOne(
+      this.service.resolveDemoActor(),
+      employeeNumber,
+    );
   }
 
   /** Creates a caseworker in the configured superuser’s municipality. */
   @Post()
   async create(@Body() data: CreateCaseWorkerDto): Promise<CaseWorkerDetails> {
-    return this.service.create(this.resolveActor(), data);
+    return this.service.create(this.service.resolveDemoActor(), data);
   }
 
   /** Updates a caseworker by their immutable employee number. */
@@ -46,30 +48,17 @@ export class CaseWorkersController {
     @Param('employeeNumber') employeeNumber: string,
     @Body() data: UpdateCaseWorkerDto,
   ): Promise<CaseWorkerDetails> {
-    return this.service.update(this.resolveActor(), employeeNumber, data);
+    return this.service.update(
+      this.service.resolveDemoActor(),
+      employeeNumber,
+      data,
+    );
   }
 
   /** Deletes the selected caseworker and releases their assigned cases. */
   @Delete(':employeeNumber')
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(@Param('employeeNumber') employeeNumber: string): Promise<void> {
-    await this.service.delete(this.resolveActor(), employeeNumber);
-  }
-
-  /** Resolves a server-configured actor only in development and tests. */
-  private resolveActor(): string {
-    const environment = process.env.NODE_ENV;
-    const employeeNumber = process.env.CASE_WORKER_DEMO_EMPLOYEE_NUMBER?.trim();
-
-    if (
-      (environment !== 'development' && environment !== 'test') ||
-      !employeeNumber
-    ) {
-      throw new ServiceUnavailableException(
-        'Caseworker actor is not configured',
-      );
-    }
-
-    return employeeNumber;
+    await this.service.delete(this.service.resolveDemoActor(), employeeNumber);
   }
 }

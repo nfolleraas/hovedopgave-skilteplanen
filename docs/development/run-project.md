@@ -39,8 +39,8 @@ bun run --cwd apps/web dev
 bun run --cwd apps/api dev
 ```
 
-The API-only command starts NestJS watch mode. The web-only command starts the
-Vite development server.
+The API-only command generates Prisma Client before starting NestJS watch mode.
+The web-only command starts the Vite development server.
 
 ## Build and validate
 
@@ -61,14 +61,15 @@ create or apply database migrations.
 
 ### Manuel test af opdateringsloggen for UC-024
 
-Start API'et fra repoets rod med et mock-medarbejdernummer:
+Start API'et fra repoets rod med en eksisterende demosuperbruger fra den
+kommune, du vil opdatere. Loggens mock-medarbejdernummer sættes separat:
 
 ```bash
-MUNICIPALITY_DEMO_EMPLOYEE_NUMBER=DEMO-001 bun run --cwd apps/api dev
+CASE_WORKER_DEMO_EMPLOYEE_NUMBER=DEMO001 MUNICIPALITY_DEMO_EMPLOYEE_NUMBER=DEMO001 bun run --cwd apps/api dev
 ```
 
 Gem en ændring på sagsbehandlerens kommuneformular, og se opdateringshændelsen
-i API-terminalen. Hændelsen viser `employeeNumber: 'DEMO-001'` og
+i API-terminalen. Hændelsen viser `employeeNumber: 'DEMO001'` og
 `employeeNumberSource: 'mock'` sammen med tidspunktet og de ændrede felter.
 Ved `NODE_ENV=production` ignorerer API'et demoindstillingen.
 

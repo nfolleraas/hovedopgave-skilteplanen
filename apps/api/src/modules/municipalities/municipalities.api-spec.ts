@@ -3,7 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -11,6 +11,7 @@ describe('Municipalities API', () => {
   let app: INestApplication<App> | undefined;
   let prisma: PrismaService | undefined;
   const marker = randomUUID();
+  const actorEmployeeNumber = randomUUID().replaceAll('-', '').slice(0, 10);
   const nameSuffix = marker
     .replaceAll('-', '')
     .replace(/\d/g, (digit) => 'ghijklmnop'.charAt(Number(digit)));
@@ -45,6 +46,7 @@ describe('Municipalities API', () => {
   });
 
   afterAll(async () => {
+    vi.unstubAllEnvs();
     try {
       if (prisma) {
         await prisma.$transaction(async (tx) => {
@@ -55,6 +57,9 @@ describe('Municipalities API', () => {
               },
             },
             select: { id: true, addressId: true },
+          });
+          await tx.caseWorker.deleteMany({
+            where: { employeeNumber: actorEmployeeNumber },
           });
           await tx.municipality.deleteMany({
             where: { id: { in: fixtures.map(({ id }) => id) } },
@@ -69,8 +74,8 @@ describe('Municipalities API', () => {
     }
   });
 
-  it('creates, updates, and reads a municipality through the public routes', async () => {
-    if (!app) throw new Error('The test application did not start');
+  it('allows a superuser to read and update only their own municipality', async () => {
+    if (!app || !prisma) throw new Error('The test application did not start');
     const client = request(app.getHttpServer());
     await client
       .post('/api/municipalities')
@@ -84,6 +89,19 @@ describe('Municipalities API', () => {
       .send(initial)
       .expect(201);
     expect(created.body).toMatchObject(initial);
+
+    await prisma.caseWorker.create({
+      data: {
+        employeeNumber: actorEmployeeNumber,
+        name: 'Test Superuser',
+        email: `superuser-${marker}@example.test`,
+        phoneNumber: '12345678',
+        passwordHash: 'unused',
+        isSuperUser: true,
+        municipalityId: created.body.id,
+      },
+    });
+    vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', actorEmployeeNumber);
 
     const path = `/api/municipalities/${created.body.id}`;
     const updated = {
@@ -108,7 +126,13 @@ describe('Municipalities API', () => {
         expect(body).toMatchObject({ code: 'invalidPhoneNumber' }),
       );
 
-    await client.post('/api/municipalities').send(other).expect(201);
+    const otherMunicipality = await client
+      .post('/api/municipalities')
+      .send(other)
+      .expect(201);
+    const otherPath = `/api/municipalities/${otherMunicipality.body.id}`;
+    await client.get(otherPath).expect(404);
+    await client.patch(otherPath).send(updated).expect(404);
     await client
       .patch(path)
       .send({ ...updated, email: other.email.toUpperCase() })

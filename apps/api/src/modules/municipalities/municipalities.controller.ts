@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
+import { CaseWorkersService } from '../case-workers/case-workers.service.js';
 import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
 import type { MunicipalityWithAddress } from './municipalities.repository.js';
@@ -18,16 +19,20 @@ export class MunicipalitiesController {
    * Connects the HTTP routes to the service that validates and saves
    * municipality details.
    */
-  constructor(private readonly municipalitiesService: MunicipalitiesService) {}
+  constructor(
+    private readonly municipalitiesService: MunicipalitiesService,
+    private readonly caseWorkersService: CaseWorkersService,
+  ) {}
 
   /**
-   * Returns the municipality and its address for the ID in the route. Returns
-   * HTTP 404 when the municipality cannot be found.
+   * Returns the superuser’s municipality and address for the ID in the route.
+   * Returns HTTP 404 for municipality IDs outside the superuser’s scope.
    */
   @Get(':id')
-  findById(
+  async findById(
     @Param('id', ParseIntPipe) id: number,
   ): Promise<MunicipalityWithAddress> {
+    await this.caseWorkersService.requireOwnMunicipality(id);
     return this.municipalitiesService.findById(id);
   }
 
@@ -43,14 +48,15 @@ export class MunicipalitiesController {
   }
 
   /**
-   * Updates the municipality’s email address, phone number, and address.
+   * Updates the contact details and address of the superuser’s municipality.
    * Returns the saved municipality details.
    */
   @Patch(':id')
-  update(
+  async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() data: UpdateMunicipalityDto,
   ): Promise<MunicipalityWithAddress> {
+    await this.caseWorkersService.requireOwnMunicipality(id);
     return this.municipalitiesService.update(id, data);
   }
 }

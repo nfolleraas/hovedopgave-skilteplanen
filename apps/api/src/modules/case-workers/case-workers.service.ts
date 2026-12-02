@@ -7,6 +7,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import {
   type CaseWorkerDetails,
@@ -247,6 +248,33 @@ export class CaseWorkersService {
       }
       throw error;
     }
+  }
+
+  /** Rejects requests for municipality details outside the demo actor’s municipality. */
+  async requireOwnMunicipality(municipalityId: number): Promise<void> {
+    const ownMunicipalityId = await this.resolveSuperUserMunicipality(
+      this.resolveDemoActor(),
+    );
+    if (municipalityId !== ownMunicipalityId) {
+      throw new NotFoundException('Kommunen blev ikke fundet');
+    }
+  }
+
+  /** Resolves a server-configured actor only in development and tests. */
+  resolveDemoActor(): string {
+    const environment = process.env.NODE_ENV;
+    const employeeNumber = process.env.CASE_WORKER_DEMO_EMPLOYEE_NUMBER?.trim();
+
+    if (
+      (environment !== 'development' && environment !== 'test') ||
+      !employeeNumber
+    ) {
+      throw new ServiceUnavailableException(
+        'Caseworker actor is not configured',
+      );
+    }
+
+    return employeeNumber;
   }
 
   /** Resolves the municipality after checking the actor’s superuser status. */

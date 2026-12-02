@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { mockAddressSearch, municipality } from './municipality.fixture';
 
-test('persists a new municipality and caseworker edits through the API', async ({
+test('creates a municipality outside the caseworker’s municipality view', async ({
   page,
 }) => {
   test.skip(
@@ -18,7 +18,6 @@ test('persists a new municipality and caseworker edits through the API', async (
     .replace(/\d/g, (digit) => 'ghijklmnop'.charAt(Number(digit)));
   const name = `Testkommune ${nameSuffix}`;
   const initialEmail = `initial-${marker}@example.test`;
-  const updatedEmail = `updated-${marker}@example.test`;
   const addressLabel = 'Vestergade 2, 5000 Odense C';
 
   try {
@@ -58,19 +57,12 @@ test('persists a new municipality and caseworker edits through the API', async (
     const { id } = municipalityResponse;
     await expect(page.getByRole('alert')).toHaveText('Kommunen er oprettet');
 
-    await page.goto(`/sagsbehandler/kommuner/${id}`);
-    await page
-      .getByRole('navigation', { name: 'Sagsbehandling' })
-      .getByRole('link', { name: 'Opdater kommuneoplysninger' })
-      .click();
-    await expect(page.getByRole('heading', { name })).toBeVisible();
-    await expect(email).toHaveValue(initialEmail);
-    await email.fill(updatedEmail);
-    await page.getByRole('button', { name: 'Gem ændringer' }).click();
-    await expect(page.getByText('Kommuneoplysningerne er gemt.')).toBeVisible();
-
-    await page.reload();
-    await expect(email).toHaveValue(updatedEmail);
+    await page.goto(`/sagsbehandler/kommuner/${id}/opdater`);
+    await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
+    await expect(page.getByRole('heading', { name })).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Gem ændringer' }),
+    ).toHaveCount(0);
   } finally {
     const cleanupScript = fileURLToPath(
       new URL(
