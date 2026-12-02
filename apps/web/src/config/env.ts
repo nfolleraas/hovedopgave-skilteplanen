@@ -4,9 +4,5 @@ export const env = {
 
 /** Returns the public Dataforsyningen token used by browser lookups. */
 export function getDataforsyningenToken(): string {
-  return (
-    import.meta.env.VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN?.trim() ||
-    import.meta.env.VITE_DATAFORSYNINGEN_TOKEN?.trim() ||
-    ''
-  );
+  return import.meta.env.VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN?.trim() ?? '';
 }

@@ -7,12 +7,12 @@ import {
 } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DataforsyningenMap } from '../../../../components/ui/map/DataforsyningenMap';
-import { visuallyHidden } from '../../../../components/ui/visuallyHidden';
 import {
   findRoadSuggestions,
   type RoadSuggestion,
-} from '../../../../utils/adressevaelger';
+} from '../../../../api/addresses.api';
+import { DataforsyningenMap } from '../../../../components/ui/map/DataforsyningenMap';
+import { visuallyHidden } from '../../../../components/ui/visuallyHidden';
 import type { UsageDetails } from '../formTypes';
 import { getUsageTypes } from '../permitOptions';
 import type { validateUsageDetails } from '../validation';
@@ -36,7 +36,7 @@ export function UsageDetailsPage({
     suggestions: RoadSuggestion[];
     failed?: true;
   } | null>(null);
-  const searchingRoad = roadQuery.trim().length >= 2;
+  const searchingRoad = roadQuery.trim().length >= 3;
   const loadingRoads = searchingRoad && !roadResults;
 
   useEffect(() => {
@@ -54,7 +54,7 @@ export function UsageDetailsPage({
         if (!request.signal.aborted)
           setRoadResults({ suggestions: [], failed: true });
       }
-    }, 250);
+    }, 300);
 
     return () => {
       window.clearTimeout(timer);

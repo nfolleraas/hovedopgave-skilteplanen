@@ -1,9 +1,14 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { searchAddresses } from './applicant-addresses.api.js';
 
 const originalFetch = globalThis.fetch;
 
+beforeEach(() => {
+  vi.stubEnv('VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN', 'test-token');
+});
+
 afterEach(() => {
+  vi.unstubAllEnvs();
   globalThis.fetch = originalFetch;
 });
 
@@ -41,6 +46,6 @@ describe('searchAddresses', () => {
 
     await expect(
       searchAddresses('Vestergade', new AbortController().signal),
-    ).rejects.toThrow('Address request failed');
+    ).rejects.toThrow('Address search failed');
   });
 });

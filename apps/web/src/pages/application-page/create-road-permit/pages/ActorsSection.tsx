@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogTitle } from '@mui/material';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
+import type { ApplicationType } from '../../../../types/application.types.js';
 import type { SavedActor } from '../../../actors-page/actor.types.js';
 import { ActorForm } from '../../../actors-page/actor-form.js';
 import type { ActorsPageContext } from '../../../actors-page/actors-page.context.js';
@@ -9,8 +10,10 @@ import ActorsPage from '../../../actors-page/index.js';
 /** Keeps actor creation and editing inside the application's fourth step. */
 export function ActorsSection({
   context,
+  applicationType,
 }: {
   context: ActorsPageContext;
+  applicationType?: ApplicationType;
 }): ReactElement {
   const [editor, setEditor] = useState<SavedActor | 'create' | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -37,6 +40,7 @@ export function ActorsSection({
         <DialogContent>
           {editor && (
             <ActorForm
+              applicationType={applicationType}
               initialActor={editor === 'create' ? undefined : editor}
               key={editor === 'create' ? 'create' : editor.uuid}
               onCancel={() => setEditor(null)}

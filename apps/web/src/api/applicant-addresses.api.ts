@@ -1,4 +1,4 @@
-import { searchAddresses as searchAdressevaelger } from '../utils/adressevaelger.js';
+import { requestAddressData } from './addresses.api.js';
 
 export interface AddressOption {
   id: string;
@@ -19,13 +19,39 @@ export async function searchAddresses(
   text: string,
   signal: AbortSignal,
 ): Promise<AddressOption[]> {
-  const results = await searchAdressevaelger(text, signal);
+  const data = await requestAddressData(
+    'soeg',
+    new URLSearchParams({ tekst: text, maksimum: '5' }),
+    signal,
+  );
+  if (
+    typeof data !== 'object' ||
+    data === null ||
+    !('status' in data) ||
+    data.status !== 'ok' ||
+    !('fund' in data) ||
+    !Array.isArray(data.fund)
+  ) {
+    throw new Error('Invalid address search response.');
+  }
   const options = new Map<string, AddressOption>();
 
-  for (const { id, titel, type } of results) {
-    if (!titel) continue;
+  const results: unknown[] = data.fund;
+  for (const result of results) {
+    if (
+      typeof result !== 'object' ||
+      result === null ||
+      !('titel' in result) ||
+      typeof result.titel !== 'string' ||
+      !result.titel ||
+      !('type' in result)
+    ) {
+      continue;
+    }
+    const { titel, type } = result;
+    const id = 'id' in result && typeof result.id === 'string' ? result.id : '';
     if (type === 'navngivenvejpostnummer') {
-      const key = id ?? titel;
+      const key = id || titel;
       options.set(key, { id: key, titel, type });
     } else if (type === 'husnummer' && id) {
       options.set(id, { id, titel, type });
