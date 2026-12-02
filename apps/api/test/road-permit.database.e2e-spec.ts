@@ -12,6 +12,26 @@ import { roadPermitSubmission } from './fixtures/road-permit.js';
 // This suite writes to PostgreSQL. Use a disposable database with migrations applied.
 const databaseUrl = process.env.DATABASE_URL;
 
+/**
+ * Builds submission data with an applicant reserved for this database test.
+ * @param caseNumber - Draft identifier used to make the email unique
+ * @param cvr - CVR number reserved for this test case
+ * @returns Submission data for the permit repository
+ */
+function mapTestSubmission(
+  caseNumber: string,
+  cvr: string,
+): ReturnType<typeof mapCreateRoadPermit> {
+  return mapCreateRoadPermit({
+    ...roadPermitSubmission,
+    applicant: {
+      ...roadPermitSubmission.applicant,
+      email: `road-permit-${caseNumber}@example.com`,
+      cvr,
+    },
+  });
+}
+
 describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -38,7 +58,7 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
     const { caseNumber } = await permits.create();
     const original = { title: 'Draft before submission' };
     await permits.update(caseNumber, original);
-    const data = mapCreateRoadPermit(roadPermitSubmission);
+    const data = mapTestSubmission(caseNumber, '12345679');
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
 
     await expect(permits.submit(caseNumber, data)).rejects.toThrow(
@@ -83,7 +103,7 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
       },
     });
 
-    await permits.submit(caseNumber, mapCreateRoadPermit(roadPermitSubmission));
+    await permits.submit(caseNumber, mapTestSubmission(caseNumber, '12345680'));
 
     await expect(
       prisma.document.findUniqueOrThrow({ where: { uuid: document.uuid } }),
