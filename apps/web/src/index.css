@@ -126,13 +126,6 @@ html body .MuiButtonBase-root.Mui-focusVisible {
 
 #root
   :is(.applicant-form, .applicant-profile)
-  :is(:focus-visible, .Mui-focusVisible) {
-  outline: none;
-  box-shadow: none;
-}
-
-#root
-  :is(.applicant-form, .applicant-profile)
   .MuiButtonBase-root:is(:focus-visible, .Mui-focusVisible) {
   filter: brightness(0.8);
 }

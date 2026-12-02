@@ -172,3 +172,32 @@ test('shows validation errors beside the applicant fields', async ({
   ).toHaveAccessibleDescription('Vælg en adresse med husnummer fra listen.');
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+test('shows a focus ring when entering applicant details by keyboard', async ({
+  page,
+}) => {
+  await page.goto('/opret-privat');
+  await page.getByRole('textbox', { name: 'Navn', exact: true }).focus();
+  await page.keyboard.press('Tab');
+
+  const phone = page.getByRole('textbox', { name: 'Telefonnummer' });
+  await expect(phone).toBeFocused();
+  await expect(phone).toHaveCSS('outline-style', 'solid');
+  await expect(phone).toHaveCSS('outline-width', '2px');
+});
+
+test('shows English registration fields and validation messages', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+  await page.goto('/opret-erhverv');
+
+  await expect(
+    page.getByRole('heading', { name: 'Register as a business applicant' }),
+  ).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Address' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save applicant' }).click();
+  await expect(
+    page.getByRole('textbox', { name: 'CVR number' }),
+  ).toHaveAccessibleDescription('Enter a CVR number with exactly 8 digits.');
+});

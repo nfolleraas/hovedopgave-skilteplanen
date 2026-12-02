@@ -1,23 +1,25 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { setTimeout as delay } from 'node:timers/promises';
-import pg from 'pg';
 
 /**
  * Starts the API against an isolated database seeded with a test applicant.
  * @returns A function that stops the API and removes the temporary database.
  */
-export default async function setUpBrowserDatabase(): Promise<
-  () => Promise<void>
-> {
+async function setUpBrowserDatabase(): Promise<() => Promise<void>> {
   const apiPort = process.env.PLAYWRIGHT_API_PORT ?? '3190';
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl)
     throw new Error('Set DATABASE_URL before running browser tests.');
 
-  const cwd = new URL('../', import.meta.url);
+  const repositoryRoot = new URL('../', import.meta.url);
+  const cwd = new URL('apps/api/', repositoryRoot);
+  // PostgreSQL is installed by the API workspace for its database tooling.
+  const require = createRequire(new URL('package.json', cwd));
+  const { Client } = require('pg');
   const database = `playwright_${randomBytes(8).toString('hex')}`;
-  const admin = new pg.Client({ connectionString: databaseUrl });
+  const admin = new Client({ connectionString: databaseUrl });
   const url = new URL(databaseUrl);
   url.pathname = `/${database}`;
   const applicantId = randomUUID();
@@ -48,18 +50,29 @@ export default async function setUpBrowserDatabase(): Promise<
   try {
     await admin.query(`CREATE DATABASE ${database}`);
     created = true;
-    const migration = spawnSync('bun', ['run', 'db:deploy'], {
-      cwd,
-      env,
-      stdio: 'inherit',
-    });
+    const build = spawnSync(
+      'bun',
+      ['run', '--no-env-file', '--cwd', 'apps/api', 'build'],
+      { cwd: repositoryRoot, env, stdio: 'inherit' },
+    );
+    if (build.status !== 0) {
+      throw new Error('Could not build the Playwright API.', {
+        cause: build.error,
+      });
+    }
+
+    const migration = spawnSync(
+      'bun',
+      ['run', '--no-env-file', '--cwd', 'apps/api', 'db:deploy'],
+      { cwd: repositoryRoot, env, stdio: 'inherit' },
+    );
     if (migration.status !== 0) {
       throw new Error('Could not migrate the Playwright database.', {
         cause: migration.error,
       });
     }
 
-    const db = new pg.Client({ connectionString: url.href });
+    const db = new Client({ connectionString: url.href });
     await db.connect();
     try {
       const addressId = randomUUID();
@@ -82,7 +95,7 @@ export default async function setUpBrowserDatabase(): Promise<
       await db.end();
     }
 
-    api = spawn(process.execPath, ['dist/main.js'], {
+    api = spawn('node', ['dist/main.js'], {
       cwd,
       env,
       stdio: 'inherit',
@@ -94,7 +107,7 @@ export default async function setUpBrowserDatabase(): Promise<
       if (child.exitCode !== null) break;
       try {
         const response = await fetch(
-          `http://localhost:${apiPort}/api/applicants/profile`,
+          `http://127.0.0.1:${apiPort}/api/applicants/profile`,
           {
             signal: AbortSignal.timeout(1000),
           },
@@ -114,4 +127,15 @@ export default async function setUpBrowserDatabase(): Promise<
     await cleanup();
     throw error;
   }
+}
+
+const shutdown = new Promise<void>((resolve) => {
+  process.once('SIGINT', resolve);
+  process.once('SIGTERM', resolve);
+});
+const cleanup = await setUpBrowserDatabase();
+try {
+  await shutdown;
+} finally {
+  await cleanup();
 }

@@ -54,14 +54,13 @@ bun run --filter web test:e2e
 
 ## Tests
 
-| Command from `apps/web`       | Coverage                                                    |
-| ----------------------------- | ----------------------------------------------------------- |
-| `bun run test:unit`           | Vitest unit and React integration tests                     |
-| `bun run test:e2e`            | Local Playwright end-to-end tests                           |
-| `bun run test:e2e:ci`         | Playwright using the existing CI environment                |
-| `bun run test:e2e:applicants` | Playwright tests for applicant creation and profile editing |
-| `bun run test:ui`             | Interactive Playwright runner                               |
-| `bun run test`                | Unit tests and both Playwright suites                       |
+| Command from `apps/web` | Coverage                                     |
+| ----------------------- | -------------------------------------------- |
+| `bun run test:unit`     | Vitest unit and React integration tests      |
+| `bun run test:e2e`      | Local Playwright end-to-end tests            |
+| `bun run test:e2e:ci`   | Playwright using the existing CI environment |
+| `bun run test:ui`       | Interactive Playwright runner                |
+| `bun run test`          | Unit tests and all Playwright projects       |
 
 From the repository root, add `--filter web` after `bun run`.
 
@@ -138,6 +137,10 @@ for shared development instructions.
 
 ## Applicant browser tests
 
+The shared `playwright.config.ts` includes the `applicants-chromium` project,
+so `bun run --cwd apps/web test:e2e` runs the applicant tests with the other
+browser projects.
+
 Install Chromium once from the web workspace:
 
 ```sh
@@ -145,10 +148,10 @@ cd apps/web
 bun run playwright install --with-deps chromium
 ```
 
-Run the suite from the repository root:
+To run only the applicant project, use this command from the repository root:
 
 ```sh
-bun run --filter web test:e2e:applicants
+bun run --cwd apps/web test:e2e -- --project=applicants-chromium
 ```
 
 If the test ports are occupied, set `PLAYWRIGHT_API_PORT` and
@@ -157,5 +160,4 @@ If the test ports are occupied, set `PLAYWRIGHT_API_PORT` and
 The suite uses ports `5190` and `3190`. It requires a PostgreSQL connection
 through `DATABASE_URL` with permission to create databases. It applies the
 project migrations to a temporary database, starts the real API, and drops the
-database after the run. Address suggestions use a fixed fixture so the tests
-do not depend on the external address service.
+database after the run. The address and CVR services are mocked in the applicant tests.

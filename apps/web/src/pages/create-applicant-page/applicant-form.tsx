@@ -1,32 +1,22 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Container,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, Container, Typography } from '@mui/material';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import type { VerifiedAddress } from '../../api/addresses.api.js';
 import { type CompanyDetails, lookupCompany } from '../../api/companies.api.js';
-import AddressAutocomplete from '../../components/address/address-autocomplete.js';
-import {
-  applicantSaveError,
-  useApplicants,
-} from '../../hooks/use-applicants.js';
+import { useApplicants } from '../../hooks/use-applicants.js';
+import { reportError } from '../../lib/report-error.js';
+import ApplicantFields, {
+  type ApplicantContact,
+  type ApplicantErrors,
+  type ApplicantField,
+} from './applicant-fields.js';
 import {
   isValidCvrNumber,
   isValidPhoneNumber,
 } from './applicant-validation.js';
 
 type ApplicantType = 'business' | 'private';
-type ApplicantField =
-  | 'name'
-  | 'email'
-  | 'phoneNumber'
-  | 'address'
-  | 'cvrNumber';
 
 interface ApplicantFormProps {
   applicantType: ApplicantType;
@@ -41,20 +31,25 @@ interface ApplicantFormProps {
 export default function ApplicantForm({
   applicantType,
 }: ApplicantFormProps): ReactElement {
+  const { t } = useTranslation();
   const isBusiness = applicantType === 'business';
-  const title = isBusiness ? 'Opret erhvervsansøger' : 'Opret privatansøger';
+  const title = isBusiness
+    ? t('applicantRegistration.businessTitle')
+    : t('applicantRegistration.privateTitle');
   const selectedAddressRef = useRef<VerifiedAddress | null>(null);
   const [company, setCompany] = useState<CompanyDetails>();
   const [cvr, setCvr] = useState('');
   const [lookingUpCompany, setLookingUpCompany] = useState(false);
   const [addressVersion, setAddressVersion] = useState(0);
-  const [contact, setContact] = useState({ name: '', phone: '', email: '' });
+  const [contact, setContact] = useState<ApplicantContact>({
+    name: '',
+    phoneNumber: '',
+    email: '',
+  });
   const companyController = useRef<AbortController | null>(null);
   const navigate = useNavigate();
   const { createApplicant } = useApplicants();
-  const [errors, setErrors] = useState<Partial<Record<ApplicantField, string>>>(
-    {},
-  );
+  const [errors, setErrors] = useState<ApplicantErrors>({});
   const [isSaving, setIsSaving] = useState(false);
   const [received, setReceived] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -81,7 +76,7 @@ export default function ApplicantForm({
       setCompany(result);
       setContact({
         name: result.name,
-        phone: result.phoneNumber,
+        phoneNumber: result.phoneNumber,
         email: result.email,
       });
       selectedAddressRef.current = result.address;
@@ -89,12 +84,10 @@ export default function ApplicantForm({
       setErrors({});
     } catch (error: unknown) {
       if (controller.signal.aborted) return;
+      reportError('Applicant CVR lookup failed', error);
       setErrors((previous) => ({
         ...previous,
-        cvrNumber:
-          error instanceof Error && error.name === 'Error'
-            ? error.message
-            : 'CVR-nummeret kunne ikke bekræftes. Prøv igen.',
+        cvrNumber: t('applicantRegistration.errors.cvrLookup'),
       }));
     } finally {
       if (!controller.signal.aborted) {
@@ -116,6 +109,38 @@ export default function ApplicantForm({
   }
 
   /**
+   * Updates a contact field and clears its validation error.
+   * @param field - Contact field being edited
+   * @param value - Current input value
+   */
+  function handleContactChange(
+    field: keyof ApplicantContact,
+    value: string,
+  ): void {
+    setContact((current) => ({ ...current, [field]: value }));
+    clearError(field);
+  }
+
+  /**
+   * Stores the latest address for submission.
+   * @param address - Verified address, or null when the selection is cleared
+   */
+  function handleAddressChange(address: VerifiedAddress | null): void {
+    selectedAddressRef.current = address;
+    clearError('address');
+  }
+
+  /**
+   * Updates the CVR field and starts its lookup when the number is complete.
+   * @param value - Current CVR input
+   */
+  function handleCvrChange(value: string): void {
+    setCvr(value);
+    clearError('cvrNumber');
+    void confirmCvr(value);
+  }
+
+  /**
    * Validates the form and saves the applicant when all fields are valid.
    *
    * @param event - Submit event for the applicant form.
@@ -133,41 +158,39 @@ export default function ApplicantForm({
     const email = String(formData.get('email') ?? '').trim();
     const phoneNumber = String(formData.get('phone') ?? '').trim();
     const cvrNumber = cvr.trim();
-    const nextErrors: Partial<Record<ApplicantField, string>> = {};
+    const nextErrors: ApplicantErrors = {};
     const nameInput = form.elements.namedItem('name');
     const emailInput = form.elements.namedItem('email');
 
     if (!name) {
       nextErrors.name = isBusiness
-        ? 'Indtast virksomhedens navn.'
-        : 'Indtast dit fulde navn.';
+        ? t('applicantRegistration.errors.businessNameRequired')
+        : t('applicantRegistration.errors.privateNameRequired');
     } else if (
       nameInput instanceof HTMLInputElement &&
       !nameInput.validity.valid
     ) {
       nextErrors.name = isBusiness
-        ? 'Indtast et gyldigt virksomhedsnavn, fx Eksempel A/S.'
-        : 'Brug kun bogstaver og mellemrum i dit navn.';
+        ? t('applicantRegistration.errors.businessNameInvalid')
+        : t('applicantRegistration.errors.privateNameInvalid');
     }
     if (!isValidPhoneNumber(phoneNumber)) {
-      nextErrors.phoneNumber = 'Indtast et telefonnummer med præcis 8 cifre.';
+      nextErrors.phoneNumber = t('applicantRegistration.errors.phoneInvalid');
     }
     if (
       !email ||
       (emailInput instanceof HTMLInputElement && !emailInput.validity.valid)
     )
-      nextErrors.email =
-        'Indtast en gyldig e-mailadresse, fx navn@eksempel.dk.';
+      nextErrors.email = t('applicantRegistration.errors.emailInvalid');
     if (!selectedAddress) {
-      nextErrors.address = 'Vælg en adresse med husnummer fra listen.';
+      nextErrors.address = t('applicantRegistration.errors.addressRequired');
     }
     if (isBusiness) {
       if (!isValidCvrNumber(cvrNumber)) {
-        nextErrors.cvrNumber = 'Indtast et CVR-nummer med præcis 8 cifre.';
+        nextErrors.cvrNumber = t('applicantRegistration.errors.cvrInvalid');
       } else if (company?.cvrNumber !== cvrNumber) {
         nextErrors.cvrNumber =
-          errors.cvrNumber ??
-          'CVR-nummeret skal bekræftes. Kontrollér nummeret, og prøv igen.';
+          errors.cvrNumber ?? t('applicantRegistration.errors.cvrUnconfirmed');
       }
     }
 
@@ -188,9 +211,8 @@ export default function ApplicantForm({
 
       setReceived(true);
     } catch (error) {
-      setSubmitError(
-        error instanceof Error ? error.message : applicantSaveError,
-      );
+      reportError('Applicant registration failed', error);
+      setSubmitError(t('applicantRegistration.errors.save'));
     } finally {
       setIsSaving(false);
     }
@@ -204,10 +226,10 @@ export default function ApplicantForm({
           {title}
         </Typography>
         <Alert role="status" severity="info">
-          Du er oprettet i systemet
+          {t('applicantRegistration.received')}
         </Alert>
         <Button onClick={() => navigate('/')} sx={{ mt: 3 }} variant="outlined">
-          Til forsiden
+          {t('applicantRegistration.backHome')}
         </Button>
       </Container>
     );
@@ -221,123 +243,18 @@ export default function ApplicantForm({
           {title}
         </Typography>
 
-        <TextField
-          disabled
-          fullWidth
-          label="Ansøgertype"
-          sx={{ mb: 3 }}
-          value={isBusiness ? 'Erhverv' : 'Privat'}
+        <ApplicantFields
+          addressVersion={addressVersion}
+          contact={contact}
+          cvr={cvr}
+          errors={errors}
+          initialAddress={company?.address ?? undefined}
+          isBusiness={isBusiness}
+          lookingUpCompany={lookingUpCompany}
+          onAddressChange={handleAddressChange}
+          onContactChange={handleContactChange}
+          onCvrChange={handleCvrChange}
         />
-
-        <Box className="applicant-field-grid">
-          <TextField
-            autoComplete={isBusiness ? 'organization' : 'name'}
-            error={Boolean(errors.name)}
-            helperText={errors.name}
-            id="applicant-name"
-            label="Navn"
-            name="name"
-            onChange={(event) => {
-              setContact({ ...contact, name: event.target.value });
-              clearError('name');
-            }}
-            placeholder={isBusiness ? 'Virksomhedens navn' : 'Fulde navn'}
-            required
-            slotProps={{
-              htmlInput: {
-                pattern: isBusiness
-                  ? /(?=.*[\p{L}0-9])[\p{L}\p{M}0-9 .,'’&\x28\x29\x2F\x2D]+/u
-                      .source
-                  : /(?:\p{L}\p{M}*)+(?: +(?:\p{L}\p{M}*)+)*/u.source,
-                title: isBusiness
-                  ? 'Fx Eksempel A/S.'
-                  : 'Brug bogstaver og mellemrum mellem ord.',
-              },
-            }}
-            value={contact.name}
-          />
-
-          <TextField
-            autoComplete="tel-national"
-            error={Boolean(errors.phoneNumber)}
-            helperText={errors.phoneNumber}
-            id="applicant-phone"
-            label="Telefonnummer"
-            name="phone"
-            onChange={(event) => {
-              setContact({ ...contact, phone: event.target.value });
-              clearError('phoneNumber');
-            }}
-            placeholder="8 cifre"
-            required
-            slotProps={{
-              htmlInput: {
-                inputMode: 'numeric',
-                pattern: '[0-9]{8}',
-                maxLength: 8,
-              },
-            }}
-            type="tel"
-            value={contact.phone}
-          />
-
-          <TextField
-            autoComplete="email"
-            error={Boolean(errors.email)}
-            helperText={errors.email}
-            id="applicant-email"
-            label="E-mail"
-            name="email"
-            onChange={(event) => {
-              setContact({ ...contact, email: event.target.value });
-              clearError('email');
-            }}
-            placeholder="E-mailadresse"
-            required
-            slotProps={{
-              htmlInput: { pattern: /[^@]+@[^@+]+\.[^@+]+/.source },
-            }}
-            type="email"
-            value={contact.email}
-          />
-
-          <AddressAutocomplete
-            errorMessage={errors.address}
-            initialAddress={company?.address ?? undefined}
-            key={addressVersion}
-            onChange={(selection) => {
-              selectedAddressRef.current = selection;
-              clearError('address');
-            }}
-          />
-          {isBusiness && (
-            <TextField
-              error={Boolean(errors.cvrNumber)}
-              helperText={
-                lookingUpCompany ? 'Slår CVR-nummeret op…' : errors.cvrNumber
-              }
-              id="applicant-cvr"
-              label="CVR-nummer"
-              name="cvr"
-              onChange={(event) => {
-                const value = event.target.value;
-                setCvr(value);
-                clearError('cvrNumber');
-                void confirmCvr(value);
-              }}
-              placeholder="8 cifre"
-              required
-              slotProps={{
-                htmlInput: {
-                  inputMode: 'numeric',
-                  pattern: '[0-9]{8}',
-                  maxLength: 8,
-                },
-              }}
-              value={cvr}
-            />
-          )}
-        </Box>
 
         {submitError && (
           <Typography color="error" role="alert" sx={{ mt: 3 }}>
@@ -358,7 +275,7 @@ export default function ApplicantForm({
             type="button"
             variant="outlined"
           >
-            Annuller
+            {t('applicantRegistration.cancel')}
           </Button>
 
           <Button
@@ -366,7 +283,9 @@ export default function ApplicantForm({
             type="submit"
             variant="contained"
           >
-            {isSaving ? 'Gemmer...' : 'Gem ansøger'}
+            {isSaving
+              ? t('applicantRegistration.saving')
+              : t('applicantRegistration.save')}
           </Button>
         </Box>
       </Box>

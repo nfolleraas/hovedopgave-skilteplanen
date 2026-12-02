@@ -1,21 +1,33 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Container,
-  Paper,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Alert, Container, Paper, Typography } from '@mui/material';
 import { type FormEvent, type ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type ApplicantProfile,
   ApplicantProfileError,
+  type ApplicantProfileInput,
   getApplicantProfile,
   updateApplicantProfile,
 } from '../../api/applicants.api.js';
+import ProfileEditForm, { type ProfileSaveError } from './profile-edit-form.js';
+import ProfileOverview from './profile-overview.js';
+
+/**
+ * Checks whether the normalized draft differs from the saved profile.
+ * @param profile - Saved profile, if loaded
+ * @param changes - Normalized draft, if editing
+ * @returns Whether there are editable changes to save
+ */
+function hasProfileChanges(
+  profile: ApplicantProfile | undefined,
+  changes: ApplicantProfileInput | undefined,
+): boolean {
+  if (!profile || !changes) return false;
+  return (
+    changes.name !== profile.name ||
+    changes.email !== profile.email ||
+    changes.phoneNumber !== profile.phoneNumber
+  );
+}
 
 /**
  * Loads and displays the configured applicant's editable profile.
@@ -29,7 +41,7 @@ export default function ProfilePage(): ReactElement {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loadError, setLoadError] = useState<'unavailable' | 'loadError'>();
-  const [saveError, setSaveError] = useState<'saveError' | 'connectionError'>();
+  const [saveError, setSaveError] = useState<ProfileSaveError>();
   const [fieldError, setFieldError] = useState<ApplicantProfileError>();
 
   useEffect(() => {
@@ -53,12 +65,7 @@ export default function ProfilePage(): ReactElement {
     email: draft.email.trim().toLowerCase(),
     phoneNumber: draft.phoneNumber.trim(),
   };
-  const hasChanges =
-    profile &&
-    changes &&
-    (changes.name !== profile.name ||
-      changes.email !== profile.email ||
-      changes.phoneNumber !== profile.phoneNumber);
+  const hasChanges = hasProfileChanges(profile, changes);
 
   /**
    * Submits edits and displays field errors or the saved profile.
@@ -114,18 +121,6 @@ export default function ProfilePage(): ReactElement {
       autoComplete: 'tel-national',
     },
   ];
-  const profileFields =
-    profile?.type === 'Business'
-      ? [
-          ...fields,
-          {
-            name: 'cvrNumber',
-            label: t('profile.cvrNumber'),
-            value: profile.cvrNumber,
-          },
-        ]
-      : fields;
-
   const loadMessage =
     loadError === 'unavailable'
       ? t('profile.unavailable')
@@ -145,96 +140,29 @@ export default function ProfilePage(): ReactElement {
           )}
           {saved && <Alert severity="success">{t('profile.saved')}</Alert>}
           {profile && draft && (
-            <Box component="form" noValidate onSubmit={save}>
-              <Stack spacing={2}>
-                {saveError && (
-                  <Alert severity="error">
-                    {saveError === 'connectionError'
-                      ? t('profile.connectionError')
-                      : t('profile.saveError')}
-                  </Alert>
-                )}
-                <Box className="applicant-field-grid">
-                  {fields.map(({ name, label, type, autoComplete }) => {
-                    const invalid = fieldError?.fields.includes(name);
-                    return (
-                      <TextField
-                        autoComplete={autoComplete}
-                        disabled={saving}
-                        error={invalid}
-                        helperText={
-                          invalid
-                            ? fieldError?.status === 409
-                              ? t('profile.duplicateEmail')
-                              : t('profile.invalidField', { field: label })
-                            : undefined
-                        }
-                        id={`profile-${name}`}
-                        key={name}
-                        label={label}
-                        name={name}
-                        onChange={(event) =>
-                          setDraft({ ...draft, [name]: event.target.value })
-                        }
-                        required
-                        type={type}
-                        value={draft[name]}
-                      />
-                    );
-                  })}
-                </Box>
-                <Stack direction="row" spacing={2}>
-                  <Button
-                    disabled={saving || !hasChanges}
-                    type="submit"
-                    variant="contained"
-                  >
-                    {t('profile.save')}
-                  </Button>
-                  <Button
-                    disabled={saving}
-                    onClick={() => setDraft(undefined)}
-                    variant="outlined"
-                  >
-                    {t('profile.cancel')}
-                  </Button>
-                </Stack>
-              </Stack>
-            </Box>
+            <ProfileEditForm
+              draft={draft}
+              fieldError={fieldError}
+              fields={fields}
+              hasChanges={hasChanges}
+              onCancel={() => setDraft(undefined)}
+              onChange={(name, value) => setDraft({ ...draft, [name]: value })}
+              onSave={save}
+              saveError={saveError}
+              saving={saving}
+            />
           )}
           {profile && !draft && (
-            <>
-              <Box
-                className="applicant-field-grid"
-                component="dl"
-                sx={{ my: 3 }}
-              >
-                {profileFields.map(({ name, label, value }) => (
-                  <Box key={name}>
-                    <Typography component="dt" sx={{ fontWeight: 600 }}>
-                      {label}
-                    </Typography>
-                    <Typography
-                      component="dd"
-                      sx={{ m: 0, overflowWrap: 'anywhere' }}
-                    >
-                      {value}
-                    </Typography>
-                  </Box>
-                ))}
-              </Box>
-              <Button
-                onClick={() => {
-                  setFieldError(undefined);
-                  setSaveError(undefined);
-                  setSaved(false);
-                  setDraft(profile);
-                }}
-                variant="outlined"
-              >
-                {t('profile.edit')}
-              </Button>
-            </>
+            <ProfileOverview
+              fields={fields}
+              onEdit={() => {
+                setFieldError(undefined);
+                setSaveError(undefined);
+                setSaved(false);
+                setDraft(profile);
+              }}
+              profile={profile}
+            />
           )}
         </Paper>
       </Container>

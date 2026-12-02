@@ -1,12 +1,12 @@
 import type { ComponentType } from 'react';
-import CreateRoadPermitPage from '../pages/application-page/create-road-permit/index.js';
-import ApplicationPage from '../pages/application-page/index.js';
-import ContactsPage from '../pages/contacts-page/index.js';
+import ApplicationPage from '../pages/application-page';
+import CreateRoadPermitPage from '../pages/application-page/create-road-permit';
+import ContactsPage from '../pages/contacts-page';
 import BusinessApplicantPage from '../pages/create-applicant-page/business.js';
 import PrivateApplicantPage from '../pages/create-applicant-page/private.js';
-import HomePage from '../pages/home-page/index.js';
-import LoginPage from '../pages/login-page/index.js';
-import MessagesPage from '../pages/messages-page/index.js';
+import HomePage from '../pages/home-page';
+import LoginPage from '../pages/login-page';
+import MessagesPage from '../pages/messages-page';
 import ProfilePage from '../pages/profile-page/index.js';
 
 export const routes = {

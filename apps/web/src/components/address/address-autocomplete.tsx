@@ -1,11 +1,13 @@
 import { Autocomplete, TextField } from '@mui/material';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   type AddressSuggestion,
   lookupAddress,
   searchAddresses,
   type VerifiedAddress,
 } from '../../api/addresses.api.js';
+import { reportError } from '../../lib/report-error.js';
 
 const minQueryLength = 2;
 const maxQueryLength = 73;
@@ -28,6 +30,7 @@ export default function AddressAutocomplete({
   initialAddress,
   onChange,
 }: AddressAutocompleteProps): ReactElement {
+  const { t } = useTranslation();
   const [selectedAddress, setSelectedAddress] =
     useState<AddressSuggestion | null>(
       initialAddress
@@ -55,8 +58,11 @@ export default function AddressAutocomplete({
     try {
       const address = await lookupAddress(option.id, controller.signal);
       if (!controller.signal.aborted) onChange(address);
-    } catch {
-      if (!controller.signal.aborted) setLookupState('failed');
+    } catch (error: unknown) {
+      if (!controller.signal.aborted) {
+        reportError('Applicant address lookup failed', error);
+        setLookupState('failed');
+      }
     } finally {
       if (!controller.signal.aborted) setResolving(false);
     }
@@ -78,8 +84,9 @@ export default function AddressAutocomplete({
           setOptions(addresses);
           setLookupState('done');
         }
-      } catch {
+      } catch (error: unknown) {
         if (!controller.signal.aborted) {
+          reportError('Applicant address search failed', error);
           setOptions([]);
           setLookupState('failed');
         }
@@ -94,14 +101,16 @@ export default function AddressAutocomplete({
 
   const lookupError =
     lookupState === 'failed'
-      ? 'Adressesøgningen kunne ikke gennemføres. Prøv igen om lidt.'
+      ? t('applicantRegistration.errors.addressSearch')
       : lookupState === 'done' && options.length === 0
-        ? 'Ingen adresser fundet. Kontrollér vejnavn, husnummer eller postnummer.'
+        ? t('applicantRegistration.errors.addressNoMatches')
         : undefined;
   const fieldError = errorMessage ?? lookupError;
 
   return (
     <Autocomplete
+      clearText={t('applicantRegistration.addressClear')}
+      closeText={t('applicantRegistration.addressClose')}
       filterOptions={(options) => options}
       getOptionKey={(option) => option.id}
       getOptionLabel={(option) => option.title}
@@ -111,10 +120,8 @@ export default function AddressAutocomplete({
         resolving ||
         (query.length >= minQueryLength && !selectedAddress && !lookupState)
       }
-      loadingText="Søger efter adresser…"
-      noOptionsText={
-        lookupError ? '' : 'Søg med vejnavn og husnummer, fx Vestergade 1.'
-      }
+      loadingText={t('applicantRegistration.addressSearching')}
+      noOptionsText={lookupError ? '' : t('applicantRegistration.addressHint')}
       onChange={(_, value) => {
         lookup.current?.abort();
         setResolving(false);
@@ -143,14 +150,15 @@ export default function AddressAutocomplete({
           onChange(null);
         }
       }}
+      openText={t('applicantRegistration.addressOpen')}
       options={options}
       renderInput={(params) => (
         <TextField
           {...params}
           error={Boolean(fieldError)}
           helperText={fieldError}
-          label="Adresse"
-          placeholder="Søg efter adresse med husnummer"
+          label={t('applicantRegistration.address')}
+          placeholder={t('applicantRegistration.addressPlaceholder')}
           required
           slotProps={{
             ...params.slotProps,
