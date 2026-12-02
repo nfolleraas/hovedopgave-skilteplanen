@@ -125,7 +125,7 @@ Each layer validates only what it is responsible for:
 - DTOs describe and check the request shape with `class-validator`
   decorators: types, required fields, enum values, formats, and maximum
   lengths. The global `ValidationPipe` in
-  [`app.setup.ts`](../../apps/api/src/app.setup.ts) runs these checks before
+  [`main.ts`](../../apps/api/src/main.ts) runs these checks before
   the controller is called. It also needs the decorators to strip and reject
   unknown properties (`whitelist` and `forbidNonWhitelisted`), so every DTO
   property must have at least one decorator.
