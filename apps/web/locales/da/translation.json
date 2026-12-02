@@ -144,20 +144,20 @@
     "title": "Ansøgningsplatformen"
   },
   "login": {
-    "title": "Log ind",
-    "formPlaceholder": "Her kommer loginformularen."
+    "formPlaceholder": "Her kommer loginformularen.",
+    "title": "Log ind"
   },
   "navigation": {
-    "skipToMain": "Spring til hovedindhold",
     "application": "Ansøgning",
+    "danish": "Dansk",
+    "english": "Engelsk",
+    "language": "Sprog",
+    "logOut": "Log af",
+    "main": "Hovednavigation",
     "openUserMenu": "Åbn brugermenu",
     "profile": "Profil",
     "settings": "Indstillinger",
-    "logOut": "Log af",
-    "language": "Sprog",
-    "danish": "Dansk",
-    "english": "Engelsk",
-    "main": "Hovednavigation"
+    "skipToMain": "Spring til hovedindhold"
   },
   "notFound": {
     "title": "Siden blev ikke fundet"
@@ -431,21 +431,21 @@
     }
   },
   "profile": {
-    "name": "Navn",
-    "email": "E-mail",
-    "phoneNumber": "Telefonnummer",
+    "cancel": "Annullér",
+    "connectionError": "Ændringerne kunne ikke gemmes på grund af et forbindelsesproblem. Prøv igen om lidt.",
     "cvrNumber": "CVR-nr.",
-    "unavailable": "Der er ingen aktiv testprofil tilgængelig.",
+    "duplicateEmail": "Den angivne e-mailadresse kan ikke bruges. Indtast en anden e-mailadresse.",
+    "edit": "Redigér profil",
+    "email": "E-mail",
+    "invalidField": "Indtast en gyldig værdi for {{field}}.",
     "loadError": "Profilen kunne ikke hentes. Prøv igen senere.",
     "loading": "Henter profil…",
-    "saved": "Profilen er opdateret.",
-    "connectionError": "Ændringerne kunne ikke gemmes på grund af et forbindelsesproblem. Prøv igen om lidt.",
-    "saveError": "Ændringerne kunne ikke gemmes. Prøv igen.",
-    "duplicateEmail": "Den angivne e-mailadresse kan ikke bruges. Indtast en anden e-mailadresse.",
-    "invalidField": "Indtast en gyldig værdi for {{field}}.",
+    "name": "Navn",
+    "phoneNumber": "Telefonnummer",
     "save": "Gem",
-    "cancel": "Annullér",
-    "edit": "Redigér profil"
+    "saved": "Profilen er opdateret.",
+    "saveError": "Ændringerne kunne ikke gemmes. Prøv igen.",
+    "unavailable": "Der er ingen aktiv testprofil tilgængelig."
   },
   "signPlan": {
     "createSignPlan": "Opret skilteplan"

@@ -148,16 +148,16 @@
     "title": "Log in"
   },
   "navigation": {
-    "skipToMain": "Skip to main content",
     "application": "Application",
+    "danish": "Danish",
+    "english": "English",
+    "language": "Language",
+    "logOut": "Log out",
+    "main": "Main navigation",
     "openUserMenu": "Open user menu",
     "profile": "Profile",
     "settings": "Settings",
-    "logOut": "Log out",
-    "language": "Language",
-    "danish": "Danish",
-    "english": "English",
-    "main": "Main navigation"
+    "skipToMain": "Skip to main content"
   },
   "notFound": {
     "title": "Page not found"
@@ -431,21 +431,21 @@
     }
   },
   "profile": {
-    "name": "Name",
-    "email": "Email",
-    "phoneNumber": "Phone number",
+    "cancel": "Cancel",
+    "connectionError": "The changes could not be saved because of a connection problem. Try again in a moment.",
     "cvrNumber": "CVR number",
-    "unavailable": "No active test profile is available.",
+    "duplicateEmail": "This email address cannot be used. Enter a different email address.",
+    "edit": "Edit profile",
+    "email": "Email",
+    "invalidField": "Enter a valid value for {{field}}.",
     "loadError": "Could not load the profile. Try again later.",
     "loading": "Loading profile…",
-    "saved": "Your profile has been updated.",
-    "connectionError": "The changes could not be saved because of a connection problem. Try again in a moment.",
-    "saveError": "Could not save the changes. Try again.",
-    "duplicateEmail": "This email address cannot be used. Enter a different email address.",
-    "invalidField": "Enter a valid value for {{field}}.",
+    "name": "Name",
+    "phoneNumber": "Phone number",
     "save": "Save",
-    "cancel": "Cancel",
-    "edit": "Edit profile"
+    "saved": "Your profile has been updated.",
+    "saveError": "Could not save the changes. Try again.",
+    "unavailable": "No active test profile is available."
   },
   "signPlan": {
     "createSignPlan": "Create sign plan"
