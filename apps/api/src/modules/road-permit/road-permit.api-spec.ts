@@ -75,6 +75,18 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
       .patch(path)
       .send({ roadMarking: dto.roadMarking })
       .expect(200);
+    // Submission uses the areas already saved on the draft.
+    await request(app.getHttpServer())
+      .post('/api/areas')
+      .send({
+        applicationId: caseNumber,
+        roadName: 'Adamsgade',
+        roadOwnership: 'Municipality',
+        postalCode: '5000',
+        houseNumberFrom: '5',
+        houseNumberTo: '31',
+      })
+      .expect(201);
 
     const submissions = await Promise.all([
       request(app.getHttpServer()).post(`${path}/submit`).send(dto),

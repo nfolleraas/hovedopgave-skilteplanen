@@ -17,6 +17,11 @@ export interface RoadSuggestion {
   city: string;
 }
 
+/** A road name without a postal district; searching for it narrows results. */
+export interface RoadNameSuggestion {
+  road: string;
+}
+
 export interface VerifiedAddress {
   street: string;
   houseNumber: string;
@@ -290,13 +295,13 @@ export async function lookupAddressDetails(
  * Finds unique roads and postal districts for a permit location.
  * @param query - Road search text
  * @param signal - Optional caller cancellation
- * @returns Road suggestions without requiring a house number
+ * @returns Roads with postal districts, and road names for broad searches
  * @throws If any result is unsupported or lacks valid road and district fields
  */
 export async function findRoadSuggestions(
   query: string,
   signal?: AbortSignal,
-): Promise<RoadSuggestion[]> {
+): Promise<(RoadSuggestion | RoadNameSuggestion)[]> {
   const data = await requestAddressData(
     'soeg',
     new URLSearchParams({
@@ -307,8 +312,14 @@ export async function findRoadSuggestions(
     signal,
   );
   const results = parseAddressSearchResults(data);
-  const roads = new Map<string, RoadSuggestion>();
+  const roads = new Map<string, RoadSuggestion | RoadNameSuggestion>();
   for (const { type, suggestion, source: item } of results) {
+    // Broad searches return road names first, even when the target is a road
+    // in a postal district. They have no postal district of their own.
+    if (type === 'vejnavn') {
+      roads.set(suggestion.title, { road: suggestion.title });
+      continue;
+    }
     if (type !== 'navngivenvejpostnummer' && type !== 'husnummer') {
       throw new Error('Unsupported road suggestion type.');
     }

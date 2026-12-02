@@ -7,5 +7,5 @@ export const env = {
  * @returns The trimmed configured token or an empty string when unset
  */
 export function getDataforsyningenToken(): string {
-  return import.meta.env.VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN?.trim() ?? '';
+  return import.meta.env?.VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN?.trim() ?? '';
 }

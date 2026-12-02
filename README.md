@@ -25,20 +25,19 @@ containerne.
 
 ## ENV
 
-Projektet bruger tre lokale `.env`-filer. Opret hver fil ud fra
-`.env.example` i samme mappe, og udfyld værdierne lokalt.
+Når du har klonet projektet, skal du oprette tre lokale `.env`-filer. De indeholder de indstillinger og hemmelige værdier, projektet skal bruge for at køre, og de bliver ikke delt via Git.
 
-| Fil                  | Indhold                                                                                              |
-| -------------------- | ---------------------------------------------------------------------------------------------------- |
-| `.devcontainer/.env` | PostgreSQL og databaseforbindelsen til dev containeren                                               |
-| `apps/api/.env`      | Cloudflare R2-konfiguration og serverens adgangsnøgler                                               |
-| `apps/web/.env`      | Offentlig frontendkonfiguration, herunder `VITE_API_URL` og `VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN` |
+| Fil                  | Bruges af                                                         |
+| -------------------- | ----------------------------------------------------------------- |
+| `.devcontainer/.env` | Dev containeren og databasen (`POSTGRES_*` og `DATABASE_URL`)     |
+| `apps/api/.env`      | API'et, når det startes med `bun run dev` og i Playwright-testene |
+| `apps/web/.env`      | Webappen (Vite), fx `VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN`      |
 
-Git ignorerer de lokale `.env`-filer. Vite gør frontendværdierne tilgængelige
-i browseren, så brug kun offentlige værdier i frontendkonfigurationen.
+### Opsætning
 
-Åbn projektet i dev containeren med `Ctrl+Shift+P` og vælg
-`Dev Containers: Open Folder in Dev Container`.
+1. Kopiér `.env.example` i hver af mapperne `.devcontainer/`, `apps/api/` og `apps/web/`, og omdøb kopien til `.env`.
+2. Åbn hver `.env`, og erstat alle værdier med `<>` omkring (inkl. `<` og `>`) med de rigtige værdier fra Discord.
+3. Åbn projektet i dev containeren: tryk `Ctrl+Shift+P` og vælg `Dev Containers: Open Folder in Dev Container`.
 
 ## Brug af dev containeren
 

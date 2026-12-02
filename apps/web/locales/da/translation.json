@@ -19,9 +19,9 @@
     "cvrLookupSearch": "Søg",
     "cvrNumber": "CVR-nummer",
     "delete": "Slet",
-    "deleted": "{{name}} er slettet.",
     "deleteDescription": "Er du sikker på, at du vil slette {{name}}? Aktørens kontaktpersoner bliver også slettet.",
     "deleteLabel": "Slet {{name}}",
+    "deleted": "{{name}} er slettet.",
     "department": "Afdeling",
     "email": "E-mail",
     "empty": "Der er endnu ingen aktører på ansøgningen.",
@@ -107,8 +107,115 @@
     "title": "Vælg ansøgningstype",
     "unavailable": "Kommer senere"
   },
+  "areas": {
+    "addManually": "+ Indtast vej manuelt",
+    "areaCalculated": "Beregnes ud fra længde × bredde",
+    "areaNumber": "Område {{number}}",
+    "cancel": "Annuller",
+    "cardTitle": "Område {{number}} {{road}}",
+    "characterCount": "{{length}} af {{max}} tegn",
+    "delete": "Slet område",
+    "deleteAreaFor": "Slet {{area}}",
+    "deleteDialog": {
+      "confirm": "Slet",
+      "description": "Beskrivelse: {{value}}",
+      "houseNumbers": "Husnr.: {{value}}",
+      "none": "Ingen beskrivelse",
+      "title": "Slet område?",
+      "warning": "Området og dets oplysninger slettes permanent."
+    },
+    "deleteError": "Området kunne ikke slettes, prøv igen senere eller kontakt supporten.",
+    "deleted": "Området på {{road}} er slettet.",
+    "edit": "Redigér",
+    "editArea": "Redigér {{area}}",
+    "errors": {
+      "houseNumberOrDescription": "Udfyld husnr. fra og til eller en alternativ beskrivelse",
+      "positiveNumber": "Skal være et tal større end 0. Brug komma til decimaler, fx 0,6",
+      "postalCode": "Skal være 4 cifre",
+      "required": "Skal udfyldes"
+    },
+    "fields": {
+      "alternativeDescription": "Alternativ beskrivelse",
+      "areaInSquareMeters": "Areal (m²)",
+      "depthInMeters": "Dybde (m)",
+      "direction": "Retning",
+      "houseNumberFrom": "Husnr. fra",
+      "houseNumberTo": "Husnr. til",
+      "lengthInMeters": "Længde (m)",
+      "postalCode": "Postnr.",
+      "roadName": "Vejnavn",
+      "roadOwnership": "Vejstatus",
+      "roadSection": "Vejelement",
+      "roadSectionDescription": "Beskriv vejelement",
+      "roadSide": "Vejside",
+      "widthInMeters": "Bredde (m)"
+    },
+    "houseNumberOrDescriptionHint": "Udfyld husnr. fra og til eller en alternativ beskrivelse.",
+    "labels": {
+      "applicationType": {
+        "ExcavationPermit": "Gravetilladelse",
+        "RoadUsePermit": "Råden over vejareal"
+      },
+      "direction": {
+        "Across": "På tværs",
+        "Along": "På langs"
+      },
+      "roadOwnership": {
+        "Municipality": "Kommunevej",
+        "Private": "Privat fællesvej"
+      },
+      "roadSection": {
+        "BikeLane": "Cykelsti",
+        "EmergencyLane": "Nødspor",
+        "Lane": "Kørebane",
+        "Other": "Andet",
+        "Pavement": "Fortov",
+        "RoadVerge": "Rabat",
+        "Roundabout": "Rundkørsel"
+      },
+      "roadSide": {
+        "Both": "Begge",
+        "Left": "Venstre",
+        "Middle": "Midt",
+        "Right": "Højre"
+      },
+      "source": {
+        "manual": "Indtastet manuelt",
+        "search": "Fundet på kortet"
+      }
+    },
+    "lastAreaError": "Der skal være mindst ét område på ansøgningen.",
+    "loadError": "Områderne kunne ikke hentes, prøv igen senere eller kontakt supporten.",
+    "loading": "Henter områderne",
+    "mapExcerpt": {
+      "caption": "Kort: © Klimadatastyrelsen og Vejdirektoratet",
+      "failed": "Kortudsnittet kunne ikke hentes lige nu. Prøv igen senere.",
+      "loading": "Henter kortudsnit…",
+      "unavailable": "Kortudsnittet kan ikke vises for denne vej."
+    },
+    "missingInfo": "mangler oplysninger",
+    "newRoad": "Ny vej",
+    "notEditable": "Områder kan kun ændres, mens ansøgningen er en kladde eller kræver rettelser.",
+    "or": "eller",
+    "save": "Gem område",
+    "saveError": "Området kunne ikke gemmes, prøv igen senere eller kontakt supporten.",
+    "saved": "{{area}} er gemt.",
+    "summary": {
+      "missingFields": "{{area}} mangler: {{fields}}",
+      "noAreas": "Der skal være mindst ét område på ansøgningen.",
+      "unsaved": "{{area}} har ændringer, der ikke er gemt."
+    },
+    "title": "Områder",
+    "unsavedDialog": {
+      "discard": "Kassér ændringer",
+      "save": "Gem",
+      "text": "{{area}} har ændringer, der ikke er gemt.",
+      "title": "Gem ændringerne?"
+    }
+  },
   "common": {
-    "brandName": "Skilteplanen"
+    "brandName": "Skilteplanen",
+    "skipToContent": "Spring til indhold"
   },
   "dialogs": {
     "deleteConfirmation": {
@@ -138,9 +245,9 @@
     "empty": "Der er ikke uploadet dokumenter endnu.",
     "listTitle": "Uploadede dokumenter og skilteplaner",
     "loadError": "Dokumenterne kunne ikke hentes.",
-    "loading": "Henter dokumenter",
     "loadSuccess_one": "Dokumentlisten er indlæst med 1 dokument.",
     "loadSuccess_other": "Dokumentlisten er indlæst med {{count}} dokumenter.",
+    "loading": "Henter dokumenter",
     "openPreview": "Vis {{name}}",
     "previewTitle": "Forhåndsvisning af {{name}}",
     "signPlanDropPrompt": "Træk og slip en skilteplan her, eller vælg en fil",
@@ -159,11 +266,11 @@
     "uploadExistingSignplanTitle": "Upload en eksisterende skilteplan",
     "uploadFailure_one": "1 fil kunne ikke uploades: {{reason}}",
     "uploadFailure_other": "{{count}} filer kunne ikke uploades: {{reason}}",
-    "uploading": "Uploader...",
-    "uploadingSignPlan": "Uploader skilteplan...",
     "uploadSignPlan": "Upload skilteplan",
     "uploadSuccess_one": "Uploaden er færdig. 1 fil er uploadet.",
-    "uploadSuccess_other": "Uploaden er færdig. {{count}} filer er uploadet."
+    "uploadSuccess_other": "Uploaden er færdig. {{count}} filer er uploadet.",
+    "uploading": "Uploader...",
+    "uploadingSignPlan": "Uploader skilteplan..."
   },
   "footer": {
     "aboutUs": "Om os",
@@ -191,6 +298,20 @@
   "login": {
     "formPlaceholder": "Her kommer loginformularen.",
     "title": "Log ind"
+  },
+  "mapStep": {
+    "cannotFindRoad": "Kan du ikke finde vejen?",
+    "noResults": "Ingen veje fundet",
+    "ownershipRequired": "Vælg om vejen er en kommunevej eller privat fællesvej.",
+    "resultCount_one": "{{count}} vej fundet. Brug pil op og ned og tryk Enter for at vælge en vej.",
+    "resultCount_other": "{{count}} veje fundet. Brug pil op og ned og tryk Enter for at vælge en vej.",
+    "roadDialogTitle": "Tilføj vej som område",
+    "searchError": "Vejsøgningen virker ikke lige nu. Prøv igen senere, eller tilføj vejen manuelt.",
+    "searchLabel": "Søg vej",
+    "searchPlaceholder": "Fx Strandvej eller Strandvej 5000",
+    "searchResults": "Søgeresultater",
+    "showPostalDistricts": "Vælg for at se postnumre",
+    "title": "Kort"
   },
   "navigation": {
     "application": "Ansøgning",
@@ -232,9 +353,9 @@
       "notFound": "Kladden blev ikke fundet. Gå til ansøgningsoversigten for at åbne en anden kladde.",
       "retryLoad": "Prøv at indlæse kladden igen",
       "saveAndLeave": "Gem og forlad",
-      "saved": "Kladden er gemt.",
       "saveError": "Kladden kunne ikke gemmes. Prøv igen.",
       "saveNetworkError": "Vi kunne ikke bekræfte, at kladden blev gemt. Tjek forbindelsen, og prøv at gemme igen.",
+      "saved": "Kladden er gemt.",
       "saving": "Gemmer kladde…",
       "unsavedDescription": "Vil du gemme dine ændringer, før du forlader ansøgningen?",
       "unsavedTitle": "Ikke-gemte ændringer"
@@ -251,9 +372,9 @@
       "houseNumberTo": "Angiv et gyldigt husnummer i feltet Til, f.eks. 12 eller 12A.",
       "materialDraft": "Tilføj materialet, gem ændringerne eller annuller kladden.",
       "materialQuantity": "Angiv et helt tal på mindst 1.",
-      "materialsRequired": "Tilføj mindst ét materiale til listen.",
       "materialType": "Vælg en materialetype.",
       "materialUnavailable": "Det valgte materiale er ikke længere tilgængeligt. Fjern det fra listen, eller vælg et andet.",
+      "materialsRequired": "Tilføj mindst ét materiale til listen.",
       "municipality": "Vælg en kommune fra listen.",
       "municipalityUnavailable": "Den valgte kommune er ikke længere tilgængelig. Vælg en anden kommune.",
       "postalCode": "Angiv et postnummer med fire cifre.",
@@ -292,8 +413,8 @@
         "confirmRange": "Bekræft vej og husnumre",
         "drawEnd": "Vælg slutpunktet på vejen.",
         "drawHelp": "Vælg start og slut på samme vej. Brug musen, eller flyt sigtekrydset med piletasterne og tryk Enter ved hvert punkt. Tryk Escape for at afslutte.",
-        "drawn": "Vejstrækningen er bekræftet, og steddetaljerne er opdateret.",
         "drawRoad": "Tegn vejstrækning",
+        "drawn": "Vejstrækningen er bekræftet, og steddetaljerne er opdateret.",
         "enterName": "Vejnavnet blev ikke fundet. Indtast det her.",
         "error": "Vejdata kunne ikke indlæses. Prøv igen.",
         "loading": "Finder vej…",
@@ -313,6 +434,12 @@
         "searching": "Søger efter adresser…",
         "submit": "Søg",
         "title": "Søg på kortet"
+      },
+      "searchedRoad": {
+        "error": "Vejen kunne ikke vises på kortet. Prøv igen.",
+        "found": "{{road}} er vist på kortet. Tegn strækningen på vejen.",
+        "locating": "Finder vejen på kortet…",
+        "notFound": "Vejen kunne ikke findes på kortet. Find den med kortets adressesøgning, eller tilføj den manuelt."
       },
       "streetNamesLayer": "Vejnavne",
       "title": "Kort over anvendelsesområdet",
@@ -336,17 +463,17 @@
       "intro": "Tilføj de materialer, der skal placeres på vejarealet.",
       "lift": "Lift",
       "list": "Materialeliste",
+      "loadTypesError": "Materialetyperne kunne ikke indlæses.",
       "loadingTower": "Læssetårn",
       "loadingTypes": "Indlæser materialetyper…",
-      "loadTypesError": "Materialetyperne kunne ikke indlæses.",
       "notes": "Bemærkninger (valgfrit)",
       "officeCabin": "Kontorvogn",
       "other": "Andet",
       "permanentSign": "Permanent skilt",
       "quantity": "Antal",
       "reliningUnit": "Relininganlæg",
-      "removed": "{{material}} blev fjernet.",
       "removeItem": "Fjern {{material}}, materiale {{number}}",
+      "removed": "{{material}} blev fjernet.",
       "retryTypes": "Prøv igen",
       "save": "Gem ændringer",
       "scaffolding": "Stillads",
@@ -406,9 +533,9 @@
       "scopeBoth": "Begge",
       "scopeColumn": "Virkeområde",
       "scopePassing": "Forbipasserende trafik",
+      "selectedChangesLabel": "Valgte trafikale ændringer",
       "selectedChanges_one": "{{count}} ændring valgt",
       "selectedChanges_other": "{{count}} ændringer valgt",
-      "selectedChangesLabel": "Valgte trafikale ændringer",
       "selectedMeasures": "Valgte trafikforanstaltninger",
       "speedRoadUsers": "Hastighedsbegrænsning af hensyn til trafikanter",
       "speedWorkers": "Hastighedsbegrænsning af hensyn til vejarbejdere"
@@ -491,6 +618,11 @@
     "saved": "Profilen er opdateret.",
     "saveError": "Ændringerne kunne ikke gemmes. Prøv igen.",
     "unavailable": "Der er ingen aktiv testprofil tilgængelig."
+  },
+  "routeError": {
+    "description": "Siden kunne ikke vises. Gå til forsiden, og prøv igen.",
+    "home": "Gå til forsiden",
+    "title": "Der opstod en fejl"
   },
   "signPlan": {
     "createSignPlan": "Opret skilteplan"

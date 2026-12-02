@@ -34,10 +34,22 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
     vi.unstubAllEnvs();
   });
 
+  /**
+   * Saves an area on the draft, which submission requires (UC-034).
+   * @param applicationId - The case number of the draft
+   * @returns A promise that resolves when the area is saved
+   */
+  async function saveArea(applicationId: string): Promise<void> {
+    await prisma.area.create({
+      data: { applicationId, roadName: 'Adamsgade', postalCode: '5000' },
+    });
+  }
+
   it('rolls back the application update when the linked permit write fails', async () => {
     const { caseNumber } = await permits.create();
     const original = { title: 'Draft before submission' };
     await permits.update(caseNumber, original);
+    await saveArea(caseNumber);
     const data = mapCreateRoadPermit(roadPermitSubmission);
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
 
@@ -75,6 +87,7 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
 
   it('preserves documents linked to a draft when it is submitted', async () => {
     const { caseNumber } = await permits.create();
+    await saveArea(caseNumber);
     const document = await prisma.document.create({
       data: {
         applicationId: caseNumber,
@@ -103,6 +116,7 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
     const first = await permits.create();
     const second = await permits.create();
     const caseNumbers = [first.caseNumber, second.caseNumber];
+    await Promise.all(caseNumbers.map(saveArea));
 
     await Promise.all(
       caseNumbers.map((caseNumber) =>
