@@ -6,6 +6,7 @@ model Municipality {
   phoneNumber   String
   addressId     String                     @unique
   address       Address                    @relation(fields: [addressId], references: [uuid])
+  applications  Application[]
   caseWorkers   CaseWorker[]
   authProviders MunicipalityAuthProvider[]
 }
