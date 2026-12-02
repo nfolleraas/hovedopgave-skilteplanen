@@ -15,11 +15,10 @@ export const roadPermitSubmission: CreateRoadPermitDto = {
     city: ' Odense C ',
     locationDescription: 'Along the pavement',
   },
-  documentPlaceholder: {
-    name: '',
-    DocumentType: '',
-    Doc_URL: '',
-    DateForUpload: '',
+  contactInformation: {
+    name: 'Site contact',
+    phone: '12345678',
+    email: 'site@example.com',
   },
   roadMarking: {
     trafficChanges: [],

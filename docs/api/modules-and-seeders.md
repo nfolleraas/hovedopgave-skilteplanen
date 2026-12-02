@@ -385,14 +385,14 @@ Run them from `apps/api`. Do not rely on the workspace-filter form from the
 repository root for Prisma commands; Prisma's relative configuration and schema
 paths are resolved more reliably from the API workspace.
 
-| Script | What it does | When to use it |
-| --- | --- | --- |
-| `db:format` | Formats the Prisma schema files. | After editing `.prisma` files or before reviewing a schema change. |
-| `db:generate` | Generates the type-safe Prisma Client into `src/generated/prisma/`. | After changing the schema, before TypeScript code uses the new model or enum. The API `build` script runs this automatically. |
-| `db:seed` | Runs the seed command configured in `prisma7.config.ts`, which executes `prisma/seed.ts` and all registered seeders. | To populate or refresh development data. Seeders should be safe to run repeatedly. |
-| `db:migrate` | Creates a development migration from schema changes and applies all pending migrations. | During local development after changing the schema. Review the generated SQL. |
-| `db:deploy` | Applies committed pending migrations without creating new ones. | Deployment and CI environments. Do not use it to develop a new schema change. |
-| `db:reset` | Drops or resets the development database, reapplies all migrations, and runs seeders. | Only when intentionally rebuilding a development database. This destroys local database data. |
+| Script        | What it does                                                                                                         | When to use it                                                                                                                |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `db:format`   | Formats the Prisma schema files.                                                                                     | After editing `.prisma` files or before reviewing a schema change.                                                            |
+| `db:generate` | Generates the type-safe Prisma Client into `src/generated/prisma/`.                                                  | After changing the schema, before TypeScript code uses the new model or enum. The API `build` script runs this automatically. |
+| `db:seed`     | Runs the seed command configured in `prisma7.config.ts`, which executes `prisma/seed.ts` and all registered seeders. | To populate or refresh development data. Seeders should be safe to run repeatedly.                                            |
+| `db:migrate`  | Creates a development migration from schema changes and applies all pending migrations.                              | During local development after changing the schema. Review the generated SQL.                                                 |
+| `db:deploy`   | Applies committed pending migrations without creating new ones.                                                      | Deployment and CI environments. Do not use it to develop a new schema change.                                                 |
+| `db:reset`    | Drops or resets the development database, reapplies all migrations, and runs seeders.                                | Only when intentionally rebuilding a development database. This destroys local database data.                                 |
 
 Examples from `apps/api`:
 
@@ -521,4 +521,3 @@ try {
 Do not instantiate a second `PrismaClient` inside an individual seeder. The
 shared client from `seed.ts` ensures all seeders use the same connection and
 that the entry point controls cleanup.
-

@@ -79,10 +79,10 @@ ansøgningsoversigten, og områderne oprettes i trinnet Detaljer om anvendelse.
 
 ## Steder, hvor I sandsynligvis får merge-konflikter
 
-| Fil | Hvorfor |
-| --- | --- |
-| `apps/api/src/app.module.ts` | Alle moduler registreres her |
-| `apps/api/prisma/seed.ts` | Alle seeders registreres her |
+| Fil                                   | Hvorfor                                |
+| ------------------------------------- | -------------------------------------- |
+| `apps/api/src/app.module.ts`          | Alle moduler registreres her           |
+| `apps/api/prisma/seed.ts`             | Alle seeders registreres her           |
 | `apps/web/locales/*/translation.json` | Alle tekster ligger i én fil pr. sprog |
 
 Ret konflikter i oversættelsesfilerne ved at beholde begge sider og køre

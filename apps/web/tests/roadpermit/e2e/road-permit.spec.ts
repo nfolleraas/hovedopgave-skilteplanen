@@ -275,8 +275,38 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await page.getByRole('checkbox', { name: 'Type B', exact: true }).check();
   await next.click();
   await expect(
-    page.getByRole('heading', { name: 'Attachments for the application' }),
+    page.getByRole('heading', { name: 'Documents and sign plans' }),
   ).toBeVisible();
+  const signPlanDocumentId = randomUUID();
+  await page.route('**/api/sign-plans', (route) =>
+    route.fulfill({ json: { documentId: signPlanDocumentId }, status: 201 }),
+  );
+  await page.route(`**/api/documents/${signPlanDocumentId}`, (route) =>
+    route.fulfill({
+      json: {
+        applicationId: caseNumber,
+        date: '2030-11-16T00:00:00.000Z',
+        documentType: 'SignPlan',
+        name: 'required-sign-plan.pdf',
+        url: '/previews/required-sign-plan.pdf',
+        uuid: signPlanDocumentId,
+      },
+    }),
+  );
+  await page.getByRole('button', { name: 'Add signplan' }).click();
+  const signPlanDialog = page.getByRole('dialog', { name: 'Add signplan' });
+  await signPlanDialog.locator('input[type="file"]').setInputFiles({
+    name: 'required-sign-plan.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%%EOF'),
+  });
+  await expect(
+    signPlanDialog.getByText('Upload complete. 1 file was uploaded.'),
+  ).toBeVisible();
+  await signPlanDialog
+    .getByRole('button', { name: 'Close add signplan' })
+    .click();
+  await expect(signPlanDialog).toBeHidden();
   await next.click();
 
   await expect(

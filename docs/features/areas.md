@@ -10,10 +10,10 @@ bruges i ansøgningswizarden for gravetilladelse (UC-004) og råden over vej
 Systemet understøtter kun to ansøgningstyper. Typen bestemmer, hvilke felter et
 område har:
 
-| Type | Husnr./beskrivelse, vejelement, vejside, længde, bredde | Retning | Dybde |
-| --- | --- | --- | --- |
-| `ExcavationPermit` (gravetilladelse) | ✅ | ✅ | ✅ |
-| `RoadUsePermit` (råden over vej) | ✅ | ❌ | ❌ |
+| Type                                 | Husnr./beskrivelse, vejelement, vejside, længde, bredde | Retning | Dybde |
+| ------------------------------------ | ------------------------------------------------------- | ------- | ----- |
+| `ExcavationPermit` (gravetilladelse) | ✅                                                      | ✅      | ✅    |
+| `RoadUsePermit` (råden over vej)     | ✅                                                      | ❌      | ❌    |
 
 Prisma-enum'en `ApplicationType` indeholder stadig `RoadUsePermitEvent`, fordi
 domænemodellen er fælles for hele holdet og ikke ændres her. Koden bruger kun
@@ -41,14 +41,14 @@ længde × bredde.
 
 Koden ligger i [`apps/api/src/modules/areas/`](../../apps/api/src/modules/areas/).
 
-| Endpoint | Formål | Use case |
-| --- | --- | --- |
-| `GET /api/areas?applicationId=` | Ansøgningens type, status og områder | – |
-| `GET /api/areas/:id` | Ét område | – |
-| `POST /api/areas/bulk` | Ét område pr. vej valgt i vejsøgningen | UC-034 trin 3 |
-| `POST /api/areas` | Ét manuelt oprettet område | UC-034 A3 |
-| `PATCH /api/areas/:id` | Opdater område og detaljer | UC-034 trin 5, UC-036 |
-| `DELETE /api/areas/:id` | Slet område med detaljer og areal | UC-035 |
+| Endpoint                        | Formål                                 | Use case              |
+| ------------------------------- | -------------------------------------- | --------------------- |
+| `GET /api/areas?applicationId=` | Ansøgningens type, status og områder   | –                     |
+| `GET /api/areas/:id`            | Ét område                              | –                     |
+| `POST /api/areas/bulk`          | Ét område pr. vej valgt i vejsøgningen | UC-034 trin 3         |
+| `POST /api/areas`               | Ét manuelt oprettet område             | UC-034 A3             |
+| `PATCH /api/areas/:id`          | Opdater område og detaljer             | UC-034 trin 5, UC-036 |
+| `DELETE /api/areas/:id`         | Slet område med detaljer og areal      | UC-035                |
 
 Reglerne ligger i
 [`rules/area-rules.ts`](../../apps/api/src/modules/areas/rules/area-rules.ts):
@@ -83,16 +83,16 @@ fra `usageDetails`. Har kladden ingen områder, svarer API'et 422 med koden
 
 ## Web
 
-| Del | Fil |
-| --- | --- |
-| API-kald | [`api/areas.api.ts`](../../apps/web/src/api/areas.api.ts) |
-| Typer | [`types/area.types.ts`](../../apps/web/src/types/area.types.ts) |
-| Redigeringstilstand (reducer) | [`areas-page/area-edit-state.ts`](../../apps/web/src/pages/areas-page/area-edit-state.ts) |
-| Validering, talformat og maks. længder (spejler API'ets regler) | [`areas-page/area-validation.ts`](../../apps/web/src/pages/areas-page/area-validation.ts) |
-| Hentning af områderne og deres tilstand | [`areas-page/use-application-areas.ts`](../../apps/web/src/pages/areas-page/use-application-areas.ts) |
-| Trinnet "Detaljer om anvendelse" (kort + områder) | [`pages/UsageDetailsPage.tsx`](../../apps/web/src/pages/application-page/create-road-permit/pages/UsageDetailsPage.tsx) |
-| Kort-sektion og pop-op | [`areas-page/map-step/`](../../apps/web/src/pages/areas-page/map-step/) |
-| Områder-sektion | [`areas-page/areas-step/`](../../apps/web/src/pages/areas-page/areas-step/) |
+| Del                                                             | Fil                                                                                                                     |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| API-kald                                                        | [`api/areas.api.ts`](../../apps/web/src/api/areas.api.ts)                                                               |
+| Typer                                                           | [`types/area.types.ts`](../../apps/web/src/types/area.types.ts)                                                         |
+| Redigeringstilstand (reducer)                                   | [`areas-page/area-edit-state.ts`](../../apps/web/src/pages/areas-page/area-edit-state.ts)                               |
+| Validering, talformat og maks. længder (spejler API'ets regler) | [`areas-page/area-validation.ts`](../../apps/web/src/pages/areas-page/area-validation.ts)                               |
+| Hentning af områderne og deres tilstand                         | [`areas-page/use-application-areas.ts`](../../apps/web/src/pages/areas-page/use-application-areas.ts)                   |
+| Trinnet "Detaljer om anvendelse" (kort + områder)               | [`pages/UsageDetailsPage.tsx`](../../apps/web/src/pages/application-page/create-road-permit/pages/UsageDetailsPage.tsx) |
+| Kort-sektion og pop-op                                          | [`areas-page/map-step/`](../../apps/web/src/pages/areas-page/map-step/)                                                 |
+| Områder-sektion                                                 | [`areas-page/areas-step/`](../../apps/web/src/pages/areas-page/areas-step/)                                             |
 
 Kort og områder ligger i trinnet **Detaljer om anvendelse** i ansøgningen om
 råden over vejareal (`/ansoegning/opret-vejtilladelse?draft=<sagsnummer>`).
@@ -169,11 +169,11 @@ Kladdens sagsnummer er også områdernes `applicationId`.
 Testene er unittests af kernen. Komponenterne testes manuelt efter
 testarket for UC-034, UC-035 og UC-036.
 
-| Slags | Hvor | Kør |
-| --- | --- | --- |
-| API unittest (regler og service) | `apps/api/src/modules/areas/**/*.spec.ts` | `bun run --filter api test` |
-| Web unittest (validering, reducer) | `apps/web/tests/areas/*.test.ts` | `bun run --filter web test` |
-| Web unittest (API-klient, vejsøgning, vej-mapper) | `apps/web/src/api/**/*.test.ts` | `bun run --filter web test` |
+| Slags                                             | Hvor                                      | Kør                         |
+| ------------------------------------------------- | ----------------------------------------- | --------------------------- |
+| API unittest (regler og service)                  | `apps/api/src/modules/areas/**/*.spec.ts` | `bun run --filter api test` |
+| Web unittest (validering, reducer)                | `apps/web/tests/areas/*.test.ts`          | `bun run --filter web test` |
+| Web unittest (API-klient, vejsøgning, vej-mapper) | `apps/web/src/api/**/*.test.ts`           | `bun run --filter web test` |
 
 - Service-testene bruger en falsk `AreasRepository`, så de kræver ikke
   databasen.

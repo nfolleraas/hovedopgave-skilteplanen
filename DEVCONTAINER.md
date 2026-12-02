@@ -9,12 +9,12 @@ trin den 9. oktober 2026.
 Et enkelt VS Code-devcontainer, der kører to apps fra samme repo samtidig,
 en PostgreSQL-database og pgweb som webbaseret databaseklient.
 
-| Del                         | Hvor                  | Kører på                                      |
-| --------------------------- | --------------------- | --------------------------------------------- |
-| React + TypeScript (Vite 8) | `apps/web`            | container port 5173                           |
-| NestJS 12 + TypeScript      | `apps/api`            | container port 3000, ruter under `/api`      |
-| Postgres 17                 | `db` compose service  | hostname `db`, port 5432, kun på compose-netværket |
-| pgweb                       | `pgweb` compose service | `http://localhost:8081`, forbinder til `db` |
+| Del                         | Hvor                    | Kører på                                           |
+| --------------------------- | ----------------------- | -------------------------------------------------- |
+| React + TypeScript (Vite 8) | `apps/web`              | container port 5173                                |
+| NestJS 12 + TypeScript      | `apps/api`              | container port 3000, ruter under `/api`            |
+| Postgres 17                 | `db` compose service    | hostname `db`, port 5432, kun på compose-netværket |
+| pgweb                       | `pgweb` compose service | `http://localhost:8081`, forbinder til `db`        |
 
 Start alt fra repo-roden inde i containeren:
 
@@ -45,7 +45,7 @@ viderebehandles af Vite til Nest, så browseren kun kommunikerer med én oprinde
 
 Bun bruger sin isolerede linker til workspaces: de rigtige pakker ligger i den
 skjulte `node_modules/.bun` i roden, og hver apps `node_modules` indeholder
-kun symlinks til det, den faktisk erklærer. Kør altid `bun install` fra roden.
+kun symlinks til det, den faktisk erklærer. Kør altid Bun-kommandoer fra roden.
 
 Alle tre `node_modules`-mapper ligger i Docker-navngivne volumes
 (`root-node-modules`, `api-node-modules` og `web-node-modules`). Kildekoden er
@@ -54,13 +54,14 @@ for at reducere filadgang under kompilering og API-opstart.
 
 Efter denne ændring skal du vælge **Dev Containers: Rebuild Container** i
 VS Codes kommandopalette. Oprettelsesscriptet giver containerbrugeren ejerskab
-over de tomme volumes og kører `bun install` automatisk. Første installation
+over de tomme volumes og kører `bun ci` automatisk. Første installation
 kræver netværksadgang. Eksisterende afhængigheder på værten bliver liggende,
 men skjules inde i containeren af de nye mounts. `nocopy: true` forhindrer
 Docker i at kopiere eksisterende indhold ind i nye volumes.
 
-Volumes bevares ved genopbygning. Kør fortsat `bun install` fra repo-roden,
-når afhængigheder ændres. Ved tilføjelse af en workspace-app skal dens
+Volumes bevares ved genopbygning. `bun run dev`, `bun run check` og
+`bun run check:fix` kører automatisk `bun ci` fra repo-roden, så installerede
+afhængigheder følger `bun.lock`. Ved tilføjelse af en workspace-app skal dens
 `node_modules` have et tilsvarende volume og ejerskab i oprettelsesscriptet.
 
 ## Filerne, linje for linje
@@ -144,10 +145,10 @@ når afhængigheder ændres. Ved tilføjelse af en workspace-app skal dens
   viser den faktiske port.
 - **`portsAttributes`** sætter kun labels i Ports-panelet.
 - **`postCreateCommand`** klargør ejerskab for de navngivne volumes,
-  konfigurerer Zsh, kører `bun install` og installerer Playwrights Chromium med
+  konfigurerer Zsh, kører `bun ci` og installerer Playwrights Chromium med
   de nødvendige systempakker, når devcontaineren oprettes.
-  Zsh-scriptet kan køres igen sikkert. Når du har hentet ændringer i en
-  `package.json`, skal du køre `bun install` manuelt.
+  Zsh-scriptet kan køres igen sikkert. Root-scripterne til udvikling og Biome
+  synkroniserer også automatisk afhængighederne med den låste version.
 - **`mounts`** bevarer både Codex-brugerdata i `codex-home` og VS Code Agent
   Hosts versionsbestemte Codex SDK-cache i `codex-sdk-cache`. SDK-cachen ligger
   ellers i containerens midlertidige filsystem og skal hentes igen efter hvert

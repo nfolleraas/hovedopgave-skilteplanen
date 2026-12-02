@@ -1,5 +1,6 @@
 import type {
   CompanyInformation,
+  ContactInformation,
   MaterialDraft,
   MaterialEntry,
   RoadMarkingDetails,
@@ -11,12 +12,7 @@ export type RoadPermitApplication = {
   municipalityName: string | null;
   materials: MaterialEntry[];
   usageDetails: UsageDetails;
-  documentPlaceholder: {
-    name: string;
-    DocumentType: string;
-    Doc_URL: string;
-    DateForUpload: string;
-  };
+  contactInformation: ContactInformation;
   roadMarking: RoadMarkingDetails;
   applicant: CompanyInformation;
   confirmed: boolean;

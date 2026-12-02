@@ -22,7 +22,13 @@ const localeRoot = join(appRoot, 'locales');
 const namespace = 'translation';
 const { locales } = parserConfig;
 
-/** Flattens a nested catalog to a map of `a.b.c` keys and their values. */
+/**
+ * Flattens a nested catalog to a map of `a.b.c` keys and their values.
+ * @param {object} catalog - The nested translations
+ * @param {string} prefix - The key path of the current level
+ * @param {Map<string, unknown>} leaves - The map that collects the keys
+ * @returns {Map<string, unknown>} The text of each key
+ */
 function flatten(catalog, prefix = '', leaves = new Map()) {
   for (const [key, value] of Object.entries(catalog)) {
     const path = prefix ? `${prefix}.${key}` : key;
@@ -44,7 +50,10 @@ async function readCatalog(path) {
   return flatten(JSON.parse(await readFile(path, 'utf8')));
 }
 
-/** Runs the parser into a temporary folder and returns the static keys. */
+/**
+ * Runs the parser into a temporary folder and returns the static keys.
+ * @returns {Promise<string[]>} The keys written literally in the source
+ */
 async function extractStaticKeys() {
   const tempRoot = await mkdtemp(join(tmpdir(), 'web-locale-check-'));
   try {
