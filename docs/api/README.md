@@ -56,7 +56,8 @@ PostgreSQL and applies migrations before running the API integration suite.
 
 ## Guides
 
-- [Authorization](authorization.md): current-principal resolution and role policies.
+- [Authorization](authorization.md): current-principal resolution, role policies,
+  applicant ownership, municipality scoping, and onboarding integration.
 
 - [Modules](modules.md): feature structure, dependency injection,
   repositories, Prisma, and migrations.

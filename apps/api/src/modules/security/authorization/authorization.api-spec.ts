@@ -217,6 +217,99 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .expect(403);
     });
 
+    it('keeps document reads, lists, uploads, and deletes inside applicant ownership', async () => {
+      const owner = cookie(applicants[0]);
+      await request(app.getHttpServer())
+        .get(`/api/documents/${documents[0]}`)
+        .set('Cookie', owner)
+        .expect(200);
+      await request(app.getHttpServer())
+        .get(`/api/documents/${documents[1]}`)
+        .set('Cookie', owner)
+        .expect(404);
+      await request(app.getHttpServer())
+        .get(`/api/documents?applicationId=${cases[1]}`)
+        .set('Cookie', owner)
+        .expect(404);
+      await request(app.getHttpServer())
+        .delete(`/api/documents/${documents[1]}`)
+        .set('Cookie', owner)
+        .expect(404);
+      await request(app.getHttpServer())
+        .post('/api/documents')
+        .set('Cookie', owner)
+        .field('applicationId', cases[1])
+        .field('name', 'Forbidden')
+        .field('documentType', 'Other')
+        .attach('file', Buffer.from('PDF'), {
+          filename: 'test.pdf',
+          contentType: 'application/pdf',
+        })
+        .expect(404);
+      expect(storage.upload).not.toHaveBeenCalled();
+      expect(storage.delete).not.toHaveBeenCalled();
+    });
+
+    it('uses the case worker current municipality for resource access', async () => {
+      const worker = cookie(employee, 'CASE_WORKER');
+      await request(app.getHttpServer())
+        .get(`/api/documents/${documents[0]}`)
+        .set('Cookie', worker)
+        .expect(200);
+      await request(app.getHttpServer())
+        .get(`/api/documents/${documents[1]}`)
+        .set('Cookie', worker)
+        .expect(404);
+      await prisma.caseWorker.update({
+        where: { employeeNumber: employee },
+        data: { municipalityId: municipalityIds[1] },
+      });
+      await request(app.getHttpServer())
+        .get(`/api/documents/${documents[0]}`)
+        .set('Cookie', worker)
+        .expect(404);
+      await request(app.getHttpServer())
+        .get(`/api/documents/${documents[1]}`)
+        .set('Cookie', worker)
+        .expect(200);
+      await prisma.caseWorker.update({
+        where: { employeeNumber: employee },
+        data: { municipalityId: municipalityIds[0] },
+      });
+    });
+
+    it('rejects shared actors when another linked application is outside scope', async () => {
+      const owner = cookie(applicants[0]);
+      await request(app.getHttpServer())
+        .get(`/api/actors/${actorId}`)
+        .set('Cookie', owner)
+        .expect(200);
+      await prisma.actor.update({
+        where: { uuid: actorId },
+        data: { applications: { connect: { caseNumber: cases[1] } } },
+      });
+      await request(app.getHttpServer())
+        .get(`/api/actors/${actorId}`)
+        .set('Cookie', owner)
+        .expect(404);
+      await request(app.getHttpServer())
+        .patch(`/api/actors/${actorId}`)
+        .set('Cookie', owner)
+        .send({ name: 'Forbidden' })
+        .expect(404);
+      await request(app.getHttpServer())
+        .delete(`/api/actors/${actorId}`)
+        .set('Cookie', owner)
+        .expect(404);
+      const response = await request(app.getHttpServer())
+        .get('/api/actors')
+        .set('Cookie', owner)
+        .expect(200);
+      expect(response.body).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ uuid: actorId })]),
+      );
+    });
+
     it('binds draft ownership and rejects another applicant read or write', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/road-permit')

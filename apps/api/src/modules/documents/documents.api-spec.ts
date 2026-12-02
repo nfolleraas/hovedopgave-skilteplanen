@@ -3,6 +3,7 @@ import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { createAuthenticatedApplicant } from '../../../test/fixtures/authenticated-applicant.js';
 import { AppModule } from '../../app.module.js';
 import { ApplicationType, DocumentType } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -20,6 +21,7 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
   };
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  let authenticated: Awaited<ReturnType<typeof createAuthenticatedApplicant>>;
 
   beforeAll(async () => {
     const fixture = await Test.createTestingModule({
@@ -39,8 +41,10 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
     );
     await app.init();
     prisma = fixture.get(PrismaService);
+    authenticated = await createAuthenticatedApplicant(app);
     await prisma.application.create({
       data: {
+        applicantId: authenticated.applicantId,
         applicantReference: 'DOCUMENTS-API-TEST',
         caseNumber: applicationId,
         title: 'Documents API test application',
@@ -59,12 +63,14 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
     await prisma?.application.deleteMany({
       where: { caseNumber: applicationId },
     });
+    await authenticated?.cleanup();
     await app?.close();
   }, 30_000);
 
   it('creates, lists, reads, and deletes a document', async () => {
     const { body: createdDocument } = await request(app.getHttpServer())
       .post('/api/documents')
+      .set('Cookie', authenticated.cookie)
       .field('applicationId', applicationId)
       .field('documentType', DocumentType.Other)
       .field('name', 'Traffic plan')
@@ -91,6 +97,7 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
 
     const { body: documents } = await request(app.getHttpServer())
       .get('/api/documents')
+      .set('Cookie', authenticated.cookie)
       .query({ applicationId })
       .expect(200);
     expect(documents).toEqual([
@@ -102,6 +109,7 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
 
     await request(app.getHttpServer())
       .get(`/api/documents/${createdDocument.uuid}`)
+      .set('Cookie', authenticated.cookie)
       .expect(200)
       .expect(({ body }) => {
         expect(body).toMatchObject({
@@ -112,6 +120,7 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
 
     await request(app.getHttpServer())
       .delete(`/api/documents/${createdDocument.uuid}`)
+      .set('Cookie', authenticated.cookie)
       .expect(200);
     expect(r2Service.delete).toHaveBeenCalledExactlyOnceWith(
       createdDocument.r2ObjectKey,
@@ -126,6 +135,7 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
   it('rejects listing documents without an application ID', async () => {
     await request(app.getHttpServer())
       .get('/api/documents')
+      .set('Cookie', authenticated.cookie)
       .expect(400)
       .expect(({ body }) => {
         expect(body.message).toBe('An application ID is required.');
@@ -135,6 +145,7 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
   it('rejects a document upload without a file', async () => {
     await request(app.getHttpServer())
       .post('/api/documents')
+      .set('Cookie', authenticated.cookie)
       .field('applicationId', applicationId)
       .field('documentType', DocumentType.Other)
       .field('name', 'Traffic plan')
@@ -148,6 +159,7 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
   it('rejects sign plans sent through the documents endpoint', async () => {
     await request(app.getHttpServer())
       .post('/api/documents')
+      .set('Cookie', authenticated.cookie)
       .field('applicationId', applicationId)
       .field('documentType', DocumentType.SignPlan)
       .field('name', 'Sign plan')

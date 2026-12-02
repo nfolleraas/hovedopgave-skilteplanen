@@ -3,6 +3,7 @@ import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { createAuthenticatedApplicant } from '../../../test/fixtures/authenticated-applicant.js';
 import { AppModule } from '../../app.module.js';
 import {
   ApplicationType,
@@ -24,6 +25,7 @@ describe.skipIf(!databaseUrl)('Sign plans API (PostgreSQL)', () => {
   };
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  let authenticated: Awaited<ReturnType<typeof createAuthenticatedApplicant>>;
 
   beforeAll(async () => {
     const fixture = await Test.createTestingModule({
@@ -43,8 +45,10 @@ describe.skipIf(!databaseUrl)('Sign plans API (PostgreSQL)', () => {
     );
     await app.init();
     prisma = fixture.get(PrismaService);
+    authenticated = await createAuthenticatedApplicant(app);
     await prisma.application.create({
       data: {
+        applicantId: authenticated.applicantId,
         applicantReference: 'SIGN-PLANS-API-TEST',
         caseNumber: applicationId,
         title: 'Sign plans API test application',
@@ -63,12 +67,14 @@ describe.skipIf(!databaseUrl)('Sign plans API (PostgreSQL)', () => {
     await prisma?.application.deleteMany({
       where: { caseNumber: applicationId },
     });
+    await authenticated?.cleanup();
     await app?.close();
   }, 30_000);
 
   it('creates and retrieves a sign plan by its document UUID', async () => {
     const { body: createdSignPlan } = await request(app.getHttpServer())
       .post('/api/sign-plans')
+      .set('Cookie', authenticated.cookie)
       .field('applicationId', applicationId)
       .field('documentType', DocumentType.SignPlan)
       .field('group', 'A')
@@ -97,6 +103,7 @@ describe.skipIf(!databaseUrl)('Sign plans API (PostgreSQL)', () => {
 
     await request(app.getHttpServer())
       .get(`/api/sign-plans/${createdSignPlan.documentId}`)
+      .set('Cookie', authenticated.cookie)
       .expect(200)
       .expect(({ body }) => {
         expect(body).toMatchObject({
@@ -117,6 +124,7 @@ describe.skipIf(!databaseUrl)('Sign plans API (PostgreSQL)', () => {
   it('rejects a sign-plan upload without a file', async () => {
     await request(app.getHttpServer())
       .post('/api/sign-plans')
+      .set('Cookie', authenticated.cookie)
       .field('applicationId', applicationId)
       .field('documentType', DocumentType.SignPlan)
       .field('name', 'Sign plan')
@@ -131,6 +139,7 @@ describe.skipIf(!databaseUrl)('Sign plans API (PostgreSQL)', () => {
   it('rejects documents sent through the sign-plans endpoint', async () => {
     await request(app.getHttpServer())
       .post('/api/sign-plans')
+      .set('Cookie', authenticated.cookie)
       .field('applicationId', applicationId)
       .field('documentType', DocumentType.Other)
       .field('name', 'Traffic plan')
@@ -151,6 +160,7 @@ describe.skipIf(!databaseUrl)('Sign plans API (PostgreSQL)', () => {
   it('rejects an invalid sign-plan type', async () => {
     await request(app.getHttpServer())
       .post('/api/sign-plans')
+      .set('Cookie', authenticated.cookie)
       .field('applicationId', applicationId)
       .field('documentType', DocumentType.SignPlan)
       .field('name', 'Sign plan')

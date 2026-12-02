@@ -38,6 +38,17 @@ PKCE, discovery and JWKS validation, issuer-plus-subject case-worker linking,
 role and municipality enforcement, auditing, and Skilteplanen session issuance.
 A live browser login remains to be verified after rebuilding the dev container
 and supplying the local Keycloak client secret and fictional-user passwords.
+Phase 6 is now implemented for the available API features: current-principal
+resolution on protected access-token requests, explicit role policies,
+applicant-owned drafts, persisted application municipality scope, and resource
+checks for actors, documents, and sign plans. Municipal-superuser and
+administrator policies are available for future management endpoints; generated
+application and contact-person placeholders remain denied. Existing applications
+without a municipality assignment are not exposed to case workers. PostgreSQL
+HTTP tests verify the authorization boundaries. Phase 7 frontend integration
+remains next, while Phase 4 step 5 stays on the applicant branch and will be
+integrated when ready. See `docs/api/authorization.md` for the integration
+contract and current limitations.
 
 ## Goals
 

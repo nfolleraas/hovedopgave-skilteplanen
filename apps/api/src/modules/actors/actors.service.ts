@@ -8,6 +8,7 @@ import type { Actor, Prisma } from '../../generated/prisma/client.js';
 import { ActorRole, Availability } from '../../generated/prisma/enums.js';
 import { AddressService } from '../address/address.service.js';
 import { ApplicationsRepository } from '../applications/applications.repository.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { ActorsRepository } from './actors.repository.js';
 import { CreateActorDto } from './dto/create-actor.dto.js';
 import { UpdateActorDto } from './dto/update-actor.dto.js';
@@ -15,7 +16,17 @@ import { ActorMapper } from './mappers/actor.mapper.js';
 
 @Injectable()
 export class ActorsService {
+  /**
+   * Creates the domain service with current-request authorization.
+   * @param authorization - The authorization dependency for authorized resource operations.
+   * @param applicationsRepository - The applicationsRepository dependency for authorized resource operations.
+   * @param actorsRepository - The actorsRepository dependency for authorized resource operations.
+   * @param actorMapper - The actorMapper dependency for authorized resource operations.
+   * @param addressService - The addressService dependency for authorized resource operations.
+   * @returns The domain service.
+   */
   constructor(
+    private readonly authorization: AuthorizationService,
     private readonly applicationsRepository: ApplicationsRepository,
     private readonly actorsRepository: ActorsRepository,
     private readonly actorMapper: ActorMapper,
@@ -31,6 +42,9 @@ export class ActorsService {
   async create(
     createActorDto: CreateActorDto,
   ): Promise<Awaited<ReturnType<ActorsRepository['create']>>> {
+    await this.authorization.requireApplication(
+      createActorDto.applicationCaseNumber,
+    );
     const application = await this.applicationsRepository.get(
       createActorDto.applicationCaseNumber,
     );
@@ -84,10 +98,12 @@ export class ActorsService {
    * @param caseNumber - Optional application case number to filter by
    * @returns The matching actors with their related details
    */
-  findAll(caseNumber?: string): ReturnType<ActorsRepository['getAll']> {
-    return caseNumber
-      ? this.actorsRepository.getAll(caseNumber)
-      : this.actorsRepository.getAll();
+  async findAll(caseNumber?: string): ReturnType<ActorsRepository['getAll']> {
+    if (caseNumber) await this.authorization.requireApplication(caseNumber);
+    return this.actorsRepository.getAll(
+      caseNumber,
+      this.authorization.applicationScope(),
+    );
   }
 
   /**
@@ -98,6 +114,7 @@ export class ActorsService {
   async findOne(
     uuid: string,
   ): Promise<NonNullable<Awaited<ReturnType<ActorsRepository['get']>>>> {
+    await this.authorization.requireActor(uuid);
     const actor = await this.actorsRepository.get(uuid);
     if (!actor) {
       throw new NotFoundException('Actor not found');
@@ -116,6 +133,7 @@ export class ActorsService {
     uuid: string,
     updateActorDto: UpdateActorDto,
   ): Promise<NonNullable<Awaited<ReturnType<ActorsRepository['update']>>>> {
+    await this.authorization.requireActor(uuid);
     if ('role' in updateActorDto) {
       throw new BadRequestException(
         'Actor role can only be set during creation',
@@ -181,6 +199,7 @@ export class ActorsService {
    * @returns The deleted actor
    */
   async delete(uuid: string): Promise<Actor> {
+    await this.authorization.requireActor(uuid);
     const actor = await this.actorsRepository.delete(uuid);
     if (!actor) {
       throw new NotFoundException('Actor not found');

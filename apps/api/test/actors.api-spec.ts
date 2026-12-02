@@ -18,6 +18,10 @@ import { AddressRepository } from '../src/modules/address/address.repository.js'
 import { AddressService } from '../src/modules/address/address.service.js';
 import { ApplicationsRepository } from '../src/modules/applications/applications.repository.js';
 import { PrismaService } from '../src/modules/prisma/prisma.service.js';
+import type { AuthenticatedRequest } from '../src/modules/security/auth-request.types.js';
+import { AuthorizationModule } from '../src/modules/security/authorization/authorization.module.js';
+import { AuthorizationRepository } from '../src/modules/security/authorization/authorization.repository.js';
+import { AuthorizationService } from '../src/modules/security/authorization/authorization.service.js';
 
 describe('ActorsService database write', () => {
   const marker = randomUUID();
@@ -27,7 +31,13 @@ describe('ActorsService database write', () => {
   const mapper = new ActorMapper();
   const applicationsRepository = new ApplicationsRepository(prisma);
   const addressService = new AddressService(new AddressRepository(prisma));
+  const authRequest = {} as AuthenticatedRequest;
+  const authorization = new AuthorizationService(
+    authRequest,
+    new AuthorizationRepository(prisma),
+  );
   const service = new ActorsService(
+    authorization,
     applicationsRepository,
     repository,
     mapper,
@@ -79,7 +89,7 @@ describe('ActorsService database write', () => {
         applicant: {
           create: {
             name: 'Test Applicant',
-            type: ApplicantType.Business,
+            type: ApplicantType.Private,
             phoneNumber: '12345678',
             email: `applicant-${marker}@example.com`,
             mitIdKey: `MIT-${marker}`,
@@ -107,11 +117,15 @@ describe('ActorsService database write', () => {
       );
     }
     applicantId = application.applicantId;
+    authRequest.principal = { actor: 'APPLICANT', subject: applicantId };
     applicantAddressId = application.applicant.addressId;
 
     const module = await Test.createTestingModule({
-      imports: [ActorsModule],
-    }).compile();
+      imports: [ActorsModule, AuthorizationModule],
+    })
+      .overrideProvider(AuthorizationService)
+      .useValue(authorization)
+      .compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api');
     app.useGlobalPipes(
