@@ -1,6 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
-import { PasswordService } from '../modules/auth/password/password.service.js';
+import { PasswordService } from '../modules/security/password/password.service.js';
 
 /**
  * Reads a required non-blank environment value without modifying its content.

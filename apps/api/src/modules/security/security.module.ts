@@ -13,4 +13,4 @@ import { SessionModule } from './session.module.js';
   providers: [AuthService, { provide: APP_GUARD, useClass: JwtAuthGuard }],
   imports: [SessionModule, MitidModule, MunicipalityModule, AdminModule],
 })
-export class AuthModule {}
+export class SecurityModule {}

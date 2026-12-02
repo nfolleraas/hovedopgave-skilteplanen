@@ -96,7 +96,7 @@ out of the frontend.
 ### Token purposes
 
 Use two distinct token purposes. The internal TypeScript contract in
-`apps/api/src/modules/auth/jwt/jwt.types.ts` keeps the existing names:
+`apps/api/src/modules/security/jwt/jwt.types.ts` keeps the existing names:
 
 ```ts
 type TokenUse = 'ONBOARDING' | 'ACCESS';
@@ -478,7 +478,7 @@ The existing auth skeleton should be expanded and imported into the root module.
 Suggested responsibilities:
 
 ```text
-AuthModule
+SecurityModule
 ├── AuthController
 ├── AuthService
 ├── JwtService / token service
