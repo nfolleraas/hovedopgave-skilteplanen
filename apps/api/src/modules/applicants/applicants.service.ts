@@ -1,25 +1,23 @@
 import {
+  BadRequestException,
   Injectable,
-  Logger,
   NotFoundException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
-import { type Applicant, Prisma } from '../../generated/prisma/client.js';
+import type { Applicant } from '../../generated/prisma/client.js';
 import {
   type ApplicantProfile,
   ApplicantsRepository,
 } from './applicants.repository.js';
-import {
-  validateCreateApplicant,
-  validateProfile,
-} from './applicants.validator.js';
+import { personalNamePattern } from './dto/applicant-field-rules.js';
 import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
-import { mapApplicantCreateError } from './mappers/applicant-error.mapper.js';
+import type { UpdateApplicantDto } from './dto/update-applicant.dto.js';
+import {
+  isApplicantUniqueConflict,
+  mapApplicantError,
+} from './mappers/applicant-error.mapper.js';
 
 @Injectable()
 export class ApplicantsService {
-  private readonly logger = new Logger(ApplicantsService.name);
-
   /**
    * Creates the service with its applicant persistence dependency.
    *
@@ -33,7 +31,8 @@ export class ApplicantsService {
    * @returns The configured applicant UUID.
    * @throws {NotFoundException} If the development profile is unavailable.
    */
-  private getProfileApplicantId() {
+  private getProfileApplicantId(): string {
+    // TODO: Use the signed-in applicant once feature-login is merged.
     const uuid = process.env.DEV_PROFILE_APPLICANT_ID?.trim();
     if (process.env.NODE_ENV !== 'development' || !uuid) {
       throw new NotFoundException();
@@ -69,12 +68,16 @@ export class ApplicantsService {
    * @param input - Untrusted profile fields to validate.
    * @returns The saved profile fields.
    */
-  async updateProfile(input: unknown): Promise<ApplicantProfile> {
+  async updateProfile(input: UpdateApplicantDto): Promise<ApplicantProfile> {
     const uuid = this.getProfileApplicantId();
-    let updatedProfile: ApplicantProfile;
     try {
       const profile = await this.findProfile(uuid);
-      const data = validateProfile(input, profile.type === 'Business');
+      const data = {
+        name: input.name.trim(),
+        email: input.email.trim().toLowerCase(),
+        phoneNumber: input.phoneNumber.trim(),
+      };
+      this.requireValidNameForType(data.name, profile.type === 'Business');
       if (
         data.name === profile.name &&
         data.email === profile.email &&
@@ -82,82 +85,59 @@ export class ApplicantsService {
       ) {
         return profile;
       }
-      updatedProfile = await this.applicantsRepository.updateActiveProfile(
+      return await this.applicantsRepository.updateActiveProfile(
         uuid,
         profile.type,
         data,
       );
     } catch (error: unknown) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2025'
-      ) {
-        throw new NotFoundException();
-      }
-      const connectionCode =
-        error instanceof Prisma.PrismaClientKnownRequestError
-          ? error.code
-          : error instanceof Prisma.PrismaClientInitializationError
-            ? error.errorCode
-            : undefined;
-      if (
-        connectionCode === 'P1001' ||
-        connectionCode === 'P1002' ||
-        connectionCode === 'P1017'
-      ) {
-        throw new ServiceUnavailableException(
-          'Database connection unavailable',
-          { cause: error },
-        );
-      }
-      mapApplicantCreateError(error, { includeField: true });
+      mapApplicantError(error, 'update');
     }
-
-    this.logger.log({
-      actorApplicantId: uuid,
-      actorSource: 'developmentProfile',
-      applicantName: updatedProfile.name,
-      timestamp: new Date().toISOString(),
-      type: updatedProfile.type,
-      change: 'updated',
-    });
-
-    return updatedProfile;
   }
 
   /**
-   * Validates applicant input, normalizes it, and creates the applicant.
-   *
-   * @param data - Untrusted applicant and address fields.
-   * @returns The created applicant.
+   * Enforces the private name rule using the applicant's actual type.
+   * @param name - Name already validated against the shared name format
+   * @param isBusiness - Whether the applicant is a business
    */
-  async createApplicant(data: unknown): Promise<Applicant> {
-    validateCreateApplicant(data);
+  private requireValidNameForType(name: string, isBusiness: boolean): void {
+    if (!isBusiness && !personalNamePattern.test(name)) {
+      throw new BadRequestException({
+        message: 'Private names may contain only letters and spaces',
+        fields: ['name'],
+      });
+    }
+  }
+
+  /**
+   * Normalizes the registration and saves it when the applicant is new.
+   * @param data - Validated applicant and address fields
+   * @returns The created applicant, or undefined for a duplicate registration
+   */
+  async createApplicant(
+    data: CreateApplicantDto,
+  ): Promise<Applicant | undefined> {
+    this.requireValidNameForType(data.name.trim(), data.type === 'business');
 
     const normalizedData: CreateApplicantDto = {
       ...data,
+      name: data.name.trim(),
       email: data.email.trim().toLowerCase(),
       cvrNumber: data.type === 'business' ? data.cvrNumber?.trim() : undefined,
-      street: data.street.trim().normalize('NFC').replace(/ +/g, ' '),
-      city: data.city.trim().normalize('NFC').replace(/ +/g, ' '),
-      houseNumber: data.houseNumber.toUpperCase(),
+      address: {
+        ...data.address,
+        street: data.address.street.trim().normalize('NFC').replace(/ +/g, ' '),
+        city: data.address.city.trim().normalize('NFC').replace(/ +/g, ' '),
+        houseNumber: data.address.houseNumber.toUpperCase(),
+      },
     };
 
-    let applicant: Applicant;
     try {
-      applicant =
-        await this.applicantsRepository.createApplicant(normalizedData);
+      return await this.applicantsRepository.createApplicant(normalizedData);
     } catch (error: unknown) {
-      mapApplicantCreateError(error);
+      // Registration acknowledges known and new applicants identically.
+      if (isApplicantUniqueConflict(error)) return undefined;
+      mapApplicantError(error, 'create');
     }
-
-    this.logger.log({
-      applicantName: applicant.name,
-      timestamp: new Date().toISOString(),
-      type: applicant.type,
-      change: 'created',
-    });
-
-    return applicant;
   }
 }

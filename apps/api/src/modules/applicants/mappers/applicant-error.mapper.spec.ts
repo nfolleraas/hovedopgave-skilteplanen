@@ -1,22 +1,21 @@
-import { ConflictException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { Prisma } from '../../../generated/prisma/client.js';
-import { mapApplicantCreateError } from './applicant-error.mapper.js';
+import { mapApplicantError } from './applicant-error.mapper.js';
 
-describe('mapApplicantCreateError', () => {
-  it.each(['email', 'cvrNumber', 'somethingElse'])(
-    'returns the same public error for a unique constraint on %s',
-    (target) => {
-      const error = new Prisma.PrismaClientKnownRequestError('duplicate', {
-        code: 'P2002',
+describe('mapApplicantError', () => {
+  it.each(['P1001', 'P1002', 'P1017'])(
+    'reports database connection failure %s for both flows',
+    (code) => {
+      const error = new Prisma.PrismaClientKnownRequestError('Unavailable', {
+        code,
         clientVersion: 'test',
-        meta: { target: [target] },
       });
 
-      expect(() => mapApplicantCreateError(error)).toThrow(ConflictException);
-      expect(() => mapApplicantCreateError(error)).toThrow(
-        'Oprettelsen kunne ikke gennemføres. Kontrollér dine oplysninger, eller kontakt support.',
-      );
+      for (const operation of ['create', 'update'] as const) {
+        expect(() => mapApplicantError(error, operation)).toThrow(
+          expect.objectContaining({ status: 503, cause: error }),
+        );
+      }
     },
   );
 
@@ -26,13 +25,11 @@ describe('mapApplicantCreateError', () => {
       clientVersion: 'test',
     });
 
-    expect(() =>
-      mapApplicantCreateError(error, { includeField: true }),
-    ).toThrow(
+    expect(() => mapApplicantError(error, 'update')).toThrow(
       expect.objectContaining({
         response: {
           message:
-            'Den angivne e-mailadresse kan ikke bruges. Indtast en anden e-mailadresse.',
+            'The email address cannot be used. Enter a different address.',
           fields: ['email'],
         },
       }),
@@ -40,6 +37,8 @@ describe('mapApplicantCreateError', () => {
   });
 
   it('rethrows non-Prisma errors unchanged', () => {
-    expect(() => mapApplicantCreateError(new Error('boom'))).toThrow('boom');
+    expect(() => mapApplicantError(new Error('boom'), 'create')).toThrow(
+      'boom',
+    );
   });
 });

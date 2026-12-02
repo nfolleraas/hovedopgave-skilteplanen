@@ -3,8 +3,8 @@ import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import type { VerifiedAddress } from '../../api/addresses.api.js';
+import { createApplicant } from '../../api/applicants.api.js';
 import { type CompanyDetails, lookupCompany } from '../../api/companies.api.js';
-import { useApplicants } from '../../hooks/use-applicants.js';
 import { reportError } from '../../lib/report-error.js';
 import ApplicantFields, {
   type ApplicantContact,
@@ -48,7 +48,6 @@ export default function ApplicantForm({
   });
   const companyController = useRef<AbortController | null>(null);
   const navigate = useNavigate();
-  const { createApplicant } = useApplicants();
   const [errors, setErrors] = useState<ApplicantErrors>({});
   const [isSaving, setIsSaving] = useState(false);
   const [received, setReceived] = useState(false);
@@ -206,7 +205,7 @@ export default function ApplicantForm({
         phoneNumber,
         email,
         ...(isBusiness ? { cvrNumber } : {}),
-        ...selectedAddress,
+        address: selectedAddress,
       });
 
       setReceived(true);

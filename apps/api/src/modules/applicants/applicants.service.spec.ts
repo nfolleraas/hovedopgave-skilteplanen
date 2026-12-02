@@ -1,4 +1,4 @@
-import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '../../generated/prisma/client.js';
 import { ApplicantsRepository } from './applicants.repository.js';
@@ -23,17 +23,18 @@ describe('ApplicantsService', () => {
     type: 'private',
     phoneNumber: '12345678',
     email: 'Test@Example.com',
-    street: 'Vestergade',
-    houseNumber: '1',
-    postalCode: '8000',
-    city: 'Aarhus C',
+    address: {
+      street: 'Vestergade',
+      houseNumber: '1',
+      postalCode: '8000',
+      city: 'Aarhus C',
+    },
   };
 
   beforeEach(() => {
     repository.createApplicant.mockClear();
     repository.findActiveProfile.mockReset();
     repository.updateActiveProfile.mockReset();
-    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     service = new ApplicantsService(
       repository as unknown as ApplicantsRepository,
     );
@@ -44,7 +45,7 @@ describe('ApplicantsService', () => {
     vi.unstubAllEnvs();
   });
 
-  it('creates and logs a private applicant with valid data', async () => {
+  it('creates a private applicant with valid data', async () => {
     const createdApplicant = {
       uuid: 'applicant-1',
       name: validApplicant.name,
@@ -57,14 +58,6 @@ describe('ApplicantsService', () => {
     expect(repository.createApplicant).toHaveBeenCalledWith({
       ...validApplicant,
       email: 'test@example.com',
-    });
-    expect(Logger.prototype.log).toHaveBeenCalledExactlyOnceWith({
-      applicantName: createdApplicant.name,
-      timestamp: expect.stringMatching(
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
-      ),
-      type: 'Private',
-      change: 'created',
     });
   });
 
@@ -81,51 +74,16 @@ describe('ApplicantsService', () => {
       ...businessApplicant,
       email: 'test@example.com',
     });
-    expect(Logger.prototype.log).toHaveBeenCalledExactlyOnceWith({
-      applicantName: businessApplicant.name,
-      timestamp: expect.any(String),
-      type: 'Business',
-      change: 'created',
-    });
   });
 
-  it('does not log a creation when persistence fails', async () => {
+  it('rethrows unexpected registration errors', async () => {
     const error = new Error('Database unavailable');
     repository.createApplicant.mockRejectedValueOnce(error);
 
     await expect(service.createApplicant(validApplicant)).rejects.toThrow(
       error,
     );
-    expect(Logger.prototype.log).not.toHaveBeenCalled();
   });
-
-  it('rejects an invalid business CVR without calling the repository', async () => {
-    const invalidApplicant: CreateApplicantDto = {
-      ...validApplicant,
-      type: 'business',
-      cvrNumber: '123',
-    };
-
-    await expect(
-      service.createApplicant(invalidApplicant),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(repository.createApplicant).not.toHaveBeenCalled();
-    expect(Logger.prototype.log).not.toHaveBeenCalled();
-  });
-
-  it.each([{}, { email: 123 }, { email: 'test@example.com', cvrNumber: 123 }])(
-    'rejects malformed creation input without calling the repository (%j)',
-    async (input) => {
-      await expect(
-        service.createApplicant({
-          ...validApplicant,
-          email: undefined,
-          ...input,
-        }),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      expect(repository.createApplicant).not.toHaveBeenCalled();
-    },
-  );
 
   it('omits CVR when creating a private applicant', async () => {
     await service.createApplicant({ ...validApplicant, cvrNumber: '12345678' });
@@ -137,24 +95,32 @@ describe('ApplicantsService', () => {
     });
   });
 
-  it('rejects an invalid postal code before saving or logging', async () => {
+  it('acknowledges duplicate registrations without exposing the conflict', async () => {
+    repository.createApplicant.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('Duplicate applicant', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
+    );
+
     await expect(
-      service.createApplicant({ ...validApplicant, postalCode: 'abc' }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(repository.createApplicant).not.toHaveBeenCalled();
-    expect(Logger.prototype.log).not.toHaveBeenCalled();
+      service.createApplicant(validApplicant),
+    ).resolves.toBeUndefined();
   });
 
-  it('rejects an invalid email without calling the repository', async () => {
-    const invalidApplicant: CreateApplicantDto = {
-      ...validApplicant,
-      email: 'not-an-email',
-    };
+  it('reports an unavailable database connection when registering', async () => {
+    repository.createApplicant.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('Database unavailable', {
+        code: 'P1001',
+        clientVersion: 'test',
+      }),
+    );
 
-    await expect(
-      service.createApplicant(invalidApplicant),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(repository.createApplicant).not.toHaveBeenCalled();
+    await expect(service.createApplicant(validApplicant)).rejects.toMatchObject(
+      {
+        status: 503,
+      },
+    );
   });
 
   describe('updating the development profile', () => {
@@ -178,7 +144,7 @@ describe('ApplicantsService', () => {
       repository.findActiveProfile.mockResolvedValue(profile);
     });
 
-    it('returns an unchanged profile without saving or logging', async () => {
+    it('returns an unchanged profile without saving', async () => {
       await expect(
         service.updateProfile({
           ...input,
@@ -188,17 +154,16 @@ describe('ApplicantsService', () => {
       ).resolves.toEqual(profile);
 
       expect(repository.updateActiveProfile).not.toHaveBeenCalled();
-      expect(Logger.prototype.log).not.toHaveBeenCalled();
     });
 
-    it('logs the configured applicant after a successful update', async () => {
+    it('updates only fields of the configured applicant', async () => {
       const updated = { ...profile, ...input };
       repository.updateActiveProfile.mockResolvedValue(updated);
 
       await expect(
         service.updateProfile({
           ...input,
-          actorApplicantId: 'other-applicant',
+          type: 'Business',
         }),
       ).resolves.toEqual(updated);
 
@@ -207,36 +172,9 @@ describe('ApplicantsService', () => {
         'Private',
         input,
       );
-      expect(Logger.prototype.log).toHaveBeenCalledExactlyOnceWith({
-        actorApplicantId: applicantId,
-        actorSource: 'developmentProfile',
-        applicantName: updated.name,
-        timestamp: expect.stringMatching(
-          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
-        ),
-        type: 'Private',
-        change: 'updated',
-      });
     });
 
-    it('rejects a CVR change on a business profile before writing', async () => {
-      repository.findActiveProfile.mockResolvedValue({
-        ...profile,
-        type: 'Business',
-        cvrNumber: '12345678',
-      });
-
-      await expect(
-        service.updateProfile({ ...input, cvrNumber: '87654321' }),
-      ).rejects.toMatchObject({
-        status: 400,
-        response: { fields: ['cvrNumber'] },
-      });
-      expect(repository.updateActiveProfile).not.toHaveBeenCalled();
-      expect(Logger.prototype.log).not.toHaveBeenCalled();
-    });
-
-    it('reports an unavailable database connection without logging an update', async () => {
+    it('reports an unavailable database connection', async () => {
       repository.findActiveProfile.mockRejectedValue(
         new Prisma.PrismaClientKnownRequestError('Database unavailable', {
           code: 'P1001',
@@ -248,23 +186,20 @@ describe('ApplicantsService', () => {
         status: 503,
       });
       expect(repository.updateActiveProfile).not.toHaveBeenCalled();
-      expect(Logger.prototype.log).not.toHaveBeenCalled();
     });
 
-    it('does not log an update when persistence fails', async () => {
+    it('rethrows unexpected profile update errors', async () => {
       const error = new Error('Database unavailable');
       repository.updateActiveProfile.mockRejectedValue(error);
 
       await expect(service.updateProfile(input)).rejects.toThrow(error);
-      expect(Logger.prototype.log).not.toHaveBeenCalled();
     });
 
-    it('rejects invalid input without saving or logging', async () => {
+    it('rejects a business-style name for the saved private profile', async () => {
       await expect(
-        service.updateProfile({ ...input, email: '' }),
+        service.updateProfile({ ...input, name: 'Eksempel A/S' }),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(repository.updateActiveProfile).not.toHaveBeenCalled();
-      expect(Logger.prototype.log).not.toHaveBeenCalled();
     });
 
     it('does not use the configured profile in production', async () => {
@@ -275,7 +210,6 @@ describe('ApplicantsService', () => {
       );
       expect(repository.findActiveProfile).not.toHaveBeenCalled();
       expect(repository.updateActiveProfile).not.toHaveBeenCalled();
-      expect(Logger.prototype.log).not.toHaveBeenCalled();
     });
   });
 });

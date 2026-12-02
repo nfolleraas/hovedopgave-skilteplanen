@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AddressRepository } from '../address/address.repository.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { ApplicantsRepository } from './applicants.repository.js';
 import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
@@ -10,12 +11,10 @@ describe('ApplicantsRepository', () => {
     type: 'Business',
   };
   const create = vi.fn(async (_args: unknown) => createdApplicant);
-  const findFirst = vi.fn();
+  const findMatchingForApplicant = vi.fn();
   const transaction = {
     applicant: { create },
-    address: { findFirst },
     auditLog: { create: vi.fn() },
-    $queryRaw: vi.fn(),
   };
   const prisma = {
     $transaction: vi.fn(
@@ -25,6 +24,7 @@ describe('ApplicantsRepository', () => {
   };
   const repository = new ApplicantsRepository(
     prisma as unknown as PrismaService,
+    { findMatchingForApplicant } as unknown as AddressRepository,
   );
 
   const applicantData: CreateApplicantDto = {
@@ -33,16 +33,18 @@ describe('ApplicantsRepository', () => {
     phoneNumber: '12345678',
     email: 'test@example.com',
     cvrNumber: '87654321',
-    street: 'Vestergade',
-    houseNumber: '1',
-    postalCode: '8000',
-    city: 'Aarhus C',
+    address: {
+      street: 'Vestergade',
+      houseNumber: '1',
+      postalCode: '8000',
+      city: 'Aarhus C',
+    },
   };
 
   beforeEach(() => {
     create.mockClear();
     transaction.auditLog.create.mockClear();
-    findFirst.mockReset().mockResolvedValue(null);
+    findMatchingForApplicant.mockReset().mockResolvedValue(null);
   });
 
   it('creates an applicant with a nested address', async () => {
@@ -80,7 +82,7 @@ describe('ApplicantsRepository', () => {
     });
   });
   it('connects to the existing address', async () => {
-    findFirst.mockResolvedValue({ uuid: 'existing-address' });
+    findMatchingForApplicant.mockResolvedValue({ uuid: 'existing-address' });
     await repository.createApplicant(applicantData);
     expect(create).toHaveBeenCalledExactlyOnceWith({
       data: expect.objectContaining({

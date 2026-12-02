@@ -1,11 +1,44 @@
+import { Transform, Type } from 'class-transformer';
+import {
+  IsIn,
+  IsObject,
+  Matches,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
+import { ApplicantAddressDto } from './applicant-address.dto.js';
+import {
+  businessNamePattern,
+  emailPattern,
+  phoneOrCvrPattern,
+  trimApplicantField,
+} from './applicant-field-rules.js';
+
 export class CreateApplicantDto {
+  @Transform(trimApplicantField)
+  @Matches(businessNamePattern, { message: 'Enter a valid applicant name' })
   name!: string;
+
+  @IsIn(['private', 'business'])
   type!: 'private' | 'business';
+
+  @Matches(phoneOrCvrPattern, { message: 'Phone number must contain 8 digits' })
   phoneNumber!: string;
+
+  @Transform(trimApplicantField)
+  @Matches(emailPattern, { message: 'Invalid email address' })
   email!: string;
+
+  @Transform(trimApplicantField)
+  @ValidateIf(
+    (dto: CreateApplicantDto, value: unknown) =>
+      dto.type === 'business' || value !== undefined,
+  )
+  @Matches(phoneOrCvrPattern, { message: 'CVR number must contain 8 digits' })
   cvrNumber?: string;
-  street!: string;
-  houseNumber!: string;
-  postalCode!: string;
-  city!: string;
+
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ApplicantAddressDto)
+  address!: ApplicantAddressDto;
 }

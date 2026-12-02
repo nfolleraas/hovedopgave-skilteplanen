@@ -1,12 +1,47 @@
-import type { Applicant } from '../types/applicant.types.js';
+import { isAxiosError } from 'axios';
+import type { VerifiedAddress } from './addresses.api.js';
+import { apiClient } from './client.api.js';
+
+const profilePath = '/applicants/profile';
+
+export interface CreateApplicantInput {
+  name: string;
+  type: 'business' | 'private';
+  phoneNumber: string;
+  email: string;
+  cvrNumber?: string;
+  address: VerifiedAddress;
+}
 
 /**
- * Provides a placeholder result until applicant listing is implemented.
- *
- * @returns An empty applicant list.
+ * Posts the applicant and validates the API's uniform acknowledgment.
+ * @param data - Applicant details and the selected address
+ * @returns A promise that resolves when the API acknowledges the request
  */
-export async function getApplicants(): Promise<Applicant[]> {
-  return [];
+export async function createApplicant(
+  data: CreateApplicantInput,
+): Promise<void> {
+  let result: unknown;
+  try {
+    result = await apiClient.post<unknown>('/applicants', data);
+  } catch (error: unknown) {
+    // Axios errors include the registration payload in their request config.
+    if (isAxiosError(error) && error.response) {
+      throw new Error(
+        `Applicant registration failed (HTTP ${error.response.status})`,
+      );
+    }
+    throw new Error('Applicant registration request could not be completed');
+  }
+
+  if (
+    typeof result !== 'object' ||
+    result === null ||
+    !('status' in result) ||
+    result.status !== 'received'
+  ) {
+    throw new Error('Invalid applicant registration response');
+  }
 }
 
 export interface ApplicantProfileInput {
@@ -26,17 +61,11 @@ export class ApplicantProfileError extends Error {
 
   /**
    * Creates a profile request error with any fields reported by the API.
-   *
-   * @param status - HTTP status of the failed request.
-   * @param fields - Field names associated with the failure.
-   * @param options - Original cause for a failed connection.
+   * @param status - HTTP status of the failed request
+   * @param fields - Field names associated with the failure
    */
-  constructor(
-    status: number,
-    fields: readonly string[],
-    options?: ErrorOptions,
-  ) {
-    super('Profile request failed', options);
+  constructor(status: number, fields: readonly string[]) {
+    super('Profile request failed');
     this.status = status;
     this.fields = fields;
   }
@@ -72,34 +101,32 @@ function parseApplicantProfile(data: unknown): ApplicantProfile {
 /**
  * Sends a profile request and exposes field errors from failed responses.
  *
- * @param options - Fetch options for the profile request.
- * @returns The profile returned by the API.
- * @throws {ApplicantProfileError} If the API returns a failed HTTP status.
+ * @param request - Shared API client operation
+ * @returns The validated profile returned by the API
+ * @throws {ApplicantProfileError} If the API request fails
  */
-async function requestProfile(options: RequestInit): Promise<ApplicantProfile> {
-  let response: Response;
+async function requestProfile(
+  request: () => Promise<unknown>,
+): Promise<ApplicantProfile> {
+  let profile: unknown;
   try {
-    response = await fetch('/api/applicants/profile', options);
-  } catch (error) {
-    if (error instanceof TypeError) {
-      throw new ApplicantProfileError(503, [], { cause: error });
-    }
-    throw error;
-  }
-  if (!response.ok) {
-    const error: unknown = await response.json().catch(() => null);
+    profile = await request();
+  } catch (error: unknown) {
+    if (!isAxiosError(error) || error.code === 'ERR_CANCELED') throw error;
+
+    const data: unknown = error.response?.data;
     const fields =
-      typeof error === 'object' &&
-      error !== null &&
-      'fields' in error &&
-      Array.isArray(error.fields)
-        ? error.fields.filter(
+      typeof data === 'object' &&
+      data !== null &&
+      'fields' in data &&
+      Array.isArray(data.fields)
+        ? data.fields.filter(
             (field): field is string => typeof field === 'string',
           )
         : [];
-    throw new ApplicantProfileError(response.status, fields);
+    throw new ApplicantProfileError(error.response?.status ?? 503, fields);
   }
-  return parseApplicantProfile(await response.json());
+  return parseApplicantProfile(profile);
 }
 
 /**
@@ -111,7 +138,7 @@ async function requestProfile(options: RequestInit): Promise<ApplicantProfile> {
 export function getApplicantProfile(
   signal: AbortSignal,
 ): Promise<ApplicantProfile> {
-  return requestProfile({ signal });
+  return requestProfile(() => apiClient.get<unknown>(profilePath, signal));
 }
 
 /**
@@ -123,9 +150,5 @@ export function getApplicantProfile(
 export function updateApplicantProfile(
   data: ApplicantProfileInput,
 ): Promise<ApplicantProfile> {
-  return requestProfile({
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
+  return requestProfile(() => apiClient.patch<unknown>(profilePath, data));
 }

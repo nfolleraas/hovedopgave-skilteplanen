@@ -1,4 +1,4 @@
-import { createTheme, ThemeProvider } from '@mui/material/styles';
+import { alpha, createTheme, ThemeProvider } from '@mui/material/styles';
 import type { ReactNode } from 'react';
 
 declare module '@mui/material/styles' {
@@ -48,6 +48,23 @@ const theme = createTheme({
           },
         },
       ],
+    },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          '#root :is(.applicant-form, .applicant-profile) &': {
+            '&:has(.MuiInputBase-input:focus-visible)': {
+              backgroundColor: alpha(theme.palette.primary.main, 0.16),
+            },
+            '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+              borderWidth: 1,
+            },
+            '&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline': {
+              borderColor: alpha(theme.palette.common.black, 0.23),
+            },
+          },
+        }),
+      },
     },
   },
   gradients: {

@@ -1,6 +1,5 @@
 import {
   Body,
-  ConflictException,
   Controller,
   Get,
   HttpCode,
@@ -10,6 +9,8 @@ import {
 } from '@nestjs/common';
 import type { ApplicantProfile } from './applicants.repository.js';
 import { ApplicantsService } from './applicants.service.js';
+import { CreateApplicantDto } from './dto/create-applicant.dto.js';
+import { UpdateApplicantDto } from './dto/update-applicant.dto.js';
 
 @Controller('applicants')
 export class ApplicantsController {
@@ -37,7 +38,7 @@ export class ApplicantsController {
    * @returns The saved profile fields.
    */
   @Patch('profile')
-  updateProfile(@Body() data: unknown): Promise<ApplicantProfile> {
+  updateProfile(@Body() data: UpdateApplicantDto): Promise<ApplicantProfile> {
     return this.applicantsService.updateProfile(data);
   }
 
@@ -50,15 +51,9 @@ export class ApplicantsController {
   @Post()
   @HttpCode(HttpStatus.ACCEPTED)
   async createApplicant(
-    @Body() data: unknown,
+    @Body() data: CreateApplicantDto,
   ): Promise<{ status: 'received' }> {
-    try {
-      await this.applicantsService.createApplicant(data);
-    } catch (error) {
-      // The service only maps database uniqueness conflicts to this exception.
-      if (!(error instanceof ConflictException)) throw error;
-    }
-
+    await this.applicantsService.createApplicant(data);
     return { status: 'received' };
   }
 }

@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Applicant, Prisma } from '../../generated/prisma/client.js';
+import { AddressRepository } from '../address/address.repository.js';
+import { toAddressCreateInput } from '../address/mappers/address.mapper.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
 
@@ -22,7 +24,10 @@ export class ApplicantsRepository {
    *
    * @param prisma - Database client used for queries and transactions.
    */
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly addressRepository: AddressRepository,
+  ) {}
 
   /**
    * Selects editable profile fields for an active applicant.
@@ -79,35 +84,14 @@ export class ApplicantsRepository {
    * @returns The created applicant.
    */
   async createApplicant(data: CreateApplicantDto): Promise<Applicant> {
-    const address = {
-      street: data.street,
-      houseNumber: data.houseNumber,
-      postalCode: data.postalCode,
-      city: data.city,
-    };
+    const address = toAddressCreateInput(data.address);
 
     return this.prisma.$transaction(
       async (tx) => {
-        // Serialize lookups and writes for the same address until commit.
-        const key = JSON.stringify(
-          Object.values(address).map((part) => part.toLowerCase()),
+        const existing = await this.addressRepository.findMatchingForApplicant(
+          address,
+          tx,
         );
-        await tx.$queryRaw`
-        SELECT 1 AS locked
-        FROM pg_advisory_xact_lock(hashtextextended(${key}, 0))
-      `;
-
-        const existing = await tx.address.findFirst({
-          where: {
-            street: { equals: address.street, mode: 'insensitive' },
-            houseNumber: { equals: address.houseNumber, mode: 'insensitive' },
-            postalCode: address.postalCode,
-            city: { equals: address.city, mode: 'insensitive' },
-            municipality: null,
-          },
-          orderBy: { uuid: 'asc' },
-          select: { uuid: true },
-        });
 
         const applicant = await tx.applicant.create({
           data: {

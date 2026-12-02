@@ -130,26 +130,6 @@ html body .MuiButtonBase-root.Mui-focusVisible {
   filter: brightness(0.8);
 }
 
-#root
-  :is(.applicant-form, .applicant-profile)
-  .MuiOutlinedInput-root:has(.MuiInputBase-input:focus-visible) {
-  background-color: #dce9f6;
-}
-
-#root
-  :is(.applicant-form, .applicant-profile)
-  .MuiOutlinedInput-root.Mui-focused
-  .MuiOutlinedInput-notchedOutline {
-  border-width: 1px;
-}
-
-#root
-  :is(.applicant-form, .applicant-profile)
-  .MuiOutlinedInput-root.Mui-focused:not(.Mui-error)
-  .MuiOutlinedInput-notchedOutline {
-  border-color: rgb(0 0 0 / 23%);
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

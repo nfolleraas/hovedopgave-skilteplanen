@@ -137,10 +137,12 @@ describe('Applicants API', () => {
           type: 'private',
           phoneNumber: '12345678',
           email,
-          street: 'Vestergade',
-          houseNumber: '1',
-          postalCode: '8000',
-          city: 'Aarhus C',
+          address: {
+            street: 'Vestergade',
+            houseNumber: '1',
+            postalCode: '8000',
+            city: 'Aarhus C',
+          },
         })
         .expect(202, { status: 'received' });
 
@@ -205,10 +207,12 @@ describe('Applicants API', () => {
       type: 'private',
       phoneNumber: '12345678',
       email,
-      street: 'Vestergade',
-      houseNumber: '2',
-      postalCode: '8000',
-      city: 'Aarhus C',
+      address: {
+        street: 'Vestergade',
+        houseNumber: '2',
+        postalCode: '8000',
+        city: 'Aarhus C',
+      },
     };
 
     try {
@@ -265,10 +269,12 @@ describe('Applicants API', () => {
           type: 'private',
           phoneNumber: '12345678',
           email,
-          street: 'Vestergade',
-          houseNumber: '1',
-          postalCode: '8000',
-          city: 'Aarhus C',
+          address: {
+            street: 'Vestergade',
+            houseNumber: '1',
+            postalCode: '8000',
+            city: 'Aarhus C',
+          },
         })
         .expect(202, { status: 'received' });
 
@@ -279,10 +285,12 @@ describe('Applicants API', () => {
           type: 'private',
           phoneNumber: '87654321',
           email: normalizedEmail,
-          street: 'Vestergade',
-          houseNumber: '2',
-          postalCode: '8000',
-          city: 'Aarhus C',
+          address: {
+            street: 'Vestergade',
+            houseNumber: '2',
+            postalCode: '8000',
+            city: 'Aarhus C',
+          },
         })
         .expect(202, { status: 'received' });
       expect(
@@ -325,10 +333,12 @@ describe('Applicants API', () => {
           phoneNumber: '12345678',
           email,
           cvrNumber,
-          street: 'Vestergade',
-          houseNumber: '1',
-          postalCode: '8000',
-          city: 'Aarhus C',
+          address: {
+            street: 'Vestergade',
+            houseNumber: '1',
+            postalCode: '8000',
+            city: 'Aarhus C',
+          },
         })
         .expect(202, { status: 'received' });
 
@@ -340,10 +350,12 @@ describe('Applicants API', () => {
           phoneNumber: '87654321',
           email: `other-${email}`,
           cvrNumber,
-          street: 'Vestergade',
-          houseNumber: '2',
-          postalCode: '8000',
-          city: 'Aarhus C',
+          address: {
+            street: 'Vestergade',
+            houseNumber: '2',
+            postalCode: '8000',
+            city: 'Aarhus C',
+          },
         })
         .expect(202, { status: 'received' });
       expect(await prisma.applicant.count({ where: { cvrNumber } })).toBe(1);
