@@ -1,5 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { seedAdministrator } from './seeders/administrator.seeder.js';
 import { seedApplicants } from './seeders/applicant.seeder.js';
 import { seedMunicipalities } from './seeders/municipality.seeder.js';
 import { seedMunicipalityAuthentication } from './seeders/municipality-auth.seeder.js';
@@ -18,7 +19,10 @@ const prisma = new PrismaClient({
  * Seeds the development database with the project's demonstration data.
  * @returns A promise that resolves when all seeders have completed
  */
-export async function seed() {
+export async function seed(): Promise<void> {
+  const administrator = await seedAdministrator(prisma);
+  console.log('Seeded demo administrator:', administrator.email);
+
   const municipalities = await seedMunicipalities(prisma);
   console.log('Seeded municipalities:', municipalities.length);
 

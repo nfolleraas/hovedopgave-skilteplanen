@@ -1,7 +1,9 @@
 # First administrator bootstrap
 
-The application has no default administrator account. Create the first account
+Production has no default administrator account. Create the first account
 once, from a trusted deployment shell with `DATABASE_URL` configured.
+For local development, [seed the demo administrator](seeders.md#demo-administrator)
+instead of running this command after every database reset.
 
 1. Generate a long, unique password in an approved password manager. Do not
    save it in the repository, shell history, deployment configuration, or a

@@ -98,6 +98,25 @@ The `db:reset` command also runs seeders after rebuilding the development
 database, but it destroys local data. See [API modules](modules.md#prisma-scripts)
 for the complete Prisma command reference.
 
+## Demo administrator
+
+Development seeding creates a local administrator for password login:
+
+| E-mail             | Password   |
+| ------------------ | ---------- |
+| admin@example.test | `password` |
+
+Run `bun run --cwd apps/api db:seed` to create the account in an existing
+local database. `db:reset` explicitly runs seeding after Prisma 7 resets the
+database, so the demo account is restored after each reset.
+
+The password is hashed using the API's Argon2id password service. Repeated
+seeding preserves an existing account with this e-mail, including its password.
+The administrator seeder runs first and throws when `NODE_ENV=production`,
+before any development seed data is written. Do not run development seeders
+against a production database; use the [administrator bootstrap](administrator-bootstrap.md)
+for its first administrator.
+
 ## Applicant login test data
 
 The applicant seeder creates an active private applicant and an active business
@@ -105,10 +124,10 @@ applicant so existing-account login can be tested before registration is
 integrated. The defaults are fictional fixture identities, not pre-created
 Signicat users:
 
-| Applicant | Name                       | Lookup identity                                   |
-| --------- | -------------------------- | ------------------------------------------------- |
+| Applicant | Name                         | Lookup identity                                   |
+| --------- | ---------------------------- | ------------------------------------------------- |
 | Private   | Philip Poulsen (testansøger) | `mitIdKey = 0f14d45d-cbec-49a4-b666-7805cc4a7cb5` |
-| Business  | Testfirma (testansøger)    | `cvrNumber = 95338926`                            |
+| Business  | Testfirma (testansøger)      | `cvrNumber = 95338926`                            |
 
 To use your Signicat sandbox test users, set these values in the uncommitted
 `apps/api/.env` file, then run `bun run --cwd apps/api db:seed`:
