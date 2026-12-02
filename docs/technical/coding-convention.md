@@ -15,7 +15,7 @@ change.
 | Low coupling, high cohesion | Keep related behavior together and reduce unnecessary dependencies.                                                  |
 | DRY                         | Reuse shared behavior when it improves clarity; avoid duplicated logic.                                              |
 | KISS                        | Prefer the simplest design that meets the requirement.                                                               |
-| Offensive programming                  | Reject invalid input early and fail visibly when internal contracts are broken.                                                                   |
+| Offensive programming       | Reject invalid input early and fail visibly when internal contracts are broken.                                      |
 | TypeScript                  | Use meaningful types and follow the official guidance for declaration files.                                         |
 | Formatting                  | Follow Biome: spaces, 80-character line width, single quotes, trailing commas.                                       |
 

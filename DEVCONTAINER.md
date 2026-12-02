@@ -10,14 +10,14 @@ Et enkelt VS Code-devcontainer, der kører to apps fra samme repo samtidig,
 en PostgreSQL-database, pgweb som webbaseret databaseklient samt en lokal
 Keycloak-installation med sin egen PostgreSQL-database.
 
-| Del                         | Hvor                  | Kører på                                      |
-| --------------------------- | --------------------- | --------------------------------------------- |
-| React + TypeScript (Vite 8) | `apps/web`            | container port 5173                           |
-| NestJS 12 + TypeScript      | `apps/api`            | container port 3000, ruter under `/api`      |
-| Postgres 17                 | `db` compose service  | hostname `db`, port 5432, kun på compose-netværket |
-| pgweb                       | `pgweb` compose service | `http://localhost:8081`, forbinder til `db` |
-| Keycloak 26                 | `keycloak` compose service | `http://localhost:8080`, kommunal SSO-simulation |
-| Keycloak Postgres 17        | `keycloak-db` compose service | hostname `keycloak-db`, kun på compose-netværket |
+| Del                         | Hvor                          | Kører på                                           |
+| --------------------------- | ----------------------------- | -------------------------------------------------- |
+| React + TypeScript (Vite 8) | `apps/web`                    | container port 5173                                |
+| NestJS 12 + TypeScript      | `apps/api`                    | container port 3000, ruter under `/api`            |
+| Postgres 17                 | `db` compose service          | hostname `db`, port 5432, kun på compose-netværket |
+| pgweb                       | `pgweb` compose service       | `http://localhost:8081`, forbinder til `db`        |
+| Keycloak 26                 | `keycloak` compose service    | `http://localhost:8080`, kommunal SSO-simulation   |
+| Keycloak Postgres 17        | `keycloak-db` compose service | hostname `keycloak-db`, kun på compose-netværket   |
 
 Keycloak importerer `odense-municipality`-realmet fra
 `.devcontainer/keycloak/odense-municipality-realm.json` første gang databasen er

@@ -21,16 +21,16 @@ linking, and authentication auditing.
 `AuthTransaction` represents one login attempt before the identity provider
 redirects the user back to the API.
 
-| Field | Purpose |
-| --- | --- |
-| `provider` | Identifies the provider used for the transaction. |
-| `loginType` | Records whether the flow is private applicant, business applicant, or municipal login. |
-| `stateHash` | Identifies the transaction and supports state validation without storing the raw state. It is unique. |
-| `nonceHash` | Supports OIDC nonce validation without storing the raw nonce. |
-| `pkceVerifier` | Allows the API to complete the authorization-code exchange. |
-| `returnPath` | Stores the intended post-login path when one was supplied by the server. |
-| `expiresAt` | Limits the lifetime of the login attempt. |
-| `consumedAt` | Prevents a callback from being accepted more than once. |
+| Field          | Purpose                                                                                               |
+| -------------- | ----------------------------------------------------------------------------------------------------- |
+| `provider`     | Identifies the provider used for the transaction.                                                     |
+| `loginType`    | Records whether the flow is private applicant, business applicant, or municipal login.                |
+| `stateHash`    | Identifies the transaction and supports state validation without storing the raw state. It is unique. |
+| `nonceHash`    | Supports OIDC nonce validation without storing the raw nonce.                                         |
+| `pkceVerifier` | Allows the API to complete the authorization-code exchange.                                           |
+| `returnPath`   | Stores the intended post-login path when one was supplied by the server.                              |
+| `expiresAt`    | Limits the lifetime of the login attempt.                                                             |
+| `consumedAt`   | Prevents a callback from being accepted more than once.                                               |
 
 The login-start endpoint creates this record before redirecting to the
 provider. The callback should find the record by the returned state, validate

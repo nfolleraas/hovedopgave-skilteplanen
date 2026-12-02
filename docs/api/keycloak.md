@@ -16,13 +16,13 @@ federation, or a source of real municipality-issued permissions.
 
 ## Local URLs
 
-| Purpose | URL |
-| --- | --- |
-| Browser and token issuer | `http://localhost:8080` |
-| API-to-Keycloak backchannel | `http://keycloak:8080` |
-| Realm | `odense-municipality` |
-| API login start | `http://localhost:5173/api/auth/municipality/start` |
-| Registered callback | `http://localhost:5173/api/auth/municipality/callback` |
+| Purpose                     | URL                                                    |
+| --------------------------- | ------------------------------------------------------ |
+| Browser and token issuer    | `http://localhost:8080`                                |
+| API-to-Keycloak backchannel | `http://keycloak:8080`                                 |
+| Realm                       | `odense-municipality`                                  |
+| API login start             | `http://localhost:5173/api/auth/municipality/start`    |
+| Registered callback         | `http://localhost:5173/api/auth/municipality/callback` |
 
 The browser-facing issuer and Compose backchannel deliberately use different
 hosts. Keycloak is configured with `KC_HOSTNAME=http://localhost:8080`, so its
@@ -40,16 +40,16 @@ exists, so later JSON changes do not overwrite local realm state.
 
 The imported OpenID Connect client has these settings:
 
-| Setting | Value |
-| --- | --- |
-| Client ID | `municipal-api` |
-| Client authentication | On |
-| Standard flow | On |
-| Direct access grants | Off |
-| Implicit flow | Off |
-| Service accounts | Off |
-| PKCE method | `S256` |
-| Valid redirect URI | `http://localhost:5173/api/auth/municipality/callback` |
+| Setting               | Value                                                  |
+| --------------------- | ------------------------------------------------------ |
+| Client ID             | `municipal-api`                                        |
+| Client authentication | On                                                     |
+| Standard flow         | On                                                     |
+| Direct access grants  | Off                                                    |
+| Implicit flow         | Off                                                    |
+| Service accounts      | Off                                                    |
+| PKCE method           | `S256`                                                 |
+| Valid redirect URI    | `http://localhost:5173/api/auth/municipality/callback` |
 
 The client secret is substituted from `KEYCLOAK_CLIENT_SECRET` during import.
 Both fictional employees intentionally use the hardcoded password `password`.
@@ -78,10 +78,10 @@ It also adds these protocol mappers to `municipal-api`:
 
 The imported fictional employees are:
 
-| Username | Fixed subject | Roles |
-| --- | --- | --- |
-| `anna.jensen` | `11111111-1111-4111-8111-111111111111` | `municipal-employee`, `caseworker` |
-| `lars.nielsen` | `22222222-2222-4222-8222-222222222222` | `municipal-employee` |
+| Username       | Fixed subject                          | Roles                              |
+| -------------- | -------------------------------------- | ---------------------------------- |
+| `anna.jensen`  | `11111111-1111-4111-8111-111111111111` | `municipal-employee`, `caseworker` |
+| `lars.nielsen` | `22222222-2222-4222-8222-222222222222` | `municipal-employee`               |
 
 Both users have the intentionally insecure local password `password`. A user
 must have `caseworker` to complete the current municipal login flow.

@@ -4,14 +4,14 @@ Et projekt udviklet i forbindelse med 5. semester på Datamatiker-studiet på UC
 
 Projektet består af følgende:
 
-| App   | Stack                         | Sti             | Port (i containeren)               |
-| ----- | ----------------------------- | --------------- | ---------------------------------- |
-| `web` | React 19 + TypeScript, Vite 8 | `apps/web`      | 5173                               |
-| `api` | NestJS 12 + TypeScript        | `apps/api`      | 3000, alle ruter ligger under `/api` |
-| `db`  | Postgres 17                   | compose service | 5432, tilgængelig som hostname `db` |
-| `pgweb` | Webbaseret PostgreSQL-klient | compose service | 8081, åbnes via `http://localhost:8081` |
-| `keycloak` | Keycloak 26 | compose service | 8080, lokal kommunal SSO-simulation |
-| `keycloak-db` | Postgres 17 | compose service | Keycloaks interne database |
+| App           | Stack                         | Sti             | Port (i containeren)                    |
+| ------------- | ----------------------------- | --------------- | --------------------------------------- |
+| `web`         | React 19 + TypeScript, Vite 8 | `apps/web`      | 5173                                    |
+| `api`         | NestJS 12 + TypeScript        | `apps/api`      | 3000, alle ruter ligger under `/api`    |
+| `db`          | Postgres 17                   | compose service | 5432, tilgængelig som hostname `db`     |
+| `pgweb`       | Webbaseret PostgreSQL-klient  | compose service | 8081, åbnes via `http://localhost:8081` |
+| `keycloak`    | Keycloak 26                   | compose service | 8080, lokal kommunal SSO-simulation     |
+| `keycloak-db` | Postgres 17                   | compose service | Keycloaks interne database              |
 
 For en linje-for-linje forklaring af container-opstillingen, hvorfor hver
 indstilling findes, og hvordan den ændres, se [DEVCONTAINER.md](DEVCONTAINER.md).
@@ -48,9 +48,9 @@ Alt, som containeren har brug for, er beskrevet i `.devcontainer/`:
 | Fil                      | Formål                                                                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `devcontainer.json`      | Hvad VS Code kobler til, hvilke porte der videresendes, hvilke udvidelser der installeres, og hvad der køres efter oprettelse |
-| `compose.yaml`           | Containere til appen, databasen, pgweb samt Keycloak og dens database |
-| `devcontainer-lock.json` | Låste versioner af de installerede features. Commit den, ligesom `bun.lock`                              |
-| `setup-zsh.sh`           | Henter Zsh-plugins og vælger standardtema for terminalen ved oprettelse af containeren                    |
+| `compose.yaml`           | Containere til appen, databasen, pgweb samt Keycloak og dens database                                                         |
+| `devcontainer-lock.json` | Låste versioner af de installerede features. Commit den, ligesom `bun.lock`                                                   |
+| `setup-zsh.sh`           | Henter Zsh-plugins og vælger standardtema for terminalen ved oprettelse af containeren                                        |
 
 ### Åbn projektet i containeren
 
@@ -143,18 +143,18 @@ bun run --cwd apps/api test
 bun run --cwd apps/api test:api
 ```
 
-| Script       | `web`                              | `api`                     |
-| ------------ | ---------------------------------- | ------------------------- |
-| `dev`        | Vite dev server med HMR            | `nest start --watch`      |
-| `build`      | `tsc -b && vite build`             | `nest build` til `dist/`  |
-| `lint`       | `biome lint .`                     | `biome lint .`            |
-| `test`       | Vitest og Playwright              | Vitest unit tests        |
-| `test:unit`  | Enhedstests med Vitest            | –                         |
-| `test:e2e`   | E2E-tests med Playwright          |                           |
-| `test:ui`    | Playwright UI                     | –                         |
-| `test:api`   | –                                  | Vitest API tests         |
-| `preview`    | serverer produktionsbuild          | –                         |
-| `start:prod` | –                                  | `node dist/main`          |
+| Script       | `web`                     | `api`                    |
+| ------------ | ------------------------- | ------------------------ |
+| `dev`        | Vite dev server med HMR   | `nest start --watch`     |
+| `build`      | `tsc -b && vite build`    | `nest build` til `dist/` |
+| `lint`       | `biome lint .`            | `biome lint .`           |
+| `test`       | Vitest og Playwright      | Vitest unit tests        |
+| `test:unit`  | Enhedstests med Vitest    | –                        |
+| `test:e2e`   | E2E-tests med Playwright  |                          |
+| `test:ui`    | Playwright UI             | –                        |
+| `test:api`   | –                         | Vitest API tests         |
+| `preview`    | serverer produktionsbuild | –                        |
+| `start:prod` | –                         | `node dist/main`         |
 
 Se [frontendens testdokumentation](docs/web/README.md#tests) for opsætning af Playwright.
 

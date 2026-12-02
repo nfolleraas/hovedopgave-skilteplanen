@@ -23,14 +23,14 @@ Keycloak
     +--> NestJS API (JWT verification + authorization)
 ```
 
-| Service | Local address |
-|---|---|
-| Keycloak | `http://localhost:8080` |
-| React frontend | `http://localhost:5173` |
-| NestJS backend | `http://localhost:3000` |
-| Keycloak realm | `demo-municipality` |
-| React client ID | `municipal-web` |
-| API audience | `municipal-api` |
+| Service         | Local address           |
+| --------------- | ----------------------- |
+| Keycloak        | `http://localhost:8080` |
+| React frontend  | `http://localhost:5173` |
+| NestJS backend  | `http://localhost:3000` |
+| Keycloak realm  | `demo-municipality`     |
+| React client ID | `municipal-web`         |
+| API audience    | `municipal-api`         |
 
 The guide assumes Docker, React with Vite, and NestJS run on the same development computer. Adjust hostnames if you use remote development containers.
 
@@ -118,12 +118,12 @@ Keep `master` for Keycloak administration. Use `demo-municipality` for municipal
 
 Navigate to **Realm roles** > **Create role**. Create:
 
-| Role | Purpose |
-|---|---|
-| `municipal-employee` | Basic employee access |
-| `caseworker` | Process applications and cases |
-| `department-manager` | Department management |
-| `municipal-admin` | Application administration |
+| Role                 | Purpose                        |
+| -------------------- | ------------------------------ |
+| `municipal-employee` | Basic employee access          |
+| `caseworker`         | Process applications and cases |
+| `department-manager` | Department management          |
+| `municipal-admin`    | Application administration     |
 
 These are **application** roles, not Keycloak administration roles.
 
@@ -146,14 +146,14 @@ Employees can then inherit permissions from their department.
 
 Go to **Users** > **Add user**.
 
-| Field | Employee 1 | Employee 2 |
-|---|---|---|
-| Username | `anna.jensen` | `lars.nielsen` |
-| First name | Anna | Lars |
-| Last name | Jensen | Nielsen |
-| Email | `anna@example.test` | `lars@example.test` |
-| Department | Teknik og Miljø | Borgerservice |
-| Role | `caseworker` | `municipal-employee` |
+| Field      | Employee 1          | Employee 2           |
+| ---------- | ------------------- | -------------------- |
+| Username   | `anna.jensen`       | `lars.nielsen`       |
+| First name | Anna                | Lars                 |
+| Last name  | Jensen              | Nielsen              |
+| Email      | `anna@example.test` | `lars@example.test`  |
+| Department | Teknik og Miljø     | Borgerservice        |
+| Role       | `caseworker`        | `municipal-employee` |
 
 For each employee:
 
@@ -169,33 +169,33 @@ Navigate to **Clients** > **Create client**.
 
 ### General settings
 
-| Setting | Value |
-|---|---|
-| Client type | OpenID Connect |
-| Client ID | `municipal-web` |
-| Name | `Municipal employee portal` |
+| Setting     | Value                       |
+| ----------- | --------------------------- |
+| Client type | OpenID Connect              |
+| Client ID   | `municipal-web`             |
+| Name        | `Municipal employee portal` |
 
 ### Capability config
 
-| Setting | Value |
-|---|---|
-| Client authentication | Off |
-| Authorization | Off |
-| Standard flow | On |
-| Direct access grants | Off |
-| Implicit flow | Off, if shown |
+| Setting               | Value         |
+| --------------------- | ------------- |
+| Client authentication | Off           |
+| Authorization         | Off           |
+| Standard flow         | On            |
+| Direct access grants  | Off           |
+| Implicit flow         | Off, if shown |
 
 A browser-based React app is a **public client**. It must not hold a client secret.
 
 ### Login settings
 
-| Setting | Value |
-|---|---|
-| Root URL | `http://localhost:5173` |
-| Home URL | `http://localhost:5173` |
-| Valid redirect URIs | `http://localhost:5173/*` |
+| Setting                         | Value                     |
+| ------------------------------- | ------------------------- |
+| Root URL                        | `http://localhost:5173`   |
+| Home URL                        | `http://localhost:5173`   |
+| Valid redirect URIs             | `http://localhost:5173/*` |
 | Valid post logout redirect URIs | `http://localhost:5173/*` |
-| Web origins | `http://localhost:5173` |
+| Web origins                     | `http://localhost:5173`   |
 
 Save the client. In **Advanced settings**, set the **Proof Key for Code Exchange Code Challenge Method** to `S256`, if available. This requires PKCE.
 
@@ -205,21 +205,21 @@ The API needs verified information about the municipality, department, and emplo
 
 Go to **Client scopes** > **Create client scope**.
 
-| Setting | Value |
-|---|---|
-| Name | `municipal-claims` |
-| Type | OpenID Connect |
-| Include in token scope | Off |
+| Setting                | Value              |
+| ---------------------- | ------------------ |
+| Name                   | `municipal-claims` |
+| Type                   | OpenID Connect     |
+| Include in token scope | Off                |
 
 Open the new client scope and go to **Mappers** > **Add mapper** > **By configuration**. Create:
 
-| Mapper type | Setting | Value |
-|---|---|---|
-| Hardcoded claim | Token Claim Name | `municipality_id` |
-| Hardcoded claim | Claim value | `demo-kommune` |
-| Group Membership | Token Claim Name | `groups` |
-| Group Membership | Full group path | On |
-| Audience | Included Custom Audience | `municipal-api` |
+| Mapper type      | Setting                  | Value             |
+| ---------------- | ------------------------ | ----------------- |
+| Hardcoded claim  | Token Claim Name         | `municipality_id` |
+| Hardcoded claim  | Claim value              | `demo-kommune`    |
+| Group Membership | Token Claim Name         | `groups`          |
+| Group Membership | Full group path          | On                |
+| Audience         | Included Custom Audience | `municipal-api`   |
 
 For the hardcoded claim, select JSON type **String**. Include the claims in the **access token**. Avoid exposing unnecessary group or profile information.
 
@@ -318,9 +318,7 @@ async function bootstrap(): Promise<void> {
     checkLoginIframe: false,
   });
 
-  ReactDOM.createRoot(
-    document.getElementById('root')!,
-  ).render(
+  ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <App />
     </React.StrictMode>,
@@ -345,20 +343,14 @@ import {
 export function MunicipalityLogin() {
   if (keycloak.authenticated) {
     return (
-      <Button
-        variant="outlined"
-        onClick={() => void logoutMunicipality()}
-      >
+      <Button variant="outlined" onClick={() => void logoutMunicipality()}>
         Log ud af kommunalt SSO
       </Button>
     );
   }
 
   return (
-    <Button
-      variant="contained"
-      onClick={() => void loginMunicipality()}
-    >
+    <Button variant="contained" onClick={() => void loginMunicipality()}>
       Log ind som kommunal medarbejder
     </Button>
   );
@@ -388,19 +380,14 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import {
-  createRemoteJWKSet,
-  jwtVerify,
-  type JWTPayload,
-} from 'jose';
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import type { Request } from 'express';
 
 export type MunicipalRequest = Request & {
   user?: JWTPayload;
 };
 
-const issuer =
-  'http://localhost:8080/realms/demo-municipality';
+const issuer = 'http://localhost:8080/realms/demo-municipality';
 
 const audience = 'municipal-api';
 
@@ -416,12 +403,8 @@ export class MunicipalAuthGuard implements CanActivate {
    * @returns True when the JWT is valid
    * @throws UnauthorizedException when validation fails
    */
-  async canActivate(
-    context: ExecutionContext,
-  ): Promise<boolean> {
-    const request = context
-      .switchToHttp()
-      .getRequest<MunicipalRequest>();
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<MunicipalRequest>();
 
     const authorization = request.headers.authorization;
 
@@ -440,9 +423,7 @@ export class MunicipalAuthGuard implements CanActivate {
       request.user = payload;
       return true;
     } catch {
-      throw new UnauthorizedException(
-        'Invalid or expired municipal token',
-      );
+      throw new UnauthorizedException('Invalid or expired municipal token');
     }
   }
 }
@@ -480,9 +461,7 @@ export class MunicipalController {
   getProfile(@Req() request: MunicipalRequest) {
     const user = request.user!;
 
-    const realmAccess = user.realm_access as
-      | { roles?: string[] }
-      | undefined;
+    const realmAccess = user.realm_access as { roles?: string[] } | undefined;
 
     return {
       id: user.sub,
@@ -507,9 +486,7 @@ export class MunicipalController {
     const roles = realmAccess?.roles ?? [];
 
     if (!roles.includes('caseworker')) {
-      throw new ForbiddenException(
-        'Caseworker permission required',
-      );
+      throw new ForbiddenException('Caseworker permission required');
     }
 
     return { message: 'Access granted' };
@@ -541,19 +518,14 @@ import { keycloak } from './keycloak';
 export async function getMunicipalProfile() {
   await keycloak.updateToken(30);
 
-  const response = await fetch(
-    'http://localhost:3000/municipal/me',
-    {
-      headers: {
-        Authorization: `Bearer ${keycloak.token}`,
-      },
+  const response = await fetch('http://localhost:3000/municipal/me', {
+    headers: {
+      Authorization: `Bearer ${keycloak.token}`,
     },
-  );
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `Municipal API request failed: ${response.status}`,
-    );
+    throw new Error(`Municipal API request failed: ${response.status}`);
   }
 
   return response.json();
@@ -568,15 +540,15 @@ SSO means the employee signs in to one application, then accesses a second appli
 
 Create another Keycloak client:
 
-| Setting | Value |
-|---|---|
-| Client ID | `municipal-intranet` |
-| Client authentication | Off |
-| Standard flow | On |
-| Valid redirect URIs | `http://localhost:5174/*` |
+| Setting                         | Value                     |
+| ------------------------------- | ------------------------- |
+| Client ID                       | `municipal-intranet`      |
+| Client authentication           | Off                       |
+| Standard flow                   | On                        |
+| Valid redirect URIs             | `http://localhost:5174/*` |
 | Valid post logout redirect URIs | `http://localhost:5174/*` |
-| Web origins | `http://localhost:5174` |
-| PKCE method | `S256` |
+| Web origins                     | `http://localhost:5174`   |
+| PKCE method                     | `S256`                    |
 
 Run another local instance of the React app on port 5174 with the alternative client ID:
 
@@ -610,11 +582,11 @@ These checks assume the role assignments from Step 3 are correct.
 
 Keep your existing Signicat integration as an independent authentication source:
 
-| Login option | Identity provider | User type |
-|---|---|---|
-| MitID Private | Signicat | Citizen |
-| MitID Erhverv | Signicat | Business representative |
-| Kommunalt SSO | Keycloak | Municipal employee |
+| Login option  | Identity provider | User type               |
+| ------------- | ----------------- | ----------------------- |
+| MitID Private | Signicat          | Citizen                 |
+| MitID Erhverv | Signicat          | Business representative |
+| Kommunalt SSO | Keycloak          | Municipal employee      |
 
 In NestJS, keep verification logic for the two identity providers separate. Do not validate a Signicat token through the Keycloak guard, or the reverse.
 
