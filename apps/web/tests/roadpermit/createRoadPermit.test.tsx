@@ -925,14 +925,14 @@ describe('Road permit application', () => {
           fund:
             new URL(url).searchParams.get('tekst') === fullAddress
               ? [
-                {
-                  type: 'husnummer',
-                  id: '1',
-                  titel: 'Parkvej 12, Hjallese, 5260 Odense S',
-                  vejnavn: 'Parkvej',
-                  husnummer: '12',
-                },
-              ]
+                  {
+                    type: 'husnummer',
+                    id: '1',
+                    titel: 'Parkvej 12, Hjallese, 5260 Odense S',
+                    vejnavn: 'Parkvej',
+                    husnummer: '12',
+                  },
+                ]
               : [],
         }),
       ),
