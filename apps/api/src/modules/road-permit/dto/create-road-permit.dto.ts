@@ -18,11 +18,10 @@ export class CreateRoadPermitDto {
     city: string;
     locationDescription: string;
   };
-  documentPlaceholder: {
+  contactInformation: {
     name: string;
-    DocumentType: string;
-    Doc_URL: string;
-    DateForUpload: string;
+    phone: string;
+    email: string;
   };
   roadMarking: {
     trafficChanges: string[];

@@ -4,12 +4,12 @@ Et projekt udviklet i forbindelse med 5. semester på Datamatiker-studiet på UC
 
 Projektet består af følgende:
 
-| App   | Stack                         | Sti             | Port (i containeren)               |
-| ----- | ----------------------------- | --------------- | ---------------------------------- |
-| `web` | React 19 + TypeScript, Vite 8 | `apps/web`      | 5173                               |
-| `api` | NestJS 12 + TypeScript        | `apps/api`      | 3000, alle ruter ligger under `/api` |
-| `db`  | Postgres 17                   | compose service | 5432, tilgængelig som hostname `db` |
-| `pgweb` | Webbaseret PostgreSQL-klient | compose service | 8081, åbnes via `http://localhost:8081` |
+| App     | Stack                         | Sti             | Port (i containeren)                    |
+| ------- | ----------------------------- | --------------- | --------------------------------------- |
+| `web`   | React 19 + TypeScript, Vite 8 | `apps/web`      | 5173                                    |
+| `api`   | NestJS 12 + TypeScript        | `apps/api`      | 3000, alle ruter ligger under `/api`    |
+| `db`    | Postgres 17                   | compose service | 5432, tilgængelig som hostname `db`     |
+| `pgweb` | Webbaseret PostgreSQL-klient  | compose service | 8081, åbnes via `http://localhost:8081` |
 
 For en linje-for-linje forklaring af container-opstillingen, hvorfor hver
 indstilling findes, og hvordan den ændres, se [DEVCONTAINER.md](DEVCONTAINER.md).
@@ -28,11 +28,11 @@ containerne.
 Kopiér `.env.example` til `.env` i hver af de tre mapper. De lokale
 `.env`-filer er ignoreret af Git.
 
-| Lokal fil | Indhold |
-| --- | --- |
-| `.devcontainer/.env` | PostgreSQL-indstillinger og databaseforbindelsen til dev containeren. |
-| `apps/api/.env` | API'ets indstillinger til Cloudflare R2. API'et får `DATABASE_URL` fra dev containeren. |
-| `apps/web/.env` | Frontendens API-sti og det offentlige Dataforsyningen-token. |
+| Lokal fil            | Indhold                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| `.devcontainer/.env` | PostgreSQL-indstillinger og databaseforbindelsen til dev containeren.                   |
+| `apps/api/.env`      | API'ets indstillinger til Cloudflare R2. API'et får `DATABASE_URL` fra dev containeren. |
+| `apps/web/.env`      | Frontendens API-sti og det offentlige Dataforsyningen-token.                            |
 
 Erstat pladsholderne i de lokale filer med de værdier, der er delt for
 projektet. Åbn derefter projektet med **Dev Containers: Open Folder in Dev
@@ -47,12 +47,12 @@ samme database uden at installere noget på sin maskine.
 
 Alt, som containeren har brug for, er beskrevet i `.devcontainer/`:
 
-| Fil                      | Formål                                                                                                   |
-| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Fil                      | Formål                                                                                                                        |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `devcontainer.json`      | Hvad VS Code kobler til, hvilke porte der videresendes, hvilke udvidelser der installeres, og hvad der køres efter oprettelse |
-| `compose.yaml`           | Containere til `app` (Node 22 + bun, indeholder repoet), `db` (Postgres 17) og `pgweb` (database-GUI) |
-| `devcontainer-lock.json` | Låste versioner af de installerede features. Commit den, ligesom `bun.lock`                              |
-| `setup-zsh.sh`           | Henter Zsh-plugins og vælger standardtema for terminalen ved oprettelse af containeren                    |
+| `compose.yaml`           | Containere til `app` (Node 22 + bun, indeholder repoet), `db` (Postgres 17) og `pgweb` (database-GUI)                         |
+| `devcontainer-lock.json` | Låste versioner af de installerede features. Commit den, ligesom `bun.lock`                                                   |
+| `setup-zsh.sh`           | Henter Zsh-plugins og vælger standardtema for terminalen ved oprettelse af containeren                                        |
 
 ### Åbn projektet i containeren
 
@@ -60,7 +60,7 @@ Alt, som containeren har brug for, er beskrevet i `.devcontainer/`:
 2. Når du bliver bedt om det, vælg **Reopen in Container**. Hvis der ikke vises
    en prompt, skal du åbne kommandopaletten og køre **Dev Containers: Reopen in Container**.
 3. Vent på builden. Ved første kørsel henter VS Code billederne, installerer bun
-   og de fælles værktøjer, starter Postgres og pgweb og kører `bun install`
+   og de fælles værktøjer, starter Postgres og pgweb og kører `bun ci`
    automatisk. Devcontaineren installerer også Chromium til Playwright og gemmer
    browseren i et Docker-volume. Zsh konfigureres med Oh My Zsh, autosuggestions,
    syntax-highlighting og temaet `jnrowe`.
@@ -71,21 +71,21 @@ som normalt fra begge sider.
 
 ### Hverdagskommandoer
 
-| Handling                                                       | Indtastning i kommandopaletten                              |
-| -------------------------------------------------------------- | ----------------------------------------------------------- |
-| Genopbyg efter redigering af `devcontainer.json` eller `compose.yaml` | **Dev Containers: Rebuild Container**                       |
-| Genopbyg fra bunden og slet cache for billeder                 | **Dev Containers: Rebuild Container Without Cache**         |
-| Forlad containeren og arbejd lokalt på værten                  | **Dev Containers: Reopen Folder Locally**                    |
-| Se videresendte porte og deres aktuelle vært-port             | **Ports**-panelet i nederste bjælke                          |
+| Handling                                                              | Indtastning i kommandopaletten                      |
+| --------------------------------------------------------------------- | --------------------------------------------------- |
+| Genopbyg efter redigering af `devcontainer.json` eller `compose.yaml` | **Dev Containers: Rebuild Container**               |
+| Genopbyg fra bunden og slet cache for billeder                        | **Dev Containers: Rebuild Container Without Cache** |
+| Forlad containeren og arbejd lokalt på værten                         | **Dev Containers: Reopen Folder Locally**           |
+| Se videresendte porte og deres aktuelle vært-port                     | **Ports**-panelet i nederste bjælke                 |
 
 En kørende container opfanger ikke ændringer i konfigurationen. Enhver
 ændring under `.devcontainer/` kræver en genopbygning.
 
 ### Ting at vide
 
-- `bun install` køres kun automatisk, når containeren først oprettes.
-  Efter at have hentet ændringer, der berører en `package.json`, skal du køre
-  den igen manuelt fra repo-roden.
+- `bun ci` køres automatisk, når containeren oprettes, og før `bun run dev`,
+  `bun run check` og `bun run check:fix`. Kommandoen synkroniserer de
+  installerede pakker med `bun.lock` uden at ændre lockfilen.
 - Hvis en port allerede er i brug på værten, vælger VS Code automatisk en anden
   ledig port, som vises i **Ports**-panelet.
 - `api`-appen når databasen som `db:5432` via miljøvariablen `DATABASE_URL`,
@@ -108,10 +108,10 @@ En kørende container opfanger ikke ændringer i konfigurationen. Enhver
 Alle kommandoer køres fra repo-roden, inde i containeren.
 
 ```bash
-bun install        # én gang, eller efter ændringer i afhængigheder
+bun run deps:sync  # valgfri manuel synkronisering med bun.lock
 bun run dev        # starter api, venter på et sundhedstjek og starter derefter web
-bun run check      # lint + format + import-sortering, rapportér kun; bruges i CI
-bun run check:fix  # samme, men skriver alle sikre rettelser
+bun run check      # synkroniserer pakker og kører Biome uden at skrive
+bun run check:fix  # synkroniserer pakker og skriver sikre Biome-rettelser
 bun run lint       # kun lint
 bun run format     # kun format, skriver
 bun run format:check  # kun format, rapportér
@@ -143,18 +143,18 @@ bun run --filter web lint     # fra roden
 bun run lint                  # inde i apps/web
 ```
 
-| Script       | `web`                              | `api`                     |
-| ------------ | ---------------------------------- | ------------------------- |
-| `dev`        | Vite dev server med HMR            | Genererer Prisma Client og starter NestJS i watch mode |
-| `build`      | `tsc -b && vite build`             | `nest build` til `dist/`  |
-| `lint`       | `biome lint .`                     | `biome lint .`            |
-| `test`       | Vitest og Playwright              | Vitest unit tests        |
-| `test:unit`  | Enhedstests med Vitest            | –                         |
-| `test:e2e`   | E2E-tests med Playwright          | Vitest e2e tests         |
-| `test:ui`    | Playwright UI                     | –                         |
-| `test:api`   | –                                  | Vitest API-tests          |
-| `preview`    | serverer produktionsbuild          | –                         |
-| `start:prod` | –                                  | `node dist/main`          |
+| Script       | `web`                     | `api`                                                  |
+| ------------ | ------------------------- | ------------------------------------------------------ |
+| `dev`        | Vite dev server med HMR   | Genererer Prisma Client og starter NestJS i watch mode |
+| `build`      | `tsc -b && vite build`    | `nest build` til `dist/`                               |
+| `lint`       | `biome lint .`            | `biome lint .`                                         |
+| `test`       | Vitest og Playwright      | Vitest unit tests                                      |
+| `test:unit`  | Enhedstests med Vitest    | –                                                      |
+| `test:e2e`   | E2E-tests med Playwright  | Vitest e2e tests                                       |
+| `test:ui`    | Playwright UI             | –                                                      |
+| `test:api`   | –                         | Vitest API-tests                                       |
+| `preview`    | serverer produktionsbuild | –                                                      |
+| `start:prod` | –                         | `node dist/main`                                       |
 
 ### Database
 
@@ -195,6 +195,8 @@ symlinks til det, som appen erklærer. Kør altid `bun install` fra roden.
 - [DEVCONTAINER.md](DEVCONTAINER.md): alt om hver fil i `.devcontainer/`,
   hvordan du tilføjer værktøjer, services eller udvidelser, og faldgruber
   der blev stødt på under opbygningen.
+- [docs/development/run-project.md](docs/development/run-project.md): hvordan
+  du starter web og API sammen, bruger VS Code-tasken og kører API-kommandoer.
 - [apps/web/README.md](apps/web/README.md): noter til Vite React-templaten.
   Dets oxlint-afsnit gælder ikke længere; dette repo bruger Biome.
 - [apps/api/README.md](apps/api/README.md): noter til NestJS starteren.

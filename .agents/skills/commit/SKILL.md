@@ -1,6 +1,7 @@
 ---
+
 name: commit
-description: 'Use this skill when the user wants to make a Git commit or split changes into more than one commit. Also use it when the user types "/commit" or asks for a conventional commit. The skill examines the diff, stages the related files, writes a Conventional Commits message, and runs git commit. Do not use it when the user wants only a commit message and no commit. Do not use it to push, open a pull request, rebase, or change the commit history.'
+description: 'Use this skill when the user wants to make Git commits or types "/commit". The skill examines all repository changes, groups related files into coherent commits, writes Conventional Commits messages, and runs git commit. Do not use it when the user wants only a commit message and no commit. Do not use it to push, open a pull request, rebase, or change the commit history.'
 license: MIT
 compatibility: 'Requires Git. The `--resolved` option of `git add` requires Git 2.56 or later.'
 allowed-tools: shell(git:*)
@@ -30,19 +31,19 @@ Make Git commits that follow the [Conventional Commits 1.0.0](https://www.conven
 
 Conventional Commits defines only `feat` and `fix`. The other types come from the Angular convention ([`@commitlint/config-conventional`](https://github.com/conventional-changelog/commitlint/tree/master/%40commitlint/config-conventional)). If the repository has its own list, use that list.
 
-| Type       | Use it for                                     |
-| ---------- | ---------------------------------------------- |
-| `feat`     | A new feature                                  |
-| `fix`      | A bug fix                                      |
-| `docs`     | Documentation only                             |
-| `style`    | Formatting only, with no change to the logic   |
-| `refactor` | A code change that is not a feature or a fix   |
-| `perf`     | A performance improvement                      |
-| `test`     | New or changed tests                           |
-| `build`    | The build system or the dependencies           |
-| `ci`       | The CI configuration                           |
-| `chore`    | Other maintenance                              |
-| `revert`   | A revert of an earlier commit                  |
+| Type       | Use it for                                   |
+| ---------- | -------------------------------------------- |
+| `feat`     | A new feature                                |
+| `fix`      | A bug fix                                    |
+| `docs`     | Documentation only                           |
+| `style`    | Formatting only, with no change to the logic |
+| `refactor` | A code change that is not a feature or a fix |
+| `perf`     | A performance improvement                    |
+| `test`     | New or changed tests                         |
+| `build`    | The build system or the dependencies         |
+| `ci`       | The CI configuration                         |
+| `chore`    | Other maintenance                            |
+| `revert`   | A revert of an earlier commit                |
 
 ## Breaking Changes
 
@@ -76,28 +77,65 @@ git diff
 
 If there are no changes, tell the user. Do not make an empty commit.
 
-If any changes have been staged manually, focus only on committing the staged
-changes. Do not stage, unstage, or commit unstaged changes.
+If changes are already staged, use them as the starting context for the first
+commit:
 
-If no changes have been staged manually, examine all changes for context,
-group them into fitting logical commits, then stage and commit each group one
-at a time.
+- Inspect the staged diff before analyzing unrelated unstaged changes.
+- Determine the coherent purpose represented by the staged changes. If the
+  staged files contain unrelated changes, separate them into fitting groups.
+- Inspect unstaged and untracked changes only as needed to identify files that
+  directly support the staged context. Include those related files in the same
+  commit; do not inspect or include unrelated changes yet.
+- Commit the completed staged-context group, then run `git status --porcelain`
+  again and continue with the remaining changes.
+
+If nothing is staged, examine all unstaged and untracked changes for context
+and group them into logical commits. Do not assume that all changes belong in
+one commit.
+
+Group files by the purpose and context of their changes:
+
+- Put every file directly needed for one coherent change in the same commit,
+  including its tests, documentation, configuration, generated metadata, and
+  translations when applicable. Do not split one change by file type or
+  directory.
+- When changes serve unrelated purposes, create multiple commits and give each
+  commit only its fitting files.
+- Base grouping on the diffs and repository context, not only file names or
+  proximity.
+- Treat editor attachments and `@/path` references as incidental context. They
+  never limit commit scope and do not require inspecting the referenced file.
+- Honor an explicit natural-language instruction to include or exclude a file
+  or change. This is distinct from an automatically attached `@/path`.
+- Preserve changes that do not fit the current group for a later group. If the
+  relationship between changes cannot be determined confidently, ask the user
+  before staging.
 
 ### 3. Stage the files
 
-Put one logical change in each commit. If the staged files contain more than one change, first unstage the files of the other changes. Then stage the files for this change:
+Build and commit one logical change group at a time. When changes are already
+staged, the first group starts from their context. Otherwise, choose the next
+coherent group from the remaining changes. For each group, create an explicit
+`FILES_TO_COMMIT` list and stage all and only its files. If existing staging
+mixes groups or omits related files, reorganize the index as needed without
+changing working-tree content.
 
 ```bash
-git reset -q -- path/to/other-file1 path/to/other-file2
-git add -- path/to/file1 path/to/file2
-git add -- '*.test.*'
-git add -- src/components/
+FILES_TO_COMMIT=(path/to/file1 path/to/file2)
+git add -- "${FILES_TO_COMMIT[@]}"
 ```
 
-- Put a glob in quotes. Without quotes, the shell expands the glob and does not find the files in subdirectories.
+- Never use `git add .`, `git add -A`, or stage a broad directory such as
+  `apps/web` or `apps/api`.
+- Do not use globs or directory paths unless the user explicitly requested the
+  complete matching set.
 - Do not use `git add -p` or `git add -i`. These commands wait for input from a person.
 - After you resolve a merge conflict, use `git add --resolved`. This command stages only the resolved files. If a file still has conflict markers, the command stops.
-- Examine the list of staged files with `git diff --staged --name-only`. Do not commit secrets, for example `.env` files, `credentials.json`, or private keys.
+- Examine the list of staged files with `git diff --staged --name-only` and
+  compare it with `FILES_TO_COMMIT` before committing. If any staged file is
+  outside the current group, unstage it before committing.
+- Do not commit secrets, for example `.env` files, `credentials.json`, or
+  private keys.
 
 ### 4. Write the message
 
