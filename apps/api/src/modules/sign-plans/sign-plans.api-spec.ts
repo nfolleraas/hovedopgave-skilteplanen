@@ -21,6 +21,7 @@ describe.skipIf(!databaseUrl)('Sign plans API (PostgreSQL)', () => {
   const r2Service = {
     delete: vi.fn(),
     upload: vi.fn(),
+    download: vi.fn(),
   };
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -57,6 +58,10 @@ describe.skipIf(!databaseUrl)('Sign plans API (PostgreSQL)', () => {
     vi.clearAllMocks();
     r2Service.delete.mockResolvedValue({});
     r2Service.upload.mockResolvedValue({});
+    r2Service.download.mockResolvedValue({
+      Body: { transformToByteArray: async () => fileContents },
+      ContentType: 'application/pdf',
+    });
   });
 
   afterAll(async () => {
@@ -105,6 +110,7 @@ describe.skipIf(!databaseUrl)('Sign plans API (PostgreSQL)', () => {
             documentType: DocumentType.SignPlan,
             name: 'Sign plan',
             uuid: createdSignPlan.documentId,
+            url: `/api/documents/${createdSignPlan.documentId}/file`,
           },
           documentId: createdSignPlan.documentId,
           group: 'A',
@@ -112,6 +118,11 @@ describe.skipIf(!databaseUrl)('Sign plans API (PostgreSQL)', () => {
           signPlanType: SignPlanType.AttachSpecificMarkingPlan,
         });
       });
+    await request(app.getHttpServer())
+      .get(`/api/documents/${createdSignPlan.documentId}/file`)
+      .expect(200)
+      .expect('Cache-Control', 'private, no-store')
+      .expect('Content-Type', /application\/pdf/);
   });
 
   it('rejects a sign-plan upload without a file', async () => {

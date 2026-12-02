@@ -11,5 +11,6 @@ import { ActorMapper } from './mappers/actor.mapper.js';
   imports: [PrismaModule, ApplicationsModule, AddressModule],
   controllers: [ActorsController],
   providers: [ActorsService, ActorsRepository, ActorMapper],
+  exports: [ActorsService],
 })
 export class ActorsModule {}

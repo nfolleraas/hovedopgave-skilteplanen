@@ -4,6 +4,10 @@ import { getDocuments } from '../../../api/documents.api.js';
 import type { Document } from '../document.types.js';
 
 export type DocumentsState = {
+  draftMode?: boolean;
+  isUploading?: boolean;
+  deleteDocument?: (uuid: string) => Promise<void>;
+  onUploadStateChange?: (uploading: boolean) => void;
   addDocuments: (uploadedDocuments: Document[]) => void;
   documents: Document[];
   error: string | null;

@@ -27,7 +27,7 @@ import { visuallyHidden } from '../../../components/ui/visuallyHidden';
 import type { ApplicationType } from '../../../types/application.types';
 import { useApplicationActors } from '../../actors-page/use-application-actors';
 import DocumentsPage from '../../documents-page';
-import { useDocuments } from '../../documents-page/hooks/use-documents';
+import { useDraftDocuments } from '../../documents-page/hooks/use-draft-documents';
 import {
   emptyMaterialDraft,
   type MaterialDraft,
@@ -55,12 +55,19 @@ import {
   validateUsageDetails,
 } from './validation';
 
-/** Collects the validation messages for the step summary. */
+/**
+ * Collects the validation messages for the step summary.
+ * @param errors - errors
+ * @returns The operation result
+ */
 function getValidationErrors(errors: Record<string, string | undefined>) {
   return Object.values(errors).filter((error) => error !== undefined);
 }
 
-/** Opens the draft identified in the URL and loads its saved form values. */
+/**
+ * Opens the draft identified in the URL and loads its saved form values.
+ * @returns The operation result
+ */
 export default function CreateRoadPermitPage() {
   const [params] = useSearchParams();
   const caseNumber = params.get('draft');
@@ -69,7 +76,11 @@ export default function CreateRoadPermitPage() {
   return <RoadPermitDraftPage caseNumber={caseNumber} key={caseNumber} />;
 }
 
-/** Loads a draft before allowing edits so saved data survives a page reload. */
+/**
+ * Loads a draft before allowing edits so saved data survives a page reload.
+ * @param props - The component properties
+ * @returns The operation result
+ */
 function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
   const { t } = useTranslation();
   const [result, setResult] = useState<
@@ -139,6 +150,11 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
   );
 }
 
+/**
+ * Loads supported choices and exposes a retry action.
+ * @param load - The request that loads supported choices
+ * @returns The operation result
+ */
 function usePermitChoices<T>(load: () => Promise<T[]>) {
   const [choices, setChoices] = useState<T[] | null>();
 
@@ -162,7 +178,11 @@ function usePermitChoices<T>(load: () => Promise<T[]>) {
   return { choices, retry: () => setChoices(undefined) };
 }
 
-/** Owns the editable form values and connects them to the permit steps. */
+/**
+ * Owns the editable form values and connects them to the permit steps.
+ * @param props - The component properties
+ * @returns The operation result
+ */
 function RoadPermitForm({
   applicationType,
   caseNumber,
@@ -203,17 +223,46 @@ function RoadPermitForm({
     city: '',
     ...draft.usageDetails,
   });
-  const actorContext = useApplicationActors(caseNumber);
+  const actorContext = useApplicationActors(draft.actors);
   const [roadMarking, setRoadMarking] = useState<RoadMarkingDetails>({
     trafficChanges: [],
     accessWays: '',
     trafficPrecautions: [],
     ...draft.roadMarking,
   });
-  const documentsState = useDocuments(caseNumber);
+  const documentsState = useDraftDocuments(draft.documents);
 
-  const [confirmed, setConfirmed] = useState(false);
+  const [applicant] = useState({ ...exampleApplicant, ...draft.applicant });
+  const [confirmed, setConfirmed] = useState(draft.confirmed ?? false);
   const currentDraft: RoadPermitDraft = {
+    actors: actorContext.actors.map((actor) => ({
+      uuid: actor.uuid,
+      role: actor.role,
+      name: actor.name,
+      phoneNumber: actor.phoneNumber,
+      email: actor.email,
+      cvrNumber: actor.cvrNumber ?? undefined,
+      department: actor.department ?? undefined,
+      address: {
+        street: actor.address.street,
+        houseNumber: actor.address.houseNumber,
+        postalCode: actor.address.postalCode,
+        city: actor.address.city,
+      },
+      contactPerson: actor.contactPersons[0]
+        ? {
+            name: actor.contactPersons[0].name,
+            email: actor.contactPersons[0].email,
+            phoneNumber: actor.contactPersons[0].phoneNumber,
+            availability: actor.contactPersons[0].availability,
+          }
+        : undefined,
+    })),
+    documents: documentsState.documents,
+    applicant,
+    applicantId: draft.applicantId,
+    caseWorkerId: draft.caseWorkerId,
+    confirmed,
     title,
     municipalityName,
     materials,
@@ -231,7 +280,7 @@ function RoadPermitForm({
     saveStatus,
     submissionFailure,
     submissionStatus,
-  } = useRoadPermitWrites(caseNumber, currentDraft, actorContext.actors);
+  } = useRoadPermitWrites(caseNumber, currentDraft);
   const { blocker, saveAndLeave } = useUnsavedDraftNavigation(
     hasUnsavedChanges,
     handleSave,
@@ -413,10 +462,7 @@ function RoadPermitForm({
       content: (showErrors) => (
         <SummaryAndSubmissionPage
           actors={actorContext.actors}
-          applicant={{
-            ...exampleApplicant,
-            department: t('permit.summary.exampleDepartment'),
-          }}
+          applicant={applicant}
           confirmationError={showErrors ? confirmationError : undefined}
           confirmed={confirmed}
           documentsState={documentsState}
@@ -446,6 +492,7 @@ function RoadPermitForm({
     },
   ];
   const canSubmit =
+    !documentsState.isUploading &&
     saveStatus !== 'saving' &&
     (submissionStatus === 'idle' || submissionStatus === 'error') &&
     categories.every((step) => !step.validationErrors?.length);

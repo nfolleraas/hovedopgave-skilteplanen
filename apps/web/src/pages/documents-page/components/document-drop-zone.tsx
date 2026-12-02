@@ -17,6 +17,8 @@ import { useDocumentUpload } from '../hooks/use-document-upload.js';
 import { useDragAndDrop } from '../hooks/use-drag-and-drop.js';
 
 type DocumentDropZoneProps = {
+  draftMode?: boolean;
+  onUploadStateChange?: (uploading: boolean) => void;
   applicationId: string;
   documentType: DocumentType;
   onDocumentsUploaded: (documents: Document[]) => void;
@@ -29,6 +31,8 @@ type DocumentDropZoneProps = {
  */
 export default function DocumentDropZone({
   applicationId,
+  draftMode,
+  onUploadStateChange,
   documentType,
   onDocumentsUploaded,
 }: DocumentDropZoneProps): JSX.Element {
@@ -50,6 +54,8 @@ export default function DocumentDropZone({
     uploadFiles,
   } = useDocumentUpload({
     applicationId,
+    draftMode,
+    onUploadStateChange,
     documentType,
     onDocumentsUploaded,
   });

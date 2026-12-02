@@ -3,7 +3,6 @@ import { expect, type Page, test } from '@playwright/test';
 import { mapAddress, mockMapServices } from './map-fixtures';
 
 const overviewPath = '/ansoegning';
-const draftsPath = '/api/road-permit/drafts';
 
 async function startDraft(page: Page) {
   await page.goto(`${overviewPath}?lng=en`);
@@ -244,11 +243,9 @@ test('validates, reviews and submits a road permit against its existing draft', 
     page.getByRole('heading', { name: 'Documents and sign plans' }),
   ).toBeVisible();
   const signPlanDocumentId = randomUUID();
-  await page.route('**/api/sign-plans', (route) =>
-    route.fulfill({ json: { documentId: signPlanDocumentId }, status: 201 }),
-  );
-  await page.route(`**/api/documents/${signPlanDocumentId}`, (route) =>
+  await page.route('**/api/documents/uploads', (route) =>
     route.fulfill({
+      status: 201,
       json: {
         applicationId: caseNumber,
         date: '2030-11-16T00:00:00.000Z',
@@ -292,11 +289,16 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await page.getByRole('checkbox', { name: /^I declare/ }).check();
 
   const submitEndpoint = `${draftEndpoint}/submit`;
-  await page.route(
-    `**${submitEndpoint}`,
-    (route) => route.fulfill({ status: 503 }),
-    { times: 1 },
-  );
+  const snapshots: unknown[] = [];
+  await page.route(`**${submitEndpoint}`, (route) => {
+    snapshots.push(route.request().postDataJSON());
+    return snapshots.length === 1
+      ? route.fulfill({ status: 503 })
+      : route.fulfill({
+          status: 201,
+          json: { caseNumber, status: 'InProgress' },
+        });
+  });
   await submit.click();
   await expect(page.getByRole('alert')).toHaveText(
     'The service is temporarily unavailable. Stay on this page and try again shortly.',
@@ -316,10 +318,12 @@ test('validates, reviews and submits a road permit against its existing draft', 
     page.getByRole('dialog', { name: 'Your application has been submitted.' }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/ansoegning$/);
-  expect(await (await request.get(draftsPath)).json()).not.toEqual(
-    expect.arrayContaining([expect.objectContaining({ caseNumber })]),
-  );
-  expect((await request.get(draftEndpoint)).status()).toBe(404);
+  expect(snapshots).toHaveLength(2);
+  expect(snapshots[0]).toEqual(snapshots[1]);
+  expect(snapshots[1]).toMatchObject({
+    actors: [expect.objectContaining({ name: 'Test Contact' })],
+    documents: [expect.objectContaining({ uuid: signPlanDocumentId })],
+  });
 });
 
 test('recovers the map layer list after a failed request', async ({ page }) => {

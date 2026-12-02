@@ -24,7 +24,11 @@ export type CreateRoadPermitData = Omit<
   };
 };
 
-/** Converts the submitted form into Prisma create data for the application, work area, applicant, and permit. */
+/**
+ * Converts the submitted form into Prisma create data for the application, work area, applicant, and permit.
+ * @param dto - dto
+ * @returns The operation result
+ */
 export function mapCreateRoadPermit(
   dto: CreateRoadPermitDto,
 ): CreateRoadPermitData {
@@ -39,6 +43,9 @@ export function mapCreateRoadPermit(
   );
 
   return {
+    ...(dto.caseWorkerId
+      ? { caseWorker: { connect: { employeeNumber: dto.caseWorkerId } } }
+      : {}),
     title: dto.title,
     applicantReference: '', // TODO: Supply the applicant reference.
     type: isEvent
@@ -46,26 +53,28 @@ export function mapCreateRoadPermit(
       : ApplicationType.RoadUsePermit,
     trafficChanges: [...new Set(selectedTrafficChanges)],
     accessWays: dto.roadMarking.accessWays.trim() || null,
-    applicant: {
-      create: {
-        name: dto.applicant.name,
-        type: ApplicantType.Business,
-        phoneNumber: dto.applicant.companyPhone,
-        email: dto.applicant.email,
-        cvrNumber: dto.applicant.cvr,
-        mitIdKey: '', // TODO: Supply the authenticated applicant's MitID key.
-        address: applicantAddress
-          ? {
-              create: {
-                street: addressParts?.[1] ?? applicantAddress,
-                houseNumber: addressParts?.[2] ?? '',
-                postalCode: dto.applicant.postalCode,
-                city: dto.applicant.city,
-              },
-            }
-          : undefined,
-      },
-    },
+    applicant: dto.applicantId
+      ? { connect: { uuid: dto.applicantId } }
+      : {
+          create: {
+            name: dto.applicant.name,
+            type: ApplicantType.Business,
+            phoneNumber: dto.applicant.companyPhone,
+            email: dto.applicant.email,
+            cvrNumber: dto.applicant.cvr,
+            mitIdKey: '', // TODO: Supply the authenticated applicant's MitID key.
+            address: applicantAddress
+              ? {
+                  create: {
+                    street: addressParts?.[1] ?? applicantAddress,
+                    houseNumber: addressParts?.[2] ?? '',
+                    postalCode: dto.applicant.postalCode,
+                    city: dto.applicant.city,
+                  },
+                }
+              : undefined,
+          },
+        },
     areas: {
       create: {
         roadName: usageDetails.road.trim(),
@@ -77,7 +86,6 @@ export function mapCreateRoadPermit(
           usageDetails.locationDescription?.trim() || null,
       },
     },
-    // Contact-person placeholders are created when actors are saved.
     trafficCalmingMeasures: {
       create: dto.roadMarking.trafficPrecautions.map((measure) => ({
         type: measure.type as TrafficCalmingMeasureType,

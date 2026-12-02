@@ -1,11 +1,19 @@
+import { randomInt, randomUUID } from 'node:crypto';
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { roadPermitSubmission } from '../../../test/fixtures/road-permit.js';
 import { AppModule } from '../../app.module.js';
-import { Status, TrafficChange } from '../../generated/prisma/enums.js';
+import {
+  DocumentType,
+  SignPlanType,
+  Status,
+  TrafficChange,
+} from '../../generated/prisma/enums.js';
+import { DocumentsService } from '../documents/documents.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { R2Service } from '../r2/r2.service.js';
 
 // This suite writes to PostgreSQL. Use a disposable database with migrations applied.
 const databaseUrl = process.env.DATABASE_URL;
@@ -13,12 +21,17 @@ const databaseUrl = process.env.DATABASE_URL;
 describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  let uploads: DocumentsService;
 
   beforeAll(async () => {
     vi.stubEnv('DATABASE_URL', databaseUrl);
+    vi.stubEnv('R2_BUCKET_NAME', 'test-private-documents');
     const fixture = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(R2Service)
+      .useValue({ upload: vi.fn().mockResolvedValue({}), delete: vi.fn() })
+      .compile();
     app = fixture.createNestApplication();
     app.setGlobalPrefix('api');
     app.useGlobalPipes(
@@ -30,6 +43,7 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
     );
     await app.init();
     prisma = fixture.get(PrismaService);
+    uploads = fixture.get(DocumentsService);
   });
 
   afterAll(async () => {
@@ -61,6 +75,26 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
     const accessWays = 'Access from the south via the service road.';
     const dto = {
       ...roadPermitSubmission,
+      applicant: {
+        ...roadPermitSubmission.applicant,
+        email: `${randomUUID()}@example.com`,
+        cvr: String(randomInt(10000000, 100000000)),
+      },
+      documents: [
+        await uploads.upload(
+          {
+            name: 'Marking plan',
+            applicationId: caseNumber,
+            documentType: DocumentType.SignPlan,
+            signPlanType: SignPlanType.AttachSpecificMarkingPlan,
+          },
+          {
+            buffer: Buffer.from('drawing'),
+            originalname: 'plan.pdf',
+            mimetype: 'application/pdf',
+          } as Express.Multer.File,
+        ),
+      ],
       roadMarking: {
         ...roadPermitSubmission.roadMarking,
         accessWays,

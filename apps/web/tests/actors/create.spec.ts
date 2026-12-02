@@ -1,18 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { actor, openActorStep, startApplication } from './actors.helpers';
-
-test.beforeEach(async ({ page }) => {
-  await page.route('**/api/actors?*', (route) =>
-    route.fulfill({ json: [actor] }),
-  );
-});
+import {
+  actor,
+  openActorStep,
+  saveApplication,
+  startApplication,
+} from './actors.helpers';
 
 test('navigation opens actors and expands their details', async ({ page }) => {
-  const actorRequest = page.waitForRequest('**/api/actors?*');
-  const caseNumber = await startApplication(page);
-  expect(
-    new URL((await actorRequest).url()).searchParams.get('caseNumber'),
-  ).toBe(caseNumber);
+  await startApplication(page);
   const toggle = page.getByRole('button', { name: actor.name, exact: true });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.click();
@@ -27,7 +22,7 @@ test('empty list allows creation, validates input, and cancels within the actor 
   page,
 }) => {
   await page.route('**/api/actors?*', (route) => route.fulfill({ json: [] }));
-  await startApplication(page);
+  await startApplication(page, []);
   await expect(
     page.getByText('Der er endnu ingen aktører på ansøgningen.'),
   ).toBeVisible();
@@ -46,10 +41,6 @@ test('empty list allows creation, validates input, and cancels within the actor 
 test('creates an actor for the current application without leaving its step', async ({
   page,
 }) => {
-  let created = false;
-  await page.route('**/api/actors?*', (route) =>
-    route.fulfill({ json: created ? [actor] : [] }),
-  );
   await page.route('https://adressevaelger.dk/husnumre/soeg?*', (route) =>
     route.fulfill({
       json: {
@@ -82,25 +73,12 @@ test('creates an actor for the current application without leaving its step', as
         },
       }),
   );
-  const caseNumber = await startApplication(page);
+  await startApplication(page, []);
   const applicationURL = page.url();
-  await page.route('**/api/actors', async (route) => {
-    expect(route.request().method()).toBe('POST');
-    expect(route.request().postDataJSON()).toMatchObject({
-      applicationCaseNumber: caseNumber,
-      role: actor.role,
-      name: actor.name,
-      email: actor.email,
-      phoneNumber: actor.phoneNumber,
-      address: {
-        street: actor.address.street,
-        houseNumber: actor.address.houseNumber,
-        postalCode: actor.address.postalCode,
-        city: actor.address.city,
-      },
-    });
-    created = true;
-    await route.fulfill({ status: 201, json: actor });
+  let actorRequests = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/actors'))
+      actorRequests++;
   });
   await page.getByRole('button', { name: 'Opret aktør', exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'Opret aktør' });
@@ -131,7 +109,8 @@ test('creates an actor for the current application without leaving its step', as
     page.getByRole('button', { name: actor.name, exact: true }),
   ).toBeVisible();
   await expect(page).toHaveURL(applicationURL);
-  expect(created).toBe(true);
+  expect(actorRequests).toBe(0);
+  await saveApplication(page);
   await page.reload();
   await openActorStep(page);
   await expect(
@@ -156,25 +135,24 @@ test('placeholder application routes are no longer available', async ({
   }
 });
 
-test('failed actor load can be retried', async ({ page }) => {
-  let unavailable = true;
-  await page.route('**/api/actors?*', (route) =>
-    route.fulfill({
-      status: unavailable ? 503 : 200,
-      json: unavailable ? { message: 'Unavailable' } : [actor],
-    }),
+test('failed draft saving retains actor input and allows retry', async ({
+  page,
+}) => {
+  const caseNumber = await startApplication(page);
+  await page.route(
+    `**/api/road-permit/${caseNumber}`,
+    (route) =>
+      route.request().method() === 'PATCH'
+        ? route.fulfill({ status: 503 })
+        : route.continue(),
+    { times: 1 },
   );
-  await startApplication(page);
-  await expect(page.getByRole('alert')).toContainText(
-    'Aktørerne kunne ikke hentes.',
-  );
-  await expect(
-    page.getByRole('button', { name: 'Opret aktør', exact: true }),
-  ).toBeDisabled();
-  unavailable = false;
-  await page.getByRole('button', { name: 'Prøv igen' }).click();
+  await page.getByRole('button', { name: 'Gem kladde', exact: true }).click();
+  await expect(page.getByText('Anna Jensen', { exact: true })).toBeVisible();
+  await saveApplication(page);
+  await page.reload();
+  await openActorStep(page);
   await expect(
     page.getByRole('button', { name: actor.name, exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('alert')).toHaveCount(0);
 });

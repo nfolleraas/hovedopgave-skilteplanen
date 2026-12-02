@@ -10,6 +10,11 @@ type ActorWithDetails = Prisma.ActorGetPayload<{
 export class ActorsRepository {
   private client: Pick<PrismaService, 'actor'>;
 
+  /**
+   * Initializes the module dependencies.
+   * @param prisma - The application-managed database client
+   * @returns The initialized class instance
+   */
   constructor(private readonly prisma: PrismaService) {
     this.client = prisma;
   }
@@ -53,11 +58,15 @@ export class ActorsRepository {
 
   /**
    * Creates an actor and returns its address and contact persons.
+   * @param transaction - Optional shared submission transaction
    * @param data - Actor fields and relations to create
    * @returns The created actor with its address and contact persons
    */
-  create(data: Prisma.ActorCreateInput): Promise<ActorWithDetails> {
-    return this.client.actor.create({
+  create(
+    data: Prisma.ActorCreateInput,
+    transaction?: Prisma.TransactionClient,
+  ): Promise<ActorWithDetails> {
+    return (transaction ?? this.client).actor.create({
       data,
       include: { address: true, contactPersons: true },
     });

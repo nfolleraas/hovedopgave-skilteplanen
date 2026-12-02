@@ -5,6 +5,7 @@ model Application {
   type                   ApplicationType
   status                 Status                  @default(Draft)
   roadPermitDraft        Json?
+  documentUploads        Json?
   contactPersons         ContactPerson[]
   feedbacks              Feedback[]
   trafficCalmingMeasures TrafficCalmingMeasure[]

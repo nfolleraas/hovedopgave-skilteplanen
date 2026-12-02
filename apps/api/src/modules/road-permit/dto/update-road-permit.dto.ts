@@ -1,6 +1,13 @@
 import type { CreateRoadPermitDto } from './create-road-permit.dto.js';
 
 export class UpdateRoadPermitDto {
+  actors?: CreateRoadPermitDto['actors'];
+  documents?: CreateRoadPermitDto['documents'];
+  applicant?: Partial<CreateRoadPermitDto['applicant']>;
+  applicantId?: string;
+  caseWorkerId?: string;
+  confirmed?: boolean;
+  contactInformation?: Partial<CreateRoadPermitDto['contactInformation']>;
   title?: string;
   municipalityName?: string | null;
   materials?: CreateRoadPermitDto['materials'];

@@ -7,7 +7,6 @@ import { DocumentsService } from './documents.service.js';
 import { CreateDocumentDto } from './dto/create-document.dto.js';
 
 describe('DocumentsService', () => {
-  const originalPublicUrl = process.env.PUBLIC_URL;
   let service: DocumentsService;
   let repository: {
     add: ReturnType<typeof vi.fn>;
@@ -17,18 +16,18 @@ describe('DocumentsService', () => {
   };
   let r2Service: {
     upload: ReturnType<typeof vi.fn>;
+    download: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
-    process.env.PUBLIC_URL = 'https://documents.example.com/';
     repository = {
       add: vi.fn(),
       getAll: vi.fn(),
       get: vi.fn(),
       delete: vi.fn(),
     };
-    r2Service = { upload: vi.fn(), delete: vi.fn() };
+    r2Service = { upload: vi.fn(), delete: vi.fn(), download: vi.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -39,15 +38,6 @@ describe('DocumentsService', () => {
     }).compile();
 
     service = module.get<DocumentsService>(DocumentsService);
-  });
-
-  afterAll(() => {
-    if (originalPublicUrl === undefined) {
-      delete process.env.PUBLIC_URL;
-      return;
-    }
-
-    process.env.PUBLIC_URL = originalPublicUrl;
   });
 
   it('should be defined', () => {
@@ -77,11 +67,10 @@ describe('DocumentsService', () => {
         uuid: 'document-1',
       });
       expect(repository.add).toHaveBeenCalledWith({
+        uuid: expect.any(String),
         name: 'Traffic plan',
         documentType: DocumentType.Other,
-        url: expect.stringMatching(
-          /^https:\/\/documents\.example\.com\/applications\/APP-123\/documents\//,
-        ),
+        url: expect.stringMatching(/^\/api\/documents\/[^/]+\/file$/),
         r2ObjectKey: expect.stringMatching(
           new RegExp(`^applications/APP-123/documents/.*\\.${extension}$`),
         ),
@@ -139,30 +128,34 @@ describe('DocumentsService', () => {
     expect(repository.add).not.toHaveBeenCalled();
   });
 
-  it.each([undefined, 'not-a-url', 'ftp://documents.example.com'])(
-    'rejects invalid PUBLIC_URL configuration before uploading: %s',
-    async (publicUrl) => {
-      if (publicUrl === undefined) {
-        delete process.env.PUBLIC_URL;
-      } else {
-        process.env.PUBLIC_URL = publicUrl;
-      }
-      const dto = {
-        name: 'Traffic plan',
-        applicationId: 'APP-123',
-      } as CreateDocumentDto;
+  it('downloads private objects and uses the storage response media type', async () => {
+    repository.get.mockResolvedValue({
+      uuid: 'document-1',
+      name: 'Traffic plan',
+      r2ObjectKey: 'documents/file.pdf',
+      url: '/api/documents/document-1/file',
+    });
+    r2Service.download.mockResolvedValue({
+      Body: { transformToByteArray: async () => new Uint8Array([1, 2, 3]) },
+      ContentType: 'application/pdf',
+    });
 
-      await expect(
-        service.create(dto, {
-          buffer: Buffer.from('document'),
-          mimetype: 'application/pdf',
-          originalname: 'traffic-plan.pdf',
-        } as Express.Multer.File),
-      ).rejects.toThrow(/PUBLIC_URL/);
-      expect(r2Service.upload).not.toHaveBeenCalled();
-      expect(repository.add).not.toHaveBeenCalled();
-    },
-  );
+    await expect(service.download('document-1')).resolves.toEqual({
+      bytes: new Uint8Array([1, 2, 3]),
+      name: 'Traffic plan',
+      contentType: 'application/pdf',
+    });
+    expect(r2Service.download).toHaveBeenCalledWith('documents/file.pdf');
+    await expect(service.findOne('document-1')).resolves.toMatchObject({
+      url: '/api/documents/document-1/file',
+    });
+  });
+
+  it('rejects a missing document before accessing storage', async () => {
+    repository.get.mockResolvedValue(null);
+    await expect(service.download('missing')).rejects.toThrow('not found');
+    expect(r2Service.download).not.toHaveBeenCalled();
+  });
 
   it('delegates application-scoped reads and deletes to the repository', async () => {
     const documents = [{ uuid: 'document-1' }];

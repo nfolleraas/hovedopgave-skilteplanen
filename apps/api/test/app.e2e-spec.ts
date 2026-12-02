@@ -5,14 +5,18 @@ import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { TrafficChange } from './../src/generated/prisma/enums.js';
 import { PrismaService } from '../src/modules/prisma/prisma.service.js';
+import { R2Service } from '../src/modules/r2/r2.service.js';
 
 describe('AppModule (e2e)', () => {
   let app: INestApplication<App>;
   const prisma = {
     $queryRaw: vi.fn(),
+    $transaction: vi.fn(async (run) => run(prisma)),
     municipality: { findMany: vi.fn() },
     application: {
       create: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
       updateMany: vi.fn(),
       findFirst: vi.fn(),
     },
@@ -20,9 +24,15 @@ describe('AppModule (e2e)', () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
+    prisma.application.findUnique.mockResolvedValue({
+      caseNumber: 'permit-1',
+      documentUploads: [],
+    });
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
+      .overrideProvider(R2Service)
+      .useValue({ upload: vi.fn(), delete: vi.fn() })
       .overrideProvider(PrismaService)
       .useValue(prisma)
       .compile();
@@ -107,7 +117,7 @@ describe('AppModule (e2e)', () => {
   });
 
   afterEach(async () => {
-    await app.close();
+    await app?.close();
   });
 
   it('rejects bad submission and draft fields with a field-specific 400', async () => {

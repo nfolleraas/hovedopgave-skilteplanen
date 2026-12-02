@@ -7,6 +7,8 @@ import {
   TrafficChange,
   Usage,
 } from '../../generated/prisma/enums.js';
+import { ActorsService } from '../actors/actors.service.js';
+import { DocumentsService } from '../documents/documents.service.js';
 import { MunicipalityService } from '../municipality/municipality.service.js';
 import { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
@@ -30,6 +32,11 @@ describe('RoadPermitService', () => {
     const module = await Test.createTestingModule({
       providers: [
         RoadPermitService,
+        { provide: ActorsService, useValue: { createForSubmission: vi.fn() } },
+        {
+          provide: DocumentsService,
+          useValue: { attach: vi.fn(), saveDraft: vi.fn() },
+        },
         { provide: RoadPermitRepository, useValue: repository },
         { provide: MunicipalityService, useValue: municipalities },
       ],
@@ -97,6 +104,7 @@ describe('RoadPermitService', () => {
           }),
         },
       }),
+      expect.any(Function),
     );
   });
 
@@ -129,6 +137,7 @@ describe('RoadPermitService', () => {
     expect(repository.submit).toHaveBeenCalledWith(
       'permit-1',
       expect.objectContaining({ trafficChanges: changes }),
+      expect.any(Function),
     );
   });
 
@@ -186,6 +195,7 @@ describe('RoadPermitService', () => {
           }),
         },
       }),
+      expect.any(Function),
     );
   });
 
@@ -205,6 +215,7 @@ describe('RoadPermitService', () => {
             }),
           },
         }),
+        expect.any(Function),
       );
     },
   );
@@ -243,14 +254,18 @@ describe('RoadPermitService', () => {
         },
       });
 
-      expect(repository.update).toHaveBeenCalledWith('permit-42', {
-        roadMarking: {
-          trafficChanges: [
-            TrafficChange.SpeedLimitWorkZone,
-            TrafficChange.SpeedLimitTrafficSafety,
-          ],
+      expect(repository.update).toHaveBeenCalledWith(
+        'permit-42',
+        {
+          roadMarking: {
+            trafficChanges: [
+              TrafficChange.SpeedLimitWorkZone,
+              TrafficChange.SpeedLimitTrafficSafety,
+            ],
+          },
         },
-      });
+        expect.any(Function),
+      );
     },
   );
 
@@ -322,7 +337,11 @@ describe('RoadPermitService', () => {
     repository.update.mockReturnValue(result);
 
     expect(service.update('permit-42', dto)).toBe(result);
-    expect(repository.update).toHaveBeenCalledExactlyOnceWith('permit-42', dto);
+    expect(repository.update).toHaveBeenCalledExactlyOnceWith(
+      'permit-42',
+      dto,
+      expect.any(Function),
+    );
   });
 
   it('rejects incorrect types in unfinished fields before saving', () => {

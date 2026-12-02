@@ -17,6 +17,7 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
   const r2Service = {
     delete: vi.fn(),
     upload: vi.fn(),
+    download: vi.fn(),
   };
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -51,6 +52,10 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    r2Service.download.mockResolvedValue({
+      Body: { transformToByteArray: async () => fileContents },
+      ContentType: 'application/pdf',
+    });
     r2Service.delete.mockResolvedValue({});
     r2Service.upload.mockResolvedValue({});
   });
@@ -60,6 +65,7 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
       where: { caseNumber: applicationId },
     });
     await app?.close();
+    vi.unstubAllEnvs();
   }, 30_000);
 
   it('creates, lists, reads, and deletes a document', async () => {
@@ -109,6 +115,20 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
           uuid: createdDocument.uuid,
         });
       });
+
+    expect(createdDocument.url).toBe(
+      `/api/documents/${createdDocument.uuid}/file`,
+    );
+    await request(app.getHttpServer())
+      .get(createdDocument.url)
+      .expect(200)
+      .expect('Content-Type', /application\/pdf/)
+      .expect(({ body }) => {
+        expect(Buffer.from(body)).toEqual(fileContents);
+      });
+    expect(r2Service.download).toHaveBeenCalledWith(
+      createdDocument.r2ObjectKey,
+    );
 
     await request(app.getHttpServer())
       .delete(`/api/documents/${createdDocument.uuid}`)

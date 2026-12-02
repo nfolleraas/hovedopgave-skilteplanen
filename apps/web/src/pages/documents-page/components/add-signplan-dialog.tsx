@@ -19,6 +19,8 @@ import type { Document } from '../document.types.js';
 import DocumentDropZone from './document-drop-zone.js';
 
 type AddSignplanDialogProps = {
+  draftMode?: boolean;
+  onUploadStateChange?: (uploading: boolean) => void;
   applicationId: string;
   onClose: () => void;
   onDocumentsUploaded: (documents: Document[]) => void;
@@ -32,6 +34,8 @@ type AddSignplanDialogProps = {
  */
 export default function AddSignplanDialog({
   applicationId,
+  draftMode,
+  onUploadStateChange,
   onClose,
   onDocumentsUploaded,
   open,
@@ -84,7 +88,9 @@ export default function AddSignplanDialog({
               <DocumentDropZone
                 applicationId={applicationId}
                 documentType="SignPlan"
+                draftMode={draftMode}
                 onDocumentsUploaded={onDocumentsUploaded}
+                onUploadStateChange={onUploadStateChange}
               />
             </Stack>
           </Box>

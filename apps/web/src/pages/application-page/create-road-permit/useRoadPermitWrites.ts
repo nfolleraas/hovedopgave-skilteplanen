@@ -4,7 +4,6 @@ import {
   saveRoadPermitDraft,
   submitRoadPermitApplication,
 } from '../../../api/roadPermit.api';
-import type { SavedActor } from '../../actors-page/actor.types';
 import type { CompanyInformation, SubmissionStatus } from './formTypes';
 import type {
   RoadPermitApplication,
@@ -35,6 +34,11 @@ type RejectedSelection =
   | { field: 'municipality'; value: string | null }
   | { field: 'material' | 'trafficChange'; value: string };
 
+/**
+ * Classifies an application write failure for user-facing feedback.
+ * @param error - error
+ * @returns The operation result
+ */
 function getWriteFailure(error: unknown): WriteFailure {
   if (!isAxiosError(error)) return 'unexpected';
   if (error.response?.status === 409) return 'conflict';
@@ -50,7 +54,12 @@ function getWriteFailure(error: unknown): WriteFailure {
   return 'unexpected';
 }
 
-/** Resolves the API's index against the submitted snapshot, even after edits. */
+/**
+ * Resolves the API's index against the submitted snapshot, even after edits.
+ * @param error - error
+ * @param application - application
+ * @returns The operation result
+ */
 function getRejectedSelection(
   error: unknown,
   application: RoadPermitApplication,
@@ -77,16 +86,14 @@ function getRejectedSelection(
 }
 
 /**
- * Saves permit drafts and submits actors through the legacy contact fields.
+ * Saves and submits the complete current application snapshot.
  * @param caseNumber - The application draft's case number
  * @param currentDraft - The current permit form snapshot
- * @param actors - The actors saved for the application
  * @returns The permit write state and action handlers
  */
 export function useRoadPermitWrites(
   caseNumber: string,
   currentDraft: RoadPermitDraft,
-  actors: SavedActor[],
 ) {
   const [submissionStatus, setSubmissionStatus] =
     useState<SubmissionStatus>('idle');
@@ -103,7 +110,10 @@ export function useRoadPermitWrites(
   const hasUnsavedChanges =
     currentSnapshot !== savedSnapshot && submissionStatus !== 'success';
 
-  /** Saves the current snapshot without requiring a complete application. */
+  /**
+   * Saves the current snapshot without requiring a complete application.
+   * @returns The operation result
+   */
   async function handleSave() {
     if (writePending.current || submissionStatus === 'success') return false;
 
@@ -135,8 +145,12 @@ export function useRoadPermitWrites(
 
     const { title, municipalityName, materials, usageDetails, roadMarking } =
       currentDraft;
-    const [primaryActor] = actors;
+    const [primaryActor] = currentDraft.actors ?? [];
     const application: RoadPermitApplication = {
+      actors: currentDraft.actors ?? [],
+      documents: currentDraft.documents ?? [],
+      applicantId: currentDraft.applicantId,
+      caseWorkerId: currentDraft.caseWorkerId,
       title,
       municipalityName,
       materials,
@@ -151,7 +165,7 @@ export function useRoadPermitWrites(
         email: primaryActor?.email ?? '',
       },
       roadMarking,
-      applicant: exampleApplicant,
+      applicant: currentDraft.applicant ?? exampleApplicant,
       confirmed,
     };
 

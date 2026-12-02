@@ -12,7 +12,11 @@ type DocumentsPageProps = {
   listHeadingLevel?: 'h2' | 'h3';
 };
 
-/** Renders document uploads and the application-scoped document table. */
+/**
+ * Renders document uploads and the application-scoped document table.
+ * @param props - The component properties
+ * @returns The operation result
+ */
 export default function DocumentsPage({
   applicationId,
   documentsState,
@@ -31,7 +35,9 @@ export default function DocumentsPage({
         <DocumentDropZone
           applicationId={applicationId}
           documentType="Other"
+          draftMode={documentsState.draftMode}
           onDocumentsUploaded={documentsState.addDocuments}
+          onUploadStateChange={documentsState.onUploadStateChange}
         />
         <Box
           sx={{
@@ -52,8 +58,10 @@ export default function DocumentsPage({
 
       <AddSignplanDialog
         applicationId={applicationId}
+        draftMode={documentsState.draftMode}
         onClose={() => setIsAddSignplanDialogOpen(false)}
         onDocumentsUploaded={documentsState.addDocuments}
+        onUploadStateChange={documentsState.onUploadStateChange}
         open={isAddSignplanDialogOpen}
       />
 

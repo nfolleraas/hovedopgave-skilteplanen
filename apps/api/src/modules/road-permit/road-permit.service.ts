@@ -4,6 +4,8 @@ import {
   Injectable,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { ActorsService } from '../actors/actors.service.js';
+import { DocumentsService } from '../documents/documents.service.js';
 import { MunicipalityService } from '../municipality/municipality.service.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
@@ -14,17 +16,35 @@ import {
 
 @Injectable()
 export class RoadPermitService {
+  /**
+   * Initializes the module dependencies.
+   * @param roadPermitRepository - road permit repository
+   * @param municipalities - municipalities
+   * @param actors - actors
+   * @param documents - The document lifecycle service
+   * @returns The initialized class instance
+   */
   constructor(
     private readonly roadPermitRepository: RoadPermitRepository,
     private readonly municipalities: MunicipalityService,
+    private readonly actors: ActorsService,
+    private readonly documents: DocumentsService,
   ) {}
 
-  /** Starts a blank road-permit application. */
+  /**
+   * Starts a blank road-permit application.
+   * @returns The operation result
+   */
   create() {
     return this.roadPermitRepository.create();
   }
 
-  /** Checks the required submission fields and sends the existing draft for processing. */
+  /**
+   * Checks the required submission fields and sends the existing draft for processing.
+   * @param id - id
+   * @param input - input
+   * @returns The operation result
+   */
   async submit(id: string, input: unknown) {
     const dto = parseRoadPermitSubmission(input);
     const data = mapCreateRoadPermit(dto);
@@ -36,15 +56,25 @@ export class RoadPermitService {
         code: 'MUNICIPALITY_UNAVAILABLE',
       });
     }
-    return this.roadPermitRepository.submit(id, data);
+    return this.roadPermitRepository.submit(id, data, async (transaction) => {
+      await this.documents.attach(transaction, id, dto.documents ?? []);
+      await this.actors.createForSubmission(transaction, id, dto.actors ?? []);
+    });
   }
 
-  /** Returns the summaries of applications in Draft status. */
+  /**
+   * Returns the summaries of applications in Draft status.
+   * @returns The operation result
+   */
   findAll() {
     return this.roadPermitRepository.findAll();
   }
 
-  /** Loads the saved form values for the given draft case number. */
+  /**
+   * Loads the saved form values for the given draft case number.
+   * @param id - id
+   * @returns The operation result
+   */
   async findOne(id: string) {
     const draft = await this.roadPermitRepository.findOne(id);
     try {
@@ -61,12 +91,28 @@ export class RoadPermitService {
     }
   }
 
-  /** Saves an unfinished form without applying submission validation. */
+  /**
+   * Saves an unfinished form without applying submission validation.
+   * @param id - id
+   * @param input - input
+   * @returns The operation result
+   */
   update(id: string, input: unknown) {
-    return this.roadPermitRepository.update(id, parseRoadPermitDraft(input));
+    const dto = parseRoadPermitDraft(input);
+    return this.roadPermitRepository.update(id, dto, async (transaction) => {
+      dto.documents = await this.documents.saveDraft(
+        transaction,
+        id,
+        dto.documents ?? [],
+      );
+    });
   }
 
-  /** Passes the numeric permit ID to the repository for removal. */
+  /**
+   * Passes the numeric permit ID to the repository for removal.
+   * @param id - id
+   * @returns The operation result
+   */
   remove(id: number) {
     return this.roadPermitRepository.remove(id);
   }

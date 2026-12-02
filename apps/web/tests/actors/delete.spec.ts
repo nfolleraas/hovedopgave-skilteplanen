@@ -1,23 +1,18 @@
 import { expect, test } from '@playwright/test';
-import { actor, openActorStep, startApplication } from './actors.helpers';
-
-test.beforeEach(async ({ page }) => {
-  await page.route('**/api/actors?*', (route) =>
-    route.fulfill({ json: [actor] }),
-  );
-});
+import {
+  actor,
+  openActorStep,
+  saveApplication,
+  startApplication,
+} from './actors.helpers';
 
 test('delete requires confirmation and restores focus after success', async ({
   page,
 }) => {
-  let deleted = false;
-  await page.route('**/api/actors?*', (route) =>
-    route.fulfill({ json: deleted ? [] : [actor] }),
-  );
-  await page.route(`**/api/actors/${actor.uuid}`, async (route) => {
-    expect(route.request().method()).toBe('DELETE');
-    deleted = true;
-    await route.fulfill({ status: 204 });
+  let deleteRequests = 0;
+  page.on('request', (request) => {
+    if (request.method() === 'DELETE' && request.url().includes('/api/actors/'))
+      deleteRequests++;
   });
   await startApplication(page);
   await page.getByRole('button', { name: `Slet ${actor.name}` }).click();
@@ -25,7 +20,7 @@ test('delete requires confirmation and restores focus after success', async ({
   await expect(dialog).toContainText(actor.name);
   await dialog.getByRole('button', { name: 'Annuller' }).click();
   await expect(dialog).toBeHidden();
-  expect(deleted).toBe(false);
+  expect(deleteRequests).toBe(0);
   await page.getByRole('button', { name: `Slet ${actor.name}` }).click();
   await dialog.getByRole('button', { name: 'Slet', exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -35,7 +30,8 @@ test('delete requires confirmation and restores focus after success', async ({
   await expect(
     page.getByRole('button', { name: 'Opret aktør', exact: true }),
   ).toBeFocused();
-  expect(deleted).toBe(true);
+  expect(deleteRequests).toBe(0);
+  await saveApplication(page);
   await expect(
     page.getByRole('button', { name: actor.name, exact: true }),
   ).toHaveCount(0);
@@ -46,21 +42,20 @@ test('delete requires confirmation and restores focus after success', async ({
   ).toBeVisible();
 });
 
-test('failed deletion keeps the actor and allows retry', async ({ page }) => {
-  await page.route(`**/api/actors/${actor.uuid}`, (route) =>
-    route.fulfill({ status: 500, json: { message: 'Unavailable' } }),
-  );
+test('unsaved actor removal leaves the saved draft available on reload', async ({
+  page,
+}) => {
   await startApplication(page);
+  await saveApplication(page);
   await page.getByRole('button', { name: `Slet ${actor.name}` }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByRole('dialog', { name: 'Bekræft sletning' });
   await dialog.getByRole('button', { name: 'Slet', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toContainText(
-    'Aktøren kunne ikke slettes. Prøv igen.',
-  );
+  await expect(dialog).toBeHidden();
   await expect(
-    dialog.getByRole('button', { name: 'Slet', exact: true }),
-  ).toBeEnabled();
-  await dialog.getByRole('button', { name: 'Annuller' }).click();
+    page.getByRole('button', { name: actor.name, exact: true }),
+  ).toHaveCount(0);
+  await page.reload();
+  await openActorStep(page);
   await expect(
     page.getByRole('button', { name: actor.name, exact: true }),
   ).toBeVisible();

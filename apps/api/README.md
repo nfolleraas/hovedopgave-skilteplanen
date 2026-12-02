@@ -142,3 +142,88 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+
+## Atomic application drafts and private document uploads
+
+The road-permit form keeps actors, contacts, permit fields and document references
+in frontend state. Saving a draft stores the complete snapshot in
+Application.roadPermitDraft. Incomplete field values are allowed; submission
+applies module-owned validation.
+
+POST /api/documents/uploads reuses the existing R2 transport, file-type checks,
+document UI and sign-plan DTOs. It uploads to the private bucket configured by
+R2_BUCKET_NAME, shared by draft uploads and submitted documents, with public
+access disabled. There is no separate private bucket setting. It records server-owned
+upload receipts in Application.documentUploads; there is no additional Upload
+model. Completion is recorded only after the storage write succeeds. The existing
+standalone document and sign-plan endpoints remain available for their original
+flows.
+
+Configure the existing bucket name in the deployment environment using the
+[API environment template](.env.example). Disable public access in Cloudflare R2,
+including any public development URL or custom domain serving that bucket. This is
+an infrastructure setting; the API does not change it. PUBLIC_URL and
+R2_PRIVATE_BUCKET_NAME are no longer used for documents. Existing objects do not
+need to move when making the current bucket private.
+
+Document records do not store a bucket or media type. File access uses the
+configured R2_BUCKET_NAME and the Content-Type returned by R2 on download.
+
+New documents store /api/documents/:uuid/file URLs. Document and sign-plan reads
+return those stored URLs without rewriting them. Draft previews
+use /api/documents/uploads/:uuid/file?applicationId=.... Both routes return file
+contents through the API with private, no-store response caching.
+
+Authorization placeholders are located directly in each endpoint in the
+[documents controller](src/modules/documents/documents.controller.ts) (including
+upload endpoints) and
+[sign-plans controller](src/modules/sign-plans/sign-plans.controller.ts).
+These TODO(auth) comments currently allow requests. The login branch must
+implement authenticated user and application permission checks at those points. A private bucket prevents direct public storage access; the API does not
+yet restrict access by user. Upload completion and application-scope validation
+remain active independently of that placeholder.
+
+Submission sends the current snapshot in one request. The road-permit service
+coordinates actor/contact creation and document/sign-plan attachment, and the
+repository owns a single transaction shared by every participating write.
+The permit, materials, areas, applicant/caseworker links, InProgress status and
+snapshot clearing commit together. Failure rolls back submission records and
+preserves the saved snapshot and private uploads. Submission performs no file
+moves or external storage writes. Repeated or concurrent submissions cannot
+create another permit after a successful submission.
+
+### Retention and independent cleanup
+
+Unreferenced uploads have a seven-day grace period. A saved draft reference
+protects its object for as long as that reference exists. Removing a reference
+from a saved draft starts a fresh seven-day period; editing the frontend alone
+does not delete an object. Attached documents are protected regardless of age.
+The deadline controls orphan cleanup, not whether an old saved document can be
+submitted.
+
+Schedule this command once per day from the repository root:
+
+```bash
+bun run --cwd apps/api documents:cleanup
+```
+
+Cleanup checks database references again under the same application lock as
+save/submit, then marks an orphan for deletion before calling R2. Failed object
+deletions remain retryable. It also scans old objects under pending-documents/
+to find files whose application was deleted. Cleanup does not run during
+submission and must not be replaced by a blanket bucket expiration policy.
+
+### Verification
+
+Run the API unit and PostgreSQL integration suites:
+
+```bash
+bun run --cwd apps/api test
+bun run --cwd apps/api test:api
+```
+
+The atomic submission integration suite mocks R2 while using real PostgreSQL.
+It covers rollback after actor/document creation, restored snapshots, retry,
+concurrent submissions, upload ownership/completion, private previews and cleanup.
+Apply committed migrations to the development/test database before running it.

@@ -10,6 +10,8 @@ import {
 } from '../utils/summarize-document-uploads.js';
 
 type UseDocumentUploadOptions = {
+  draftMode?: boolean;
+  onUploadStateChange?: (uploading: boolean) => void;
   applicationId: string;
   documentType: DocumentType;
   onDocumentsUploaded: (documents: Document[]) => void;
@@ -22,6 +24,8 @@ type UseDocumentUploadOptions = {
  */
 export function useDocumentUpload({
   applicationId,
+  draftMode,
+  onUploadStateChange,
   documentType,
   onDocumentsUploaded,
 }: UseDocumentUploadOptions) {
@@ -32,6 +36,7 @@ export function useDocumentUpload({
   /**
    * Dismisses the upload alert for one failure reason.
    * @param reason - The failure reason to dismiss
+   * @returns The operation result
    */
   const dismissFailure = (reason: DocumentUploadFailureReason) => {
     setFailures((currentFailures) =>
@@ -41,6 +46,7 @@ export function useDocumentUpload({
 
   /**
    * Dismisses the successful upload status.
+   * @returns The operation result
    */
   const dismissSuccess = () => {
     setSuccessfulUploadCount(0);
@@ -59,11 +65,12 @@ export function useDocumentUpload({
     setFailures([]);
     setSuccessfulUploadCount(0);
     setIsUploading(true);
+    onUploadStateChange?.(true);
 
     try {
       const uploadResults = await Promise.all(
         files.map((file) =>
-          uploadDocumentFile(file, applicationId, documentType),
+          uploadDocumentFile(file, applicationId, documentType, draftMode),
         ),
       );
       const summary = summarizeDocumentUploads(uploadResults);
@@ -76,6 +83,7 @@ export function useDocumentUpload({
       setFailures(summary.failures);
     } finally {
       setIsUploading(false);
+      onUploadStateChange?.(false);
     }
   };
 

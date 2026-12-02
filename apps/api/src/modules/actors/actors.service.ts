@@ -9,12 +9,21 @@ import { ActorRole, Availability } from '../../generated/prisma/enums.js';
 import { AddressService } from '../address/address.service.js';
 import { ApplicationsRepository } from '../applications/applications.repository.js';
 import { ActorsRepository } from './actors.repository.js';
+import type { ActorDraftDto } from './dto/actor-draft.dto.js';
 import { CreateActorDto } from './dto/create-actor.dto.js';
 import { UpdateActorDto } from './dto/update-actor.dto.js';
 import { ActorMapper } from './mappers/actor.mapper.js';
 
 @Injectable()
 export class ActorsService {
+  /**
+   * Initializes the module dependencies.
+   * @param applicationsRepository - applications repository
+   * @param actorsRepository - actors repository
+   * @param actorMapper - actor mapper
+   * @param addressService - address service
+   * @returns The initialized class instance
+   */
   constructor(
     private readonly applicationsRepository: ApplicationsRepository,
     private readonly actorsRepository: ActorsRepository,
@@ -77,6 +86,46 @@ export class ActorsService {
 
       return repository.create(data);
     });
+  }
+
+  /**
+   * Creates validated actor drafts and their contacts inside the application's transaction.
+   * @param transaction - The shared submission transaction client
+   * @param applicationCaseNumber - The application being submitted
+   * @param actors - The fully validated actor drafts
+   * @returns A promise that resolves after every actor and contact has been created
+   */
+  async createForSubmission(
+    transaction: Prisma.TransactionClient,
+    applicationCaseNumber: string,
+    actors: ActorDraftDto[],
+  ): Promise<void> {
+    for (const actor of actors) {
+      const dto = { ...actor, applicationCaseNumber };
+      const data = this.actorMapper.toCreateInput(
+        actor.role === ActorRole.Private
+          ? { ...dto, cvrNumber: null, department: null }
+          : dto,
+      );
+      const contact =
+        actor.contactPerson ??
+        (actor.role !== ActorRole.Private
+          ? {
+              name: 'PLACEHOLDER kontaktperson',
+              email: 'placeholder@example.com',
+              phoneNumber: '00000000',
+            }
+          : undefined);
+      if (contact)
+        data.contactPersons = {
+          create: {
+            ...contact,
+            availability: contact.availability ?? Availability.AllDay,
+            application: { connect: { caseNumber: applicationCaseNumber } },
+          },
+        };
+      await this.actorsRepository.create(data, transaction);
+    }
   }
 
   /**
@@ -152,6 +201,14 @@ export class ActorsService {
     });
   }
 
+  /**
+   * Rejects an actor identity already linked to the selected application.
+   * @param repository - repository
+   * @param identity - identity
+   * @param application - application
+   * @param excludeUuid - exclude uuid
+   * @returns The operation result
+   */
   private async rejectDuplicate(
     repository: Pick<ActorsRepository, 'findDuplicate'>,
     identity: { cvrNumber: string | null; email: string },

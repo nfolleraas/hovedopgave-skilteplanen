@@ -1,3 +1,4 @@
+import { randomInt, randomUUID } from 'node:crypto';
 import type { CreateRoadPermitDto } from '../../src/modules/road-permit/dto/create-road-permit.dto.js';
 
 export const roadPermitSubmission: CreateRoadPermitDto = {
@@ -42,9 +43,9 @@ export const roadPermitSubmission: CreateRoadPermitDto = {
     contactPerson: '',
     directPhone: '',
     mobile: '',
-    email: 'applicant@example.com',
+    email: `${randomUUID()}@example.com`,
     companyPhone: '87654321',
-    cvr: '12345678',
+    cvr: String(randomInt(10000000, 100000000)),
   },
   confirmed: true,
 };

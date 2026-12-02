@@ -59,7 +59,9 @@ export default defineConfig({
       url: `${apiURL}/api/health`,
     },
     {
-      command: 'bun run vite --host 127.0.0.1 --port 4173 --strictPort',
+      // Playwright owns the strict test port; project-wide Vite locks may outlive test workers.
+      command:
+        'bun run vite --host 127.0.0.1 --port 4173 --strictPort --bypass-lock',
       env: {
         API_PROXY_TARGET: apiURL,
         VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN: 'playwright-fixture',

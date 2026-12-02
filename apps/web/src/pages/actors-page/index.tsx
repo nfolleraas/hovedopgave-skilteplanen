@@ -18,6 +18,11 @@ import { reportError } from '../../lib/report-error.js';
 import type { SavedActor } from './actor.types.js';
 import type { ActorsPageContext } from './actors-page.context.js';
 
+/**
+ * Handles actors page.
+ * @param props - The component properties
+ * @returns The operation result
+ */
 export default function ActorsPage({
   context,
   onCreate,
@@ -40,6 +45,11 @@ export default function ActorsPage({
   const restoreFocusAfterDelete = useRef(false);
   const isDeleteOpen = actorToDelete !== null;
 
+  /**
+   * Expands or collapses the selected actor details.
+   * @param uuid - uuid
+   * @returns Nothing after completing the operation
+   */
   function toggleActor(uuid: string): void {
     setExpandedActors((current) => {
       const next = new Set(current);
@@ -61,24 +71,37 @@ export default function ActorsPage({
     }
   }, [deleteDialogExited, isDeleteOpen, isLoading, loadFailed]);
 
+  /**
+   * Selects an actor for deletion confirmation.
+   * @param actor - actor
+   * @returns Nothing after completing the operation
+   */
   function openDeleteDialog(actor: SavedActor): void {
     setDeleteDialogExited(false);
     setDeleteFailed(false);
     setActorToDelete(actor);
   }
 
+  /**
+   * Dismisses deletion confirmation when no deletion is running.
+   * @returns Nothing after completing the operation
+   */
   function closeDeleteDialog(): void {
     if (isDeleting) return;
     setActorToDelete(null);
     setDeleteFailed(false);
   }
 
+  /**
+   * Removes the selected actor using the current persistence strategy.
+   * @returns The operation result
+   */
   async function deleteActor(): Promise<void> {
     if (!actorToDelete || isDeleting) return;
     setIsDeleting(true);
     setDeleteFailed(false);
     try {
-      await deleteActorRequest(actorToDelete.uuid);
+      await (context.deleteActor ?? deleteActorRequest)(actorToDelete.uuid);
       setStatusMessage(t('actors.deleted', { name: actorToDelete.name }));
       restoreFocusAfterDelete.current = true;
       setActors((current) =>

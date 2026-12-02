@@ -4,16 +4,30 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Document } from '../../generated/prisma/client.js';
+import type { Document, Prisma } from '../../generated/prisma/client.js';
 import { DocumentType } from '../../generated/prisma/enums.js';
 import { getAllowedDocumentFileExtension } from '../../utils/allowed-document-file-extensions.js';
 import { R2Service } from '../r2/r2.service.js';
+import { documentFileUrl } from './document-file-url.js';
+import {
+  documentRetentionMs,
+  parseDocumentUpload,
+  readDocumentUploads,
+} from './document-uploads.validation.js';
 import { DocumentsRepository } from './documents.repository.js';
 import { CreateDocumentDto } from './dto/create-document.dto.js';
+import type { DocumentDraftReferenceDto } from './dto/document-draft-reference.dto.js';
+import type { DocumentUploadTrackingDto } from './dto/document-upload-tracking.dto.js';
 import { mapCreateDocument } from './mappers/document.mapper.js';
 
 @Injectable()
 export class DocumentsService {
+  /**
+   * Initializes the module dependencies.
+   * @param documentsRepository - documents repository
+   * @param r2Service - r2service
+   * @returns The initialized class instance
+   */
   constructor(
     private readonly documentsRepository: DocumentsRepository,
     private readonly r2Service: R2Service,
@@ -30,8 +44,6 @@ export class DocumentsService {
     file: Express.Multer.File,
   ): Promise<Document> {
     if (!file) throw new BadRequestException('A document file is required.');
-
-    const publicUrl = this.getPublicUrl();
 
     const extension = getAllowedDocumentFileExtension(
       file.originalname,
@@ -51,7 +63,8 @@ export class DocumentsService {
       );
     }
 
-    const key = `applications/${dto.applicationId}/documents/${randomUUID()}.${extension}`;
+    const uuid = randomUUID();
+    const key = `applications/${dto.applicationId}/documents/${uuid}.${extension}`;
 
     try {
       await this.r2Service.upload(key, file.buffer, file.mimetype);
@@ -60,9 +73,12 @@ export class DocumentsService {
       throw error;
     }
 
-    const url = `${publicUrl}/${key}`;
+    const url = documentFileUrl(uuid);
 
-    const mappedCreateDocument = mapCreateDocument(dto, url, key);
+    const mappedCreateDocument = {
+      ...mapCreateDocument(dto, url, key),
+      uuid,
+    };
 
     try {
       return await this.documentsRepository.add(mappedCreateDocument);
@@ -126,28 +142,334 @@ export class DocumentsService {
   }
 
   /**
-   * Validates and normalizes the configured public object URL.
-   * @returns The public URL without trailing slashes
+   * Downloads a persisted document from private storage.
+   * @param uuid - The persisted document identifier
+   * @returns The stored bytes and response metadata
    */
-  private getPublicUrl(): string {
-    const configuredPublicUrl = process.env.PUBLIC_URL?.trim();
-    if (!configuredPublicUrl) {
-      throw new Error('PUBLIC_URL must be configured.');
-    }
+  async download(
+    uuid: string,
+  ): Promise<{ bytes: Uint8Array; name: string; contentType: string }> {
+    const document = await this.findOne(uuid);
+    const result = await this.r2Service.download(document.r2ObjectKey);
+    if (!result.Body)
+      throw new Error('Document storage returned no file body.');
+    return {
+      bytes: await result.Body.transformToByteArray(),
+      name: document.name,
+      contentType: result.ContentType ?? 'application/octet-stream',
+    };
+  }
 
-    let publicUrl: URL;
-    try {
-      publicUrl = new URL(configuredPublicUrl);
-    } catch (error) {
-      throw new Error('PUBLIC_URL must be a valid HTTP or HTTPS URL.', {
-        cause: error,
-      });
-    }
+  /**
+   * Requires the shared private bucket used by all application documents.
+   * @returns The configured private upload bucket name
+   */
+  private bucket(): string {
+    const bucket = process.env.R2_BUCKET_NAME?.trim();
+    if (!bucket)
+      throw new Error(
+        'R2_BUCKET_NAME must identify the private bucket for all application documents.',
+      );
+    return bucket;
+  }
 
-    if (publicUrl.protocol !== 'http:' && publicUrl.protocol !== 'https:') {
-      throw new Error('PUBLIC_URL must be a valid HTTP or HTTPS URL.');
-    }
+  /**
+   * Exposes display metadata and an application-scoped preview URL for a receipt.
+   * @param applicationId - The owning application
+   * @param upload - The server-owned upload receipt
+   * @returns Document metadata suitable for the existing document UI
+   */
+  private display(
+    applicationId: string,
+    upload: DocumentUploadTrackingDto,
+  ): DocumentDraftReferenceDto {
+    return {
+      uuid: upload.uuid,
+      name: upload.name,
+      documentType: upload.documentType,
+      date: upload.date,
+      applicationId,
+      url: `/api/documents/uploads/${upload.uuid}/file?applicationId=${encodeURIComponent(applicationId)}`,
+    };
+  }
 
-    return configuredPublicUrl.replace(/\/+$/, '');
+  /**
+   * Uploads bytes privately while deferring Document and SignPlan records until submission.
+   * @param input - Untrusted document or sign-plan metadata
+   * @param file - The selected PDF or image
+   * @returns The completed upload reference and display metadata
+   */
+  async upload(
+    input: unknown,
+    file: Express.Multer.File,
+  ): Promise<DocumentDraftReferenceDto> {
+    const dto = parseDocumentUpload(input);
+    if (!file?.buffer?.length)
+      throw new BadRequestException('A document file is required.');
+    const extension = getAllowedDocumentFileExtension(
+      file.originalname,
+      file.mimetype,
+    );
+    if (!extension)
+      throw new BadRequestException(
+        'Only PDF, JPG, and PNG files are allowed.',
+      );
+    const bucket = this.bucket();
+    const uuid = randomUUID();
+    const upload: DocumentUploadTrackingDto = {
+      uuid,
+      name: dto.name.trim(),
+      documentType: dto.documentType,
+      r2ObjectKey: `pending-documents/${encodeURIComponent(dto.applicationId)}/${uuid}.${extension}`,
+      date: new Date().toISOString(),
+      completed: false,
+      deleting: false,
+      saved: false,
+      cleanupAfter: new Date(Date.now() + documentRetentionMs).toISOString(),
+      signPlan:
+        'signPlanType' in dto
+          ? { signPlanType: dto.signPlanType, group: dto.group, plan: dto.plan }
+          : null,
+    };
+    await this.documentsRepository.reserveUpload(dto.applicationId, upload);
+    // Completion is acknowledged only after R2 succeeds; failed writes remain cleanup candidates.
+    await this.r2Service.upload(
+      upload.r2ObjectKey,
+      file.buffer,
+      file.mimetype,
+      bucket,
+    );
+    await this.documentsRepository.completeUpload(dto.applicationId, uuid);
+    return this.display(dto.applicationId, upload);
+  }
+
+  /**
+   * Resolves references against trusted ownership and completion metadata under the application lock.
+   * @param transaction - The caller's application transaction
+   * @param applicationId - The owning application
+   * @param references - The current draft's document references
+   * @returns The stored receipt collection and selected completed receipts
+   */
+  private async resolve(
+    transaction: Prisma.TransactionClient,
+    applicationId: string,
+    references: DocumentDraftReferenceDto[],
+  ): Promise<{
+    uploads: DocumentUploadTrackingDto[];
+    selected: DocumentUploadTrackingDto[];
+  }> {
+    const application = await this.documentsRepository.lockApplication(
+      transaction,
+      applicationId,
+    );
+    if (!application) throw new NotFoundException('Application not found.');
+    const uploads = readDocumentUploads(application.documentUploads);
+    const selected = references.map((reference) => {
+      const upload = uploads.find((item) => item.uuid === reference.uuid);
+      if (
+        !upload?.completed ||
+        upload.deleting ||
+        reference.applicationId !== applicationId ||
+        reference.documentType !== upload.documentType
+      )
+        throw new BadRequestException(
+          'A document upload is incomplete, unavailable, or belongs to another application.',
+        );
+      return upload;
+    });
+    return { uploads, selected };
+  }
+
+  /**
+   * Protects saved references and starts a fresh grace period for files removed from a saved draft.
+   * @param transaction - The draft-saving transaction
+   * @param applicationId - The owning application
+   * @param references - The complete new document selection
+   * @returns Canonical display metadata for the saved references
+   */
+  async saveDraft(
+    transaction: Prisma.TransactionClient,
+    applicationId: string,
+    references: DocumentDraftReferenceDto[],
+  ): Promise<DocumentDraftReferenceDto[]> {
+    const { uploads, selected } = await this.resolve(
+      transaction,
+      applicationId,
+      references,
+    );
+    const ids = new Set(selected.map((upload) => upload.uuid));
+    for (const upload of uploads) {
+      if (ids.has(upload.uuid)) {
+        upload.saved = true;
+        upload.cleanupAfter = null;
+      } else if (upload.saved) {
+        upload.saved = false;
+        upload.cleanupAfter = new Date(
+          Date.now() + documentRetentionMs,
+        ).toISOString();
+      }
+    }
+    await this.documentsRepository.storeUploads(
+      transaction,
+      applicationId,
+      uploads,
+    );
+    return selected.map((upload) => this.display(applicationId, upload));
+  }
+
+  /**
+   * Creates document and sign-plan records with the same client as every other submission write.
+   * @param transaction - The submission transaction client
+   * @param applicationId - The application being submitted
+   * @param references - The current upload references to attach
+   * @returns A promise that resolves after all document records have been created
+   */
+  async attach(
+    transaction: Prisma.TransactionClient,
+    applicationId: string,
+    references: DocumentDraftReferenceDto[],
+  ): Promise<void> {
+    const { uploads, selected } = await this.resolve(
+      transaction,
+      applicationId,
+      references,
+    );
+    if (
+      !selected.some((upload) => upload.documentType === DocumentType.SignPlan)
+    )
+      throw new BadRequestException(
+        'At least one completed sign plan is required.',
+      );
+    for (const upload of selected) {
+      await this.documentsRepository.add(
+        {
+          uuid: upload.uuid,
+          name: upload.name,
+          documentType: upload.documentType,
+          url: this.display(applicationId, upload).url,
+          r2ObjectKey: upload.r2ObjectKey,
+          date: new Date(upload.date),
+          application: { connect: { caseNumber: applicationId } },
+          ...(upload.signPlan ? { signPlan: { create: upload.signPlan } } : {}),
+        },
+        transaction,
+      );
+    }
+    const attached = new Set(selected.map((upload) => upload.uuid));
+    await this.documentsRepository.storeUploads(
+      transaction,
+      applicationId,
+      uploads.filter((upload) => !attached.has(upload.uuid)),
+    );
+  }
+
+  /**
+   * Streams a completed private upload or submitted document after checking application ownership.
+   * @param applicationId - The application scope supplied by the caller
+   * @param uuid - The upload or document identifier
+   * @returns The bytes and safe response metadata
+   */
+  async downloadUpload(
+    applicationId: string,
+    uuid: string,
+  ): Promise<{ bytes: Uint8Array; name: string; contentType: string }> {
+    if (!applicationId?.trim() || !uuid?.trim())
+      throw new BadRequestException(
+        'An application and upload ID are required.',
+      );
+    const staged = (
+      await this.documentsRepository.getUploads(applicationId)
+    ).find(
+      (upload) => upload.uuid === uuid && upload.completed && !upload.deleting,
+    );
+    const document = staged ? null : await this.documentsRepository.get(uuid);
+    if (!staged && (!document || document.applicationId !== applicationId))
+      throw new NotFoundException('Document not found.');
+    const source = staged ?? document;
+    if (!source) throw new NotFoundException('Document not found.');
+    const result = await this.r2Service.download(
+      source.r2ObjectKey,
+      this.bucket(),
+    );
+    if (!result.Body)
+      throw new Error('Document storage returned no file body.');
+    return {
+      bytes: await result.Body.transformToByteArray(),
+      name: source.name,
+      contentType: result.ContentType ?? 'application/octet-stream',
+    };
+  }
+
+  /**
+   * Deletes a claimed orphan and keeps its receipt retryable when R2 deletion fails.
+   * @param applicationId - The original owning application
+   * @param upload - The upload identity and private object location
+   * @param now - The cleanup comparison time
+   * @returns A promise that resolves after deleting or retaining the object
+   */
+  private async discard(
+    applicationId: string,
+    upload: Pick<DocumentUploadTrackingDto, 'uuid' | 'r2ObjectKey'>,
+    now: Date,
+  ): Promise<void> {
+    if (
+      !(await this.documentsRepository.claimUploadCleanup(
+        applicationId,
+        upload.uuid,
+        upload.r2ObjectKey,
+        now,
+      ))
+    )
+      return;
+    await this.r2Service.delete(upload.r2ObjectKey, this.bucket());
+    await this.documentsRepository.forgetUpload(applicationId, upload.uuid);
+  }
+
+  /**
+   * Cleans expired receipts and old storage objects whose owning application has been deleted.
+   * @returns A promise that resolves after a complete cleanup pass
+   */
+  async cleanup(): Promise<void> {
+    const now = new Date();
+    for (const application of await this.documentsRepository.listUploadApplications()) {
+      for (const upload of readDocumentUploads(application.documentUploads)) {
+        if (
+          upload.deleting ||
+          (upload.cleanupAfter && new Date(upload.cleanupAfter) <= now)
+        )
+          await this.discard(application.caseNumber, upload, now);
+      }
+    }
+    const bucket = this.bucket();
+    let token: string | undefined;
+    do {
+      const page = await this.r2Service.list(
+        'pending-documents/',
+        token,
+        bucket,
+      );
+      for (const object of page.Contents ?? []) {
+        const match = object.Key?.match(
+          /^pending-documents\/([^/]+)\/([\da-f-]+)\.(?:pdf|jpe?g|png)$/i,
+        );
+        if (
+          !match ||
+          !object.Key ||
+          !object.LastModified ||
+          object.LastModified.getTime() + documentRetentionMs > now.getTime()
+        )
+          continue;
+        await this.discard(
+          decodeURIComponent(match[1]),
+          { uuid: match[2], r2ObjectKey: object.Key },
+          now,
+        );
+      }
+      token = page.NextContinuationToken;
+      if (page.IsTruncated && !token)
+        throw new Error(
+          'Storage returned a truncated upload listing without a continuation token.',
+        );
+    } while (token);
   }
 }
