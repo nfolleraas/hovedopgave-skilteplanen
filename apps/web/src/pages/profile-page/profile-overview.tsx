@@ -2,6 +2,7 @@ import { Box, Button, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ApplicantProfile } from '../../api/applicants.api.js';
+import { applicantFieldGridStyles } from '../create-applicant-page/applicant-styles.js';
 
 interface ProfileOverviewProps {
   fields: { name: string; label: string; value?: string }[];
@@ -34,7 +35,7 @@ export default function ProfileOverview({
 
   return (
     <>
-      <Box className="applicant-field-grid" component="dl" sx={{ my: 3 }}>
+      <Box component="dl" sx={[applicantFieldGridStyles, { my: 3 }]}>
         {profileFields.map(({ name, label, value }) => (
           <Box key={name}>
             <Typography component="dt" sx={{ fontWeight: 600 }}>

@@ -13,7 +13,7 @@ test('opens a private profile, cancels, validates and saves changes', async ({
   const name = page.getByRole('textbox', { name: 'Navn', exact: true });
   await edit.click();
   await name.fill('Annulleret navn');
-  await page.getByRole('button', { name: 'Annullér' }).click();
+  await page.getByRole('button', { name: 'Annuller' }).click();
   await expect(page.getByText('Oprindeligt Profilnavn')).toBeVisible();
 
   await edit.click();

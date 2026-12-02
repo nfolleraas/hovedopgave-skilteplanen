@@ -79,7 +79,7 @@ for (const { route, applicantType, heading } of [
     const emailAddress = `${applicantType.toLowerCase()}+test@example.com`;
     await email.fill(emailAddress);
     const addressField = page.getByRole('combobox', { name: 'Adresse' });
-    await addressField.fill('Ve');
+    await addressField.fill('Ves');
     await page.getByRole('option', { name: 'Vestergade', exact: true }).click();
     await expect(addressField).toHaveValue('Vestergade');
     await addressField.fill('Vestergade 1');

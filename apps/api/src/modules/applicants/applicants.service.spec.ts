@@ -7,13 +7,19 @@ import { ApplicantsService } from './applicants.service.js';
 import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
 
 describe('ApplicantsService', () => {
+  const transaction = {} as Prisma.TransactionClient;
+  const addressService = { findMatchingForApplicant: vi.fn() };
   const repository = {
     findActiveProfile: vi.fn(),
     updateActiveProfile: vi.fn(),
-    createApplicant: vi.fn(async (data: CreateApplicantDto) => ({
+    withRegistrationTransaction: vi.fn(
+      (run: (transaction: Prisma.TransactionClient) => Promise<unknown>) =>
+        run(transaction),
+    ),
+    createApplicant: vi.fn(async (data: Prisma.ApplicantCreateInput) => ({
       uuid: 'applicant-1',
       name: data.name,
-      type: data.type === 'business' ? 'Business' : 'Private',
+      type: data.type,
     })),
   };
 
@@ -34,11 +40,12 @@ describe('ApplicantsService', () => {
 
   beforeEach(() => {
     repository.createApplicant.mockClear();
+    addressService.findMatchingForApplicant.mockReset().mockResolvedValue(null);
     repository.findActiveProfile.mockReset();
     repository.updateActiveProfile.mockReset();
     service = new ApplicantsService(
       repository as unknown as ApplicantsRepository,
-      { findMatchingForApplicant: vi.fn() } as unknown as AddressService,
+      addressService as unknown as AddressService,
     );
   });
 
@@ -59,10 +66,15 @@ describe('ApplicantsService', () => {
     );
     expect(repository.createApplicant).toHaveBeenCalledWith(
       {
-        ...validApplicant,
+        name: validApplicant.name,
+        type: 'Private',
+        phoneNumber: validApplicant.phoneNumber,
         email: 'test@example.com',
+        cvrNumber: null,
+        mitIdKey: null,
+        address: { create: validApplicant.address },
       },
-      expect.any(Function),
+      transaction,
     );
   });
 
@@ -77,10 +89,31 @@ describe('ApplicantsService', () => {
 
     expect(repository.createApplicant).toHaveBeenCalledWith(
       {
-        ...businessApplicant,
+        name: businessApplicant.name,
+        type: 'Business',
+        phoneNumber: businessApplicant.phoneNumber,
         email: 'test@example.com',
+        cvrNumber: '12345678',
+        mitIdKey: null,
+        address: { create: businessApplicant.address },
       },
-      expect.any(Function),
+      transaction,
+    );
+  });
+
+  it('connects the address found in the registration transaction', async () => {
+    const existing = { uuid: 'address-1' };
+    addressService.findMatchingForApplicant.mockResolvedValue(existing);
+
+    await service.createApplicant(validApplicant);
+
+    expect(addressService.findMatchingForApplicant).toHaveBeenCalledWith(
+      validApplicant.address,
+      transaction,
+    );
+    expect(repository.createApplicant).toHaveBeenCalledWith(
+      expect.objectContaining({ address: { connect: existing } }),
+      transaction,
     );
   });
 
@@ -97,12 +130,8 @@ describe('ApplicantsService', () => {
     await service.createApplicant({ ...validApplicant, cvrNumber: '12345678' });
 
     expect(repository.createApplicant).toHaveBeenCalledWith(
-      {
-        ...validApplicant,
-        email: 'test@example.com',
-        cvrNumber: undefined,
-      },
-      expect.any(Function),
+      expect.objectContaining({ type: 'Private', cvrNumber: null }),
+      transaction,
     );
   });
 

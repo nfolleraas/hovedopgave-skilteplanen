@@ -7,8 +7,8 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import type { ApplicantProfile } from './applicants.repository.js';
 import { ApplicantsService } from './applicants.service.js';
+import type { ApplicantProfile } from './dto/applicant-profile.dto.js';
 import { CreateApplicantDto } from './dto/create-applicant.dto.js';
 import { UpdateApplicantDto } from './dto/update-applicant.dto.js';
 

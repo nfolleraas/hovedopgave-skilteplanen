@@ -18,12 +18,14 @@ function sleep(ms: number): Promise<void> {
  */
 async function waitForHost(host: string, timeoutMs: number): Promise<void> {
   const startedAt = Date.now();
+  let cause: unknown;
 
   while (Date.now() - startedAt < timeoutMs) {
     try {
       await dns.lookup(host);
       return;
-    } catch {
+    } catch (error: unknown) {
+      cause = error;
       await sleep(250);
     }
   }
@@ -31,6 +33,7 @@ async function waitForHost(host: string, timeoutMs: number): Promise<void> {
   throw new Error(
     `Could not resolve database host "${host}" within ${timeoutMs}ms. ` +
       'Ensure the devcontainer docker compose services are running.',
+    { cause },
   );
 }
 
@@ -47,6 +50,7 @@ async function waitForPort(
   timeoutMs: number,
 ): Promise<void> {
   const startedAt = Date.now();
+  let cause: unknown;
 
   while (Date.now() - startedAt < timeoutMs) {
     try {
@@ -70,7 +74,8 @@ async function waitForPort(
       });
 
       return;
-    } catch {
+    } catch (error: unknown) {
+      cause = error;
       await sleep(250);
     }
   }
@@ -78,6 +83,7 @@ async function waitForPort(
   throw new Error(
     `Could not connect to database at ${host}:${port} within ${timeoutMs}ms. ` +
       'Ensure Postgres is running and reachable from the test environment.',
+    { cause },
   );
 }
 

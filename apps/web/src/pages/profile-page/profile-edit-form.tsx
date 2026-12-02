@@ -5,6 +5,7 @@ import type {
   ApplicantProfileError,
   ApplicantProfileInput,
 } from '../../api/applicants.api.js';
+import { applicantFieldGridStyles } from '../create-applicant-page/applicant-styles.js';
 
 export type ProfileSaveError = 'saveError' | 'connectionError';
 
@@ -54,7 +55,7 @@ export default function ProfileEditForm({
               : t('profile.saveError')}
           </Alert>
         )}
-        <Box className="applicant-field-grid">
+        <Box sx={applicantFieldGridStyles}>
           {fields.map(({ name, label, type, autoComplete }) => {
             const invalid = invalidFields.has(name);
             return (

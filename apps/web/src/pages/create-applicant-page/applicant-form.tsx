@@ -5,14 +5,18 @@ import { useNavigate } from 'react-router';
 import type { VerifiedAddress } from '../../api/addresses.api.js';
 import { createApplicant } from '../../api/applicants.api.js';
 import { type CompanyDetails, lookupCompany } from '../../api/companies.api.js';
-import { applicantInputFocusStyles } from '../../lib/applicant-input-styles.js';
+import { routes } from '../../app/router.js';
 import { reportError } from '../../lib/report-error.js';
 import ApplicantFields, {
   type ApplicantContact,
   type ApplicantErrors,
   type ApplicantField,
 } from './applicant-fields.js';
-import { isEightDigits } from './applicant-validation.js';
+import { applicantInputFocusStyles } from './applicant-styles.js';
+import {
+  isEightDigits,
+  validateApplicantForm,
+} from './applicant-validation.js';
 
 type ApplicantType = 'business' | 'private';
 
@@ -161,41 +165,20 @@ export default function ApplicantForm({
     const email = String(formData.get('email') ?? '').trim();
     const phoneNumber = String(formData.get('phone') ?? '').trim();
     const cvrNumber = cvr.trim();
-    const nextErrors: ApplicantErrors = {};
     const nameInput = form.elements.namedItem('name');
-    const emailInput = form.elements.namedItem('email');
-
-    if (!name) {
-      nextErrors.name = isBusiness
-        ? t('applicantRegistration.errors.businessNameRequired')
-        : t('applicantRegistration.errors.privateNameRequired');
-    } else if (
-      nameInput instanceof HTMLInputElement &&
-      !nameInput.validity.valid
-    ) {
-      nextErrors.name = isBusiness
-        ? t('applicantRegistration.errors.businessNameInvalid')
-        : t('applicantRegistration.errors.privateNameInvalid');
-    }
-    if (!isEightDigits(phoneNumber)) {
-      nextErrors.phoneNumber = t('applicantRegistration.errors.phoneInvalid');
-    }
-    if (
-      !email ||
-      (emailInput instanceof HTMLInputElement && !emailInput.validity.valid)
-    )
-      nextErrors.email = t('applicantRegistration.errors.emailInvalid');
-    if (!selectedAddress) {
-      nextErrors.address = t('applicantRegistration.errors.addressRequired');
-    }
-    if (isBusiness) {
-      if (!isEightDigits(cvrNumber)) {
-        nextErrors.cvrNumber = t('applicantRegistration.errors.cvrInvalid');
-      } else if (company?.cvrNumber !== cvrNumber) {
-        nextErrors.cvrNumber =
-          errors.cvrNumber ?? t('applicantRegistration.errors.cvrUnconfirmed');
-      }
-    }
+    const nextErrors = validateApplicantForm({
+      name,
+      nameValid:
+        !(nameInput instanceof HTMLInputElement) || nameInput.validity.valid,
+      email,
+      phoneNumber,
+      hasAddress: Boolean(selectedAddress),
+      isBusiness,
+      cvrNumber,
+      verifiedCvr: company?.cvrNumber,
+      cvrError: errors.cvrNumber,
+      translate: t,
+    });
 
     setErrors(nextErrors);
     setSubmitError(null);
@@ -223,7 +206,7 @@ export default function ApplicantForm({
 
   if (received) {
     return (
-      <Container className="applicant-form" component="main" maxWidth="md">
+      <Container component="main" maxWidth="md">
         <title>{title}</title>
         <Typography component="h1" sx={{ mt: 5, mb: 3 }} variant="h4">
           {title}
@@ -231,7 +214,11 @@ export default function ApplicantForm({
         <Alert role="status" severity="info">
           {t('applicantRegistration.received')}
         </Alert>
-        <Button onClick={() => navigate('/')} sx={{ mt: 3 }} variant="outlined">
+        <Button
+          onClick={() => navigate(routes.home)}
+          sx={{ mt: 3 }}
+          variant="outlined"
+        >
           {t('applicantRegistration.backHome')}
         </Button>
       </Container>
@@ -239,12 +226,7 @@ export default function ApplicantForm({
   }
 
   return (
-    <Container
-      className="applicant-form"
-      component="main"
-      maxWidth="md"
-      sx={applicantInputFocusStyles}
-    >
+    <Container component="main" maxWidth="md" sx={applicantInputFocusStyles}>
       <title>{title}</title>
       <Box component="form" noValidate onSubmit={handleSubmit} sx={{ mt: 5 }}>
         <Typography component="h1" sx={{ mb: 4 }} variant="h4">
@@ -279,7 +261,7 @@ export default function ApplicantForm({
           }}
         >
           <Button
-            onClick={() => navigate('/')}
+            onClick={() => navigate(routes.home)}
             type="button"
             variant="outlined"
           >

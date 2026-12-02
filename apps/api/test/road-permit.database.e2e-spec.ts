@@ -9,16 +9,12 @@ import { mapCreateRoadPermit } from '../src/modules/road-permit/mappers/road-per
 import { RoadPermitRepository } from '../src/modules/road-permit/road-permit.repository.js';
 import { roadPermitSubmission } from './fixtures/road-permit.js';
 
-// This suite writes to PostgreSQL. Use a disposable database with migrations applied.
-const databaseUrl = process.env.DATABASE_URL;
-
-describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
+describe('Road permit transactions (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let permits: RoadPermitRepository;
 
   beforeAll(async () => {
-    vi.stubEnv('DATABASE_URL', databaseUrl);
     const fixture = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -31,7 +27,6 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
 
   afterAll(async () => {
     await app?.close();
-    vi.unstubAllEnvs();
   });
 
   /**

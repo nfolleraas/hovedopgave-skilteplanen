@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Applicant, Prisma } from '../../generated/prisma/client.js';
-import { toAddressCreateInput } from '../address/mappers/address.mapper.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
+import type { ApplicantProfile } from './dto/applicant-profile.dto.js';
 
 const profileFields = {
   name: true,
@@ -11,10 +10,6 @@ const profileFields = {
   phoneNumber: true,
   cvrNumber: true,
 } satisfies Prisma.ApplicantSelect;
-
-export type ApplicantProfile = Prisma.ApplicantGetPayload<{
-  select: typeof profileFields;
-}>;
 
 @Injectable()
 export class ApplicantsRepository {
@@ -74,46 +69,34 @@ export class ApplicantsRepository {
   }
 
   /**
-   * Saves a new applicant and writes its audit entry in one transaction.
-   * Matching addresses are reused when they are not linked to a municipality.
-   * @param data - Validated applicant fields and normalized address.
-   * @param findAddress - Address lookup to run inside the registration transaction.
-   * @returns The created applicant.
+   * Opens a transaction shared by address matching and registration writes.
+   * @param run - Operations that use the same transaction client
+   * @returns The result of the committed registration transaction
+   */
+  withRegistrationTransaction<T>(
+    run: (transaction: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction(run, { isolationLevel: 'ReadCommitted' });
+  }
+
+  /**
+   * Saves a new applicant and its audit entry.
+   * @param data - Prepared applicant and address persistence input
+   * @param transaction - Open registration transaction
+   * @returns The created applicant
    */
   async createApplicant(
-    data: CreateApplicantDto,
-    findAddress: (
-      transaction: Prisma.TransactionClient,
-    ) => Promise<{ uuid: string } | null>,
+    data: Prisma.ApplicantCreateInput,
+    transaction: Prisma.TransactionClient,
   ): Promise<Applicant> {
-    const address = toAddressCreateInput(data.address);
-
-    return this.prisma.$transaction(
-      async (tx) => {
-        const existing = await findAddress(tx);
-
-        const applicant = await tx.applicant.create({
-          data: {
-            name: data.name,
-            type: data.type === 'private' ? 'Private' : 'Business',
-            phoneNumber: data.phoneNumber,
-            email: data.email,
-            cvrNumber:
-              data.type === 'business' ? (data.cvrNumber ?? null) : null,
-            mitIdKey: null,
-            address: existing ? { connect: existing } : { create: address },
-          },
-        });
-        await tx.auditLog.create({
-          data: {
-            action: 'applicant.created',
-            targetApplicantId: applicant.uuid,
-            details: { applicantName: applicant.name, type: applicant.type },
-          },
-        });
-        return applicant;
+    const applicant = await transaction.applicant.create({ data });
+    await transaction.auditLog.create({
+      data: {
+        action: 'applicant.created',
+        targetApplicantId: applicant.uuid,
+        details: { applicantName: applicant.name, type: applicant.type },
       },
-      { isolationLevel: 'ReadCommitted' },
-    );
+    });
+    return applicant;
   }
 }

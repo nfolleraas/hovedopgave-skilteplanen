@@ -7,12 +7,13 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { ApplicantAddressDto } from './applicant-address.dto.js';
 import {
+  applicantCvrPattern,
+  applicantPhonePattern,
   businessNamePattern,
-  phoneOrCvrPattern,
   trimApplicantField,
-} from './applicant-field-rules.js';
+} from '../rules/applicant-rules.js';
+import { ApplicantAddressDto } from './applicant-address.dto.js';
 
 export class CreateApplicantDto {
   @Transform(trimApplicantField)
@@ -23,7 +24,9 @@ export class CreateApplicantDto {
   type!: 'private' | 'business';
 
   @Transform(trimApplicantField)
-  @Matches(phoneOrCvrPattern, { message: 'Phone number must contain 8 digits' })
+  @Matches(applicantPhonePattern, {
+    message: 'Phone number must contain 8 digits',
+  })
   phoneNumber!: string;
 
   @Transform(trimApplicantField)
@@ -38,7 +41,7 @@ export class CreateApplicantDto {
     (dto: CreateApplicantDto, value: unknown) =>
       dto.type === 'business' || value !== undefined,
   )
-  @Matches(phoneOrCvrPattern, { message: 'CVR number must contain 8 digits' })
+  @Matches(applicantCvrPattern, { message: 'CVR number must contain 8 digits' })
   cvrNumber?: string;
 
   @IsObject()

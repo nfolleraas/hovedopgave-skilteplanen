@@ -144,11 +144,10 @@ The shared `playwright.config.ts` includes the `applicants-chromium` project,
 so `bun run --cwd apps/web test:e2e` runs the applicant tests with the other
 browser projects.
 
-Install Chromium once from the web workspace:
+Install Chromium once from the repository root:
 
 ```sh
-cd apps/web
-bun run playwright install --with-deps chromium
+bun run --cwd apps/web playwright install --with-deps chromium
 ```
 
 To run only the applicant project, use this command from the repository root:

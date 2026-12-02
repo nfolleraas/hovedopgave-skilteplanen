@@ -2,7 +2,8 @@ import { Box, TextField } from '@mui/material';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VerifiedAddress } from '../../api/addresses.api.js';
-import AddressAutocomplete from '../../components/address/address-autocomplete.js';
+import { AddressSearch } from '../../components/ui/address-search/address-search.js';
+import { applicantFieldGridStyles } from './applicant-styles.js';
 
 export interface ApplicantContact {
   name: string;
@@ -58,7 +59,7 @@ export default function ApplicantFields({
         }
       />
 
-      <Box className="applicant-field-grid">
+      <Box sx={applicantFieldGridStyles}>
         <TextField
           autoComplete={isBusiness ? 'organization' : 'name'}
           error={Boolean(errors.name)}
@@ -75,7 +76,8 @@ export default function ApplicantFields({
           required
           slotProps={{
             htmlInput: {
-              // Keep name patterns in sync with the API applicant validator.
+              // Source: apps/api/src/modules/applicants/rules/applicant-rules.ts.
+              // HTML patterns use Unicode sets, so punctuation is escaped.
               pattern: isBusiness
                 ? /(?=.*[\p{L}0-9])[\p{L}\p{M}0-9 .,'’&\x28\x29\x2F\x2D]+/u
                     .source
@@ -121,18 +123,16 @@ export default function ApplicantFields({
           onChange={(event) => onContactChange('email', event.target.value)}
           placeholder={t('applicantRegistration.emailPlaceholder')}
           required
-          slotProps={{
-            htmlInput: { pattern: /[^@]+@[^@+]+\.[^@+]+/.source },
-          }}
           type="email"
           value={contact.email}
         />
 
-        <AddressAutocomplete
-          errorMessage={errors.address}
+        <AddressSearch
+          error={errors.address}
           initialAddress={initialAddress}
           key={addressVersion}
           onChange={onAddressChange}
+          variant="applicant"
         />
         {isBusiness && (
           <TextField

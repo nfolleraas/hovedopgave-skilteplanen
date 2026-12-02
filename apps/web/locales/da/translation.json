@@ -65,17 +65,13 @@
     "emailPlaceholder": "E-mailadresse",
     "cvrLookup": "Slår CVR-nummeret op…",
     "cvrNumber": "CVR-nummer",
-    "address": "Adresse",
     "addressPlaceholder": "Søg efter adresse med husnummer",
     "addressSearching": "Søger efter adresser…",
     "addressHint": "Søg med vejnavn og husnummer, fx Vestergade 1.",
-    "addressClear": "Ryd adresse",
-    "addressOpen": "Vis adresseforslag",
-    "addressClose": "Luk adresseforslag",
     "received": "Du er oprettet i systemet",
     "backHome": "Til forsiden",
     "cancel": "Annuller",
-    "saving": "Gemmer...",
+    "saving": "Gemmer…",
     "save": "Gem ansøger",
     "errors": {
       "businessNameRequired": "Indtast virksomhedens navn.",
@@ -603,7 +599,7 @@
     }
   },
   "profile": {
-    "cancel": "Annullér",
+    "cancel": "Annuller",
     "connectionError": "Ændringerne kunne ikke gemmes på grund af et forbindelsesproblem. Prøv igen om lidt.",
     "cvrNumber": "CVR-nr.",
     "duplicateEmail": "Den angivne e-mailadresse kan ikke bruges. Indtast en anden e-mailadresse.",

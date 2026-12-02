@@ -1,7 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { createApiValidationPipe } from './api-validation.pipe.js';
 import { AppModule } from './app.module.js';
+import { createApiValidationPipe } from './common/api-validation.pipe.js';
 
 /**
  * Configures and starts the NestJS API and its Swagger documentation.

@@ -49,7 +49,10 @@ export function RouteErrorPage(): ReactElement {
   );
 }
 
-/** Renders the shared layout and focuses content after supported route changes. */
+/**
+ * Renders the shared layout and focuses content after supported route changes.
+ * @returns The application navigation, active route, and footer
+ */
 export default function App(): ReactElement {
   const { t } = useTranslation();
   const { pathname } = useLocation();

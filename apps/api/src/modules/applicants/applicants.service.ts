@@ -1,24 +1,29 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type { Applicant } from '../../generated/prisma/client.js';
 import { AddressService } from '../address/address.service.js';
-import {
-  type ApplicantProfile,
-  ApplicantsRepository,
-} from './applicants.repository.js';
-import { personalNamePattern } from './dto/applicant-field-rules.js';
+import { ApplicantsRepository } from './applicants.repository.js';
+import type { ApplicantProfile } from './dto/applicant-profile.dto.js';
 import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
 import type { UpdateApplicantDto } from './dto/update-applicant.dto.js';
+import {
+  normalizeApplicantAddress,
+  toApplicantCreateInput,
+} from './mappers/applicant.mapper.js';
 import {
   isApplicantUniqueConflict,
   mapApplicantError,
 } from './mappers/applicant-error.mapper.js';
+import { personalNamePattern } from './rules/applicant-rules.js';
 
 @Injectable()
 export class ApplicantsService {
+  private readonly logger = new Logger(ApplicantsService.name);
+
   /**
    * Creates the service with its applicant persistence dependency.
    *
@@ -125,31 +130,30 @@ export class ApplicantsService {
   ): Promise<Applicant | undefined> {
     this.requireValidNameForType(data.name.trim(), data.type === 'business');
 
-    const normalizedData: CreateApplicantDto = {
-      ...data,
-      name: data.name.trim(),
-      email: data.email.trim().toLowerCase(),
-      cvrNumber: data.type === 'business' ? data.cvrNumber?.trim() : undefined,
-      address: {
-        ...data.address,
-        street: data.address.street.trim().normalize('NFC').replace(/ +/g, ' '),
-        city: data.address.city.trim().normalize('NFC').replace(/ +/g, ' '),
-        houseNumber: data.address.houseNumber.toUpperCase(),
-      },
-    };
+    const address = normalizeApplicantAddress(data.address);
 
     try {
-      return await this.applicantsRepository.createApplicant(
-        normalizedData,
-        (transaction) =>
-          this.addressService.findMatchingForApplicant(
-            normalizedData.address,
+      return await this.applicantsRepository.withRegistrationTransaction(
+        async (transaction) => {
+          const existingAddress =
+            await this.addressService.findMatchingForApplicant(
+              address,
+              transaction,
+            );
+          return this.applicantsRepository.createApplicant(
+            toApplicantCreateInput(data, address, existingAddress),
             transaction,
-          ),
+          );
+        },
       );
     } catch (error: unknown) {
       // Registration acknowledges known and new applicants identically.
-      if (isApplicantUniqueConflict(error)) return undefined;
+      if (isApplicantUniqueConflict(error)) {
+        this.logger.log(
+          'Applicant registration received for an existing profile.',
+        );
+        return undefined;
+      }
       mapApplicantError(error, 'create');
     }
   }

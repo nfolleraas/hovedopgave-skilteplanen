@@ -1,10 +1,10 @@
 import { Transform } from 'class-transformer';
 import { Equals, IsEmail, Matches } from 'class-validator';
 import {
+  applicantPhonePattern,
   businessNamePattern,
-  phoneOrCvrPattern,
   trimApplicantField,
-} from './applicant-field-rules.js';
+} from '../rules/applicant-rules.js';
 
 export class UpdateApplicantDto {
   @Transform(trimApplicantField)
@@ -19,7 +19,9 @@ export class UpdateApplicantDto {
   email!: string;
 
   @Transform(trimApplicantField)
-  @Matches(phoneOrCvrPattern, { message: 'Phone number must contain 8 digits' })
+  @Matches(applicantPhonePattern, {
+    message: 'Phone number must contain 8 digits',
+  })
   phoneNumber!: string;
 
   @Equals(undefined, { message: 'CVR number cannot be changed' })

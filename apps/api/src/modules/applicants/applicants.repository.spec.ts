@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Prisma } from '../../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { ApplicantsRepository } from './applicants.repository.js';
-import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
 
 describe('ApplicantsRepository', () => {
   const createdApplicant = {
@@ -9,46 +9,50 @@ describe('ApplicantsRepository', () => {
     name: 'Testvirksomhed',
     type: 'Business',
   };
-  const create = vi.fn(async (_args: unknown) => createdApplicant);
-  const findMatchingForApplicant = vi.fn();
   const transaction = {
-    applicant: { create },
+    applicant: { create: vi.fn().mockResolvedValue(createdApplicant) },
     auditLog: { create: vi.fn() },
   };
+  const transactionClient = transaction as unknown as Prisma.TransactionClient;
   const prisma = {
     $transaction: vi.fn(
-      (callback: (tx: typeof transaction) => Promise<unknown>) =>
-        callback(transaction),
+      (run: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+        run(transactionClient),
     ),
   };
   const repository = new ApplicantsRepository(
     prisma as unknown as PrismaService,
   );
 
-  const applicantData: CreateApplicantDto = {
+  const data: Prisma.ApplicantCreateInput = {
     name: 'Testvirksomhed',
-    type: 'business',
+    type: 'Business',
     phoneNumber: '12345678',
     email: 'test@example.com',
     cvrNumber: '87654321',
-    address: {
-      street: 'Vestergade',
-      houseNumber: '1',
-      postalCode: '8000',
-      city: 'Aarhus C',
-    },
+    address: { connect: { uuid: 'address-1' } },
   };
 
-  beforeEach(() => {
-    create.mockClear();
-    transaction.auditLog.create.mockClear();
-    findMatchingForApplicant.mockReset().mockResolvedValue(null);
+  beforeEach(() => vi.clearAllMocks());
+
+  it('opens a registration transaction with read-committed isolation', async () => {
+    const run = vi.fn().mockResolvedValue(createdApplicant);
+    await expect(repository.withRegistrationTransaction(run)).resolves.toEqual(
+      createdApplicant,
+    );
+    expect(prisma.$transaction).toHaveBeenCalledExactlyOnceWith(run, {
+      isolationLevel: 'ReadCommitted',
+    });
+    expect(run).toHaveBeenCalledExactlyOnceWith(transactionClient);
   });
 
-  it('creates an applicant with a nested address', async () => {
+  it('writes the prepared applicant and audit record to the same transaction', async () => {
     await expect(
-      repository.createApplicant(applicantData, findMatchingForApplicant),
+      repository.createApplicant(data, transactionClient),
     ).resolves.toEqual(createdApplicant);
+    expect(transaction.applicant.create).toHaveBeenCalledExactlyOnceWith({
+      data,
+    });
     expect(transaction.auditLog.create).toHaveBeenCalledExactlyOnceWith({
       data: {
         action: 'applicant.created',
@@ -58,35 +62,6 @@ describe('ApplicantsRepository', () => {
           type: createdApplicant.type,
         },
       },
-    });
-
-    expect(create).toHaveBeenCalledWith({
-      data: {
-        name: 'Testvirksomhed',
-        type: 'Business',
-        phoneNumber: '12345678',
-        email: 'test@example.com',
-        cvrNumber: '87654321',
-        mitIdKey: null,
-        address: {
-          create: {
-            street: 'Vestergade',
-            houseNumber: '1',
-            postalCode: '8000',
-            city: 'Aarhus C',
-          },
-        },
-      },
-    });
-  });
-  it('connects to the existing address', async () => {
-    findMatchingForApplicant.mockResolvedValue({ uuid: 'existing-address' });
-    await repository.createApplicant(applicantData, findMatchingForApplicant);
-    expect(findMatchingForApplicant).toHaveBeenCalledWith(transaction);
-    expect(create).toHaveBeenCalledExactlyOnceWith({
-      data: expect.objectContaining({
-        address: { connect: { uuid: 'existing-address' } },
-      }),
     });
   });
 });

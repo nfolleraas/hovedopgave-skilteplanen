@@ -74,10 +74,10 @@ apps/api/
 │   │   │                      repository, DTOs, mapper, and rules
 │   │   └── auth/              Authentication controller, service, DTOs
 │   ├── prisma/                Prisma NestJS module and service
+│   ├── common/                 Shared HTTP validation pipe
 │   ├── app.controller.ts      Root API controller
 │   ├── app.module.ts          Root NestJS module
 │   ├── app.service.ts         Root API service
-│   ├── api-validation.pipe.ts Shared HTTP validation pipe
 │   └── main.ts                API bootstrap and HTTP configuration
 ├── test/                      Shared test setup and fixtures
 ├── openapi.json               OpenAPI document

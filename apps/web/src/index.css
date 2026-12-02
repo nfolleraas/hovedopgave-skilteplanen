@@ -97,37 +97,12 @@ main {
   transform: translateY(0);
 }
 
-.applicant-field-grid {
-  display: grid;
-  gap: 24px 16px;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-@media (min-width: 900px) {
-  .applicant-field-grid {
-    column-gap: 40px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-:is(.applicant-form, .applicant-profile) .MuiFormHelperText-root.Mui-error {
-  font-size: 0.875rem;
-  line-height: 1.6;
-  margin-inline: 0;
-}
-
 html body :focus-visible,
 html body .MuiInputBase-input:focus-visible,
 html body .MuiButtonBase-root.Mui-focusVisible {
   outline: 3px solid #1562ad;
   outline-offset: 3px;
   box-shadow: 0 0 0 6px #ffffff;
-}
-
-#root
-  :is(.applicant-form, .applicant-profile)
-  .MuiButtonBase-root:is(:focus-visible, .Mui-focusVisible) {
-  filter: brightness(0.8);
 }
 
 @media (prefers-reduced-motion: reduce) {

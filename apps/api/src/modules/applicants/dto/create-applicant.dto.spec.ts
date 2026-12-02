@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { createApiValidationPipe } from '../../../api-validation.pipe.js';
+import { createApiValidationPipe } from '../../../common/api-validation.pipe.js';
 import { CreateApplicantDto } from './create-applicant.dto.js';
 import { UpdateApplicantDto } from './update-applicant.dto.js';
 
