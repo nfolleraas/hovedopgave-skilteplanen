@@ -122,12 +122,6 @@ const submissionShape = object({
   materials,
   usageDetails: object(usageDetails),
   roadMarking: object(roadMarking),
-  documentPlaceholder: object({
-    name: string,
-    DocumentType: string,
-    Doc_URL: string,
-    DateForUpload: string,
-  }),
   applicant: object({
     name: string,
     department: string,
