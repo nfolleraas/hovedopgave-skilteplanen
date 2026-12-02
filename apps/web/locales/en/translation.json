@@ -2,6 +2,11 @@
   "notFound": {
     "title": "Page not found"
   },
+  "routeError": {
+    "title": "Something went wrong",
+    "description": "The page could not be shown. Go to the front page and try again.",
+    "home": "Go to the front page"
+  },
   "navigation": {
     "skipToMain": "Skip to main content",
     "application": "Application",

@@ -2,6 +2,11 @@
   "notFound": {
     "title": "Siden blev ikke fundet"
   },
+  "routeError": {
+    "title": "Der opstod en fejl",
+    "description": "Siden kunne ikke vises. Gå til forsiden, og prøv igen.",
+    "home": "Gå til forsiden"
+  },
   "navigation": {
     "skipToMain": "Spring til hovedindhold",
     "application": "Ansøgning",
