@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { Allow, Equals, Matches } from 'class-validator';
+import { Equals, Matches } from 'class-validator';
 import {
   businessNamePattern,
   emailPattern,
@@ -22,8 +22,4 @@ export class UpdateApplicantDto {
 
   @Equals(undefined, { message: 'CVR number cannot be changed' })
   cvrNumber?: never;
-
-  // Older clients may send the profile type. The service uses the saved type.
-  @Allow()
-  type?: unknown;
 }

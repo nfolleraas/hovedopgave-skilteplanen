@@ -81,10 +81,13 @@ describe('Applicants API', () => {
         .send({ ...update, cvrNumber: '12345678' })
         .expect(400);
 
-      const result = await api
+      const invalidType = await api
         .patch(path)
         .send({ ...update, type: 'Business' })
-        .expect(200);
+        .expect(400);
+      expect(invalidType.body.fields).toEqual(['type']);
+
+      const result = await api.patch(path).send(update).expect(200);
       expect(result.body).toEqual({
         ...update,
         type: 'Private',

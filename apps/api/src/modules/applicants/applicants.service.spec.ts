@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '../../generated/prisma/client.js';
+import type { AddressService } from '../address/address.service.js';
 import { ApplicantsRepository } from './applicants.repository.js';
 import { ApplicantsService } from './applicants.service.js';
 import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
@@ -37,6 +38,7 @@ describe('ApplicantsService', () => {
     repository.updateActiveProfile.mockReset();
     service = new ApplicantsService(
       repository as unknown as ApplicantsRepository,
+      { findMatchingForApplicant: vi.fn() } as unknown as AddressService,
     );
   });
 
@@ -55,10 +57,13 @@ describe('ApplicantsService', () => {
     await expect(service.createApplicant(validApplicant)).resolves.toEqual(
       createdApplicant,
     );
-    expect(repository.createApplicant).toHaveBeenCalledWith({
-      ...validApplicant,
-      email: 'test@example.com',
-    });
+    expect(repository.createApplicant).toHaveBeenCalledWith(
+      {
+        ...validApplicant,
+        email: 'test@example.com',
+      },
+      expect.any(Function),
+    );
   });
 
   it('creates a business applicant with a valid CVR number', async () => {
@@ -70,10 +75,13 @@ describe('ApplicantsService', () => {
 
     await service.createApplicant(businessApplicant);
 
-    expect(repository.createApplicant).toHaveBeenCalledWith({
-      ...businessApplicant,
-      email: 'test@example.com',
-    });
+    expect(repository.createApplicant).toHaveBeenCalledWith(
+      {
+        ...businessApplicant,
+        email: 'test@example.com',
+      },
+      expect.any(Function),
+    );
   });
 
   it('rethrows unexpected registration errors', async () => {
@@ -88,11 +96,14 @@ describe('ApplicantsService', () => {
   it('omits CVR when creating a private applicant', async () => {
     await service.createApplicant({ ...validApplicant, cvrNumber: '12345678' });
 
-    expect(repository.createApplicant).toHaveBeenCalledWith({
-      ...validApplicant,
-      email: 'test@example.com',
-      cvrNumber: undefined,
-    });
+    expect(repository.createApplicant).toHaveBeenCalledWith(
+      {
+        ...validApplicant,
+        email: 'test@example.com',
+        cvrNumber: undefined,
+      },
+      expect.any(Function),
+    );
   });
 
   it('acknowledges duplicate registrations without exposing the conflict', async () => {
@@ -160,12 +171,7 @@ describe('ApplicantsService', () => {
       const updated = { ...profile, ...input };
       repository.updateActiveProfile.mockResolvedValue(updated);
 
-      await expect(
-        service.updateProfile({
-          ...input,
-          type: 'Business',
-        }),
-      ).resolves.toEqual(updated);
+      await expect(service.updateProfile(input)).resolves.toEqual(updated);
 
       expect(repository.updateActiveProfile).toHaveBeenCalledExactlyOnceWith(
         applicantId,

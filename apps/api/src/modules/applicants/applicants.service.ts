@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Applicant } from '../../generated/prisma/client.js';
+import { AddressService } from '../address/address.service.js';
 import {
   type ApplicantProfile,
   ApplicantsRepository,
@@ -22,8 +23,12 @@ export class ApplicantsService {
    * Creates the service with its applicant persistence dependency.
    *
    * @param applicantsRepository - Repository for applicant reads and writes.
+   * @param addressService - Service for reusable applicant addresses.
    */
-  constructor(private readonly applicantsRepository: ApplicantsRepository) {}
+  constructor(
+    private readonly applicantsRepository: ApplicantsRepository,
+    private readonly addressService: AddressService,
+  ) {}
 
   /**
    * Resolves the configured applicant UUID in development mode.
@@ -133,7 +138,14 @@ export class ApplicantsService {
     };
 
     try {
-      return await this.applicantsRepository.createApplicant(normalizedData);
+      return await this.applicantsRepository.createApplicant(
+        normalizedData,
+        (transaction) =>
+          this.addressService.findMatchingForApplicant(
+            normalizedData.address,
+            transaction,
+          ),
+      );
     } catch (error: unknown) {
       // Registration acknowledges known and new applicants identically.
       if (isApplicantUniqueConflict(error)) return undefined;

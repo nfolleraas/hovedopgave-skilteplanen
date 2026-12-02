@@ -184,6 +184,10 @@ test('shows a focus ring when entering applicant details by keyboard', async ({
   await expect(phone).toBeFocused();
   await expect(phone).toHaveCSS('outline-style', 'solid');
   await expect(phone).toHaveCSS('outline-width', '2px');
+  await expect(phone.locator('..')).toHaveCSS(
+    'background-color',
+    'rgba(21, 98, 173, 0.16)',
+  );
 });
 
 test('shows English registration fields and validation messages', async ({

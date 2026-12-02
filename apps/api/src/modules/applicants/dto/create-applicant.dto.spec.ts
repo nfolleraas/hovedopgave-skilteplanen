@@ -31,6 +31,15 @@ describe('Applicant request DTOs', () => {
     expect(result).toMatchObject(applicant);
   });
 
+  it('trims the phone number before validating a registration', async () => {
+    await expect(
+      pipe.transform(
+        { ...applicant, phoneNumber: ' 12345678 ' },
+        { type: 'body', metatype: CreateApplicantDto },
+      ),
+    ).resolves.toMatchObject({ phoneNumber: '12345678' });
+  });
+
   it('accepts punctuation in an applicant company name', async () => {
     const company = {
       ...applicant,

@@ -8,6 +8,7 @@ import {
   getApplicantProfile,
   updateApplicantProfile,
 } from '../../api/applicants.api.js';
+import { applicantInputFocusStyles } from '../../lib/applicant-input-styles.js';
 import ProfileEditForm, { type ProfileSaveError } from './profile-edit-form.js';
 import ProfileOverview from './profile-overview.js';
 
@@ -129,7 +130,10 @@ export default function ProfilePage(): ReactElement {
   return (
     <main className="applicant-profile">
       <title>{t('navigation.profile')}</title>
-      <Container maxWidth="md" sx={{ py: { xs: 4, sm: 8 } }}>
+      <Container
+        maxWidth="md"
+        sx={[{ py: { xs: 4, sm: 8 } }, applicantInputFocusStyles]}
+      >
         <Typography component="h1" sx={{ mb: 3 }} variant="h4">
           {t('navigation.profile')}
         </Typography>

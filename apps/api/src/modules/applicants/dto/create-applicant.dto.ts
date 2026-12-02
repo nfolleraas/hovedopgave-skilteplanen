@@ -22,6 +22,7 @@ export class CreateApplicantDto {
   @IsIn(['private', 'business'])
   type!: 'private' | 'business';
 
+  @Transform(trimApplicantField)
   @Matches(phoneOrCvrPattern, { message: 'Phone number must contain 8 digits' })
   phoneNumber!: string;
 

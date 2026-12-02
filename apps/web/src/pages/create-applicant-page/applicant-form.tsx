@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import type { VerifiedAddress } from '../../api/addresses.api.js';
 import { createApplicant } from '../../api/applicants.api.js';
 import { type CompanyDetails, lookupCompany } from '../../api/companies.api.js';
+import { applicantInputFocusStyles } from '../../lib/applicant-input-styles.js';
 import { reportError } from '../../lib/report-error.js';
 import ApplicantFields, {
   type ApplicantContact,
@@ -235,7 +236,12 @@ export default function ApplicantForm({
   }
 
   return (
-    <Container className="applicant-form" component="main" maxWidth="md">
+    <Container
+      className="applicant-form"
+      component="main"
+      maxWidth="md"
+      sx={applicantInputFocusStyles}
+    >
       <title>{title}</title>
       <Box component="form" noValidate onSubmit={handleSubmit} sx={{ mt: 5 }}>
         <Typography component="h1" sx={{ mb: 4 }} variant="h4">

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AddressRepository } from '../address/address.repository.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { ApplicantsRepository } from './applicants.repository.js';
 import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
@@ -24,7 +23,6 @@ describe('ApplicantsRepository', () => {
   };
   const repository = new ApplicantsRepository(
     prisma as unknown as PrismaService,
-    { findMatchingForApplicant } as unknown as AddressRepository,
   );
 
   const applicantData: CreateApplicantDto = {
@@ -48,9 +46,9 @@ describe('ApplicantsRepository', () => {
   });
 
   it('creates an applicant with a nested address', async () => {
-    await expect(repository.createApplicant(applicantData)).resolves.toEqual(
-      createdApplicant,
-    );
+    await expect(
+      repository.createApplicant(applicantData, findMatchingForApplicant),
+    ).resolves.toEqual(createdApplicant);
     expect(transaction.auditLog.create).toHaveBeenCalledExactlyOnceWith({
       data: {
         action: 'applicant.created',
@@ -83,7 +81,8 @@ describe('ApplicantsRepository', () => {
   });
   it('connects to the existing address', async () => {
     findMatchingForApplicant.mockResolvedValue({ uuid: 'existing-address' });
-    await repository.createApplicant(applicantData);
+    await repository.createApplicant(applicantData, findMatchingForApplicant);
+    expect(findMatchingForApplicant).toHaveBeenCalledWith(transaction);
     expect(create).toHaveBeenCalledExactlyOnceWith({
       data: expect.objectContaining({
         address: { connect: { uuid: 'existing-address' } },

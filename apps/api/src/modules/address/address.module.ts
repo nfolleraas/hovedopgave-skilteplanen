@@ -6,6 +6,6 @@ import { AddressService } from './address.service.js';
 @Module({
   imports: [PrismaModule],
   providers: [AddressService, AddressRepository],
-  exports: [AddressRepository, AddressService],
+  exports: [AddressService],
 })
 export class AddressModule {}
