@@ -43,8 +43,7 @@ export default function ApplicantForm({
 }: ApplicantFormProps): ReactElement {
   const isBusiness = applicantType === 'business';
   const title = isBusiness ? 'Opret erhvervsansøger' : 'Opret privatansøger';
-  const [selectedAddress, setSelectedAddress] =
-    useState<VerifiedAddress | null>(null);
+  const selectedAddressRef = useRef<VerifiedAddress | null>(null);
   const [company, setCompany] = useState<CompanyDetails>();
   const [cvr, setCvr] = useState('');
   const [lookingUpCompany, setLookingUpCompany] = useState(false);
@@ -85,7 +84,7 @@ export default function ApplicantForm({
         phone: result.phoneNumber,
         email: result.email,
       });
-      setSelectedAddress(result.address);
+      selectedAddressRef.current = result.address;
       setAddressVersion((version) => version + 1);
       setErrors({});
     } catch (error: unknown) {
@@ -111,7 +110,9 @@ export default function ApplicantForm({
    * @param field - Field whose error should be cleared.
    */
   function clearError(field: ApplicantField): void {
-    setErrors((previous) => ({ ...previous, [field]: undefined }));
+    setErrors((previous) =>
+      previous[field] ? { ...previous, [field]: undefined } : previous,
+    );
   }
 
   /**
@@ -125,6 +126,7 @@ export default function ApplicantForm({
     event.preventDefault();
     if (isSaving || companyController.current) return;
 
+    const selectedAddress = selectedAddressRef.current;
     const form = event.currentTarget;
     const formData = new FormData(form);
     const name = String(formData.get('name') ?? '').trim();
@@ -304,7 +306,7 @@ export default function ApplicantForm({
             initialAddress={company?.address ?? undefined}
             key={addressVersion}
             onChange={(selection) => {
-              setSelectedAddress(selection);
+              selectedAddressRef.current = selection;
               clearError('address');
             }}
           />
