@@ -207,7 +207,7 @@ layer where it is implemented.
   and other isolated API behavior. Place them next to the file they test and
   name them `<module>.<layer>.spec.ts`.
 - **Backend API tests:** Use API tests for a module's endpoints and their
-  integration with the application boundary. Place them under `apps/api/test/`
+  integration with the application boundary. Place them under `apps/api/modules/<feature>/`
   and name them `*.api-spec.ts`.
 
 Keep tests close to the behavior they verify and use descriptive names for the

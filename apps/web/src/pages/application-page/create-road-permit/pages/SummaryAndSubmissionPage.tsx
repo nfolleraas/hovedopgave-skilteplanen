@@ -1,5 +1,4 @@
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
-import DeleteIcon from '@mui/icons-material/Delete';
 import {
   Alert,
   Box,
@@ -12,13 +11,6 @@ import {
   Divider,
   FormControlLabel,
   FormHelperText,
-  IconButton,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Typography,
   useMediaQuery,
 } from '@mui/material';
@@ -27,6 +19,8 @@ import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { visuallyHidden } from '../../../../components/ui/visuallyHidden';
 import type { SavedActor } from '../../../actors-page/actor.types';
+import DocumentsTable from '../../../documents-page/components/documents-table';
+import type { DocumentsState } from '../../../documents-page/hooks/use-documents';
 import type {
   CompanyInformation,
   MaterialEntry,
@@ -54,7 +48,7 @@ type SummaryAndSubmissionPageProps = {
   actors: SavedActor[];
   roadMarking: RoadMarkingDetails;
   applicant: CompanyInformation;
-  documentToUpload: any;
+  documentsState: DocumentsState;
   confirmed: boolean;
   confirmationError?: string;
   validationErrors?: {
@@ -218,7 +212,7 @@ export function SummaryAndSubmissionPage({
   roadMarking,
   applicant,
   confirmed,
-  documentToUpload,
+  documentsState,
   confirmationError,
   validationErrors,
   submissionError,
@@ -343,14 +337,14 @@ export function SummaryAndSubmissionPage({
         {materialError && <SummaryIssue message={materialError} />}
       </SummarySection>
       <Divider />
-      <SummarySection title={t('permit.steps.contact')}>
+      <SummarySection title={t('actors.title')}>
         {actors.map((actor) => (
           <SummaryFacts
             entries={[
               [t('actors.role'), t(`actors.roles.${actor.role}`)],
-              [t('permit.contact.name'), actor.name],
-              [t('permit.contact.phone'), actor.phoneNumber],
-              [t('permit.contact.email'), actor.email],
+              [t('actors.name'), actor.name],
+              [t('actors.phoneNumber'), actor.phoneNumber],
+              [t('actors.email'), actor.email],
               [
                 t('actors.address'),
                 `${actor.address.street} ${actor.address.houseNumber}, ${actor.address.postalCode} ${actor.address.city}`,
@@ -446,40 +440,14 @@ export function SummaryAndSubmissionPage({
         )}
       </SummarySection>
       <Divider />
-      <SummarySection title={t('permit.steps.documents')}>
-        <TableContainer>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Navn</TableCell>
-                <TableCell>Type</TableCell>
-                <TableCell>Dato</TableCell>
-                <TableCell></TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              <TableRow>
-                <TableCell>{documentToUpload.name}</TableCell>
-                <TableCell>{documentToUpload.DocumentType}</TableCell>
-                <TableCell>{documentToUpload.DateForUpload}</TableCell>
-                <TableCell>
-                  <IconButton
-                    aria-label={t('permit.actions.remove')}
-                    type="button"
-                  >
-                    <DeleteIcon />
-                  </IconButton>
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </TableContainer>
+      <SummarySection title={t('documents.title')}>
+        <DocumentsTable documentsState={documentsState} headingLevel="h4" />
       </SummarySection>
       <Divider />
       <SummarySection title={t('permit.summary.exampleApplicant')}>
         <SummaryFacts
           entries={[
-            [t('permit.contact.name'), applicant.name],
+            [t('permit.summary.name'), applicant.name],
             [t('permit.summary.department'), applicant.department],
             [t('permit.summary.address1'), applicant.address1],
             [t('permit.summary.address2'), applicant.address2],
@@ -488,7 +456,7 @@ export function SummaryAndSubmissionPage({
             [t('permit.summary.contactPerson'), applicant.contactPerson],
             [t('permit.summary.directPhone'), applicant.directPhone],
             [t('permit.summary.mobile'), applicant.mobile],
-            [t('permit.contact.email'), applicant.email],
+            [t('permit.summary.email'), applicant.email],
             [t('permit.summary.companyPhone'), applicant.companyPhone],
             [t('permit.summary.cvr'), applicant.cvr],
           ]}

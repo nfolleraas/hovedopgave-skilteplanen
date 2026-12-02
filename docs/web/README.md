@@ -23,7 +23,8 @@ for accessible pages and components, including screen readers, keyboard-only
 navigation, visual accessibility, and clear language for non-technical users.
 
 Address lookups call Adressevælger directly from the browser using the public
-`VITE_DATAFORSYNINGEN_TOKEN` setting, also used by the map. CVR lookups call
+`VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN` setting, also used by the map. Configure
+it in `apps/web/.env` and restart Vite after changing it. CVR lookups call
 APICVR directly. Neither lookup uses the application proxy.
 
 ## Temporary feature placeholders
@@ -53,12 +54,13 @@ bun run --cwd apps/web test:e2e
 
 ## Tests
 
-| Command from `apps/web` | Coverage |
-| --- | --- |
-| `bun run test:unit` | Vitest unit and React integration tests |
-| `bun run test:e2e` | Playwright end-to-end tests |
-| `bun run test:ui` | Interactive Playwright runner |
-| `bun run test` | Both suites, starting with Vitest |
+| Command from `apps/web` | Coverage                                     |
+| ----------------------- | -------------------------------------------- |
+| `bun run test:unit`     | Vitest unit and React integration tests      |
+| `bun run test:e2e`      | Local Playwright end-to-end tests            |
+| `bun run test:e2e:ci`   | Playwright using the existing CI environment |
+| `bun run test:ui`       | Interactive Playwright runner                |
+| `bun run test`          | Both suites, starting with Vitest            |
 
 From the repository root, add `--filter web` after `bun run`.
 
@@ -70,11 +72,13 @@ use Vitest imports and assertions. The tests for road permits and their map tool
 interactions, with permit submission and map service responses mocked.
 
 The Playwright tests in [`roadpermit/e2e/`](../../apps/web/tests/roadpermit/e2e/)
-run Vite and the API against `DATABASE_URL` from `.devcontainer/.env`. The tests
-create and submit applications in that database. The dev container installs
-Chromium and its system dependencies on creation and caches the browser in the
-`playwright-browsers` Docker volume. Rebuild an existing dev container to pick up
-this setup, then run the following from the repository root inside the container:
+load runtime values from `.devcontainer/.env`, API values from `apps/api/.env`,
+and frontend values from `apps/web/.env`, then run Vite and the API against
+`DATABASE_URL`. The tests create and submit applications in that database. The
+dev container installs Chromium and its system dependencies on creation and
+caches the browser in the `playwright-browsers` Docker volume. Rebuild an
+existing dev container to pick up this setup, then run the following from the
+repository root inside the container:
 
 ```bash
 bun run --cwd apps/api db:generate

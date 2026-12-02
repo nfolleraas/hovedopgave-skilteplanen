@@ -24,7 +24,10 @@ import {
   MasterDetailGrid,
 } from '../../../components/layout/masterDetail/masterDetail';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
+import type { ApplicationType } from '../../../types/application.types';
 import { useApplicationActors } from '../../actors-page/use-application-actors';
+import DocumentsPage from '../../documents-page';
+import { useDocuments } from '../../documents-page/hooks/use-documents';
 import {
   emptyMaterialDraft,
   type MaterialDraft,
@@ -34,7 +37,6 @@ import {
 } from './formTypes';
 import { ActorsSection } from './pages/ActorsSection';
 import { ChooseMunicipalityAndTitlePage } from './pages/ChooseMunicipalityAndTitlePage';
-import { DocumentsAndDrawingsPage } from './pages/DocumentsAndDrawingsPage';
 import { MaterialsPage } from './pages/MaterialsPage';
 import { RoadMarkingPage } from './pages/RoadMarkingPage';
 import { SummaryAndSubmissionPage } from './pages/SummaryAndSubmissionPage';
@@ -44,15 +46,12 @@ import type {
   RoadPermitDraft,
   RoadPermitDraftSnapshot,
 } from './RoadPermitApplication.types';
-import {
-  exampleApplicant,
-  exampleDocument,
-  useRoadPermitWrites,
-} from './useRoadPermitWrites';
+import { exampleApplicant, useRoadPermitWrites } from './useRoadPermitWrites';
 import { useUnsavedDraftNavigation } from './useUnsavedDraftNavigation';
 import {
   hasMaterialDraft,
   validateMunicipalityAndTitle,
+  validateRequiredSignPlan,
   validateUsageDetails,
 } from './validation';
 
@@ -131,7 +130,13 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
       </Box>
     );
   }
-  return <RoadPermitForm caseNumber={caseNumber} draft={result.draft} />;
+  return (
+    <RoadPermitForm
+      applicationType={result.applicationType}
+      caseNumber={caseNumber}
+      draft={result.draft}
+    />
+  );
 }
 
 function usePermitChoices<T>(load: () => Promise<T[]>) {
@@ -159,9 +164,11 @@ function usePermitChoices<T>(load: () => Promise<T[]>) {
 
 /** Owns the editable form values and connects them to the permit steps. */
 function RoadPermitForm({
+  applicationType,
   caseNumber,
   draft,
 }: {
+  applicationType: ApplicationType;
   caseNumber: string;
   draft: RoadPermitDraftSnapshot;
 }) {
@@ -203,6 +210,7 @@ function RoadPermitForm({
     trafficPrecautions: [],
     ...draft.roadMarking,
   });
+  const documentsState = useDocuments(caseNumber);
 
   const [confirmed, setConfirmed] = useState(false);
   const currentDraft: RoadPermitDraft = {
@@ -223,7 +231,7 @@ function RoadPermitForm({
     saveStatus,
     submissionFailure,
     submissionStatus,
-  } = useRoadPermitWrites(caseNumber, currentDraft);
+  } = useRoadPermitWrites(caseNumber, currentDraft, actorContext.actors);
   const { blocker, saveAndLeave } = useUnsavedDraftNavigation(
     hasUnsavedChanges,
     handleSave,
@@ -302,6 +310,9 @@ function RoadPermitForm({
   const confirmationError = confirmed
     ? undefined
     : t('permit.errors.confirmation');
+  const signPlanErrors = getValidationErrors(
+    validateRequiredSignPlan(documentsState.documents, t),
+  );
 
   const categories: DetailItem[] = [
     {
@@ -356,9 +367,14 @@ function RoadPermitForm({
     },
     {
       id: 'actors',
-      label: t('permit.steps.contact'),
+      label: t('actors.title'),
       validationErrors: actorError ? [actorError] : [],
-      content: <ActorsSection context={actorContext} />,
+      content: (
+        <ActorsSection
+          applicationType={applicationType}
+          context={actorContext}
+        />
+      ),
     },
 
     {
@@ -379,9 +395,16 @@ function RoadPermitForm({
       ),
     },
     {
-      id: 'documents-and-drawings',
-      label: t('permit.steps.documents'),
-      content: <DocumentsAndDrawingsPage />,
+      id: 'documents',
+      label: t('documents.title'),
+      validationErrors: signPlanErrors,
+      content: (
+        <DocumentsPage
+          applicationId={caseNumber}
+          documentsState={documentsState}
+          listHeadingLevel="h3"
+        />
+      ),
     },
     {
       id: 'summary-and-submission',
@@ -396,7 +419,7 @@ function RoadPermitForm({
           }}
           confirmationError={showErrors ? confirmationError : undefined}
           confirmed={confirmed}
-          documentToUpload={exampleDocument}
+          documentsState={documentsState}
           materials={materials}
           municipalityName={municipalityName}
           onConfirmedChange={setConfirmed}

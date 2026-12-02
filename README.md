@@ -45,8 +45,8 @@ samme database uden at installere noget på sin maskine.
 
 Alt, som containeren har brug for, er beskrevet i `.devcontainer/`:
 
-| Fil                      | Formål                                                                                                   |
-| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Fil                      | Formål                                                                                                                        |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `devcontainer.json`      | Hvad VS Code kobler til, hvilke porte der videresendes, hvilke udvidelser der installeres, og hvad der køres efter oprettelse |
 | `compose.yaml`           | Containere til appen, databasen, pgweb samt Keycloak og dens database |
 | `devcontainer-lock.json` | Låste versioner af de installerede features. Commit den, ligesom `bun.lock`                              |
@@ -58,7 +58,7 @@ Alt, som containeren har brug for, er beskrevet i `.devcontainer/`:
 2. Når du bliver bedt om det, vælg **Reopen in Container**. Hvis der ikke vises
    en prompt, skal du åbne kommandopaletten og køre **Dev Containers: Reopen in Container**.
 3. Vent på builden. Ved første kørsel henter VS Code billederne, installerer bun
-   og de fælles værktøjer, starter Postgres, pgweb og Keycloak og kører `bun install`
+   og de fælles værktøjer, starter Postgres, pgweb og Keycloak og kører `bun ci`
    automatisk. Devcontaineren installerer også Chromium til Playwright og gemmer
    browseren i et Docker-volume. Zsh konfigureres med Oh My Zsh, autosuggestions,
    syntax-highlighting og temaet `jnrowe`.
@@ -69,21 +69,21 @@ som normalt fra begge sider.
 
 ### Hverdagskommandoer
 
-| Handling                                                       | Indtastning i kommandopaletten                              |
-| -------------------------------------------------------------- | ----------------------------------------------------------- |
-| Genopbyg efter redigering af `devcontainer.json` eller `compose.yaml` | **Dev Containers: Rebuild Container**                       |
-| Genopbyg fra bunden og slet cache for billeder                 | **Dev Containers: Rebuild Container Without Cache**         |
-| Forlad containeren og arbejd lokalt på værten                  | **Dev Containers: Reopen Folder Locally**                    |
-| Se videresendte porte og deres aktuelle vært-port             | **Ports**-panelet i nederste bjælke                          |
+| Handling                                                              | Indtastning i kommandopaletten                      |
+| --------------------------------------------------------------------- | --------------------------------------------------- |
+| Genopbyg efter redigering af `devcontainer.json` eller `compose.yaml` | **Dev Containers: Rebuild Container**               |
+| Genopbyg fra bunden og slet cache for billeder                        | **Dev Containers: Rebuild Container Without Cache** |
+| Forlad containeren og arbejd lokalt på værten                         | **Dev Containers: Reopen Folder Locally**           |
+| Se videresendte porte og deres aktuelle vært-port                     | **Ports**-panelet i nederste bjælke                 |
 
 En kørende container opfanger ikke ændringer i konfigurationen. Enhver
 ændring under `.devcontainer/` kræver en genopbygning.
 
 ### Ting at vide
 
-- `bun install` køres kun automatisk, når containeren først oprettes.
-  Efter at have hentet ændringer, der berører en `package.json`, skal du køre
-  den igen manuelt fra repo-roden.
+- `bun ci` køres automatisk, når containeren oprettes, og før `bun run dev`,
+  `bun run check` og `bun run check:fix`. Kommandoen synkroniserer de
+  installerede pakker med `bun.lock` uden at ændre lockfilen.
 - Hvis en port allerede er i brug på værten, vælger VS Code automatisk en anden
   ledig port, som vises i **Ports**-panelet.
 - `api`-appen når databasen som `db:5432` via miljøvariablen `DATABASE_URL`,
@@ -106,10 +106,10 @@ En kørende container opfanger ikke ændringer i konfigurationen. Enhver
 Alle kommandoer køres fra repo-roden, inde i containeren.
 
 ```bash
-bun install        # én gang, eller efter ændringer i afhængigheder
+bun run deps:sync  # valgfri manuel synkronisering med bun.lock
 bun run dev        # starter api, venter på et sundhedstjek og starter derefter web
-bun run check      # lint + format + import-sortering, rapportér kun; bruges i CI
-bun run check:fix  # samme, men skriver alle sikre rettelser
+bun run check      # synkroniserer pakker og kører Biome uden at skrive
+bun run check:fix  # synkroniserer pakker og skriver sikre Biome-rettelser
 bun run lint       # kun lint
 bun run format     # kun format, skriver
 bun run format:check  # kun format, rapportér
@@ -197,6 +197,8 @@ symlinks til det, som appen erklærer. Kør altid `bun install` fra roden.
 - [DEVCONTAINER.md](DEVCONTAINER.md): alt om hver fil i `.devcontainer/`,
   hvordan du tilføjer værktøjer, services eller udvidelser, og faldgruber
   der blev stødt på under opbygningen.
+- [docs/development/run-project.md](docs/development/run-project.md): hvordan
+  du starter web og API sammen, bruger VS Code-tasken og kører API-kommandoer.
 - [apps/web/README.md](apps/web/README.md): noter til Vite React-templaten.
   Dets oxlint-afsnit gælder ikke længere; dette repo bruger Biome.
 - [apps/api/README.md](apps/api/README.md): noter til NestJS starteren.

@@ -53,7 +53,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'bun run --filter api start',
+      command: 'bun run --cwd ../api start',
       env: { DATABASE_URL: databaseURL, NODE_ENV: 'development', PORT: '4300' },
       timeout: 120_000,
       url: `${apiURL}/api/health`,
@@ -62,7 +62,7 @@ export default defineConfig({
       command: 'bun run vite --host 127.0.0.1 --port 4173 --strictPort',
       env: {
         API_PROXY_TARGET: apiURL,
-        VITE_DATAFORSYNINGEN_TOKEN: 'playwright-fixture',
+        VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN: 'playwright-fixture',
       },
       url: baseURL,
       reuseExistingServer: false,

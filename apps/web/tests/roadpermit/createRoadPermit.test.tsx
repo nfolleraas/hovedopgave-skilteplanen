@@ -8,8 +8,11 @@ import {
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { AxiosError } from 'axios';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getActors, updateActor } from '../../src/api/actors.api';
+import { apiClient } from '../../src/api/client.api';
+import { uploadDocumentFile } from '../../src/api/document-upload.api';
+import { getDocuments } from '../../src/api/documents.api';
 import { getMunicipalities } from '../../src/api/municipalities.api';
 import {
   createRoadPermitDraft,
@@ -23,7 +26,9 @@ import {
 import { routes } from '../../src/app/router';
 import ApplicationPage from '../../src/pages/application-page';
 import CreateRoadPermitPage from '../../src/pages/application-page/create-road-permit';
+import type { Document } from '../../src/pages/documents-page/document.types';
 import { renderWithTranslations } from '../renderWithTranslations';
+import { uploadRequiredSignPlan } from './uploadRequiredSignPlan';
 
 vi.mock('../../src/api/roadPermit.api', () => ({
   createRoadPermitDraft: vi.fn(),
@@ -35,15 +40,30 @@ vi.mock('../../src/api/roadPermit.api', () => ({
   submitRoadPermitApplication: vi.fn(),
 }));
 
-vi.mock('../../src/api/municipalities.api', () => ({
-  getMunicipalities: vi.fn(),
+vi.mock('../../src/api/actors.api', () => ({
+  createActor: vi.fn(),
+  deleteActor: vi.fn(),
+  getActors: vi.fn(),
+  updateActor: vi.fn(),
 }));
 
-vi.mock('../../src/api/actors.api', () => ({
-  getActors: vi.fn(),
-  createActor: vi.fn(),
-  updateActor: vi.fn(),
-  deleteActor: vi.fn(),
+vi.mock('../../src/api/client.api', () => ({
+  apiClient: {
+    delete: vi.fn(),
+  },
+}));
+
+vi.mock('../../src/api/document-upload.api', () => ({
+  uploadDocumentFile: vi.fn(),
+}));
+
+vi.mock('../../src/api/documents.api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/api/documents.api')>()),
+  getDocuments: vi.fn(),
+}));
+
+vi.mock('../../src/api/municipalities.api', () => ({
+  getMunicipalities: vi.fn(),
 }));
 
 vi.mock('../../src/components/ui/map/DataforsyningenMap', () => ({
@@ -59,7 +79,19 @@ const loadDraft = vi.mocked(getRoadPermitDraft);
 const listDrafts = vi.mocked(listApplicationDrafts);
 const saveDraft = vi.mocked(saveRoadPermitDraft);
 const submitApplication = vi.mocked(submitRoadPermitApplication);
+const loadDocuments = vi.mocked(getDocuments);
+const uploadDocument = vi.mocked(uploadDocumentFile);
+const deleteResource = vi.mocked(apiClient.delete);
 const draftId = 'draft-123';
+
+const existingDocument: Document = {
+  applicationId: draftId,
+  date: '2026-11-20T10:00:00.000Z',
+  documentType: 'Other',
+  name: 'existing-permit.pdf',
+  url: '/previews/existing-permit.pdf',
+  uuid: 'existing-document',
+};
 
 /** Renders the permit form and its redirect destination in a memory router. */
 async function renderPermitFlow(
@@ -151,15 +183,24 @@ async function fillRequiredDetails(user: UserEvent) {
     screen.getByRole('option', { name: 'Stopping and parking' }),
   );
   await user.keyboard('{Escape}');
-  await user.click(
-    screen.getByRole('checkbox', { name: 'Type B', exact: true }),
-  );
+  await user.click(screen.getByRole('checkbox', { name: 'Type B' }));
   await next(user);
+  await uploadRequiredSignPlan({
+    applicationId: draftId,
+    uploadDocument,
+    user,
+  });
   await next(user);
 }
 
 describe('Road permit application', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   beforeEach(() => {
+    vi.stubEnv(
+      'VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN',
+      'address-test-fixture',
+    );
     vi.mocked(getActors)
       .mockReset()
       .mockResolvedValue([
@@ -210,10 +251,17 @@ describe('Road permit application', () => {
       { id: 3, name: 'Odense' },
     ]);
     createDraft.mockReset().mockResolvedValue({ caseNumber: draftId });
-    loadDraft.mockReset().mockResolvedValue({ status: 'loaded', draft: {} });
+    loadDraft.mockReset().mockResolvedValue({
+      status: 'loaded',
+      applicationType: 'RoadUsePermit',
+      draft: {},
+    });
     listDrafts.mockReset().mockResolvedValue([]);
     saveDraft.mockReset().mockResolvedValue(undefined);
     submitApplication.mockReset();
+    loadDocuments.mockReset().mockResolvedValue([]);
+    uploadDocument.mockReset();
+    deleteResource.mockReset().mockResolvedValue(undefined);
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => Response.json({ status: 'ok', fund: [] })),
@@ -232,6 +280,35 @@ describe('Road permit application', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('heading', { name: 'Actor' })).toBeTruthy();
   });
+
+  it.each(['RoadUsePermit', 'RoadUsePermitEvent'] as const)(
+    'uses the saved %s application type for the available actor roles',
+    async (applicationType) => {
+      loadDraft.mockResolvedValueOnce({
+        status: 'loaded',
+        applicationType,
+        draft: {},
+      });
+      const user = userEvent.setup();
+      await renderPermitFlow();
+      await user.click(button('Actor'));
+      await user.click(button('Create actor'));
+      await user.click(screen.getByRole('combobox', { name: /role/i }));
+
+      const supplier = screen.queryByRole('option', { name: 'Supplier' });
+      expect(
+        screen.queryByRole('option', { name: 'Network operator' }),
+      ).toBeNull();
+      const contractor = screen.queryByRole('option', { name: 'Contractor' });
+      if (applicationType === 'RoadUsePermitEvent') {
+        expect(supplier).toBeTruthy();
+        expect(contractor).toBeNull();
+      } else {
+        expect(supplier).toBeNull();
+        expect(contractor).toBeTruthy();
+      }
+    },
+  );
 
   it('edits an actor without leaving the application and updates the summary', async () => {
     const user = userEvent.setup();
@@ -279,6 +356,7 @@ describe('Road permit application', () => {
     ]);
     loadDraft.mockResolvedValueOnce({
       status: 'loaded',
+      applicationType: 'RoadUsePermit',
       draft: { title: 'Road work' },
     });
     await renderPermitFlow(routes.application);
@@ -343,6 +421,7 @@ describe('Road permit application', () => {
   it('loads the saved fields without creating a new draft', async () => {
     loadDraft.mockResolvedValueOnce({
       status: 'loaded',
+      applicationType: 'RoadUsePermit',
       draft: {
         title: 'Saved title',
         municipalityName: 'Odense',
@@ -676,6 +755,7 @@ describe('Road permit application', () => {
     loadMaterialTypes.mockRejectedValueOnce(new Error('Unavailable'));
     loadDraft.mockResolvedValue({
       status: 'loaded',
+      applicationType: 'RoadUsePermit',
       draft: { materialDraft: { type: 'Scaffolding', quantity: '2' } },
     });
     await renderPermitFlow();
@@ -767,13 +847,11 @@ describe('Road permit application', () => {
       }),
     ).toBeTruthy();
 
-    await user.click(
-      screen.getByRole('checkbox', { name: 'Type I', exact: true }),
-    );
+    await user.click(screen.getByRole('checkbox', { name: 'Type I' }));
     expect(screen.queryByRole('alert')).toBeNull();
     await next(user);
     expect(
-      screen.getByRole('heading', { name: 'Attachments for the application' }),
+      screen.getByRole('heading', { name: 'Documents and sign plans' }),
     ).toBeTruthy();
   });
 
@@ -783,15 +861,22 @@ describe('Road permit application', () => {
       Response.json({
         status: 'ok',
         fund: [
-          { type: 'husnummer', id: '1', titel: 'Parkvej 12' },
+          {
+            type: 'husnummer',
+            id: '1',
+            titel: 'Parkvej 12, 5260 Odense S',
+            vejnavn: 'Parkvej',
+          },
           {
             type: 'navngivenvejpostnummer',
+            titel: 'Parkvej, 5260 Odense S',
             vejnavn: 'Parkvej',
             postnr: '5260',
             postdistrikt: 'Odense S',
           },
           {
             type: 'navngivenvejpostnummer',
+            titel: 'Parkvej, 2750 Ballerup',
             vejnavn: 'Parkvej',
             postnr: '2750',
             postdistrikt: 'Ballerup',
@@ -812,9 +897,7 @@ describe('Road permit application', () => {
     });
     expect(screen.getAllByRole('option')).toHaveLength(2);
     expect(lookup).toHaveBeenCalledWith(
-      expect.objectContaining({
-        href: expect.stringContaining('maal=navngivenvejpostnummer'),
-      }),
+      expect.stringContaining('maal=navngivenvejpostnummer'),
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     await user.click(option);
@@ -836,11 +919,11 @@ describe('Road permit application', () => {
     const fullAddress = 'Parkvej 12, 5260 Odense S';
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: URL) =>
+      vi.fn(async (url: string) =>
         Response.json({
           status: 'ok',
           fund:
-            url.searchParams.get('tekst') === fullAddress
+            new URL(url).searchParams.get('tekst') === fullAddress
               ? [
                   {
                     type: 'husnummer',
@@ -928,6 +1011,166 @@ describe('Road permit application', () => {
     expect(screen.queryByText('Fix the highlighted fields.')).toBeNull();
   });
 
+  it('shares uploaded and deleted documents between the document step and summary', async () => {
+    const user = userEvent.setup();
+    const uploadedDocuments: Document[] = [];
+    loadDocuments.mockResolvedValueOnce([existingDocument]);
+    uploadDocument.mockImplementation(async (file, applicationId, type) => {
+      const document: Document = {
+        applicationId,
+        date: '2026-11-21T12:00:00.000Z',
+        documentType: type,
+        name: file.name,
+        url: `/previews/${file.name}`,
+        uuid: `uploaded-${type}`,
+      };
+      uploadedDocuments.push(document);
+      return { document, status: 'fulfilled' };
+    });
+    const view = await renderPermitFlow();
+    const { container } = view;
+
+    await user.click(button('Documents and sign plans'));
+    expect(container.querySelectorAll('main')).toHaveLength(1);
+    expect(document.title).toBe('Apply for a road permit | Skilteplanen');
+    expect(loadDocuments).toHaveBeenCalledExactlyOnceWith(draftId);
+    expect(
+      await screen.findByRole('button', {
+        name: 'Preview existing-permit.pdf',
+      }),
+    ).toBeTruthy();
+
+    const documentInput =
+      container.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!documentInput) throw new Error('Document input was not rendered.');
+    await user.upload(
+      documentInput,
+      new File(['permit'], 'work-zone-photo.jpg', { type: 'image/jpeg' }),
+    );
+    expect(
+      await screen.findByRole('button', {
+        name: 'Preview work-zone-photo.jpg',
+      }),
+    ).toBeTruthy();
+
+    await user.click(button('Add signplan'));
+    const signPlanDialogElement = screen.getByRole('dialog', {
+      name: 'Add signplan',
+    });
+    const signPlanDialog = within(signPlanDialogElement);
+    const signPlanInput =
+      signPlanDialogElement.querySelector<HTMLInputElement>(
+        'input[type="file"]',
+      );
+    if (!signPlanInput) throw new Error('Sign-plan input was not rendered.');
+    await user.upload(
+      signPlanInput,
+      new File(['plan'], 'sign-plan.pdf', { type: 'application/pdf' }),
+    );
+    await user.click(
+      signPlanDialog.getByRole('button', { name: 'Close add signplan' }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Add signplan' })).toBeNull(),
+    );
+
+    await user.click(button('Review & submission'));
+    for (const name of [
+      'existing-permit.pdf',
+      'work-zone-photo.jpg',
+      'sign-plan.pdf',
+    ]) {
+      expect(
+        screen.getByRole('button', { name: `Preview ${name}` }),
+      ).toBeTruthy();
+    }
+
+    await user.click(
+      screen.getByRole('button', { name: 'Preview existing-permit.pdf' }),
+    );
+    const previewDialog = within(
+      screen.getByRole('dialog', {
+        name: /^Preview of existing-permit\.pdf/,
+      }),
+    );
+    await user.click(
+      previewDialog.getByRole('button', { name: 'Close preview' }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', {
+          name: /^Preview of existing-permit\.pdf/,
+        }),
+      ).toBeNull(),
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Delete work-zone-photo.jpg' }),
+    );
+    const deleteDialog = within(
+      screen.getByRole('dialog', { name: 'Confirm deletion' }),
+    );
+    await user.click(deleteDialog.getByRole('button', { name: 'Delete' }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Preview work-zone-photo.jpg' }),
+      ).toBeNull(),
+    );
+    expect(deleteResource).toHaveBeenCalledExactlyOnceWith(
+      '/documents/uploaded-Other',
+    );
+
+    await user.click(button('Documents and sign plans'));
+    expect(
+      screen.queryByRole('button', { name: 'Preview work-zone-photo.jpg' }),
+    ).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Preview sign-plan.pdf' }),
+    ).toBeTruthy();
+
+    view.unmount();
+    loadDocuments.mockResolvedValueOnce([
+      existingDocument,
+      ...uploadedDocuments.filter(
+        (document) => document.documentType === 'SignPlan',
+      ),
+    ]);
+    await renderPermitFlow();
+    await user.click(button('Documents and sign plans'));
+    expect(
+      await screen.findByRole('button', { name: 'Preview sign-plan.pdf' }),
+    ).toBeTruthy();
+  });
+
+  it('shows document loading, empty, and error states in the summary', async () => {
+    const user = userEvent.setup();
+    let finishLoad: (documents: Document[]) => void = () => {
+      throw new Error('Document load was not started.');
+    };
+    loadDocuments.mockImplementationOnce(
+      () =>
+        new Promise<Document[]>((resolve) => {
+          finishLoad = resolve;
+        }),
+    );
+    const view = await renderPermitFlow();
+
+    await user.click(button('Review & submission'));
+    expect(screen.getByText('Loading documents')).toBeTruthy();
+    await act(async () => finishLoad([]));
+    expect(
+      await screen.findByText('No documents have been uploaded yet.'),
+    ).toBeTruthy();
+
+    view.unmount();
+    loadDocuments.mockRejectedValueOnce(new Error('Unavailable'));
+    await renderPermitFlow();
+    await user.click(button('Review & submission'));
+    expect(
+      await screen.findByText('The documents could not be loaded.'),
+    ).toBeTruthy();
+  });
+
   it('allows submission without actors and redirects after confirmation and success', async () => {
     vi.mocked(getActors).mockResolvedValueOnce([]);
     const user = userEvent.setup();
@@ -963,6 +1206,11 @@ describe('Road permit application', () => {
       expect.objectContaining({
         municipalityName: 'Odense',
         confirmed: true,
+        contactInformation: {
+          name: '',
+          phone: '',
+          email: '',
+        },
         roadMarking: expect.objectContaining({
           trafficChanges: ['NoStoppingAndParking'],
         }),
@@ -1002,6 +1250,17 @@ describe('Road permit application', () => {
     await user.click(screen.getByRole('checkbox', { name: /I declare/i }));
     const submit = button('Submit application');
     await user.click(submit);
+    expect(submitApplication).toHaveBeenNthCalledWith(
+      1,
+      draftId,
+      expect.objectContaining({
+        contactInformation: {
+          name: 'Test Contact',
+          phone: '12345678',
+          email: 'test@example.com',
+        },
+      }),
+    );
     await screen.findByText(
       'We could not confirm that your application was submitted. Check its status in the application overview before trying again.',
     );
