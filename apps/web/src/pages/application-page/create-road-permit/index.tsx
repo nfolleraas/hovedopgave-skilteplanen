@@ -24,6 +24,7 @@ import {
   MasterDetailGrid,
 } from '../../../components/layout/masterDetail/masterDetail';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
+import type { ApplicationType } from '../../../types/application.types';
 import { useApplicationActors } from '../../actors-page/use-application-actors';
 import DocumentsPage from '../../documents-page';
 import { useDocuments } from '../../documents-page/hooks/use-documents';
@@ -129,7 +130,13 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
       </Box>
     );
   }
-  return <RoadPermitForm caseNumber={caseNumber} draft={result.draft} />;
+  return (
+    <RoadPermitForm
+      applicationType={result.applicationType}
+      caseNumber={caseNumber}
+      draft={result.draft}
+    />
+  );
 }
 
 function usePermitChoices<T>(load: () => Promise<T[]>) {
@@ -157,9 +164,11 @@ function usePermitChoices<T>(load: () => Promise<T[]>) {
 
 /** Owns the editable form values and connects them to the permit steps. */
 function RoadPermitForm({
+  applicationType,
   caseNumber,
   draft,
 }: {
+  applicationType: ApplicationType;
   caseNumber: string;
   draft: RoadPermitDraftSnapshot;
 }) {
@@ -360,7 +369,12 @@ function RoadPermitForm({
       id: 'actors',
       label: t('actors.title'),
       validationErrors: actorError ? [actorError] : [],
-      content: <ActorsSection context={actorContext} />,
+      content: (
+        <ActorsSection
+          applicationType={applicationType}
+          context={actorContext}
+        />
+      ),
     },
 
     {

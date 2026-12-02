@@ -30,6 +30,7 @@ import {
 } from './create-actor-form.validation.js';
 
 export function ActorForm({
+  applicationType,
   initialActor,
   onCancel,
   onSave,
@@ -310,11 +311,27 @@ export function ActorForm({
           sx={{ maxWidth: 320, mb: 3 }}
           value={values.role}
         >
-          {actorRoles.map((role) => (
-            <MenuItem key={role} value={role}>
-              {roleLabels[role]}
-            </MenuItem>
-          ))}
+          {actorRoles
+            .filter((role) => {
+              if (role === ActorRole.Supplier) {
+                return applicationType === 'RoadUsePermitEvent';
+              }
+              if (role === ActorRole.NetworkOperator) {
+                return (
+                  applicationType !== 'RoadUsePermit' &&
+                  applicationType !== 'RoadUsePermitEvent'
+                );
+              }
+              return (
+                role !== ActorRole.Contractor ||
+                applicationType !== 'RoadUsePermitEvent'
+              );
+            })
+            .map((role) => (
+              <MenuItem key={role} value={role}>
+                {roleLabels[role]}
+              </MenuItem>
+            ))}
         </TextField>
         {values.role !== ActorRole.Private && (
           <Box sx={{ maxWidth: 520, mb: 3 }}>

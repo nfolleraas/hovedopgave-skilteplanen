@@ -4,6 +4,7 @@ import type {
   RoadPermitDraft,
   RoadPermitDraftSnapshot,
 } from '../pages/application-page/create-road-permit/RoadPermitApplication.types';
+import type { ApplicationType } from '../types/application.types';
 import { apiClient } from './client.api';
 
 export type ApplicationDraftSummary = {
@@ -11,6 +12,19 @@ export type ApplicationDraftSummary = {
   title: string;
   canResume: boolean;
 };
+
+/**
+ * Checks that an API value is a supported application type.
+ * @param value - Untrusted application type returned by the API
+ * @returns Whether the value is a supported application type
+ */
+function isApplicationType(value: unknown): value is ApplicationType {
+  return (
+    value === 'ExcavationPermit' ||
+    value === 'RoadUsePermit' ||
+    value === 'RoadUsePermitEvent'
+  );
+}
 
 /** Loads the application drafts shown on the development overview. */
 export function listApplicationDrafts() {
@@ -35,9 +49,17 @@ export function createRoadPermitDraft() {
 export async function getRoadPermitDraft(caseNumber: string) {
   try {
     const response = await apiClient.get<{
+      type: unknown;
       roadPermitDraft: RoadPermitDraftSnapshot;
     }>(`/road-permit/${encodeURIComponent(caseNumber)}`);
-    return { status: 'loaded', draft: response.roadPermitDraft } as const;
+    if (!isApplicationType(response.type)) {
+      throw new Error('Serveren returnerede en ugyldig ansøgningstype.');
+    }
+    return {
+      status: 'loaded',
+      applicationType: response.type,
+      draft: response.roadPermitDraft,
+    } as const;
   } catch (error) {
     if (isAxiosError(error)) {
       switch (error.response?.status) {
