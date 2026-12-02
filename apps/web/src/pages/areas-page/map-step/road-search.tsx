@@ -11,6 +11,8 @@ import {
 import { type KeyboardEvent, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  isRoadSearchResult,
+  type RoadSearchOption,
   roadSearchMaxLength,
   roadSearchService,
 } from '../../../api/road-search.api.js';
@@ -34,7 +36,7 @@ export function RoadSearch({ onSelect }: RoadSearchProps) {
   const { t } = useTranslation();
   const listboxId = useId();
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<RoadSearchResult[]>([]);
+  const [results, setResults] = useState<RoadSearchOption[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [searchedQuery, setSearchedQuery] = useState('');
@@ -83,12 +85,18 @@ export function RoadSearch({ onSelect }: RoadSearchProps) {
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
   /**
-   * Closes the result list and passes the chosen road on.
-   * @param road - The chosen road
+   * Passes a chosen road on, or searches again for a chosen road name to show
+   * its postal districts.
+   * @param option - The chosen road or road name
    */
-  function choose(road: RoadSearchResult) {
+  function choose(option: RoadSearchOption) {
+    if (!isRoadSearchResult(option)) {
+      setQuery(option.roadName);
+      setIsOpen(true);
+      return;
+    }
     setIsOpen(false);
-    onSelect(road);
+    onSelect(option);
   }
 
   /**
@@ -182,7 +190,11 @@ export function RoadSearch({ onSelect }: RoadSearchProps) {
               >
                 <ListItemText
                   primary={road.roadName}
-                  secondary={`${road.postalCode} ${road.city}`}
+                  secondary={
+                    isRoadSearchResult(road)
+                      ? `${road.postalCode} ${road.city}`
+                      : t('mapStep.showPostalDistricts')
+                  }
                   slotProps={{
                     primary: { sx: { fontWeight: 600 }, variant: 'body2' },
                     secondary: { variant: 'body2' },

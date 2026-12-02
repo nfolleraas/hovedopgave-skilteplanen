@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { findRoadSuggestions } from '../../src/api/addresses.api.js';
-import { roadSearchService } from '../../src/api/road-search.api.js';
+import {
+  isRoadSearchResult,
+  roadSearchService,
+} from '../../src/api/road-search.api.js';
 
 vi.mock('../../src/api/addresses.api.js');
 
@@ -30,6 +33,15 @@ describe('roadSearchService', () => {
         city: 'Odense S',
       },
     ]);
+  });
+
+  test('maps road names without postal districts to narrowing results', async () => {
+    vi.mocked(findRoadSuggestions).mockResolvedValue([{ road: 'Skov Alle' }]);
+
+    const results = await roadSearchService.search('skov');
+
+    expect(results).toEqual([{ id: 'name|Skov Alle', roadName: 'Skov Alle' }]);
+    expect(isRoadSearchResult(results[0])).toBe(false);
   });
 
   test('cuts very long text and limits the results', async () => {

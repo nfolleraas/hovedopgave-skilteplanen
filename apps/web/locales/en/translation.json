@@ -265,6 +265,7 @@
     "searchLabel": "Search road",
     "searchPlaceholder": "E.g. Strandvej or Strandvej 5000",
     "searchResults": "Search results",
+    "showPostalDistricts": "Select to see postal districts",
     "title": "Map"
   },
   "navigation": {

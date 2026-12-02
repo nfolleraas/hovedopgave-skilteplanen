@@ -78,6 +78,12 @@ export interface RoadSearchResult {
   city: string;
 }
 
+/** A road name found in several places. Choosing it narrows the search. */
+export interface RoadNameSearchResult {
+  id: string;
+  roadName: string;
+}
+
 /** A road the applicant has selected, with the ownership they chose. */
 export interface SelectedRoad extends RoadSearchResult {
   roadOwnership: RoadOwnership | '';
