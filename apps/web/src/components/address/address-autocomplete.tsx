@@ -1,10 +1,11 @@
 import { Autocomplete, TextField } from '@mui/material';
-import { type ReactElement, useEffect, useState } from 'react';
+import { type ReactElement, useEffect, useRef, useState } from 'react';
 import {
-  type AddressOption,
   type AddressSuggestion,
+  lookupAddress,
   searchAddresses,
-} from '../../api/applicant-addresses.api.js';
+  type VerifiedAddress,
+} from '../../api/addresses.api.js';
 
 const minQueryLength = 2;
 const maxQueryLength = 73;
@@ -12,7 +13,8 @@ const searchDelay = 250;
 
 interface AddressAutocompleteProps {
   errorMessage?: string;
-  onChange: (address: AddressSuggestion | null) => void;
+  initialAddress?: VerifiedAddress;
+  onChange: (address: VerifiedAddress | null) => void;
 }
 
 /**
@@ -23,15 +25,42 @@ interface AddressAutocompleteProps {
  */
 export default function AddressAutocomplete({
   errorMessage,
+  initialAddress,
   onChange,
 }: AddressAutocompleteProps): ReactElement {
-  const [inputValue, setInputValue] = useState('');
-  const [options, setOptions] = useState<AddressOption[]>([]);
+  const [selectedAddress, setSelectedAddress] =
+    useState<AddressSuggestion | null>(
+      initialAddress
+        ? {
+            id: 'company-address',
+            title: `${initialAddress.street} ${initialAddress.houseNumber}, ${initialAddress.postalCode} ${initialAddress.city}`,
+          }
+        : null,
+    );
+  const [inputValue, setInputValue] = useState(selectedAddress?.title ?? '');
+  const [options, setOptions] = useState<AddressSuggestion[]>([]);
   const [lookupState, setLookupState] = useState<'done' | 'failed' | null>(
     null,
   );
-  const [selectedAddress, setSelectedAddress] =
-    useState<AddressSuggestion | null>(null);
+  const lookup = useRef<AbortController | null>(null);
+  const [resolving, setResolving] = useState(false);
+
+  useEffect(() => () => lookup.current?.abort(), []);
+
+  /** Resolves a selected house number and ignores cancelled lookups. */
+  async function resolveAddress(option: AddressSuggestion): Promise<void> {
+    const controller = new AbortController();
+    lookup.current = controller;
+    setResolving(true);
+    try {
+      const address = await lookupAddress(option.id, controller.signal);
+      if (!controller.signal.aborted) onChange(address);
+    } catch {
+      if (!controller.signal.aborted) setLookupState('failed');
+    } finally {
+      if (!controller.signal.aborted) setResolving(false);
+    }
+  }
 
   const query = inputValue.trim();
 
@@ -75,30 +104,36 @@ export default function AddressAutocomplete({
     <Autocomplete
       filterOptions={(options) => options}
       getOptionKey={(option) => option.id}
-      getOptionLabel={(option) => option.titel}
+      getOptionLabel={(option) => option.title}
       inputValue={inputValue}
+      isOptionEqualToValue={(option, value) => option.id === value.id}
       loading={
-        query.length >= minQueryLength && !selectedAddress && !lookupState
+        resolving ||
+        (query.length >= minQueryLength && !selectedAddress && !lookupState)
       }
       loadingText="Søger efter adresser…"
       noOptionsText={
-        lookupError ? '' : 'Skriv mindst 2 tegn for at søge efter en adresse.'
+        lookupError ? '' : 'Søg med vejnavn og husnummer, fx Vestergade 1.'
       }
       onChange={(_, value) => {
-        const address = value?.type === 'husnummer' ? value : null;
-        if (
-          value?.type === 'navngivenvejpostnummer' &&
-          value.titel.trim() !== query
-        ) {
+        lookup.current?.abort();
+        setResolving(false);
+        const address = value && !value.searchText ? value : null;
+        if (address) {
+          setLookupState(null);
+        } else if ((value?.title ?? '') !== query) {
           setOptions([]);
           setLookupState(null);
         }
         setSelectedAddress(address);
-        setInputValue(value?.titel ?? '');
-        onChange(address);
+        setInputValue(value?.title ?? '');
+        onChange(null);
+        if (address) void resolveAddress(address);
       }}
       onInputChange={(_, value, reason) => {
         if (reason === 'input' || reason === 'clear') {
+          lookup.current?.abort();
+          setResolving(false);
           setInputValue(value);
           if (value.trim() !== query || selectedAddress) {
             setOptions([]);

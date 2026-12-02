@@ -7,7 +7,7 @@ const emailPattern =
   /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
 const personalNamePattern = /^(?:\p{L}\p{M}*)+(?: +(?:\p{L}\p{M}*)+)*$/u;
 const businessNamePattern =
-  /^(?:\p{L}\p{M}*|[0-9])+(?: +(?:\p{L}\p{M}*|[0-9])+)*$/u;
+  /^(?=.*[\p{L}0-9])[\p{L}\p{M}0-9 .,'’&\x28\x29\x2F\x2D]+$/u;
 
 /**
  * Checks which characters are allowed in a name for the applicant type.
@@ -106,7 +106,7 @@ export function validateCreateApplicant(
   }
   if (!isValidName(data.name.trim(), data.type === 'business')) {
     throw new BadRequestException(
-      'Name may contain letters and spaces. Business names may also contain digits.',
+      'Name may contain letters and spaces. Business names may also contain digits and common punctuation.',
     );
   }
 

@@ -17,6 +17,32 @@ test.beforeEach(async ({ page }) => {
       },
     });
   });
+  await page.route('https://adressevaelger.dk/husnumre/test-house?*', (route) =>
+    route.fulfill({
+      json: {
+        status: 'ok',
+        husnummer: {
+          status: '3',
+          vejnavn: 'Vestergade',
+          husnummertekst: '1',
+          postnummer: { postnr: '8000', navn: 'Aarhus C' },
+        },
+      },
+    }),
+  );
+  await page.route('https://apicvr.dk/api/v1/12345678', (route) =>
+    route.fulfill({
+      json: {
+        vat: 12345678,
+        name: 'Eksempel A/S',
+        phone: '+45 12 34 56 78',
+        email: 'business+test@example.com',
+        address: 'Vestergade 1',
+        zipcode: 8000,
+        city: 'Aarhus C',
+      },
+    }),
+  );
 });
 
 for (const { route, applicantType, heading } of [
@@ -57,11 +83,17 @@ for (const { route, applicantType, heading } of [
     await page.getByRole('option', { name: 'Vestergade', exact: true }).click();
     await expect(addressField).toHaveValue('Vestergade');
     await addressField.fill('Vestergade 1');
-    await page.getByRole('option', { name: address, exact: true }).click();
+    await Promise.all([
+      page.waitForResponse('https://adressevaelger.dk/husnumre/test-house?*'),
+      page.getByRole('option', { name: address, exact: true }).click(),
+    ]);
 
     const cvr = page.getByRole('textbox', { name: 'CVR-nummer' });
     if (applicantType === 'Business') {
       await cvr.fill('12345678');
+      await expect(name).toHaveValue('Eksempel A/S');
+      await expect(email).toHaveValue(emailAddress);
+      await expect(addressField).toHaveValue(address);
     } else {
       await expect(cvr).toHaveCount(0);
     }
@@ -100,7 +132,10 @@ test('shows specific messages when no address matches or saving fails', async ({
     'Ingen adresser fundet. Kontrollér vejnavn, husnummer eller postnummer.',
   );
   await addressField.fill('Vestergade');
-  await page.getByRole('option', { name: address }).click();
+  await Promise.all([
+    page.waitForResponse('https://adressevaelger.dk/husnumre/test-house?*'),
+    page.getByRole('option', { name: address }).click(),
+  ]);
 
   const email = page.getByRole('textbox', { name: 'E-mail' });
   await page

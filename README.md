@@ -159,7 +159,7 @@ bun run lint                  # inde i apps/web
 
 | Script       | `web`                              | `api`                     |
 | ------------ | ---------------------------------- | ------------------------- |
-| `dev`        | Vite dev server med HMR            | `nest start --watch`      |
+| `dev`        | Vite dev server med HMR            | Genererer Prisma Client og starter NestJS i watch mode |
 | `build`      | `tsc -b && vite build`             | `nest build` til `dist/`  |
 | `lint`       | `biome lint .`                     | `biome lint .`            |
 | `test`       | Vitest og Playwright              | Vitest unit tests        |

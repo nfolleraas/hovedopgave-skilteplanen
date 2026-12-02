@@ -78,7 +78,7 @@ function requestSignal(signal?: AbortSignal): AbortSignal {
  * @param signal - Optional caller cancellation
  * @returns Untrusted JSON for endpoint-specific validation
  */
-export async function requestAddressData(
+async function requestAddressData(
   path: string,
   params: URLSearchParams,
   signal?: AbortSignal,

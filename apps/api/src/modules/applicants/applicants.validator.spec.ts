@@ -83,6 +83,21 @@ describe('validateCreateApplicant', () => {
     ).toThrow(BadRequestException);
   });
 
+  it('accepts a CVR company name with punctuation on creation and profile edit', () => {
+    const data: CreateApplicantDto = {
+      ...validApplicant,
+      name: 'Eksempel & Søn (Danmark) A/S',
+      type: 'business',
+      cvrNumber: '12345678',
+    };
+
+    expect(() => validateCreateApplicant(data)).not.toThrow();
+    const { name, email, phoneNumber } = data;
+    expect(validateProfile({ name, email, phoneNumber }, true)).toMatchObject({
+      name,
+    });
+  });
+
   it('requires CVR number for business applicants', () => {
     expect(() =>
       validateCreateApplicant({
