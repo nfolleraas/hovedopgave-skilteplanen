@@ -1,5 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { seedApplicants } from './seeders/applicant.seeder.js';
 import { seedMunicipalities } from './seeders/municipality.seeder.js';
 import { seedMunicipalityAuthentication } from './seeders/municipality-auth.seeder.js';
 
@@ -20,6 +21,10 @@ const prisma = new PrismaClient({
 export async function seed() {
   const municipalities = await seedMunicipalities(prisma);
   console.log('Seeded municipalities:', municipalities.length);
+
+  const applicants = await seedApplicants(prisma);
+  console.log('Seeded private applicant:', applicants.privateApplicant.uuid);
+  console.log('Seeded business applicant:', applicants.businessApplicant.uuid);
 
   const municipalityAuthentication =
     await seedMunicipalityAuthentication(prisma);

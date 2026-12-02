@@ -77,6 +77,14 @@ its `sub` to match the verified ID-token subject. Provider access tokens, ID
 tokens, authorization codes, state, nonce, and PKCE verifiers are never
 returned to the frontend or written to logs.
 
+## Seed existing applicants for login testing
+
+Run `bun run --cwd apps/api db:seed` to create private and business development
+applicants. Set `SEED_PRIVATE_APPLICANT_MITID_UUID` and
+`SEED_BUSINESS_APPLICANT_CVR` in `apps/api/.env` to match your sandbox users.
+See [applicant seed data](seeders.md#applicant-login-test-data) for the default
+identities and the login routes. Seeding does not create Signicat identities.
+
 ## Private applicant resolution
 
 For private login, the provider adapter normalizes the `mitid_uuid` claim from
