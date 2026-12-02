@@ -56,6 +56,8 @@ PostgreSQL and applies migrations before running the API integration suite.
 
 ## Guides
 
+- [Authorization](authorization.md): current-principal resolution and role policies.
+
 - [Modules](modules.md): feature structure, dependency injection,
   repositories, Prisma, and migrations.
 - [Seeders](seeders.md): repeatable development data and seeder registration.

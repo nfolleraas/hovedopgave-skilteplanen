@@ -15,10 +15,12 @@ import {
   getSchemaPath,
 } from '@nestjs/swagger';
 import { SignPlan } from '../../generated/prisma/client.js';
+import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { CreateSignPlanDto } from './dto/create-sign-plan.dto.js';
 import { SignPlansService } from './sign-plans.service.js';
 
 @ApiExtraModels(CreateSignPlanDto)
+@RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER'] })
 @Controller('sign-plans')
 export class SignPlansController {
   constructor(private readonly signPlansService: SignPlansService) {}

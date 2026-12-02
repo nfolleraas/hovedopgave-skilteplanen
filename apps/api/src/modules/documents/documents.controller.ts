@@ -17,10 +17,12 @@ import {
   getSchemaPath,
 } from '@nestjs/swagger';
 import type { Document } from '../../generated/prisma/client.js';
+import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { DocumentsService } from './documents.service.js';
 import { CreateDocumentDto } from './dto/create-document.dto.js';
 
 @ApiExtraModels(CreateDocumentDto)
+@RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER'] })
 @Controller('documents')
 export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}

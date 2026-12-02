@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     globals: true,
+    setupFiles: ['./test/setup.ts'],
     root: './',
     include: ['**/*.api-spec.ts', 'test/**/*.e2e-spec.ts'],
   },

@@ -15,6 +15,7 @@ import { AuthService } from './auth.service.js';
 import type { CurrentAuthSession } from './auth.types.js';
 import { readCookie, setSessionCookies } from './auth-cookie.utils.js';
 import type { AuthenticatedRequest } from './auth-request.types.js';
+import { RequireRoles } from './authorization/require-roles.decorator.js';
 import { AllowAnyAuthenticated } from './decorators/allow-any-authenticated.decorator.js';
 import { Public } from './decorators/public.decorator.js';
 import type { JwtClaims } from './jwt/jwt.types.js';
@@ -53,6 +54,7 @@ export class AuthController {
     this.clearAuthCookies(response);
   }
 
+  @RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
   @Post('logout-all')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logoutAll(
