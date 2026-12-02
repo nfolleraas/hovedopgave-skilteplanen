@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -47,6 +47,13 @@ describe('Administrator authentication API', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
+    app.useGlobalPipes(
+      new ValidationPipe({
+        forbidNonWhitelisted: true,
+        transform: true,
+        whitelist: true,
+      }),
+    );
     await app.init();
 
     jwtService = app.get(JwtService);
@@ -77,10 +84,11 @@ describe('Administrator authentication API', () => {
     await app.close();
   });
 
-  it('authenticates through the real stack and persists the session and audit event', async () => {
+  it('authenticates multipart credentials and persists the session and audit event', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/auth/admin/login')
-      .send({ email: ` ${email.toUpperCase()} `, password })
+      .field('email', ` ${email.toUpperCase()} `)
+      .field('password', password)
       .expect(204);
     const cookies = response.headers['set-cookie'] ?? [];
     const accessCookie = cookies.find((cookie) =>

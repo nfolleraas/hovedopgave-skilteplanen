@@ -7,7 +7,10 @@ import {
   Post,
   Req,
   Res,
+  UseInterceptors,
 } from '@nestjs/common';
+import { NoFilesInterceptor } from '@nestjs/platform-express';
+import { ApiConsumes } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { AUTH_CONFIG, type AuthConfig } from '../../../config/auth.config.js';
 import { setSessionCookies } from '../auth-cookie.utils.js';
@@ -32,9 +35,12 @@ export class AdminController {
    * @param body - The untrusted administrator credential request body.
    * @param request - The incoming HTTP request used to identify the source.
    * @param response - The HTTP response receiving session cookies.
+   * @returns A promise that resolves when the session cookies are set.
    */
   @Public()
   @Post('login')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(NoFilesInterceptor())
   @HttpCode(HttpStatus.NO_CONTENT)
   async login(
     @Body() body: AdminLoginDto,
