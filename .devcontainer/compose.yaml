@@ -1,5 +1,6 @@
 services:
   app:
+    init: true
     container_name: app
     build:
       context: .
