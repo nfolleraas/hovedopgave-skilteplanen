@@ -9,9 +9,9 @@ import { renderWithTranslations } from '../renderWithTranslations';
 
 vi.mock('../../src/api/areas.api.js', () => ({ createArea: vi.fn() }));
 
-vi.mock('../../src/components/ui/map/DataforsyningenMap', () => ({
-  /** Replaces the map so the test chooses the road in the search. */
-  DataforsyningenMap: () => null,
+vi.mock('../../src/components/ui/map/DataforsyningenMap', async () => ({
+  /** Replaces the map: the searched road is drawn without the real map. */
+  DataforsyningenMap: (await import('../areas/drawn-road-map')).DrawnRoadMap,
 }));
 
 const originalSearch = roadSearchService.search;
@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 describe('MapStep', () => {
-  test('a searched road becomes an area with the usage details from the dialog', async () => {
+  test('a searched and drawn road becomes an area with the usage details from the dialog', async () => {
     const user = userEvent.setup();
     roadSearchService.search = async () => [
       {

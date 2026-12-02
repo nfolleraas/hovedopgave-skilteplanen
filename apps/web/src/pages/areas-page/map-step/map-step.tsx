@@ -7,8 +7,11 @@ import {
   DataforsyningenMap,
   type RoadDialogProps,
 } from '../../../components/ui/map/DataforsyningenMap';
-import type { Area, AreaApplication } from '../../../types/area.types.js';
-import type { RoadLocation } from '../../../utils/validateRoadLocation';
+import type {
+  Area,
+  AreaApplication,
+  RoadSearchResult,
+} from '../../../types/area.types.js';
 import type { UsageDetails } from '../../application-page/create-road-permit/formTypes';
 import { canEditAreas } from '../area-validation.js';
 import { RoadAreaDialog, type RoadAreaValues } from './road-area-dialog.js';
@@ -24,9 +27,9 @@ interface MapStepProps {
 }
 
 /**
- * The map section: the user finds a road in the search or draws it on the
- * map, and a dialog saves it as an area together with the usage details
- * (UC-034). A road that cannot be found is added manually.
+ * The map section: the road search shows the road on the map, the user draws
+ * the stretch, and a dialog saves it as an area together with the usage
+ * details (UC-034). A road that cannot be found is added manually.
  * @param props - The application, the usage details and the event handlers
  * @returns The rendered section
  */
@@ -38,7 +41,9 @@ export function MapStep({
   addManuallyDisabled,
 }: MapStepProps) {
   const { t } = useTranslation();
-  const [searchedRoad, setSearchedRoad] = useState<RoadLocation | null>(null);
+  const [searchedRoad, setSearchedRoad] = useState<RoadSearchResult | null>(
+    null,
+  );
   // Areas cannot be added once the application is submitted (UC-035 F2).
   const canEdit = canEditAreas(application.status);
 
@@ -77,8 +82,7 @@ export function MapStep({
     suggestedLocation,
     onClose,
     onConfirm,
-  }: Omit<RoadDialogProps, 'container'> &
-    Partial<Pick<RoadDialogProps, 'container'>>) {
+  }: RoadDialogProps) {
     return (
       <RoadAreaDialog
         container={container}
@@ -116,20 +120,11 @@ export function MapStep({
         }}
       >
         <Box sx={{ display: 'grid', gap: 2, minWidth: 0 }}>
-          {canEdit && (
-            <RoadSearch
-              onSelect={(road) =>
-                setSearchedRoad({
-                  road: road.roadName,
-                  postalCode: road.postalCode,
-                  city: road.city,
-                  houseNumberFrom: '',
-                  houseNumberTo: '',
-                })
-              }
-            />
-          )}
-          <DataforsyningenMap renderRoadDialog={renderRoadDialog} />
+          {canEdit && <RoadSearch onSelect={setSearchedRoad} />}
+          <DataforsyningenMap
+            renderRoadDialog={renderRoadDialog}
+            searchedRoad={searchedRoad}
+          />
         </Box>
 
         {canEdit && (
@@ -149,13 +144,6 @@ export function MapStep({
           </Box>
         )}
       </Box>
-
-      {searchedRoad &&
-        renderRoadDialog({
-          suggestedLocation: searchedRoad,
-          onClose: () => setSearchedRoad(null),
-          onConfirm: () => setSearchedRoad(null),
-        })}
     </section>
   );
 }

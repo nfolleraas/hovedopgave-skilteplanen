@@ -1,5 +1,6 @@
 import type { Coordinate } from 'ol/coordinate.js';
 import { boundingExtent, buffer } from 'ol/extent.js';
+import type Feature from 'ol/Feature.js';
 import type LineString from 'ol/geom/LineString.js';
 import { transform } from 'ol/proj.js';
 import {
@@ -26,6 +27,14 @@ export interface AreaStretch {
   line?: LineString;
 }
 
+/** A road found from the road search, in the map projection. */
+export interface FoundRoad {
+  /** An address point on the road. */
+  point: Coordinate;
+  /** The road's lines around the point, when the road could be read. */
+  lines: Feature[];
+}
+
 type Address = {
   coordinate: Coordinate;
   codes?: { municipality: string; road: string };
@@ -36,6 +45,8 @@ type Address = {
 const addressProjection = 'EPSG:32632';
 // About 45 metres in Denmark: an address point lies beside the road.
 const roadTolerance = 80;
+// About 1 km in Denmark: enough to show the road around the found address.
+const foundRoadRadius = 1800;
 
 /**
  * Compares names and house numbers without case or surrounding spaces.
@@ -60,7 +71,7 @@ function same(first: string, second: string) {
  * @throws Error if Adressevælger cannot be reached
  */
 async function findAddress(
-  { roadName, postalCode }: AreaPlace,
+  { roadName, postalCode }: Pick<AreaPlace, 'roadName' | 'postalCode'>,
   houseNumber: string,
   signal: AbortSignal,
 ): Promise<Address | undefined> {
@@ -139,4 +150,30 @@ export async function findAreaStretch(
     roadTolerance,
   );
   return { points, line };
+}
+
+/**
+ * Locates a road chosen in the road search, so the map can show it. An
+ * address on the road is found in Adressevælger, and the road around it is
+ * read from Vejdirektoratet's road network.
+ * @param road - The road name and postal code
+ * @param signal - Aborts the lookups
+ * @returns The located road, or undefined when it was not found
+ * @throws Error if Adressevælger or the road network cannot be read
+ */
+export async function findRoad(
+  road: Pick<AreaPlace, 'roadName' | 'postalCode'>,
+  signal: AbortSignal,
+): Promise<FoundRoad | undefined> {
+  const address = await findAddress(road, '', signal);
+  if (!address) return;
+  if (!address.codes) return { point: address.coordinate, lines: [] };
+
+  const lines = await readRoads(
+    buffer(boundingExtent([address.coordinate]), foundRoadRadius),
+    mapProjection,
+    signal,
+    address.codes,
+  );
+  return { point: address.coordinate, lines };
 }

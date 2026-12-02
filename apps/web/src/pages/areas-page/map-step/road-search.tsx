@@ -18,7 +18,7 @@ import { useDebouncedValue } from '../../../hooks/use-debounced-value.js';
 import type { RoadSearchResult } from '../../../types/area.types.js';
 
 interface RoadSearchProps {
-  /** Opens the chosen road, so the user can add it as an area. */
+  /** Shows the chosen road on the map, so the user can draw the stretch. */
   onSelect: (road: RoadSearchResult) => void;
 }
 

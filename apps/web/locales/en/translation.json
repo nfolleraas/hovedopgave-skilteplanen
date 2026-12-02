@@ -111,6 +111,12 @@
         "numbersMissing": "House numbers were unavailable. Enter them if applicable.",
         "confirm": "Confirm"
       },
+      "searchedRoad": {
+        "locating": "Finding the road on the map…",
+        "found": "{{road}} is shown on the map. Draw the stretch on the road.",
+        "notFound": "The road could not be found on the map. Find it with the map's address search, or add it manually.",
+        "error": "Could not show the road on the map. Try again."
+      },
       "streetNamesLayer": "Street names",
       "houseNumbersLayer": "House numbers",
       "parcelsLayer": "Cadastral parcels",

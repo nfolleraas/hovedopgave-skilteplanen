@@ -44,6 +44,7 @@ import {
 import { useDataforsyningenMap } from './useDataforsyningenMap';
 import { useMapLayerCatalog } from './useMapLayerCatalog';
 import { useRoadSelection } from './useRoadSelection';
+import { type SearchedRoad, useSearchedRoad } from './useSearchedRoad';
 import 'ol/ol.css';
 
 const errorToastDuration = 5000;
@@ -134,11 +135,14 @@ export type RoadDialogProps = {
 
 type DataforsyningenMapProps = {
   renderRoadDialog: (dialog: RoadDialogProps) => ReactNode;
+  /** A road chosen outside the map, which the map zooms to and highlights. */
+  searchedRoad?: SearchedRoad | null;
 };
 
 /** Renders the permit map, overlay controls, address search, and road drawing confirmation. */
 export function DataforsyningenMap({
   renderRoadDialog,
+  searchedRoad = null,
 }: DataforsyningenMapProps) {
   const { t } = useTranslation();
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -158,6 +162,8 @@ export function DataforsyningenMap({
     setDrawingRoad,
     status: roadSelectionStatus,
   } = useRoadSelection(mapRef);
+  const { layer: searchedRoadLayer, status: searchedRoadStatus } =
+    useSearchedRoad(mapRef, searchedRoad);
   const layersOpen = Boolean(layersAnchor);
   const { layerCatalog, retry: retryLayerCatalog } =
     useMapLayerCatalog(layersOpen);
@@ -171,6 +177,7 @@ export function DataforsyningenMap({
     mapRef,
     targetRef,
     roadSelectionLayer,
+    searchedRoadLayer,
     catalog,
     onTileError: setMapError,
   });
@@ -195,9 +202,26 @@ export function DataforsyningenMap({
     noPath: t('permit.map.roadSelection.noPath'),
     drawn: t('permit.map.roadSelection.drawn'),
   };
+  const searchedRoadMessages = {
+    locating: t('permit.map.searchedRoad.locating'),
+    found: t('permit.map.searchedRoad.found', {
+      road: searchedRoad?.roadName,
+    }),
+    notFound: t('permit.map.searchedRoad.notFound'),
+    error: t('permit.map.searchedRoad.error'),
+  };
   const roadSelectionMessage = roadSelectionStatus
     ? roadSelectionMessages[roadSelectionStatus]
-    : undefined;
+    : searchedRoadStatus && searchedRoadMessages[searchedRoadStatus];
+  // Like a confirmed stretch, a found road is shown by the map itself.
+  const hideRoadMessage =
+    roadSelectionStatus === 'drawn' ||
+    (!roadSelectionStatus && searchedRoadStatus === 'found');
+
+  // A found road is ready to be drawn, so the user can pick the stretch.
+  useEffect(() => {
+    if (searchedRoadStatus === 'found') setDrawingRoad(true);
+  }, [searchedRoadStatus, setDrawingRoad]);
   const layerOptions = [
     { id: 'streetNames', label: t('permit.map.streetNamesLayer') },
     { id: 'houseNumbers', label: t('permit.map.houseNumbersLayer') },
@@ -520,7 +544,7 @@ export function DataforsyningenMap({
           {roadSelectionMessage && (
             <Typography
               sx={
-                roadSelectionStatus === 'drawn'
+                hideRoadMessage
                   ? visuallyHidden
                   : {
                       px: 1.5,

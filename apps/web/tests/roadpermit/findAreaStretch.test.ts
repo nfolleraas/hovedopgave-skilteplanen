@@ -7,7 +7,10 @@ import {
   lookupAddressDetails,
   searchAddresses,
 } from '../../src/api/addresses.api';
-import { findAreaStretch } from '../../src/components/ui/map/findAreaStretch';
+import {
+  findAreaStretch,
+  findRoad,
+} from '../../src/components/ui/map/findAreaStretch';
 import { readRoads } from '../../src/components/ui/map/roadData';
 
 vi.mock('../../src/api/addresses.api');
@@ -127,5 +130,45 @@ describe('findAreaStretch', () => {
     await expect(
       findAreaStretch(place, new AbortController().signal),
     ).rejects.toThrow('Road request failed');
+  });
+});
+
+describe('findRoad', () => {
+  it('reads the searched road around an address on it', async () => {
+    stubAddresses();
+    vi.mocked(searchAddresses).mockResolvedValue([
+      { id: '5', title: 'Adamsgade 5, 5000 Odense C' },
+    ]);
+    const line = new Feature(new LineString([toMap(addresses['5'])]));
+    vi.mocked(readRoads).mockResolvedValue([line]);
+
+    const road = await findRoad(
+      { roadName: 'Adamsgade', postalCode: '5000' },
+      new AbortController().signal,
+    );
+
+    expect(road).toEqual({ point: toMap(addresses['5']), lines: [line] });
+    expect(searchAddresses).toHaveBeenCalledExactlyOnceWith(
+      'Adamsgade, 5000',
+      expect.any(AbortSignal),
+    );
+    expect(readRoads).toHaveBeenCalledWith(
+      expect.any(Array),
+      'EPSG:3857',
+      expect.any(AbortSignal),
+      { municipality: '0461', road: '0106' },
+    );
+  });
+
+  it('returns nothing when the road is not found', async () => {
+    vi.mocked(searchAddresses).mockResolvedValue([]);
+
+    await expect(
+      findRoad(
+        { roadName: 'Adamsgade', postalCode: '5000' },
+        new AbortController().signal,
+      ),
+    ).resolves.toBeUndefined();
+    expect(readRoads).not.toHaveBeenCalled();
   });
 });

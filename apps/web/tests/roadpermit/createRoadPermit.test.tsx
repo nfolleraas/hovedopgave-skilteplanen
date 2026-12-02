@@ -56,9 +56,9 @@ vi.mock('../../src/api/actors.api', () => ({
   deleteActor: vi.fn(),
 }));
 
-vi.mock('../../src/components/ui/map/DataforsyningenMap', () => ({
-  /** Replaces the map so the workflow tests choose the road in the search. */
-  DataforsyningenMap: () => null,
+vi.mock('../../src/components/ui/map/DataforsyningenMap', async () => ({
+  /** Replaces the map: the searched road is drawn without the real map. */
+  DataforsyningenMap: (await import('../areas/drawn-road-map')).DrawnRoadMap,
 }));
 
 vi.mock('../../src/components/ui/map/AreaMapExcerpt', () => ({

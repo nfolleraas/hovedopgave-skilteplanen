@@ -111,6 +111,12 @@
         "numbersMissing": "Husnumrene blev ikke fundet. Indtast dem, hvis de er relevante.",
         "confirm": "Bekræft"
       },
+      "searchedRoad": {
+        "locating": "Finder vejen på kortet…",
+        "found": "{{road}} er vist på kortet. Tegn strækningen på vejen.",
+        "notFound": "Vejen kunne ikke findes på kortet. Find den med kortets adressesøgning, eller tilføj den manuelt.",
+        "error": "Vejen kunne ikke vises på kortet. Prøv igen."
+      },
       "streetNamesLayer": "Vejnavne",
       "houseNumbersLayer": "Husnumre",
       "parcelsLayer": "Matrikel",
