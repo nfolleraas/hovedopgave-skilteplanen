@@ -1,6 +1,5 @@
 import type { Prisma } from '../../../generated/prisma/client.js';
 import {
-  ApplicantType,
   ApplicationType,
   TrafficCalmingMeasureType,
 } from '../../../generated/prisma/enums.js';
@@ -24,16 +23,22 @@ export type CreateRoadPermitData = Omit<
   };
 };
 
-/** Converts the submitted form into Prisma create data for the application, work area, applicant, and permit. */
+/**
+ * Maps a permit submission using the authenticated applicant and supported municipality.
+ * @param dto - The validated submitted form values.
+ * @param applicantId - The authenticated applicant identifier.
+ * @param municipalityId - The selected supported municipality identifier.
+ * @returns The application and permit persistence data.
+ */
 export function mapCreateRoadPermit(
   dto: CreateRoadPermitDto,
+  applicantId: string,
+  municipalityId: number,
 ): CreateRoadPermitData {
   const { usageDetails } = dto;
   const startDate = new Date(usageDetails.startDate);
   const endDate = new Date(usageDetails.endDate);
   const isEvent = usageDetails.usage === 'Arrangement';
-  const applicantAddress = dto.applicant.address1?.trim();
-  const addressParts = applicantAddress?.match(/^(.*?)\s+(\d+\S*)$/);
   const selectedTrafficChanges = dto.roadMarking.trafficChanges.flatMap(
     (selection) => trafficChanges[selection],
   );
@@ -46,26 +51,8 @@ export function mapCreateRoadPermit(
       : ApplicationType.RoadUsePermit,
     trafficChanges: [...new Set(selectedTrafficChanges)],
     accessWays: dto.roadMarking.accessWays.trim() || null,
-    applicant: {
-      create: {
-        name: dto.applicant.name,
-        type: ApplicantType.Business,
-        phoneNumber: dto.applicant.companyPhone,
-        email: dto.applicant.email,
-        cvrNumber: dto.applicant.cvr,
-        mitIdKey: '', // TODO: Supply the authenticated applicant's MitID key.
-        address: applicantAddress
-          ? {
-              create: {
-                street: addressParts?.[1] ?? applicantAddress,
-                houseNumber: addressParts?.[2] ?? '',
-                postalCode: dto.applicant.postalCode,
-                city: dto.applicant.city,
-              },
-            }
-          : undefined,
-      },
-    },
+    applicant: { connect: { uuid: applicantId } },
+    municipality: { connect: { id: municipalityId } },
     areas: {
       create: {
         roadName: usageDetails.road.trim(),
@@ -103,6 +90,6 @@ export function mapCreateRoadPermit(
         },
       },
     },
-    // Municipality, confirmation and extra company details have no matching columns.
+    // Confirmation and extra company details have no matching columns.
   };
 }

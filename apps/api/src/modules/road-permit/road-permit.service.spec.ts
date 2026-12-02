@@ -1,5 +1,9 @@
 import { Test } from '@nestjs/testing';
 import { vi } from 'vitest';
+import {
+  applicationScope,
+  createAuthorizationMock,
+} from '../../../test/fixtures/authorization.js';
 import { roadPermitSubmission as application } from '../../../test/fixtures/road-permit.js';
 import {
   ApplicationType,
@@ -8,6 +12,7 @@ import {
   Usage,
 } from '../../generated/prisma/enums.js';
 import { MunicipalityService } from '../municipality/municipality.service.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
 import { RoadPermitService } from './road-permit.service.js';
@@ -29,6 +34,7 @@ describe('RoadPermitService', () => {
     municipalities.exists.mockResolvedValue(true);
     const module = await Test.createTestingModule({
       providers: [
+        { provide: AuthorizationService, useValue: createAuthorizationMock() },
         RoadPermitService,
         { provide: RoadPermitRepository, useValue: repository },
         { provide: MunicipalityService, useValue: municipalities },
@@ -42,7 +48,7 @@ describe('RoadPermitService', () => {
     const draft = { caseNumber: 'permit-1', status: 'Draft' };
     repository.create.mockResolvedValue(draft);
     await expect(service.create()).resolves.toBe(draft);
-    expect(repository.create).toHaveBeenCalledExactlyOnceWith();
+    expect(repository.create).toHaveBeenCalledExactlyOnceWith('test-applicant');
   });
 
   it('maps a completed road permit and submits the existing case number', async () => {
@@ -67,18 +73,8 @@ describe('RoadPermitService', () => {
             alternativeDescription: 'Along the pavement',
           },
         },
-        applicant: {
-          create: expect.objectContaining({
-            address: {
-              create: {
-                street: 'Testvej',
-                houseNumber: '12B',
-                postalCode: '8000',
-                city: 'Aarhus C',
-              },
-            },
-          }),
-        },
+        applicant: { connect: { uuid: 'test-applicant' } },
+        municipality: { connect: { id: 10017 } },
         roadUsePermit: {
           create: expect.objectContaining({
             isEvent: false,
@@ -97,6 +93,7 @@ describe('RoadPermitService', () => {
           }),
         },
       }),
+      applicationScope,
     );
   });
 
@@ -129,6 +126,7 @@ describe('RoadPermitService', () => {
     expect(repository.submit).toHaveBeenCalledWith(
       'permit-1',
       expect.objectContaining({ trafficChanges: changes }),
+      applicationScope,
     );
   });
 
@@ -178,7 +176,7 @@ describe('RoadPermitService', () => {
       'permit-1',
       expect.objectContaining({
         type: ApplicationType.RoadUsePermitEvent,
-        applicant: { create: expect.objectContaining({ address: undefined }) },
+        applicant: { connect: { uuid: 'test-applicant' } },
         roadUsePermit: {
           create: expect.objectContaining({
             isEvent: true,
@@ -186,6 +184,7 @@ describe('RoadPermitService', () => {
           }),
         },
       }),
+      applicationScope,
     );
   });
 
@@ -205,6 +204,7 @@ describe('RoadPermitService', () => {
             }),
           },
         }),
+        applicationScope,
       );
     },
   );
@@ -228,7 +228,9 @@ describe('RoadPermitService', () => {
     repository.findAll.mockReturnValue(permits);
 
     expect(service.findAll()).toBe(permits);
-    expect(repository.findAll).toHaveBeenCalledExactlyOnceWith();
+    expect(repository.findAll).toHaveBeenCalledExactlyOnceWith(
+      applicationScope,
+    );
   });
 
   it.each([
@@ -243,14 +245,18 @@ describe('RoadPermitService', () => {
         },
       });
 
-      expect(repository.update).toHaveBeenCalledWith('permit-42', {
-        roadMarking: {
-          trafficChanges: [
-            TrafficChange.SpeedLimitWorkZone,
-            TrafficChange.SpeedLimitTrafficSafety,
-          ],
+      expect(repository.update).toHaveBeenCalledWith(
+        'permit-42',
+        {
+          roadMarking: {
+            trafficChanges: [
+              TrafficChange.SpeedLimitWorkZone,
+              TrafficChange.SpeedLimitTrafficSafety,
+            ],
+          },
         },
-      });
+        applicationScope,
+      );
     },
   );
 
@@ -264,7 +270,10 @@ describe('RoadPermitService', () => {
       caseNumber: 'permit-42',
       roadPermitDraft: {},
     });
-    expect(repository.findOne).toHaveBeenCalledExactlyOnceWith('permit-42');
+    expect(repository.findOne).toHaveBeenCalledExactlyOnceWith(
+      'permit-42',
+      applicationScope,
+    );
   });
 
   it('rejects invalid submitted fields before looking up a municipality or writing', async () => {
@@ -322,7 +331,11 @@ describe('RoadPermitService', () => {
     repository.update.mockReturnValue(result);
 
     expect(service.update('permit-42', dto)).toBe(result);
-    expect(repository.update).toHaveBeenCalledExactlyOnceWith('permit-42', dto);
+    expect(repository.update).toHaveBeenCalledExactlyOnceWith(
+      'permit-42',
+      dto,
+      applicationScope,
+    );
   });
 
   it('rejects incorrect types in unfinished fields before saving', () => {

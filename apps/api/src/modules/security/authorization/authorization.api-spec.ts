@@ -217,6 +217,35 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .expect(403);
     });
 
+    it('binds draft ownership and rejects another applicant read or write', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/api/road-permit')
+        .set('Cookie', cookie(applicants[0]))
+        .send({})
+        .expect(201);
+      createdDrafts.push(response.body.caseNumber);
+      const draft = await prisma.application.findUniqueOrThrow({
+        where: { caseNumber: response.body.caseNumber },
+      });
+      expect(draft.applicantId).toBe(applicants[0]);
+      await request(app.getHttpServer())
+        .get(`/api/road-permit/${draft.caseNumber}`)
+        .set('Cookie', cookie(applicants[1]))
+        .expect(404);
+      await request(app.getHttpServer())
+        .patch(`/api/road-permit/${draft.caseNumber}`)
+        .set('Cookie', cookie(applicants[1]))
+        .send({ title: 'Forbidden' })
+        .expect(409);
+      expect(
+        (
+          await prisma.application.findUniqueOrThrow({
+            where: { caseNumber: draft.caseNumber },
+          })
+        ).title,
+      ).toBe('');
+    });
+
     it('requires administrator actor and the current database superuser flag', async () => {
       const worker = cookie(employee, 'CASE_WORKER');
       await request(app.getHttpServer())
