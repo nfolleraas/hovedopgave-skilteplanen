@@ -37,7 +37,10 @@ validated server-side configuration, one-time OIDC transactions with S256
 PKCE, discovery and JWKS validation, issuer-plus-subject case-worker linking,
 role and municipality enforcement, auditing, and Skilteplanen session issuance.
 A live browser login remains to be verified after rebuilding the dev container
-and supplying the local Keycloak client secret and fictional-user passwords.
+with the local Keycloak infrastructure secrets and matching backend client
+secret. The committed realm import sets both fictional employees to the fixed
+local simulation password `password`; no employee-password environment
+variables are required.
 Phase 6 is now implemented for the available API features: current-principal
 resolution on protected access-token requests, explicit role policies,
 applicant-owned drafts, persisted application municipality scope, and resource
@@ -669,10 +672,12 @@ backend-owned flow below is authoritative.
 ## Remaining external setup
 
 1. Obtain the Signicat sandbox account, OIDC client, redirect URI, and test users.
-2. Rebuild the dev container with local Keycloak secrets so the committed realm
-   import can provision the confidential backend client and fictional
-   employees, then run a live browser login. Do not follow the reference
-   guide's frontend-adapter integration steps.
+2. Rebuild the dev container with local Keycloak infrastructure secrets and a
+   backend client secret matching the API configuration. The committed realm
+   import provisions the confidential client and fictional employees when the
+   realm does not already exist; both employees use the fixed local simulation
+   password `password`. Then run a live browser login. Do not follow the
+   reference guide's frontend-adapter integration steps.
 
 ## Related diagrams and research
 
