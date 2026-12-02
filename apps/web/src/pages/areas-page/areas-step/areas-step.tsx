@@ -1,4 +1,3 @@
-import { Button } from '@mui/material';
 import { type Dispatch, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createArea, deleteArea, updateArea } from '../../../api/areas.api.js';
@@ -10,9 +9,7 @@ import {
   type AreaEditState,
   type AreaEntry,
   getActiveEntry,
-  isDirty,
   isRoadEditable,
-  nextManualKey,
 } from '../area-edit-state.js';
 import {
   canDeleteArea,
@@ -27,8 +24,6 @@ import { areaTitleFor } from './area-step-state.js';
 import { type AreasNotice, AreasStepHeader } from './areas-step-header.js';
 import { DeleteAreaDialog } from './delete-area-dialog.js';
 import { UnsavedChangesDialog } from './unsaved-changes-dialog.js';
-
-const addButtonId = 'areas-add-manual';
 
 interface AreasStepProps {
   application: AreaApplication;
@@ -80,12 +75,12 @@ export function AreasStep({
   // "Indtast vej manuelt", and it closes again after "Gem område" or
   // "Annuller".
 
-  /** When an area disappears, focus the next area or the add button. */
+  /** When an area disappears, focus the next area or the add button by the map. */
   function focusAfterRemoving(key: string) {
     const index = state.entries.findIndex((entry) => entry.key === key);
     const remaining = state.entries.filter((entry) => entry.key !== key);
     const next = remaining[Math.min(index, remaining.length - 1)];
-    setFocusId(next ? areaCardIds.title(next.key) : addButtonId);
+    setFocusId(next ? areaCardIds.title(next.key) : areaCardIds.addManual);
   }
 
   /**
@@ -225,22 +220,6 @@ export function AreasStep({
         state={showErrors ? { ...state, showErrors: true } : state}
         type={type}
       />
-
-      {canEdit && (
-        <Button
-          disabled={isDirty(state)}
-          id={addButtonId}
-          onClick={() => {
-            setSaveError(null);
-            setFocusId(areaCardIds.title(nextManualKey(state)));
-            dispatch({ type: 'addManual' });
-          }}
-          sx={{ mt: 2 }}
-          variant="outlined"
-        >
-          {t('areas.addManually')}
-        </Button>
-      )}
 
       <DeleteAreaDialog
         area={deleteTarget}

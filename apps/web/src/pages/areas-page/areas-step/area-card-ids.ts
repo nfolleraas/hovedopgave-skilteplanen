@@ -1,5 +1,7 @@
 /** Element ids, so the areas step can move focus to a card. */
 export const areaCardIds = {
+  /** The "add road manually" button beside the map. */
+  addManual: 'areas-add-manual',
   /**
    * Builds the id of a card's title.
    * @param areaKey - The key of the area

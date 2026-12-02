@@ -14,6 +14,7 @@ import type {
 } from '../../../types/area.types.js';
 import type { UsageDetails } from '../../application-page/create-road-permit/formTypes';
 import { canEditAreas } from '../area-validation.js';
+import { areaCardIds } from '../areas-step/area-card-ids.js';
 import { RoadAreaDialog, type RoadAreaValues } from './road-area-dialog.js';
 import { RoadSearch } from './road-search.js';
 
@@ -135,6 +136,7 @@ export function MapStep({
             <Box>
               <Button
                 disabled={addManuallyDisabled}
+                id={areaCardIds.addManual}
                 onClick={onAddManually}
                 variant="outlined"
               >
