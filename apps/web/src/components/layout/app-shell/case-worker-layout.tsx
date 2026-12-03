@@ -100,7 +100,9 @@ export default function CaseWorkerLayout({
           ref={focusHeading}
           sx={{
             mb: 4,
+            fontSize: { xs: '1.5rem', sm: '2.125rem' },
             fontWeight: 600,
+            overflowWrap: 'anywhere',
           }}
           tabIndex={-1}
           variant="h4"

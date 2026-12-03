@@ -58,37 +58,56 @@ test('removes a caseworker only after confirmation', async ({ page }) => {
 });
 
 test('keeps the caseworker when the API rejects deletion', async ({ page }) => {
-  const row = page.getByRole('row', { name: /SB001/ });
   await page.route(workerEndpoint, async (route) => {
     expect(route.request().method()).toBe('DELETE');
     await route.fulfill({ status: 409 });
   });
 
   await page.setViewportSize({ width: 320, height: 720 });
-  const deleteButton = row.getByRole('button', {
+  const directory = page.getByRole('list', { name: 'Sagsbehandlere' });
+  const card = directory.getByRole('listitem').filter({ hasText: 'SB001' });
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await expect(
+    card.getByRole('heading', { name: 'Anne Müller' }),
+  ).toBeVisible();
+  await expect(card).toContainText('Medarbejdernummer');
+  await expect(card).toContainText('E-mail');
+  await expect(card).toContainText('Superbruger');
+  const deleteButton = card.getByRole('button', {
     name: 'Slet Anne Müller',
     exact: true,
   });
-  const updateButton = row.getByRole('button', {
+  const updateButton = card.getByRole('button', {
     name: 'Opdater Anne Müller',
     exact: true,
   });
   await expect(deleteButton).toBeVisible();
   await expect(updateButton).toBeVisible();
-  const cellBounds = await row.getByRole('cell').last().boundingBox();
+  const widths = await page.evaluate(
+    /**
+     * Measures whether the document is wider than the mobile viewport.
+     * @returns The document width and its visible width
+     */
+    () => ({
+      content: document.documentElement.scrollWidth,
+      viewport: document.documentElement.clientWidth,
+    }),
+  );
+  expect(widths.content).toBeLessThanOrEqual(widths.viewport);
+  const cardBounds = await card.boundingBox();
   const deleteBounds = await deleteButton.boundingBox();
   const updateBounds = await updateButton.boundingBox();
-  expect(cellBounds).not.toBeNull();
+  expect(cardBounds).not.toBeNull();
   expect(deleteBounds).not.toBeNull();
   expect(updateBounds).not.toBeNull();
-  if (!cellBounds || !deleteBounds || !updateBounds) {
+  if (!cardBounds || !deleteBounds || !updateBounds) {
     throw new Error('The caseworker actions have no rendered bounds');
   }
   expect(deleteBounds.x + deleteBounds.width).toBeLessThanOrEqual(
-    cellBounds.x + cellBounds.width,
+    cardBounds.x + cardBounds.width,
   );
   expect(updateBounds.x + updateBounds.width).toBeLessThanOrEqual(
-    cellBounds.x + cellBounds.width,
+    cardBounds.x + cardBounds.width,
   );
 
   await deleteButton.click();
@@ -101,5 +120,5 @@ test('keeps the caseworker when the API rejects deletion', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(deleteButton).toBeFocused();
-  await expect(row).toBeVisible();
+  await expect(card).toBeVisible();
 });

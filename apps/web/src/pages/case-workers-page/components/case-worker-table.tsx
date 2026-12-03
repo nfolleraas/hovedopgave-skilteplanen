@@ -1,7 +1,5 @@
 import {
-  Button,
   Paper,
-  Stack,
   Table,
   TableBody,
   TableCell,
@@ -12,6 +10,7 @@ import {
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CaseWorker } from '../../../types/case-worker.types.js';
+import CaseWorkerActions from './case-worker-actions.js';
 
 interface CaseWorkerTableProps {
   workers: CaseWorker[];
@@ -29,24 +28,13 @@ export default function CaseWorkerTable({
   onDelete,
   onEdit,
 }: CaseWorkerTableProps): ReactElement {
-  const { t, i18n } = useTranslation();
-  const sortedWorkers = workers.toSorted(
-    /**
-     * Orders names in the current language and breaks ties by employee number.
-     * @param left - The first caseworker
-     * @param right - The second caseworker
-     * @returns The comparison result
-     */
-    (left, right) =>
-      left.name.localeCompare(right.name, i18n.language) ||
-      left.employeeNumber.localeCompare(right.employeeNumber),
-  );
+  const { t } = useTranslation();
 
   return (
     <TableContainer
       component={Paper}
       sx={{
-        '& th, & td': { overflowWrap: 'anywhere', px: { xs: 0.5, sm: 1 } },
+        '& th, & td': { overflowWrap: 'anywhere', px: 1 },
       }}
       variant="outlined"
     >
@@ -66,16 +54,13 @@ export default function CaseWorkerTable({
             <TableCell scope="col" sx={{ overflowWrap: 'anywhere' }}>
               {t('caseworker.management.superUser')}
             </TableCell>
-            <TableCell
-              scope="col"
-              sx={{ width: { xs: '32%', sm: '24%', md: '220px' } }}
-            >
+            <TableCell scope="col" sx={{ width: '220px' }}>
               {t('caseworker.management.actions')}
             </TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
-          {sortedWorkers.map(
+          {workers.map(
             /**
              * Renders the caseworker details and available actions.
              * @param worker - The caseworker to display
@@ -94,43 +79,11 @@ export default function CaseWorkerTable({
                     : t('caseworker.management.no')}
                 </TableCell>
                 <TableCell>
-                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
-                    <Button
-                      aria-label={t('caseworker.management.deleteNamed', {
-                        name: worker.name,
-                      })}
-                      color="error"
-                      onClick={
-                        /**
-                         * Requests confirmation before deleting the row.
-                         * @returns Nothing
-                         */
-                        () => onDelete(worker)
-                      }
-                      size="small"
-                      sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
-                      variant="outlined"
-                    >
-                      {t('caseworker.management.delete')}
-                    </Button>
-                    <Button
-                      aria-label={t('caseworker.management.updateNamed', {
-                        name: worker.name,
-                      })}
-                      onClick={
-                        /**
-                         * Opens the caseworker for editing.
-                         * @returns Nothing
-                         */
-                        () => onEdit(worker)
-                      }
-                      size="small"
-                      sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
-                      variant="contained"
-                    >
-                      {t('caseworker.management.updateAction')}
-                    </Button>
-                  </Stack>
+                  <CaseWorkerActions
+                    onDelete={onDelete}
+                    onEdit={onEdit}
+                    worker={worker}
+                  />
                 </TableCell>
               </TableRow>
             ),

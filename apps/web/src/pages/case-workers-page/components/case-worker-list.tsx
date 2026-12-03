@@ -3,7 +3,7 @@ import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCaseWorkers } from '../../../api/case-workers.api.js';
 import type { CaseWorker } from '../../../types/case-worker.types.js';
-import CaseWorkerTable from './case-worker-table.js';
+import CaseWorkerDirectory from './case-worker-directory.js';
 import CreateCaseWorkerForm from './create-case-worker-form.js';
 import DeleteCaseWorkerDialog from './delete-case-worker-dialog.js';
 
@@ -263,7 +263,7 @@ export default function CaseWorkerList({
       {workers.length === 0 ? (
         <Typography>{t('caseworker.management.empty')}</Typography>
       ) : (
-        <CaseWorkerTable
+        <CaseWorkerDirectory
           onDelete={openDeleteDialog}
           onEdit={openEditForm}
           workers={workers}
