@@ -57,7 +57,7 @@ export function AdminLogin({ onLogin }: AdminLoginProps): ReactElement {
       component="form"
       onSubmit={submit}
       spacing={2}
-      sx={{ maxWidth: 360 }}
+      sx={{ maxWidth: 360, width: '100%', mx: 'auto' }}
     >
       <TextField
         autoComplete="username"
