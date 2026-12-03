@@ -94,6 +94,7 @@ export function mapCreateRoadPermit(
         },
       },
     },
-    // Municipality, confirmation and extra company details have no matching columns.
+    // Municipality, confirmation and extra company details have no matching
+    // columns.
   };
 }
