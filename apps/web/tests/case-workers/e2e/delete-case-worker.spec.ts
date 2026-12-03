@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, type Route, test } from '@playwright/test';
 
 const workerEndpoint = '**/api/case-workers/SB001';
 
@@ -57,11 +57,23 @@ test('removes a caseworker only after confirmation', async ({ page }) => {
   expect(deleteRequests).toBe(1);
 });
 
-test('keeps the caseworker when the API rejects deletion', async ({ page }) => {
-  await page.route(workerEndpoint, async (route) => {
-    expect(route.request().method()).toBe('DELETE');
-    await route.fulfill({ status: 409 });
-  });
+/**
+ * Rejects the caseworker deletion request with a conflict response.
+ * @param route - The intercepted caseworker request
+ * @returns A promise that resolves after sending the response
+ */
+async function rejectDeletion(route: Route): Promise<void> {
+  expect(route.request().method()).toBe('DELETE');
+  await route.fulfill({ status: 409 });
+}
+
+/**
+ * Verifies that the caseworker card remains visible after a rejected deletion.
+ * @param props - The Playwright fixtures containing the page
+ * @returns A promise that resolves when the assertions pass
+ */
+async function verifyRejectedDeletion({ page }: { page: Page }): Promise<void> {
+  await page.route(workerEndpoint, rejectDeletion);
 
   await page.setViewportSize({ width: 320, height: 720 });
   const directory = page.getByRole('list', { name: 'Sagsbehandlere' });
@@ -121,4 +133,9 @@ test('keeps the caseworker when the API rejects deletion', async ({ page }) => {
   await expect(dialog).toBeHidden();
   await expect(deleteButton).toBeFocused();
   await expect(card).toBeVisible();
-});
+}
+
+test(
+  'keeps the caseworker when the API rejects deletion',
+  verifyRejectedDeletion,
+);
