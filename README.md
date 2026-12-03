@@ -27,17 +27,13 @@ containerne.
 
 Når du har klonet projektet, skal du oprette tre lokale `.env`-filer. De indeholder de indstillinger og hemmelige værdier, projektet skal bruge for at køre, og de bliver ikke delt via Git.
 
-| Fil                  | Bruges af                                                         |
-| -------------------- | ----------------------------------------------------------------- |
-| `.devcontainer/.env` | Dev containeren og databasen (`POSTGRES_*` og `DATABASE_URL`)     |
-| `apps/api/.env`      | API'et, når det startes med `bun run dev` og i Playwright-testene |
-| `apps/web/.env`      | Webappen (Vite), fx `VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN`      |
+| Fil                  | Bruges af                                                                           |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| `.devcontainer/.env` | Dev containeren og PostgreSQL, inklusive `DATABASE_URL`.                            |
+| `apps/api/.env`      | API'ets indstillinger, fx Cloudflare R2, ved lokal opstart og i Playwright-testene. |
+| `apps/web/.env`      | Vite, inklusive frontendens API-sti og det offentlige Dataforsyningen-token.        |
 
-| Lokal fil            | Indhold                                                                                 |
-| -------------------- | --------------------------------------------------------------------------------------- |
-| `.devcontainer/.env` | PostgreSQL-indstillinger og databaseforbindelsen til dev containeren.                   |
-| `apps/api/.env`      | API'ets indstillinger til Cloudflare R2. API'et får `DATABASE_URL` fra dev containeren. |
-| `apps/web/.env`      | Frontendens API-sti og det offentlige Dataforsyningen-token.                            |
+### Opsætning
 
 1. Kopiér `.env.example` i hver af mapperne `.devcontainer/`, `apps/api/` og `apps/web/`, og omdøb kopien til `.env`.
 2. Åbn hver `.env`, og erstat alle værdier med `<>` omkring (inkl. `<` og `>`) med de rigtige værdier fra Discord.
