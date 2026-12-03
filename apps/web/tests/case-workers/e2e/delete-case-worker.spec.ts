@@ -34,12 +34,16 @@ test.beforeEach(
   },
 );
 
-test('removes a caseworker only after confirmation', /**
+/**
  * Checks that a caseworker is deleted only after confirmation.
  * @param props - The Playwright fixtures containing the page
  * @returns A promise that resolves when the operation completes
  */
-async ({ page }) => {
+async function verifyConfirmedDeletion({
+  page,
+}: {
+  page: Page;
+}): Promise<void> {
   const row = page.getByRole('row', { name: /SB001/ });
   const dialog = page.getByRole('dialog', { name: 'Slet sagsbehandler' });
   let deleteRequests = 0;
@@ -82,7 +86,9 @@ async ({ page }) => {
     'Sagsbehandleren Anne Müller er slettet.',
   );
   expect(deleteRequests).toBe(1);
-});
+}
+
+test('removes a caseworker only after confirmation', verifyConfirmedDeletion);
 
 /**
  * Rejects the caseworker deletion request with a conflict response.

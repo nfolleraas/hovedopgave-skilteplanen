@@ -266,8 +266,7 @@
     "title": "Caseworker area"
   },
   "common": {
-    "brandName": "Skilteplanen",
-    "skipToContent": "Skip to main content"
+    "brandName": "Skilteplanen"
   },
   "dialogs": {
     "deleteConfirmation": {

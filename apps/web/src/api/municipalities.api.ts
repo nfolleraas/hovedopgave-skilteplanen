@@ -21,6 +21,7 @@ export class MunicipalityValidationError extends Error {
   /**
    * Creates an error for a municipality validation code.
    * @param code - The code returned by the API
+   * @returns Nothing
    */
   constructor(code: (typeof validationCodes)[number]) {
     super(code);

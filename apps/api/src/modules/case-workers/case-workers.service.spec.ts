@@ -36,11 +36,11 @@ function mockRepository() {
   };
 }
 
-describe('CaseWorkersService', /**
+/**
  * Groups the caseworker service tests.
  * @returns Nothing
  */
-() => {
+function describeCaseWorkerService(): void {
   let service: CaseWorkersService;
   let repository: ReturnType<typeof mockRepository>;
 
@@ -66,11 +66,11 @@ describe('CaseWorkersService', /**
     },
   );
 
-  it('lists caseworkers only in the acting superuser’s municipality', /**
+  /**
    * Checks that listing stays within the actor’s municipality.
    * @returns A promise that resolves when the operation completes
    */
-  async () => {
+  async function verifyMunicipalityScope(): Promise<void> {
     const workers = [
       { ...details, employeeNumber: input.employeeNumber, municipalityId },
     ];
@@ -82,13 +82,18 @@ describe('CaseWorkersService', /**
     expect(repository.findAllByMunicipality).toHaveBeenCalledExactlyOnceWith(
       municipalityId,
     );
-  });
+  }
 
-  it('rejects listing and creation for an ordinary caseworker', /**
+  it(
+    'lists caseworkers only in the acting superuser’s municipality',
+    verifyMunicipalityScope,
+  );
+
+  /**
    * Checks that an ordinary caseworker cannot list or create workers.
    * @returns A promise that resolves when the operation completes
    */
-  async () => {
+  async function verifyOrdinaryWorkerPermissions(): Promise<void> {
     repository.findActor.mockResolvedValue({
       isSuperUser: false,
       municipalityId,
@@ -102,7 +107,12 @@ describe('CaseWorkersService', /**
     );
     expect(repository.findAllByMunicipality).not.toHaveBeenCalled();
     expect(repository.create).not.toHaveBeenCalled();
-  });
+  }
+
+  it(
+    'rejects listing and creation for an ordinary caseworker',
+    verifyOrdinaryWorkerPermissions,
+  );
 
   it.each([
     ['employee number', { employeeNumber: 'SB-001' }],
@@ -126,11 +136,11 @@ describe('CaseWorkersService', /**
     },
   );
 
-  it('reports a conflict when the last superuser tries to remove their own role', /**
+  /**
    * Checks that the last superuser cannot remove their own role.
    * @returns A promise that resolves when the operation completes
    */
-  async () => {
+  async function verifyLastSuperuserRoleConflict(): Promise<void> {
     repository.update.mockResolvedValue({ conflict: 'lastSuperUser' });
 
     await expect(
@@ -139,26 +149,36 @@ describe('CaseWorkersService', /**
         isSuperUser: false,
       }),
     ).rejects.toThrow(ConflictException);
-  });
+  }
 
-  it('rejects changing the employee number during an update', /**
+  it(
+    'reports a conflict when the last superuser tries to remove their own role',
+    verifyLastSuperuserRoleConflict,
+  );
+
+  /**
    * Checks that the employee number is immutable.
    * @returns A promise that resolves when the operation completes
    */
-  async () => {
+  async function verifyEmployeeNumberIsImmutable(): Promise<void> {
     const update = { ...details, employeeNumber: 'SB002' };
 
     await expect(
       service.update(actorEmployeeNumber, input.employeeNumber, update),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(repository.update).not.toHaveBeenCalled();
-  });
+  }
 
-  it('reports a conflict when the repository rejects deleting the last superuser', /**
+  it(
+    'rejects changing the employee number during an update',
+    verifyEmployeeNumberIsImmutable,
+  );
+
+  /**
    * Checks that the last superuser cannot be deleted.
    * @returns A promise that resolves when the operation completes
    */
-  async () => {
+  async function verifyLastSuperuserDeletionConflict(): Promise<void> {
     repository.delete.mockResolvedValue({ conflict: 'lastSuperUser' });
 
     await expect(
@@ -168,5 +188,12 @@ describe('CaseWorkersService', /**
       actorEmployeeNumber,
       input.employeeNumber,
     );
-  });
-});
+  }
+
+  it(
+    'reports a conflict when the repository rejects deleting the last superuser',
+    verifyLastSuperuserDeletionConflict,
+  );
+}
+
+describe('CaseWorkersService', describeCaseWorkerService);

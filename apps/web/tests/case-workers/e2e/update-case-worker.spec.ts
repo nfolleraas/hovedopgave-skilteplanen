@@ -1,11 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
-test('updates a caseworker from the municipality list', /**
+/**
  * Checks that a caseworker can be edited from the municipality list.
  * @param props - The Playwright fixtures containing the page
  * @returns A promise that resolves when the operation completes
  */
-async ({ page }) => {
+async function verifyCaseWorkerUpdate({ page }: { page: Page }): Promise<void> {
   const worker = {
     employeeNumber: 'SB001',
     name: 'Anne Müller',
@@ -71,4 +71,6 @@ async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText(
     'Anne Jensen er opdateret.',
   );
-});
+}
+
+test('updates a caseworker from the municipality list', verifyCaseWorkerUpdate);

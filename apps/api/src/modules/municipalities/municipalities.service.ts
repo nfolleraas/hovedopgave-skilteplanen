@@ -14,6 +14,7 @@ export class MunicipalitiesService {
    * Receives the repository that performs database operations for
    * municipalities.
    * @param municipalitiesRepository - The municipality data repository
+   * @returns Nothing
    */
   constructor(
     private readonly municipalitiesRepository: MunicipalitiesRepository,

@@ -266,8 +266,7 @@
     "title": "Sagsbehandling"
   },
   "common": {
-    "brandName": "Skilteplanen",
-    "skipToContent": "Spring til indhold"
+    "brandName": "Skilteplanen"
   },
   "dialogs": {
     "deleteConfirmation": {

@@ -96,6 +96,7 @@ export default function CaseWorkerLayout({
       <Box sx={{ width: '100%', maxWidth: 850 }}>
         <Typography
           component="h1"
+          data-route-heading
           key={`${id}-${title}`}
           ref={focusHeading}
           sx={{

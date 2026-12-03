@@ -1,12 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { mockAddressSearch, municipality } from './municipality.fixture';
 
-test('updates municipality details from the caseworker sidebar', /**
+/**
  * Checks that municipality details can be edited from the caseworker sidebar.
  * @param props - The Playwright fixtures containing the page
  * @returns A promise that resolves when the operation completes
  */
-async ({ page }) => {
+async function verifyMunicipalityUpdate({
+  page,
+}: {
+  page: Page;
+}): Promise<void> {
   await page.route(
     '**/api/municipalities/7',
     /**
@@ -113,14 +117,23 @@ async ({ page }) => {
   await expect(page.getByText('Kommuneoplysningerne er gemt.')).toBeVisible();
   await expect(email).toHaveValue('ny-kontakt@example.test');
   await expect(save).toBeDisabled();
-});
+}
 
-test('shows a specific validation error and keeps the draft when saving by keyboard', /**
+test(
+  'updates municipality details from the caseworker sidebar',
+  verifyMunicipalityUpdate,
+);
+
+/**
  * Checks that keyboard submission preserves the draft after a validation error.
  * @param props - The Playwright fixtures containing the page
  * @returns A promise that resolves when the operation completes
  */
-async ({ page }) => {
+async function verifyKeyboardSubmissionValidation({
+  page,
+}: {
+  page: Page;
+}): Promise<void> {
   let validationCode = 'invalidPostalCode';
   await page.route(
     '**/api/municipalities/7',
@@ -187,4 +200,9 @@ async ({ page }) => {
   ).toHaveAccessibleDescription(
     'Telefonnummeret bruges allerede af en anden kommune.',
   );
-});
+}
+
+test(
+  'shows a specific validation error and keeps the draft when saving by keyboard',
+  verifyKeyboardSubmissionValidation,
+);

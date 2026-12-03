@@ -8,11 +8,11 @@ import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-describe('Municipalities API', /**
+/**
  * Groups the municipality HTTP integration tests.
  * @returns Nothing
  */
-() => {
+function describeMunicipalitiesApi(): void {
   let app: INestApplication<App> | undefined;
   let prisma: PrismaService | undefined;
   const marker = randomUUID();
@@ -236,4 +236,6 @@ describe('Municipalities API', /**
     'allows a superuser to read and update only their own municipality',
     verifyMunicipalityAccess,
   );
-});
+}
+
+describe('Municipalities API', describeMunicipalitiesApi);

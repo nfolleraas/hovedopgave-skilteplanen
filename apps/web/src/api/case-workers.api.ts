@@ -28,6 +28,7 @@ export class CaseWorkerSaveError extends Error {
   /**
    * Creates an error for the UI message identified by code.
    * @param code - The translated save-error identifier
+   * @returns Nothing
    */
   constructor(code: SaveErrorCode) {
     super(code);
@@ -123,7 +124,7 @@ export async function getCaseWorkers(
 
 /**
  * Creates a caseworker and reports the reason if the API rejects the save.
- * @param data - The submitted caseworker details
+ * @param input - The submitted caseworker details
  * @returns The created caseworker
  */
 export async function createCaseWorker(
@@ -141,7 +142,7 @@ export async function createCaseWorker(
 /**
  * Updates a caseworker and returns the saved details.
  * @param employeeNumber - The selected caseworker’s employee number
- * @param data - The submitted caseworker details
+ * @param input - The submitted caseworker details
  * @returns The updated caseworker
  */
 export async function updateCaseWorker(

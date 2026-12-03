@@ -21,6 +21,7 @@ export class MunicipalitiesController {
    * municipality details.
    * @param municipalitiesService - The municipality use-case service
    * @param caseWorkersService - The service that checks municipality access
+   * @returns Nothing
    */
   constructor(
     private readonly municipalitiesService: MunicipalitiesService,

@@ -22,6 +22,7 @@ export class CaseWorkersController {
   /**
    * Connects the caseworker routes to the use-case service.
    * @param service - The caseworker use-case service
+   * @returns Nothing
    */
   constructor(private readonly service: CaseWorkersService) {}
 

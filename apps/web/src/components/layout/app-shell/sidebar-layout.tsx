@@ -2,7 +2,6 @@ import MenuIcon from '@mui/icons-material/Menu';
 import { Box, Button, Drawer, Paper } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 interface SidebarLayoutProps {
   children: ReactNode;
@@ -12,8 +11,7 @@ interface SidebarLayoutProps {
 
 /**
  * Shows a persistent sidebar on larger screens and a drawer on mobile.
- * Supplies a callback to close the drawer after navigation and a skip link to
- * the main content.
+ * Supplies a callback to close the drawer after navigation.
  * @param props - The content and navigation options
  * @returns The rendered navigation layout
  */
@@ -23,7 +21,6 @@ export default function SidebarLayout({
   renderSidebar,
 }: SidebarLayoutProps): ReactElement {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { t } = useTranslation();
 
   /**
    * Opens the navigation drawer on a narrow screen.
@@ -49,22 +46,6 @@ export default function SidebarLayout({
         width: '100%',
       }}
     >
-      <Button
-        component="a"
-        href="#sidebar-main"
-        sx={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          zIndex: 1,
-          transform: 'translateY(-110%)',
-          '&:focus': { transform: 'none' },
-        }}
-        variant="contained"
-      >
-        {t('common.skipToContent')}
-      </Button>
-
       <Paper
         component="aside"
         elevation={0}
@@ -83,7 +64,7 @@ export default function SidebarLayout({
 
       <Box
         component="main"
-        id="sidebar-main"
+        id="main-content"
         sx={{
           flexGrow: 1,
           minWidth: 0,

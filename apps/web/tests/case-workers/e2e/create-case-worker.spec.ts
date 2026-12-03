@@ -1,10 +1,18 @@
 import { expect, type Page, test } from '@playwright/test';
 
-/** Checks keyboard access, field validation and the list update after creation. */
+/**
+ * Checks keyboard access, field validation and the list update after creation.
+ * @param props - The Playwright fixtures containing the page
+ * @returns A promise that resolves when the checks finish
+ */
 async function verifyCreation({ page }: { page: Page }): Promise<void> {
   await page.route(
     '**/api/case-workers',
-    /** Serves the initial list and verifies the client’s creation request. */
+    /**
+     * Serves the initial list and verifies the client’s creation request.
+     * @param route - The intercepted caseworker API request
+     * @returns A promise that resolves when the request is fulfilled
+     */
     async (route) => {
       if (route.request().method() === 'GET') {
         await route.fulfill({
@@ -46,6 +54,10 @@ async function verifyCreation({ page }: { page: Page }): Promise<void> {
   );
 
   await page.goto('/sagsbehandler/kommuner/1/sagsbehandlere');
+  const skipLink = page.getByRole('link', { name: 'Spring til hovedindhold' });
+  await skipLink.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
   await expect(page.getByRole('table')).toContainText('DEMO001');
 
   const create = page.getByRole('button', { name: 'Opret sagsbehandler' });

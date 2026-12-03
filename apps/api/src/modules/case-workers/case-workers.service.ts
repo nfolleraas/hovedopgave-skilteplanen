@@ -65,6 +65,7 @@ export class CaseWorkersService {
   /**
    * Injects the repository used for permission checks and persistence.
    * @param repository - The caseworker data repository
+   * @returns Nothing
    */
   constructor(private readonly repository: CaseWorkersRepository) {}
 

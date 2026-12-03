@@ -77,6 +77,7 @@ export class CaseWorkersRepository {
   /**
    * Injects the shared Prisma client for caseworker queries.
    * @param prisma - The shared database client
+   * @returns Nothing
    */
   constructor(private readonly prisma: PrismaService) {}
 

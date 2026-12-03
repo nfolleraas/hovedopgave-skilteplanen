@@ -23,6 +23,7 @@ export class MunicipalitiesRepository {
   /**
    * Uses the shared Prisma service that manages the database connection.
    * @param prisma - The shared database client
+   * @returns Nothing
    */
   constructor(private readonly prisma: PrismaService) {}
 
