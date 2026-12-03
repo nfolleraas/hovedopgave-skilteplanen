@@ -92,6 +92,13 @@ export class SignicatProvider {
       }),
     });
     const tokenResponse = await readJsonObject(response);
+
+    console.log('Signicat token response:', {
+      ...tokenResponse,
+      access_token: '[redacted]',
+      id_token: '[redacted]',
+    });
+
     const idToken = tokenResponse.id_token;
     const accessToken = tokenResponse.access_token;
 
@@ -124,6 +131,14 @@ export class SignicatProvider {
       accessToken,
       payload.sub,
     );
+
+    console.log('Business claim check:', {
+      userInfoCvr: userInfo.mitid_organisation_cvr !== undefined,
+      idTokenCvr: payload.mitid_organisation_cvr !== undefined,
+      userInfoEmployee: userInfo.mitid_employee_uuid !== undefined,
+      idTokenEmployee: payload.mitid_employee_uuid !== undefined,
+    });
+
     const mitidUuid = optionalUuidClaim(
       userInfo.mitid_uuid ?? payload.mitid_uuid,
       'mitid_uuid',
@@ -166,6 +181,8 @@ export class SignicatProvider {
       signal: AbortSignal.timeout(5_000),
     });
     const userInfo = await readJsonObject(response);
+
+    console.log('Signicat UserInfo response:', userInfo);
 
     if (!response.ok || userInfo.sub !== expectedSubject) {
       throw new Error('Signicat UserInfo response is invalid.');
