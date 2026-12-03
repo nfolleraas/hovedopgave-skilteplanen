@@ -3,7 +3,10 @@ import { buffer } from 'ol/extent.js';
 import type Feature from 'ol/Feature.js';
 import type LineString from 'ol/geom/LineString.js';
 import { transform, transformExtent } from 'ol/proj.js';
-import { getAddressData } from '../../../utils/adressevaelger';
+import {
+  type AddressDetails,
+  lookupAddressDetails,
+} from '../../../api/addresses.api';
 import { compareHouseNumbers } from '../../../utils/validateHouseNumberRange';
 import type { RoadLocation } from '../../../utils/validateRoadLocation';
 import { findRoadName } from './findRoadName';
@@ -16,15 +19,6 @@ type Address = {
     component_thoroughfarename?: string;
     component_adminunitname_3?: string;
     status?: string;
-  };
-};
-
-type AddressDetails = {
-  husnummer?: {
-    vejnavn?: string;
-    husnummertekst?: string;
-    postnummer?: { postnr?: string; navn?: string };
-    navngivenvejkommunedel?: { kommune?: string; vejkode?: string };
   };
 };
 
@@ -94,24 +88,21 @@ export async function findRoadRange(
       candidates.map(async ({ id }) => {
         let request = requests.get(id);
         if (!request) {
-          request = getAddressData<AddressDetails>(
-            encodeURIComponent(id),
-            new URLSearchParams(),
-            lookupSignal,
-          );
+          request = lookupAddressDetails(id, lookupSignal);
           requests.set(id, request);
         }
-        const address = (await request.catch(() => undefined))?.husnummer;
-        const road = address?.navngivenvejkommunedel;
-        const number = address?.husnummertekst?.trim();
-        const name = address?.vejnavn?.trim();
+        const address = await request.catch(() => undefined);
+        const road = address?.roadCodes;
         if (
-          name &&
-          number &&
-          road?.kommune === codes.municipality &&
-          road.vejkode === codes.road
+          address &&
+          road?.municipality === codes.municipality &&
+          road.road === codes.road
         ) {
-          return { name, number, postalDistrict: address?.postnummer };
+          return {
+            name: address.street,
+            number: address.houseNumber,
+            postalDistrict: { postnr: address.postalCode, navn: address.city },
+          };
         }
       }),
     );
@@ -128,15 +119,13 @@ export async function findRoadRange(
   const startDistrict = start?.postalDistrict;
   const endDistrict = end?.postalDistrict;
   const districtsDiffer =
-    startDistrict?.postnr &&
-    endDistrict?.postnr &&
-    startDistrict.postnr !== endDistrict.postnr;
+    startDistrict && endDistrict && startDistrict.postnr !== endDistrict.postnr;
   const district = districtsDiffer ? undefined : (startDistrict ?? endDistrict);
   return {
     road: start?.name ?? end?.name ?? roadName,
     houseNumberFrom: numbers[0] ?? '',
     houseNumberTo: numbers[1] ?? '',
-    postalCode: district?.postnr?.trim() ?? '',
-    city: district?.navn?.trim() ?? '',
+    postalCode: district?.postnr ?? '',
+    city: district?.navn ?? '',
   };
 }

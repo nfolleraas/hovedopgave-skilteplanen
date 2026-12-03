@@ -22,7 +22,14 @@ import {
 } from '@mui/material';
 import type OpenLayersMap from 'ol/Map.js';
 import { transform } from 'ol/proj.js';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RoadLocation } from '../../../utils/validateRoadLocation';
 import { visuallyHidden } from '../visuallyHidden';
@@ -34,10 +41,10 @@ import {
   mapProjection,
   token,
 } from './mapLayers';
-import { RoadLocationDialog } from './RoadLocationDialog';
 import { useDataforsyningenMap } from './useDataforsyningenMap';
 import { useMapLayerCatalog } from './useMapLayerCatalog';
 import { useRoadSelection } from './useRoadSelection';
+import { type SearchedRoad, useSearchedRoad } from './useSearchedRoad';
 import 'ol/ol.css';
 
 const errorToastDuration = 5000;
@@ -116,13 +123,26 @@ function MapErrorToast({
   );
 }
 
+/** What the map hands the dialog that confirms a drawn road. */
+export type RoadDialogProps = {
+  /** Keeps the dialog inside the map while the map is in fullscreen. */
+  container: () => HTMLElement | null;
+  suggestedLocation: RoadLocation;
+  onClose: () => void;
+  /** Call when the road is confirmed, so the map keeps the drawn road. */
+  onConfirm: () => void;
+};
+
 type DataforsyningenMapProps = {
-  onRoadLocationConfirm: (location: RoadLocation) => void;
+  renderRoadDialog: (dialog: RoadDialogProps) => ReactNode;
+  /** A road chosen outside the map, which the map zooms to and highlights. */
+  searchedRoad?: SearchedRoad | null;
 };
 
 /** Renders the permit map, overlay controls, address search, and road drawing confirmation. */
 export function DataforsyningenMap({
-  onRoadLocationConfirm,
+  renderRoadDialog,
+  searchedRoad = null,
 }: DataforsyningenMapProps) {
   const { t } = useTranslation();
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -142,6 +162,8 @@ export function DataforsyningenMap({
     setDrawingRoad,
     status: roadSelectionStatus,
   } = useRoadSelection(mapRef);
+  const { layer: searchedRoadLayer, status: searchedRoadStatus } =
+    useSearchedRoad(mapRef, searchedRoad);
   const layersOpen = Boolean(layersAnchor);
   const { layerCatalog, retry: retryLayerCatalog } =
     useMapLayerCatalog(layersOpen);
@@ -155,6 +177,7 @@ export function DataforsyningenMap({
     mapRef,
     targetRef,
     roadSelectionLayer,
+    searchedRoadLayer,
     catalog,
     onTileError: setMapError,
   });
@@ -179,9 +202,26 @@ export function DataforsyningenMap({
     noPath: t('permit.map.roadSelection.noPath'),
     drawn: t('permit.map.roadSelection.drawn'),
   };
+  const searchedRoadMessages = {
+    locating: t('permit.map.searchedRoad.locating'),
+    found: t('permit.map.searchedRoad.found', {
+      road: searchedRoad?.roadName,
+    }),
+    notFound: t('permit.map.searchedRoad.notFound'),
+    error: t('permit.map.searchedRoad.error'),
+  };
   const roadSelectionMessage = roadSelectionStatus
     ? roadSelectionMessages[roadSelectionStatus]
-    : undefined;
+    : searchedRoadStatus && searchedRoadMessages[searchedRoadStatus];
+  // Like a confirmed stretch, a found road is shown by the map itself.
+  const hideRoadMessage =
+    roadSelectionStatus === 'drawn' ||
+    (!roadSelectionStatus && searchedRoadStatus === 'found');
+
+  // A found road is ready to be drawn, so the user can pick the stretch.
+  useEffect(() => {
+    if (searchedRoadStatus === 'found') setDrawingRoad(true);
+  }, [searchedRoadStatus, setDrawingRoad]);
   const layerOptions = [
     { id: 'streetNames', label: t('permit.map.streetNamesLayer') },
     { id: 'houseNumbers', label: t('permit.map.houseNumbersLayer') },
@@ -504,7 +544,7 @@ export function DataforsyningenMap({
           {roadSelectionMessage && (
             <Typography
               sx={
-                roadSelectionStatus === 'drawn'
+                hideRoadMessage
                   ? visuallyHidden
                   : {
                       px: 1.5,
@@ -526,17 +566,13 @@ export function DataforsyningenMap({
             onDismiss={dismissMapError}
           />
         )}
-        {drawnRoad && (
-          <RoadLocationDialog
-            container={() => controlsRef.current}
-            onClose={cancelDrawnRoad}
-            onConfirm={(location) => {
-              confirmDrawnRoad();
-              onRoadLocationConfirm(location);
-            }}
-            suggestedLocation={drawnRoad.location}
-          />
-        )}
+        {drawnRoad &&
+          renderRoadDialog({
+            container: () => controlsRef.current,
+            suggestedLocation: drawnRoad.location,
+            onClose: cancelDrawnRoad,
+            onConfirm: confirmDrawnRoad,
+          })}
       </Box>
     </Box>
   );

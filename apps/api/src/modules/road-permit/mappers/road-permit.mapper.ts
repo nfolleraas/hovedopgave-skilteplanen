@@ -1,6 +1,5 @@
 import type { Prisma } from '../../../generated/prisma/client.js';
 import {
-  ApplicantType,
   ApplicationType,
   TrafficCalmingMeasureType,
 } from '../../../generated/prisma/enums.js';
@@ -24,7 +23,13 @@ export type CreateRoadPermitData = Omit<
   };
 };
 
-/** Converts the submitted form into Prisma create data for the application, work area, applicant, and permit. */
+/**
+ * Converts the submitted form into Prisma create data for the application,
+ * submitted applicant details, traffic calming measures, and road use permit.
+ * The areas are saved on the draft through the areas API.
+ * @param dto - The submitted road permit form
+ * @returns The application data and the nested road use permit
+ */
 export function mapCreateRoadPermit(
   dto: CreateRoadPermitDto,
 ): CreateRoadPermitData {
@@ -46,37 +51,23 @@ export function mapCreateRoadPermit(
       : ApplicationType.RoadUsePermit,
     trafficChanges: [...new Set(selectedTrafficChanges)],
     accessWays: dto.roadMarking.accessWays.trim() || null,
-    applicant: {
-      create: {
-        name: dto.applicant.name,
-        type: ApplicantType.Business,
-        phoneNumber: dto.applicant.companyPhone,
-        email: dto.applicant.email,
-        cvrNumber: dto.applicant.cvr,
-        mitIdKey: '', // TODO: Supply the authenticated applicant's MitID key.
-        address: applicantAddress
-          ? {
-              create: {
-                street: addressParts?.[1] ?? applicantAddress,
-                houseNumber: addressParts?.[2] ?? '',
-                postalCode: dto.applicant.postalCode,
-                city: dto.applicant.city,
-              },
-            }
-          : undefined,
-      },
+    // Until login provides a verified applicant ID, retain the submitted
+    // details on the case without creating or linking an applicant profile.
+    roadPermitApplicant: {
+      name: dto.applicant.name,
+      phoneNumber: dto.applicant.companyPhone,
+      email: dto.applicant.email,
+      cvrNumber: dto.applicant.cvr,
+      address: applicantAddress
+        ? {
+            street: addressParts?.[1] ?? applicantAddress,
+            houseNumber: addressParts?.[2] ?? '',
+            postalCode: dto.applicant.postalCode,
+            city: dto.applicant.city,
+          }
+        : null,
     },
-    areas: {
-      create: {
-        roadName: usageDetails.road.trim(),
-        houseNumberFrom: usageDetails.houseNumberFrom?.trim() || null,
-        houseNumberTo: usageDetails.houseNumberTo?.trim() || null,
-        postalCode: usageDetails.postalCode.trim(),
-        city: usageDetails.city.trim(),
-        alternativeDescription:
-          usageDetails.locationDescription?.trim() || null,
-      },
-    },
+    // The areas are already saved on the draft through the areas API.
     // Contact-person placeholders are created when actors are saved.
     trafficCalmingMeasures: {
       create: dto.roadMarking.trafficPrecautions.map((measure) => ({
@@ -103,7 +94,7 @@ export function mapCreateRoadPermit(
         },
       },
     },
-    // TODO: Map documents when an uploaded document's r2ObjectKey is available.
-    // Municipality, confirmation and extra company details have no matching columns.
+    // Municipality, confirmation and extra company details have no matching
+    // columns.
   };
 }

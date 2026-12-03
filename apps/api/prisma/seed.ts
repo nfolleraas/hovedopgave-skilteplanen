@@ -15,7 +15,10 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString }),
 });
 
-/** Seeds the shared demo data and prints the caseworker page URL. */
+/**
+ * Seeds development fixtures and prints the demo municipality URL.
+ * @returns A promise that resolves when all seeders have completed
+ */
 export async function seed(): Promise<void> {
   const municipalities = await seedMunicipalities(prisma);
   console.log('Seeded municipalities:', municipalities.length);

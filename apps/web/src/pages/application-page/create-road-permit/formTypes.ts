@@ -1,5 +1,11 @@
 import type { RoadLocation } from '../../../utils/validateRoadLocation';
 
+export type ContactInformation = {
+  name: string;
+  phone: string;
+  email: string;
+};
+
 export type UsageDetails = RoadLocation & {
   usage: string;
   startDate: string;
@@ -28,11 +34,6 @@ export const emptyMaterialDraft: MaterialDraft = {
   quantity: '1',
   notes: '',
   editingId: null,
-};
-
-export type ApplicationDocument = {
-  id: string;
-  file: File;
 };
 
 export type CompanyInformation = {

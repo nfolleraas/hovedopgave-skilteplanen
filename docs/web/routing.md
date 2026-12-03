@@ -29,14 +29,14 @@ including the not-found page.
 
 ### Current routes
 
-| Constant | URL | Component |
-| --- | --- | --- |
-| `routes.home` | `/` | `HomePage` |
-| `routes.application` | `/ansoegning` | `ApplicationPage` |
+| Constant                  | URL                               | Component              |
+| ------------------------- | --------------------------------- | ---------------------- |
+| `routes.home`             | `/`                               | `HomePage`             |
+| `routes.application`      | `/ansoegning`                     | `ApplicationPage`      |
 | `routes.createRoadPermit` | `/ansoegning/opret-vejtilladelse` | `CreateRoadPermitPage` |
-| `routes.contacts` | `/kontaktpersoner` | `ContactsPage` |
-| `routes.messages` | `/beskeder` | `MessagesPage` |
-| `routes.login` | `/login` | `LoginPage` |
+| `routes.contacts`         | `/kontaktpersoner`                | `ContactsPage`         |
+| `routes.messages`         | `/beskeder`                       | `MessagesPage`         |
+| `routes.login`            | `/login`                          | `LoginPage`            |
 
 These are flat route definitions. A URL such as
 `/ansoegning/opret-vejtilladelse` does not automatically render inside
@@ -98,7 +98,7 @@ import { Link } from 'react-router';
 import { routes } from '../../app/router.js';
 
 // Inside the component's returned JSX:
-<Link to={routes.createRoadPermit}>Opret vejtilladelse</Link>
+<Link to={routes.createRoadPermit}>Opret vejtilladelse</Link>;
 ```
 
 Adjust the relative import to match the component's location. MUI buttons can

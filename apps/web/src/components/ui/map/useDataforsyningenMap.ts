@@ -23,6 +23,7 @@ import {
 } from './mapLayers';
 import { roadDataAttribution } from './roadData';
 import type { useRoadSelection } from './useRoadSelection';
+import type { useSearchedRoad } from './useSearchedRoad';
 
 type TileError = 'unavailable' | 'overlayError';
 
@@ -30,12 +31,14 @@ export function useDataforsyningenMap({
   mapRef,
   targetRef,
   roadSelectionLayer,
+  searchedRoadLayer,
   catalog,
   onTileError,
 }: {
   mapRef: RefObject<OpenLayersMap | null>;
   targetRef: RefObject<HTMLDivElement | null>;
   roadSelectionLayer: ReturnType<typeof useRoadSelection>['layer'];
+  searchedRoadLayer: ReturnType<typeof useSearchedRoad>['layer'];
   catalog: MapLayerCatalog | undefined;
   onTileError: (error: TileError) => void;
 }) {
@@ -113,6 +116,7 @@ export function useDataforsyningenMap({
       layers: [
         tileLayer,
         ...roadLayers.map(({ layer }) => layer),
+        searchedRoadLayer,
         roadSelectionLayer,
       ],
       interactions: defaultInteractions({ onFocusOnly: true }),
@@ -135,15 +139,16 @@ export function useDataforsyningenMap({
       viewRef.current = null;
       map.dispose();
     };
-  }, [mapRef, targetRef, roadSelectionLayer, onTileError]);
+  }, [mapRef, targetRef, roadSelectionLayer, searchedRoadLayer, onTileError]);
 
   useEffect(() => {
     const source = tileLayerRef.current?.getSource();
     const names = { ...catalog, ...labelLayers };
+    const enabled = new Set<string>(enabledLayers);
     const layerNames = [
       baseLayerName,
       ...Object.entries(names)
-        .filter(([id]) => enabledLayers.includes(id as LayerId))
+        .filter(([id]) => enabled.has(id))
         .map(([, name]) => name),
     ].join(',');
 
@@ -152,7 +157,7 @@ export function useDataforsyningenMap({
     }
 
     for (const { id, layer } of roadLayersRef.current) {
-      layer.setVisible(enabledLayers.includes(id));
+      layer.setVisible(enabled.has(id));
     }
   }, [enabledLayers, catalog]);
 

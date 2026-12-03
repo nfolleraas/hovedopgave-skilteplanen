@@ -106,7 +106,11 @@ const municipalities = [
   { id: 10098, name: 'Morsø', region: 'Nordjylland' },
 ];
 
-/** Seeds the municipality choices with stable IDs for Road Permit. */
+/**
+ * Creates or updates the fixed municipality development records.
+ * @param prisma - The Prisma client used to write municipality records
+ * @returns The transaction containing the seeded municipality identifiers
+ */
 export function seedMunicipalities(prisma: PrismaClient) {
   return prisma.$transaction(async (tx) => {
     const ids = municipalities.map(({ id }) => id);

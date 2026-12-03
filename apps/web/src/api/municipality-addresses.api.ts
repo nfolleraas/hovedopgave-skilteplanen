@@ -1,4 +1,4 @@
-import { findAddresses } from '../utils/adressevaelger.js';
+import { searchAddresses as searchSharedAddresses } from './addresses.api.js';
 
 export interface AddressOption {
   id: string;
@@ -19,10 +19,15 @@ export async function searchAddresses(
   text: string,
   signal: AbortSignal,
 ): Promise<AddressOption[]> {
-  const matches = await findAddresses(text, signal);
-  return matches.map(({ addressId, label }) => ({
-    id: addressId ?? label,
-    titel: label,
-    type: addressId ? 'husnummer' : 'navngivenvejpostnummer',
-  }));
+  const matches = await searchSharedAddresses(text, signal);
+  const options = new Map<string, AddressOption>();
+  for (const { id, title, searchText } of matches) {
+    options.set(id, {
+      id,
+      titel: title,
+      type: searchText ? 'navngivenvejpostnummer' : 'husnummer',
+    });
+    if (options.size === 5) break;
+  }
+  return [...options.values()];
 }
