@@ -1,10 +1,11 @@
 import { randomBytes, scryptSync } from 'node:crypto';
-import { type INestApplication, Logger, ValidationPipe } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { expect, it, vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
+import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import {
   ApplicantType,
   ApplicationType,
@@ -79,13 +80,7 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     app = module.createNestApplication();
     app.setGlobalPrefix('api');
     // biome-ignore lint/correctness/useHookAtTopLevel: NestJS configures request validation here.
-    app.useGlobalPipes(
-      new ValidationPipe({
-        forbidNonWhitelisted: true,
-        transform: true,
-        whitelist: true,
-      }),
-    );
+    app.useGlobalPipes(createApiValidationPipe());
     await app.init();
     const client = request(app.getHttpServer());
     const collectionPath = '/api/case-workers';
@@ -120,6 +115,14 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       .send(input)
       .expect(403);
 
+    const invalidCreate = await client
+      .post(collectionPath)
+      .send({ ...input, employeeNumber: 123, password: false })
+      .expect(400);
+    expect(invalidCreate.body.fields).toEqual(
+      expect.arrayContaining(['employeeNumber', 'password']),
+    );
+
     const { body: created } = await client
       .post(collectionPath)
       .send(input)
@@ -133,6 +136,19 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       municipalityId: fixture.id,
       isSuperUser: false,
     });
+
+    const invalidUpdate = await client
+      .patch(workerPath)
+      .send({
+        name: 123,
+        email: false,
+        phoneNumber: 12345678,
+        isSuperUser: 'true',
+      })
+      .expect(400);
+    expect(invalidUpdate.body.fields).toEqual(
+      expect.arrayContaining(['name', 'email', 'phoneNumber', 'isSuperUser']),
+    );
 
     const { body: listed } = await client.get(collectionPath).expect(200);
     expect(listed).toEqual([

@@ -1,12 +1,12 @@
-import { Allow } from 'class-validator';
+import { IsBoolean, IsString } from 'class-validator';
 
 export class UpdateCaseWorkerDto {
-  @Allow()
+  @IsString()
   name!: string;
-  @Allow()
+  @IsString()
   email!: string;
-  @Allow()
+  @IsString()
   phoneNumber!: string;
-  @Allow()
+  @IsBoolean()
   isSuperUser!: boolean;
 }
