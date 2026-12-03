@@ -52,10 +52,14 @@ jobs:
       - name: Run frontend unit tests
         working-directory: apps/web
         run: bun run test:unit
+      # The database seed and the API that the end-to-end tests start use the
+      # generated Prisma client. The web app itself does not.
+      - name: Generate the Prisma client
+        working-directory: apps/api
+        run: bun run db:generate
       - name: Prepare the Playwright database
         working-directory: apps/api
         run: |
-          bun run db:generate
           bun run db:deploy
           bun run db:seed
       - name: Install Chromium

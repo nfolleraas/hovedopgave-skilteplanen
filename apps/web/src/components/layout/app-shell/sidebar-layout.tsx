@@ -46,7 +46,7 @@ export default function SidebarLayout({
         }}
         variant="contained"
       >
-        {t('navigation.skipToContent')}
+        {t('common.skipToContent')}
       </Button>
 
       <Paper

@@ -26,6 +26,8 @@ import {
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
 import type { ApplicationType } from '../../../types/application.types';
 import { useApplicationActors } from '../../actors-page/use-application-actors';
+import { getAreaStepErrors } from '../../areas-page/areas-step/area-step-state.js';
+import { useApplicationAreas } from '../../areas-page/use-application-areas.js';
 import DocumentsPage from '../../documents-page';
 import { useDocuments } from '../../documents-page/hooks/use-documents';
 import {
@@ -139,6 +141,12 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
   );
 }
 
+/**
+ * Loads a list of choices once, and again when retry is called.
+ * @param load - Loads the choices
+ * @returns The choices (undefined while loading, null after a failure) and a
+ * retry function
+ */
 function usePermitChoices<T>(load: () => Promise<T[]>) {
   const [choices, setChoices] = useState<T[] | null>();
 
@@ -211,6 +219,8 @@ function RoadPermitForm({
     ...draft.roadMarking,
   });
   const documentsState = useDocuments(caseNumber);
+
+  const areas = useApplicationAreas(caseNumber);
 
   const [confirmed, setConfirmed] = useState(false);
   const currentDraft: RoadPermitDraft = {
@@ -290,6 +300,11 @@ function RoadPermitForm({
       ? municipalityErrors.municipality
       : (unavailableMaterial?.message ?? trafficChangeError);
   const usageErrors = validateUsageDetails(usageDetails, t);
+  // Until the areas are loaded, the step has no saved area.
+  const areaErrors =
+    areas.load.status === 'ready'
+      ? getAreaStepErrors(t, areas.load.application.type, areas.state)
+      : [t('areas.summary.noAreas')];
   const actorError = actorContext.isLoading
     ? t('permit.actors.loading')
     : actorContext.loadFailed
@@ -339,11 +354,12 @@ function RoadPermitForm({
     {
       id: 'usage-details',
       label: t('permit.steps.usage'),
-      validationErrors: getValidationErrors(usageErrors),
+      validationErrors: [...getValidationErrors(usageErrors), ...areaErrors],
       content: (showErrors) => (
         <UsageDetailsPage
-          errors={showErrors ? usageErrors : undefined}
+          areas={areas}
           onChange={setUsageDetails}
+          showErrors={showErrors}
           value={usageDetails}
         />
       ),

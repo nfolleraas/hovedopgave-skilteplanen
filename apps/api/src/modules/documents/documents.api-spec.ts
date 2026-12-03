@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../../app.module.js';
+import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import { ApplicationType, DocumentType } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { R2Service } from '../r2/r2.service.js';
@@ -30,13 +31,7 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
       .compile();
     app = fixture.createNestApplication();
     app.setGlobalPrefix('api');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        forbidNonWhitelisted: true,
-        transform: true,
-        whitelist: true,
-      }),
-    );
+    app.useGlobalPipes(createApiValidationPipe());
     await app.init();
     prisma = fixture.get(PrismaService);
     await prisma.application.create({
