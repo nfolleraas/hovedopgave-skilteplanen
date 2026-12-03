@@ -47,6 +47,7 @@ export default function CaseWorkerList({
      */
     function loadWorkers() {
       const controller = new AbortController();
+      let ignore = false;
 
       /**
        * Rejects a list belonging to a different municipality than the URL.
@@ -55,7 +56,7 @@ export default function CaseWorkerList({
       async function load(): Promise<void> {
         try {
           const list = await getCaseWorkers(controller.signal);
-          if (controller.signal.aborted) return;
+          if (ignore) return;
           const hasOutsideCaseworker = list.some(
             /**
              * Checks whether a returned caseworker belongs to another municipality.
@@ -70,7 +71,7 @@ export default function CaseWorkerList({
           }
           setWorkers(list);
         } catch {
-          if (!controller.signal.aborted) setLoadError(true);
+          if (!ignore) setLoadError(true);
         }
       }
 
@@ -80,6 +81,7 @@ export default function CaseWorkerList({
        * @returns Nothing
        */
       return function cancelRequest(): void {
+        ignore = true;
         controller.abort();
       };
     },

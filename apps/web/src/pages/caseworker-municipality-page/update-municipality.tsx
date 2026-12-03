@@ -48,6 +48,7 @@ export default function UpdateMunicipality({
      */
     () => {
       const controller = new AbortController();
+      let ignore = false;
 
       /**
        * Fetches municipality details and updates the component only while the
@@ -60,11 +61,11 @@ export default function UpdateMunicipality({
             municipalityId,
             controller.signal,
           );
-          if (!controller.signal.aborted) {
+          if (!ignore) {
             setMunicipality(result);
           }
         } catch {
-          if (!controller.signal.aborted) {
+          if (!ignore) {
             setLoadError(true);
           }
         }
@@ -76,6 +77,7 @@ export default function UpdateMunicipality({
        * @returns Nothing
        */
       function cancelRequest(): void {
+        ignore = true;
         controller.abort();
       }
 
