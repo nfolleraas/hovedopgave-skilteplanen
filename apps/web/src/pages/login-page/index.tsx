@@ -1,13 +1,4 @@
-import {
-  Box,
-  Button,
-  Container,
-  Stack,
-  Tab,
-  Tabs,
-  Typography,
-} from '@mui/material';
-import { isAxiosError } from 'axios';
+import { Box, Container, Stack, Tab, Tabs, Typography } from '@mui/material';
 import {
   type ReactElement,
   type SyntheticEvent,
@@ -16,8 +7,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams } from 'react-router';
-import { logout } from '../../api/auth.api.js';
-import { routes } from '../../app/router.js';
+import { applicantRegistrationPath, routes } from '../../app/router.js';
 import { useAuth } from '../../hooks/use-auth.js';
 import type { AuthSession } from '../../types/auth.types.js';
 import { AdminLogin } from './components/admin-login.js';
@@ -32,16 +22,10 @@ type LoginMethod = 'mitid' | 'municipality' | 'admin';
  */
 export default function LoginPage(): ReactElement {
   const { t } = useTranslation();
-  const [search, setSearch] = useSearchParams();
+  const [search] = useSearchParams();
   const { auth, setAuth } = useAuth();
   const [activeTab, setActiveTab] = useState<LoginMethod>('mitid');
-  const [signingOut, setSigningOut] = useState(false);
-  const [logoutFailed, setLogoutFailed] = useState(false);
-  const [loggedOut, setLoggedOut] = useState(false);
   const result = search.get('result');
-  const needsRegistration =
-    result === 'registration-required' ||
-    (auth.status === 'signed-in' && auth.session.tokenUse === 'ONBOARDING');
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -50,30 +34,6 @@ export default function LoginPage(): ReactElement {
       document.title = previousTitle;
     };
   }, [t]);
-
-  /**
-   * Ends the browser session and reports whether logout completed.
-   * @returns A promise that resolves after the logout attempt.
-   */
-  async function signOut(): Promise<void> {
-    setSigningOut(true);
-    setLogoutFailed(false);
-    try {
-      await logout();
-      setAuth({ status: 'signed-out' });
-      setSearch({}, { replace: true });
-      setLoggedOut(true);
-    } catch (error) {
-      if (isAxiosError(error) && error.response?.status === 401) {
-        setAuth({ status: 'expired' });
-        setSearch({}, { replace: true });
-      } else {
-        setLogoutFailed(true);
-      }
-    } finally {
-      setSigningOut(false);
-    }
-  }
 
   /**
    * Selects the login method associated with the activated tab.
@@ -94,8 +54,13 @@ export default function LoginPage(): ReactElement {
     setAuth({ status: 'signed-in', session });
   }
 
-  if (auth.status === 'signed-in' && auth.session.tokenUse === 'ACCESS') {
-    return <Navigate replace to={routes.home} />;
+  if (auth.status === 'signed-in') {
+    const { session } = auth;
+    const destination =
+      session.tokenUse === 'ONBOARDING'
+        ? applicantRegistrationPath(session.applicantType)
+        : routes.home;
+    return <Navigate replace to={destination} />;
   }
 
   const loginTabs = [
@@ -148,29 +113,7 @@ export default function LoginPage(): ReactElement {
           {result === 'authenticated' && auth.status === 'signed-out' && (
             <Typography role="alert">{t('login.expired')}</Typography>
           )}
-          {needsRegistration && (
-            <Typography role="status">
-              {t('login.registrationRequired')}
-            </Typography>
-          )}
-          {loggedOut && auth.status === 'signed-out' && (
-            <Typography role="status">{t('login.loggedOut')}</Typography>
-          )}
-          {auth.status === 'signed-in' && (
-            <Stack spacing={2} sx={{ alignItems: 'start' }}>
-              {logoutFailed && (
-                <Typography role="alert">{t('login.logoutFailed')}</Typography>
-              )}
-              <Button
-                disabled={signingOut}
-                onClick={signOut}
-                variant="outlined"
-              >
-                {t('navigation.logOut')}
-              </Button>
-            </Stack>
-          )}
-          {auth.status !== 'signed-in' && auth.status !== 'loading' && (
+          {auth.status !== 'loading' && (
             <Box>
               <Tabs
                 aria-label={t('login.title')}

@@ -309,7 +309,6 @@
     "password": "Adgangskode",
     "private": "Log ind med MitID Privat",
     "providerUnavailable": "Loginudbyderen er midlertidigt utilgængelig. Prøv igen senere.",
-    "registrationRequired": "Du skal oprette dig som ansøger, før du kan fortsætte. Oprettelse er endnu ikke tilgængelig.",
     "retryLogout": "Prøv igen",
     "sessionUnavailable": "Kunne ikke kontrollere din session. Prøv igen.",
     "signingIn": "Logger ind …",

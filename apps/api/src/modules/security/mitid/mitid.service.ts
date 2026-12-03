@@ -1,10 +1,13 @@
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { AUTH_CONFIG, type AuthConfig } from '../../../config/auth.config.js';
+import { JwtService } from '../jwt/jwt.service.js';
 import { RefreshTokenService } from '../refresh-token/refresh-token.service.js';
 import { AuthTransactionService } from './auth-transaction.service.js';
 import type {
@@ -25,6 +28,9 @@ export class MitidService {
    * @param applicants - The repository for private and business applicant lookup.
    * @param audit - The repository that records verified business employee logins.
    * @param refreshTokens - The service that creates authenticated applicant sessions.
+   * @param jwt - The service that signs onboarding tokens.
+   * @param config - The configured onboarding lifetime.
+   * @returns The MitID authentication service.
    */
   constructor(
     private readonly transactions: AuthTransactionService,
@@ -32,6 +38,8 @@ export class MitidService {
     private readonly applicants: MitidApplicantRepository,
     private readonly audit: MitidAuditRepository,
     private readonly refreshTokens: RefreshTokenService,
+    private readonly jwt: JwtService,
+    @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
 
   /**
@@ -112,12 +120,7 @@ export class MitidService {
     );
 
     if (!applicant) {
-      return {
-        loginType: 'BUSINESS_APPLICANT',
-        returnPath,
-        identity,
-        status: 'registration-required',
-      };
+      return this.startRegistration('BUSINESS_APPLICANT', identity, returnPath);
     }
 
     if (!applicant.isActive) {
@@ -164,12 +167,7 @@ export class MitidService {
     );
 
     if (!applicant) {
-      return {
-        loginType: 'PRIVATE_APPLICANT',
-        returnPath,
-        identity,
-        status: 'registration-required',
-      };
+      return this.startRegistration('PRIVATE_APPLICANT', identity, returnPath);
     }
 
     if (!applicant.isActive) {
@@ -187,6 +185,46 @@ export class MitidService {
       identity,
       status: 'authenticated',
       session,
+    };
+  }
+
+  /**
+   * Creates a pending registration and signs its onboarding token.
+   * @param loginType - The verified login context.
+   * @param identity - The normalized Signicat identity.
+   * @param returnPath - The validated local path retained by the transaction.
+   * @returns The registration-required outcome and restricted token.
+   */
+  private async startRegistration(
+    loginType: MitidLoginType,
+    identity: CompletedMitidAuthentication['identity'],
+    returnPath: string | null,
+  ): Promise<CompletedMitidAuthentication> {
+    const isPrivate = loginType === 'PRIVATE_APPLICANT';
+    const applicantType = isPrivate ? 'Private' : 'Business';
+    const registration = await this.applicants.createPendingRegistration({
+      applicantType,
+      provider: 'SIGNICAT',
+      externalIdentityKey: isPrivate
+        ? identity.mitidUuid
+        : identity.employeeUuid,
+      cvrNumber: isPrivate ? null : identity.organisationCvr,
+      providerSubject: identity.subject,
+      providerTenantId: identity.issuer,
+      expiresAt: new Date(
+        Date.now() + this.config.jwt.onboardingTokenTtlSeconds * 1_000,
+      ),
+    });
+
+    return {
+      loginType,
+      returnPath,
+      identity,
+      status: 'registration-required',
+      onboardingToken: this.jwt.createOnboardingToken({
+        applicantType,
+        pendingRegistrationId: registration.uuid,
+      }),
     };
   }
 

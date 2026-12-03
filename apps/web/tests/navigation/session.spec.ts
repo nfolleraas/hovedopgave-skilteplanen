@@ -6,28 +6,66 @@ const accessSession = {
   tokenUse: 'ACCESS',
 };
 
-for (const tokenUse of ['SIGNED_OUT', 'ONBOARDING'] as const) {
+/**
+ * Verifies that a signed-out visitor cannot open a protected route.
+ * @param options - The browser fixture for the test.
+ * @returns A promise that resolves after verifying the redirect.
+ */
+async function checkSignedOutRedirect({ page }: { page: Page }): Promise<void> {
+  await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401 }));
+  await page.goto('/beskeder');
+  await expect(page).toHaveURL('/login');
+  await expect(page.getByRole('banner')).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Log ind', exact: true }),
+  ).toBeVisible();
+}
+
+test('redirects signed-out visitors to login', checkSignedOutRedirect);
+
+for (const { applicantType, path, heading } of [
+  {
+    applicantType: 'Private',
+    path: '/opret-privat',
+    heading: 'Opret privatansøger',
+  },
+  {
+    applicantType: 'Business',
+    path: '/opret-erhverv',
+    heading: 'Opret erhvervsansøger',
+  },
+]) {
   /**
-   * Verifies that a signed-out or onboarding visitor cannot open a protected route.
+   * Verifies that the onboarding session reaches its matching registration form.
    * @param options - The browser fixture for the test.
-   * @returns A promise that resolves after verifying the redirect.
+   * @returns A promise that resolves after verifying the form on each entry path.
    */
-  async function checkRedirect({ page }: { page: Page }): Promise<void> {
+  async function checkOnboardingRedirect({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> {
     await page.route('**/api/auth/me', (route) =>
-      tokenUse === 'SIGNED_OUT'
-        ? route.fulfill({ status: 401 })
-        : route.fulfill({ json: { ...accessSession, tokenUse } }),
+      route.fulfill({
+        json: { ...accessSession, tokenUse: 'ONBOARDING', applicantType },
+      }),
     );
 
-    await page.goto('/beskeder');
-    await expect(page).toHaveURL('/login');
-    await expect(page.getByRole('banner')).toHaveCount(0);
-    await expect(
-      page.getByRole('heading', { name: 'Log ind', exact: true }),
-    ).toBeVisible();
+    for (const entryPath of [
+      path,
+      '/login?result=registration-required',
+      '/beskeder',
+    ]) {
+      await page.goto(entryPath);
+      await expect(page).toHaveURL(path);
+      await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    }
   }
 
-  test(`redirects ${tokenUse} visitors to login`, checkRedirect);
+  test(
+    `opens the registration form for ${applicantType} onboarding`,
+    checkOnboardingRedirect,
+  );
 }
 
 /**

@@ -105,12 +105,13 @@ describe('MitID authentication API', () => {
     });
   });
 
-  it('returns registration-required without setting session cookies', async () => {
+  it('returns registration-required with a restricted onboarding cookie', async () => {
     service.callback.mockResolvedValueOnce({
       loginType: 'PRIVATE_APPLICANT',
       returnPath: null,
       identity: { subject: 'provider-subject' },
       status: 'registration-required',
+      onboardingToken: 'onboarding-token',
     });
 
     const response = await request(app.getHttpServer())
@@ -121,7 +122,12 @@ describe('MitID authentication API', () => {
         loginType: 'PRIVATE_APPLICANT',
       });
 
-    expect(response.headers['set-cookie']).toBeUndefined();
+    expect(response.headers['set-cookie']).toEqual([
+      expect.stringMatching(
+        /^sk_access=onboarding-token; Max-Age=900;.*HttpOnly/,
+      ),
+      expect.stringContaining('sk_refresh=;'),
+    ]);
   });
 
   /**
@@ -146,26 +152,32 @@ describe('MitID authentication API', () => {
   it('redirects browser callbacks with session cookies', expectBrowserSession);
 
   /**
-   * Verifies that browser applicants can see the registration-required state.
+   * Verifies that browser applicants reach their registration form.
+   * @param loginType - The verified applicant login type.
+   * @param path - The expected registration page.
    * @returns A promise that resolves after the redirect assertions.
    */
-  async function expectBrowserRegistration(): Promise<void> {
+  async function expectBrowserRegistration(
+    loginType: string,
+    path: string,
+  ): Promise<void> {
     service.callback.mockResolvedValueOnce({
-      loginType: 'PRIVATE_APPLICANT',
+      loginType,
       status: 'registration-required',
+      onboardingToken: 'onboarding-token',
     });
 
     await request(app.getHttpServer())
       .get('/api/auth/mitid/callback?state=state&code=code')
       .accept('html')
       .expect(303)
-      .expect('Location', '/login?result=registration-required');
+      .expect('Location', path);
   }
 
-  it(
-    'redirects unknown applicants to the registration-required notice',
-    expectBrowserRegistration,
-  );
+  it.each([
+    ['PRIVATE_APPLICANT', '/opret-privat'],
+    ['BUSINESS_APPLICANT', '/opret-erhverv'],
+  ])('redirects unknown %s logins to %s', expectBrowserRegistration);
 
   /**
    * Verifies that browser error redirects carry only a login status.

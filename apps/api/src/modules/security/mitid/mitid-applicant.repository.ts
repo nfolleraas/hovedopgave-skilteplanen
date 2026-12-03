@@ -1,4 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import type {
+  PendingRegistration,
+  Prisma,
+} from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export type ApplicantLoginRecord = {
@@ -26,6 +30,17 @@ export class MitidApplicantRepository {
       where: { type: 'Private', mitIdKey: mitidKey },
       select: { uuid: true, isActive: true },
     });
+  }
+
+  /**
+   * Persists the verified identity for an applicant who needs to register.
+   * @param data - Verified identity and onboarding expiry.
+   * @returns The persisted pending registration.
+   */
+  createPendingRegistration(
+    data: Prisma.PendingRegistrationCreateInput,
+  ): Promise<PendingRegistration> {
+    return this.prisma.pendingRegistration.create({ data });
   }
 
   // TODO: Move into applicant repository. This does not belong here.

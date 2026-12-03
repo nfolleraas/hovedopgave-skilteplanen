@@ -4,7 +4,9 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { authConfig } from '../../../config/auth.config.js';
 import type { AuthTransaction } from '../../../generated/prisma/client.js';
+import type { JwtService } from '../jwt/jwt.service.js';
 import type { RefreshTokenService } from '../refresh-token/refresh-token.service.js';
 import type { AuthTransactionService } from './auth-transaction.service.js';
 import { MitidService } from './mitid.service.js';
@@ -22,6 +24,7 @@ describe('MitidService', () => {
     completeAuthorization: ReturnType<typeof vi.fn>;
   };
   let applicants: {
+    createPendingRegistration: ReturnType<typeof vi.fn>;
     findPrivateByMitidKey: ReturnType<typeof vi.fn>;
     findBusinessByCvr: ReturnType<typeof vi.fn>;
   };
@@ -49,6 +52,9 @@ describe('MitidService', () => {
       }),
     };
     applicants = {
+      createPendingRegistration: vi
+        .fn()
+        .mockResolvedValue({ uuid: 'pending-id' }),
       findPrivateByMitidKey: vi.fn().mockResolvedValue(null),
       findBusinessByCvr: vi.fn().mockResolvedValue(null),
     };
@@ -68,6 +74,10 @@ describe('MitidService', () => {
       applicants as unknown as MitidApplicantRepository,
       audit as unknown as MitidAuditRepository,
       refreshTokens as unknown as RefreshTokenService,
+      {
+        createOnboardingToken: vi.fn().mockReturnValue('onboarding-token'),
+      } as unknown as JwtService,
+      authConfig,
     );
   });
 
@@ -127,7 +137,14 @@ describe('MitidService', () => {
       returnPath: '/applications',
       identity: { subject: 'provider-subject' },
       status: 'registration-required',
+      onboardingToken: 'onboarding-token',
     });
+    expect(applicants.createPendingRegistration).toHaveBeenCalledWith(
+      expect.objectContaining({
+        applicantType: 'Private',
+        externalIdentityKey: 'f5276262-9145-4616-8faf-23e8e683d665',
+      }),
+    );
     expect(transactions.consume).toHaveBeenCalledWith('returned-state');
     expect(signicat.completeAuthorization).toHaveBeenCalledWith(
       'authorization-code',
@@ -220,9 +237,17 @@ describe('MitidService', () => {
     ).resolves.toMatchObject({
       loginType: 'BUSINESS_APPLICANT',
       status: 'registration-required',
+      onboardingToken: 'onboarding-token',
     });
     expect(applicants.findPrivateByMitidKey).not.toHaveBeenCalled();
     expect(applicants.findBusinessByCvr).toHaveBeenCalledWith('95338926');
+    expect(applicants.createPendingRegistration).toHaveBeenCalledWith(
+      expect.objectContaining({
+        applicantType: 'Business',
+        cvrNumber: '95338926',
+        externalIdentityKey: 'eea6df96-c347-4cd3-ab08-7df0af052e83',
+      }),
+    );
     expect(refreshTokens.issue).not.toHaveBeenCalled();
     expect(audit.recordBusinessLoginSuccess).not.toHaveBeenCalled();
   });

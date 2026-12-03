@@ -27,6 +27,7 @@ export type CompletedMitidAuthentication = {
   loginType: MitidLoginType;
   returnPath: string | null;
   identity: VerifiedOidcIdentity;
-  status: 'authenticated' | 'registration-required';
-  session?: RefreshSessionTokens;
-};
+} & (
+  | { status: 'authenticated'; session: RefreshSessionTokens }
+  | { status: 'registration-required'; onboardingToken: string }
+);

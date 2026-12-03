@@ -309,7 +309,6 @@
     "password": "Password",
     "private": "Sign in with MitID Private",
     "providerUnavailable": "The sign-in provider is temporarily unavailable. Try again later.",
-    "registrationRequired": "Create an applicant account to continue. Registration is not available yet.",
     "retryLogout": "Try again",
     "sessionUnavailable": "Could not check your session. Try again.",
     "signingIn": "Signing in …",

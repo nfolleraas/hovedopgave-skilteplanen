@@ -6,11 +6,44 @@ import { App } from 'supertest/types.js';
 import { vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
+import { authConfig } from '../../config/auth.config.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { JwtService } from '../security/jwt/jwt.service.js';
 
 describe('Applicants API', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  const registrations: string[] = [];
+
+  /**
+   * Creates the cookie a verified MitID applicant would receive.
+   * @param cvrNumber - The verified CVR for a business registration.
+   * @returns The signed onboarding cookie.
+   */
+  async function onboardingCookie(cvrNumber?: string): Promise<string> {
+    const applicantType = cvrNumber ? 'Business' : 'Private';
+    const pending = await prisma.pendingRegistration.create({
+      data: {
+        applicantType,
+        provider: 'SIGNICAT',
+        externalIdentityKey: randomUUID(),
+        cvrNumber,
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    registrations.push(pending.uuid);
+    const token = app.get(JwtService).createOnboardingToken({
+      applicantType,
+      pendingRegistrationId: pending.uuid,
+    });
+    return `${authConfig.cookies.accessName}=${token}`;
+  }
+
+  afterEach(async () => {
+    await prisma.pendingRegistration.deleteMany({
+      where: { uuid: { in: registrations.splice(0) } },
+    });
+  });
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -129,25 +162,40 @@ describe('Applicants API', () => {
     }
   });
 
-  it('creates an applicant and its address', async () => {
+  it('creates an applicant and accepts its onboarding token only once', async () => {
     const email = `applicant-e2e-${randomUUID()}@example.com`;
+    const cookie = await onboardingCookie();
+    const input = {
+      name: 'Test Applicant',
+      type: 'private',
+      phoneNumber: '12345678',
+      email,
+      address: {
+        street: 'Vestergade',
+        houseNumber: '1',
+        postalCode: '8000',
+        city: 'Aarhus C',
+      },
+    };
 
     try {
-      await request(app.getHttpServer())
+      const client = request(app.getHttpServer());
+      await client.post('/applicants').send(input).expect(401);
+      const response = await client
         .post('/applicants')
-        .send({
-          name: 'Test Applicant',
-          type: 'private',
-          phoneNumber: '12345678',
-          email,
-          address: {
-            street: 'Vestergade',
-            houseNumber: '1',
-            postalCode: '8000',
-            city: 'Aarhus C',
-          },
-        })
+        .set('Cookie', cookie)
+        .send(input)
         .expect(202, { status: 'received' });
+      const cookies = response.headers['set-cookie'];
+      expect(cookies).toEqual([
+        expect.stringContaining(authConfig.cookies.accessName),
+        expect.stringContaining(authConfig.cookies.refreshName),
+      ]);
+      await client
+        .post('/applicants')
+        .set('Cookie', cookie)
+        .send(input)
+        .expect(401);
 
       const savedApplicant = await prisma.applicant.findFirstOrThrow({
         where: { email },
@@ -222,10 +270,12 @@ describe('Applicants API', () => {
       await Promise.all([
         client
           .post('/applicants')
+          .set('Cookie', await onboardingCookie())
           .send(input)
           .expect(202, { status: 'received' }),
         client
           .post('/applicants')
+          .set('Cookie', await onboardingCookie())
           .send({ ...input, email: secondEmail })
           .expect(202, { status: 'received' }),
       ]);
@@ -267,6 +317,7 @@ describe('Applicants API', () => {
     try {
       await request(app.getHttpServer())
         .post('/applicants')
+        .set('Cookie', await onboardingCookie())
         .send({
           name: 'Test Applicant',
           type: 'private',
@@ -283,6 +334,7 @@ describe('Applicants API', () => {
 
       await request(app.getHttpServer())
         .post('/applicants')
+        .set('Cookie', await onboardingCookie())
         .send({
           name: 'Second Test Applicant',
           type: 'private',
@@ -330,6 +382,7 @@ describe('Applicants API', () => {
     try {
       await request(app.getHttpServer())
         .post('/applicants')
+        .set('Cookie', await onboardingCookie(cvrNumber))
         .send({
           name: 'Test Business Applicant',
           type: 'business',
@@ -347,6 +400,7 @@ describe('Applicants API', () => {
 
       await request(app.getHttpServer())
         .post('/applicants')
+        .set('Cookie', await onboardingCookie(cvrNumber))
         .send({
           name: 'Test Business Applicant 2',
           type: 'business',

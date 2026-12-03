@@ -11,7 +11,10 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AUTH_CONFIG, type AuthConfig } from '../../../config/auth.config.js';
-import { setSessionCookies } from '../auth-cookie.utils.js';
+import {
+  setOnboardingCookie,
+  setSessionCookies,
+} from '../auth-cookie.utils.js';
 import {
   completeProviderLogin,
   startProviderLogin,
@@ -72,7 +75,7 @@ export class MitidController {
   }
 
   /**
-   * Completes a Signicat callback and writes session cookies for a resolved applicant.
+   * Completes a Signicat callback and writes session or onboarding cookies.
    * @param response - The response receiving access and refresh cookies when issued.
    * @param state - The untrusted OIDC state query value.
    * @param code - The untrusted authorization code query value.
@@ -92,10 +95,20 @@ export class MitidController {
       response,
       async () => {
         const result = await this.mitidService.callback({ state, code, error });
-        if (result.session) {
+        if (result.status === 'authenticated') {
           setSessionCookies(response, this.config, result.session);
+          return result;
         }
-        return result;
+
+        setOnboardingCookie(response, this.config, result.onboardingToken);
+        return {
+          status: result.status,
+          loginType: result.loginType,
+          redirectPath:
+            result.loginType === 'PRIVATE_APPLICANT'
+              ? '/opret-privat'
+              : '/opret-erhverv',
+        };
       },
       error,
     );

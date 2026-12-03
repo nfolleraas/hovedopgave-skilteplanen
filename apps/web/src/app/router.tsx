@@ -21,6 +21,19 @@ export const routes = {
   createPrivateApplicant: '/opret-privat',
 } as const;
 
+/**
+ * Resolves the registration route for a verified onboarding session.
+ * @param applicantType - The type of applicant verified by MitID.
+ * @returns The matching applicant registration route.
+ */
+export function applicantRegistrationPath(
+  applicantType: 'Private' | 'Business',
+): string {
+  return applicantType === 'Private'
+    ? routes.createPrivateApplicant
+    : routes.createBusinessApplicant;
+}
+
 export const pages: Record<string, ComponentType> = {
   [routes.home]: HomePage,
   [routes.application]: ApplicationPage,

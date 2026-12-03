@@ -93,9 +93,9 @@ UUID for the person. The authentication service uses it only to find a private
 applicant whose `mitIdKey` has the same value.
 
 An active match receives the normal Skilteplanen access and refresh cookies.
-An inactive match is denied. An unknown identity currently receives a
-`registration-required` result without credentials; Phase 4 step 5 will create
-the pending registration and issue its restricted onboarding token.
+An inactive match is denied. For an unknown identity, the callback creates a
+pending registration, sets a short-lived HttpOnly onboarding cookie, and
+redirects the browser to `/opret-privat`.
 
 ## Business applicant resolution
 
@@ -107,13 +107,21 @@ claims establish which employee authenticated for which organization.
 
 The authentication service resolves the shared business applicant through its
 `cvrNumber`. An active match receives the normal applicant session, while an
-inactive match is denied. An unknown CVR returns `registration-required`
-without credentials until Phase 4 step 5 creates the pending registration and
-onboarding token. The employee UUID is retained as authentication evidence and
-is not stored as the business applicant's `mitIdKey`.
+inactive match is denied. For an unknown CVR, the callback creates a pending
+registration, sets the onboarding cookie, and redirects the browser to
+`/opret-erhverv`. The pending registration retains the employee UUID as
+authentication evidence.
 
 For a successful login to an existing business applicant, the API records a
 `LOGIN_SUCCESS` audit event tied to the shared applicant. Its metadata contains
 the login type, verified CVR, employee UUID, and Signicat subject so the human
 actor can be traced. Provider tokens, authorization codes, nonce, PKCE values,
 and unrelated UserInfo claims are not written to the audit event.
+
+## Completing registration
+
+The applicant form submits to `POST /api/applicants` with its onboarding cookie.
+The API checks the submitted applicant type and, for businesses, the CVR
+against the verified MitID identity. Applicant creation consumes the pending
+registration in the same database transaction. Successful creation replaces
+the onboarding cookie with ordinary access and refresh cookies.

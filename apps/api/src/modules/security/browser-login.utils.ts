@@ -1,7 +1,7 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 import type { Request, Response } from 'express';
 
-type LoginResult = { status: string; loginType: string };
+type LoginResult = { status: string; loginType: string; redirectPath?: string };
 
 /**
  * Checks whether a request explicitly asks for a browser document.
@@ -85,9 +85,12 @@ export async function completeProviderLogin(
 ): Promise<void> {
   response.vary('Accept');
   try {
-    const { status, loginType } = await complete();
+    const { status, loginType, redirectPath } = await complete();
     if (wantsLoginPage(response.req)) {
-      response.redirect(HttpStatus.SEE_OTHER, loginLocation(status));
+      response.redirect(
+        HttpStatus.SEE_OTHER,
+        redirectPath ?? loginLocation(status),
+      );
       return;
     }
     response.json({ status, loginType });

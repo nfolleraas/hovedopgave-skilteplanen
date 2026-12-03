@@ -25,6 +25,7 @@ export class AuthService {
       subject: claims.subject,
       actor: claims.actor,
       tokenUse: claims.tokenUse,
+      ...(claims.applicantType && { applicantType: claims.applicantType }),
     };
   }
 

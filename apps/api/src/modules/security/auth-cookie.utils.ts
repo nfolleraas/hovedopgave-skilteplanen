@@ -67,6 +67,28 @@ export function setSessionCookies(
 }
 
 /**
+ * Writes a restricted onboarding cookie and clears any previous refresh cookie.
+ * @param response - The response receiving the onboarding cookie.
+ * @param config - The validated authentication and cookie configuration.
+ * @param token - The newly issued onboarding token.
+ * @returns Nothing after updating the response cookies.
+ */
+export function setOnboardingCookie(
+  response: Response,
+  config: AuthConfig,
+  token: string,
+): void {
+  response.cookie(config.cookies.accessName, token, {
+    ...cookieOptions(config, config.cookies.accessPath),
+    maxAge: config.jwt.onboardingTokenTtlSeconds * 1_000,
+  });
+  response.clearCookie(
+    config.cookies.refreshName,
+    cookieOptions(config, config.cookies.refreshPath),
+  );
+}
+
+/**
  * Creates the common security attributes for an authentication cookie.
  * @param config - The validated authentication and cookie configuration.
  * @param path - The route path to which the cookie is limited.

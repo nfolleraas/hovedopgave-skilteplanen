@@ -35,11 +35,16 @@ export async function getSession(
     ) {
       throw new Error('Invalid session response from /auth/me.');
     }
-    return {
-      subject: session.subject,
-      actor: session.actor,
-      tokenUse: session.tokenUse,
-    };
+    const { subject, actor, tokenUse } = session;
+    if (tokenUse === 'ACCESS') return { subject, actor, tokenUse };
+
+    const applicantType =
+      'applicantType' in session ? session.applicantType : undefined;
+    if (applicantType !== 'Private' && applicantType !== 'Business') {
+      throw new Error('Invalid applicant type in onboarding session.');
+    }
+
+    return { subject, actor, tokenUse, applicantType };
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 401) return null;
     throw error;
