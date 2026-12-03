@@ -1,11 +1,4 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import type { FormEvent, ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,9 +10,10 @@ import {
   MunicipalityValidationError,
   updateMunicipality,
 } from '../../api/municipalities.api.js';
+import type { AddressSuggestion } from '../../api/municipality-addresses.api.js';
 import AddressAutocomplete from '../../components/address/address-autocomplete.js';
 import { parseAddress } from '../../components/address/address-parser.js';
-import PhoneNumberField from '../../components/municipality/phone-number-field.js';
+import MunicipalityContactFields from '../../components/municipality/municipality-contact-fields.js';
 import type {
   Municipality,
   UpdateMunicipality as MunicipalityUpdate,
@@ -44,31 +38,52 @@ export default function UpdateMunicipality({
     MunicipalityRequestError['code'] | 'unknown'
   >();
 
-  useEffect(() => {
-    const controller = new AbortController();
-
+  useEffect(
     /**
-     * Fetches municipality details and updates the component only while the
-     * request is still active.
+     * Loads the selected municipality and cancels the previous request on cleanup.
+     * @returns The request cleanup function
      */
-    async function loadMunicipality(): Promise<void> {
-      try {
-        const result = await getMunicipality(municipalityId, controller.signal);
-        if (!controller.signal.aborted) {
-          setMunicipality(result);
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setLoadError(
-            error instanceof MunicipalityRequestError ? error.code : 'unknown',
+    function loadSelectedMunicipality() {
+      const controller = new AbortController();
+      let ignore = false;
+
+      /**
+       * Applies the response while the municipality request is active.
+       * @returns A promise that resolves after processing the response
+       */
+      async function loadMunicipality(): Promise<void> {
+        try {
+          const result = await getMunicipality(
+            municipalityId,
+            controller.signal,
           );
+          if (!ignore) setMunicipality(result);
+        } catch (error) {
+          if (!ignore) {
+            setLoadError(
+              error instanceof MunicipalityRequestError
+                ? error.code
+                : 'unknown',
+            );
+          }
         }
       }
-    }
 
-    void loadMunicipality();
-    return () => controller.abort();
-  }, [municipalityId]);
+      void loadMunicipality();
+
+      /**
+       * Prevents writes from the old request and aborts it.
+       * @returns Nothing
+       */
+      function cancelRequest(): void {
+        ignore = true;
+        controller.abort();
+      }
+
+      return cancelRequest;
+    },
+    [municipalityId],
+  );
 
   if (loadError) {
     const loadMessages = {
@@ -112,6 +127,57 @@ export default function UpdateMunicipality({
 }
 
 /**
+ * Compares a selected address with the last saved address.
+ * @param address - The selected address, if any
+ * @param savedAddress - The address returned by the last save
+ * @returns Whether a selected address differs from the saved one
+ */
+function hasAddressChanged(
+  address: MunicipalityUpdate['address'] | null,
+  savedAddress: MunicipalityUpdate['address'],
+): boolean {
+  return (
+    address !== null &&
+    (address.street !== savedAddress.street ||
+      address.houseNumber !== savedAddress.houseNumber ||
+      address.postalCode !== savedAddress.postalCode ||
+      address.city !== savedAddress.city)
+  );
+}
+
+type SaveStatus = 'idle' | 'saving' | 'success' | 'error';
+
+/**
+ * Announces the result of saving municipality details.
+ * @param props - The submission status and optional validation message
+ * @returns A success or error alert when the submission finishes
+ */
+function MunicipalitySaveFeedback({
+  status,
+  validationMessage,
+}: {
+  status: SaveStatus;
+  validationMessage?: string;
+}): ReactElement | null {
+  const { t } = useTranslation();
+  if (status === 'success') {
+    return (
+      <Alert role="status" severity="success">
+        {t('municipality.update.success')}
+      </Alert>
+    );
+  }
+  if (status === 'error') {
+    return (
+      <Alert severity="error">
+        {validationMessage ?? t('municipality.update.saveError')}
+      </Alert>
+    );
+  }
+  return null;
+}
+
+/**
  * Lets the caseworker edit the municipality’s email address, phone number, and
  * address. Keeps a copy of the last saved values so the form can be reset.
  * @param props - The municipality whose details are being edited.
@@ -124,7 +190,13 @@ function MunicipalityUpdateForm({
 }): ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [saved, setSaved] = useState(() => mapMunicipalityToForm(municipality));
+  const [saved, setSaved] = useState(
+    /**
+     * Maps the loaded municipality to the initial form values.
+     * @returns The initial editable values
+     */
+    () => mapMunicipalityToForm(municipality),
+  );
   const [email, setEmail] = useState(saved.email);
   const [phoneNumber, setPhoneNumber] = useState(saved.phoneNumber);
   const [address, setAddress] = useState<MunicipalityUpdate['address'] | null>(
@@ -132,9 +204,7 @@ function MunicipalityUpdateForm({
   );
   const [addressKey, setAddressKey] = useState(0);
   const [addressError, setAddressError] = useState(false);
-  const [status, setStatus] = useState<'idle' | 'saving' | 'success' | 'error'>(
-    'idle',
-  );
+  const [status, setStatus] = useState<SaveStatus>('idle');
   const [validationCode, setValidationCode] = useState<
     MunicipalityValidationError['code'] | MunicipalityRequestError['code']
   >();
@@ -142,11 +212,7 @@ function MunicipalityUpdateForm({
   const hasChanges =
     email !== saved.email ||
     phoneNumber !== saved.phoneNumber ||
-    (address !== null &&
-      (address.street !== saved.address.street ||
-        address.houseNumber !== saved.address.houseNumber ||
-        address.postalCode !== saved.address.postalCode ||
-        address.city !== saved.address.city));
+    hasAddressChanged(address, saved.address);
   const canSave = !saving && address !== null && hasChanges;
   const validationMessages = {
     invalidName: t('municipality.create.invalidName'),
@@ -163,37 +229,38 @@ function MunicipalityUpdateForm({
     invalidPostalCode: t('municipality.update.invalidPostalCode'),
   };
 
-  const emailInvalid =
-    status === 'error' &&
-    (validationCode === 'invalidEmail' || validationCode === 'emailInUse');
-  const phoneInvalid =
-    status === 'error' &&
-    (validationCode === 'invalidPhoneNumber' ||
-      validationCode === 'phoneNumberInUse');
+  const activeError = status === 'error' ? validationCode : undefined;
   const addressValidationMessage =
-    status === 'error' &&
-    (validationCode === 'invalidAddress' ||
-      validationCode === 'invalidPostalCode')
-      ? validationMessages[validationCode]
+    activeError === 'invalidAddress' || activeError === 'invalidPostalCode'
+      ? validationMessages[activeError]
       : undefined;
 
   /**
    * Restores the supplied form values and remounts the address field with the
    * saved address, clearing any active search.
    * @param values - The last saved values.
+   * @returns Nothing
    */
   function resetForm(values: MunicipalityUpdate): void {
     setEmail(values.email);
     setPhoneNumber(values.phoneNumber);
     setAddress(values.address);
     setAddressError(false);
-    setAddressKey((key) => key + 1);
+    setAddressKey(
+      /**
+       * Advances the key so the address search field remounts.
+       * @param key - The current address field key
+       * @returns The next address field key
+       */
+      (key) => key + 1,
+    );
   }
 
   /**
    * Checks the selected address and sends the three editable fields to the
    * API. Shows the saved response on success and keeps the draft on failure.
    * @param event - The form submission event.
+   * @returns A promise that resolves after validation and submission
    */
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
@@ -240,6 +307,29 @@ function MunicipalityUpdateForm({
     }
   }
 
+  /**
+   * Parses the selected address or clears the draft address on failure.
+   * @param suggestion - The active address suggestion, if any
+   * @returns Nothing
+   */
+  function handleAddressChange(suggestion: AddressSuggestion | null): void {
+    setAddressError(false);
+    try {
+      setAddress(suggestion ? parseAddress(suggestion) : null);
+    } catch {
+      setAddress(null);
+      setAddressError(true);
+    }
+  }
+
+  /**
+   * Returns to the municipality details without saving the draft.
+   * @returns Nothing
+   */
+  function handleCancel(): void {
+    void navigate(`/sagsbehandler/kommuner/${municipality.id}`);
+  }
+
   return (
     <Box
       aria-busy={saving}
@@ -252,18 +342,10 @@ function MunicipalityUpdateForm({
         <Typography component="h2" variant="h6">
           {municipality.name}
         </Typography>
-        {status === 'success' && (
-          <Alert role="status" severity="success">
-            {t('municipality.update.success')}
-          </Alert>
-        )}
-        {status === 'error' && (
-          <Alert severity="error">
-            {validationCode
-              ? validationMessages[validationCode]
-              : t('municipality.update.saveError')}
-          </Alert>
-        )}
+        <MunicipalitySaveFeedback
+          status={status}
+          validationMessage={activeError && validationMessages[activeError]}
+        />
 
         <Box
           sx={{
@@ -273,34 +355,13 @@ function MunicipalityUpdateForm({
             rowGap: 3,
           }}
         >
-          <PhoneNumberField
+          <MunicipalityContactFields
             disabled={saving}
-            error={phoneInvalid}
-            helperText={
-              phoneInvalid && validationCode
-                ? validationMessages[validationCode]
-                : undefined
-            }
-            onChange={setPhoneNumber}
-            value={phoneNumber}
-          />
-          <TextField
-            autoComplete="email"
-            disabled={saving}
-            error={emailInvalid}
-            fullWidth
-            helperText={
-              emailInvalid && validationCode
-                ? validationMessages[validationCode]
-                : undefined
-            }
-            label={t('municipality.create.email')}
-            name="email"
-            onChange={(event) => setEmail(event.target.value)}
-            required
-            slotProps={{ htmlInput: { pattern: /[^@]+@[^@]+\.[^@]+/.source } }}
-            type="email"
-            value={email}
+            email={email}
+            onEmailChange={setEmail}
+            onPhoneNumberChange={setPhoneNumber}
+            phoneNumber={phoneNumber}
+            validationCode={activeError}
           />
         </Box>
 
@@ -313,20 +374,7 @@ function MunicipalityUpdateForm({
           }
           initialAddressText={`${saved.address.street} ${saved.address.houseNumber}, ${saved.address.postalCode} ${saved.address.city}`}
           key={addressKey}
-          onChange={(suggestion) => {
-            setAddressError(false);
-            if (!suggestion) {
-              setAddress(null);
-              return;
-            }
-
-            try {
-              setAddress(parseAddress(suggestion));
-            } catch {
-              setAddress(null);
-              setAddressError(true);
-            }
-          }}
+          onChange={handleAddressChange}
         />
 
         {status === 'idle' && !hasChanges && address !== null && (
@@ -340,13 +388,7 @@ function MunicipalityUpdateForm({
           spacing={2}
           sx={{ justifyContent: 'flex-end', mt: { xs: 3, md: 8 } }}
         >
-          <Button
-            disabled={saving}
-            onClick={() => {
-              void navigate(`/sagsbehandler/kommuner/${municipality.id}`);
-            }}
-            variant="outlined"
-          >
+          <Button disabled={saving} onClick={handleCancel} variant="outlined">
             {t('municipality.create.cancel')}
           </Button>
           <Button disabled={!canSave} type="submit" variant="contained">

@@ -7,7 +7,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import type { FormEvent, ReactElement } from 'react';
+import type { ChangeEvent, FormEvent, ReactElement } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,10 +15,11 @@ import {
   MunicipalityRequestError,
   MunicipalityValidationError,
 } from '../../api/municipalities.api.js';
+import type { AddressSuggestion } from '../../api/municipality-addresses.api.js';
 import AddressAutocomplete from '../../components/address/address-autocomplete.js';
 import { parseAddress } from '../../components/address/address-parser.js';
 import AdminLayout from '../../components/layout/app-shell/admin-layout.js';
-import PhoneNumberField from '../../components/municipality/phone-number-field.js';
+import MunicipalityContactFields from '../../components/municipality/municipality-contact-fields.js';
 import type { CreateMunicipality } from '../../types/municipality.types.js';
 
 const initialValues: CreateMunicipality = {
@@ -54,34 +55,113 @@ export default function CreateMunicipalityPage(): ReactElement {
   const [addressKey, setAddressKey] = useState(0);
 
   /**
-   * Updates one top-level form field while preserving the other values.
-   * @param field - Field to update.
-   * @param value - The new field value.
+   * Updates the selected form field while keeping the other draft values.
+   * @param field - The field to update
+   * @param value - The new field value
+   * @returns Nothing
    */
-  const updateField = (
-    field: 'name' | 'region' | 'phoneNumber' | 'email',
-    value: string,
-  ): void => {
-    setForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-  };
+  function updateField<Field extends keyof CreateMunicipality>(
+    field: Field,
+    value: CreateMunicipality[Field],
+  ): void {
+    setForm(
+      /**
+       * Merges the updated field into the latest draft.
+       * @param previous - The current draft values
+       * @returns The updated draft
+       */
+      (previous) => ({ ...previous, [field]: value }),
+    );
+  }
 
   /**
-   * Restores the empty initial form values and clears the address search text.
+   * Updates the municipality name in the draft.
+   * @param value - The new name
+   * @returns Nothing
    */
-  const resetForm = (): void => {
+  function handleNameChange(value: string): void {
+    updateField('name', value);
+  }
+
+  /**
+   * Updates the region in the draft.
+   * @param value - The selected region
+   * @returns Nothing
+   */
+  function handleRegionChange(value: string): void {
+    updateField('region', value);
+  }
+
+  /**
+   * Updates the email address in the draft.
+   * @param value - The new email address
+   * @returns Nothing
+   */
+  function handleEmailChange(value: string): void {
+    updateField('email', value);
+  }
+
+  /**
+   * Updates the phone number in the draft.
+   * @param value - The new phone number
+   * @returns Nothing
+   */
+  function handlePhoneNumberChange(value: string): void {
+    updateField('phoneNumber', value);
+  }
+
+  /**
+   * Stores the selected address or clears it if it cannot be parsed.
+   * @param suggestion - The active address suggestion, if any
+   * @returns Nothing
+   */
+  function handleAddressChange(suggestion: AddressSuggestion | null): void {
+    setAddressError(false);
+    try {
+      updateField(
+        'address',
+        suggestion ? parseAddress(suggestion) : initialValues.address,
+      );
+    } catch {
+      setAddressError(true);
+      updateField('address', initialValues.address);
+    }
+  }
+
+  /**
+   * Clears the creation draft and resets the address field.
+   * @returns Nothing
+   */
+  function resetForm(): void {
     setForm(initialValues);
     setAddressError(false);
-    setAddressKey((previous) => previous + 1);
-  };
+    setAddressKey(
+      /**
+       * Advances the key so the address search field remounts.
+       * @param key - The current address field key
+       * @returns The next address field key
+       */
+      (key) => key + 1,
+    );
+  }
+
+  /**
+   * Clears the draft and the result of the last submission.
+   * @returns Nothing
+   */
+  function handleCancel(): void {
+    resetForm();
+    setError(undefined);
+    setValidation(undefined);
+    setSuccess(false);
+  }
 
   /**
    * Checks that a complete address is selected before creating the
    * municipality. Resets the form on success and preserves the entered values
    * if the request fails.
    * @param event - The form submission event.
+   * @returns A promise that resolves after validation and submission
    */
   const handleSubmit = async (
     event: FormEvent<HTMLFormElement>,
@@ -183,95 +263,18 @@ export default function CreateMunicipalityPage(): ReactElement {
                 rowGap: 3,
               }}
             >
-              <TextField
-                error={
-                  validation === 'invalidName' || validation === 'nameInUse'
-                }
-                fullWidth
-                helperText={
-                  validation === 'nameInUse'
-                    ? t('municipality.create.nameInUse')
-                    : validation === 'invalidName'
-                      ? t('municipality.create.invalidName')
-                      : undefined
-                }
-                label={t('municipality.create.name')}
-                name="name"
-                onChange={(event) => updateField('name', event.target.value)}
-                required
-                slotProps={{
-                  htmlInput: {
-                    pattern: /(?:\p{L}\p{M}*)+(?: +(?:\p{L}\p{M}*)+)*/u.source,
-                    title: t('municipality.create.nameFormat'),
-                  },
-                }}
-                value={form.name}
+              <MunicipalityIdentityFields
+                form={form}
+                onNameChange={handleNameChange}
+                onRegionChange={handleRegionChange}
+                validation={validation}
               />
-
-              <TextField
-                error={validation === 'invalidRegion'}
-                fullWidth
-                helperText={
-                  validation === 'invalidRegion' &&
-                  t('municipality.create.invalidRegion')
-                }
-                label={t('municipality.create.region')}
-                onChange={(event) => updateField('region', event.target.value)}
-                required
-                select
-                value={form.region}
-              >
-                {[
-                  'Region Hovedstaden',
-                  'Region Sjælland',
-                  'Region Syddanmark',
-                  'Region Midtjylland',
-                  'Region Nordjylland',
-                ].map((region) => (
-                  <MenuItem key={region} value={region}>
-                    {region}
-                  </MenuItem>
-                ))}
-              </TextField>
-
-              <PhoneNumberField
-                error={
-                  validation === 'invalidPhoneNumber' ||
-                  validation === 'phoneNumberInUse'
-                }
-                helperText={
-                  validation === 'invalidPhoneNumber'
-                    ? t('municipality.update.invalidPhoneNumber')
-                    : validation === 'phoneNumberInUse'
-                      ? t('municipality.update.phoneNumberInUse')
-                      : undefined
-                }
-                onChange={(value) => updateField('phoneNumber', value)}
-                value={form.phoneNumber}
-              />
-
-              <TextField
-                autoComplete="email"
-                error={
-                  validation === 'invalidEmail' || validation === 'emailInUse'
-                }
-                fullWidth
-                helperText={
-                  validation === 'invalidEmail'
-                    ? t('municipality.update.invalidEmail')
-                    : validation === 'emailInUse'
-                      ? t('municipality.update.emailInUse')
-                      : undefined
-                }
-                label={t('municipality.create.email')}
-                name="email"
-                onChange={(event) => updateField('email', event.target.value)}
-                required
-                slotProps={{
-                  htmlInput: { pattern: /[^@]+@[^@]+\.[^@]+/.source },
-                }}
-                type="email"
-                value={form.email}
+              <MunicipalityContactFields
+                email={form.email}
+                onEmailChange={handleEmailChange}
+                onPhoneNumberChange={handlePhoneNumberChange}
+                phoneNumber={form.phoneNumber}
+                validationCode={validation}
               />
             </Box>
 
@@ -285,32 +288,7 @@ export default function CreateMunicipalityPage(): ReactElement {
                       : undefined
                 }
                 key={addressKey}
-                onChange={(address) => {
-                  setAddressError(false);
-
-                  if (!address) {
-                    setForm((previous) => ({
-                      ...previous,
-                      address: initialValues.address,
-                    }));
-                    return;
-                  }
-
-                  try {
-                    const parsedAddress = parseAddress(address);
-
-                    setForm((previous) => ({
-                      ...previous,
-                      address: parsedAddress,
-                    }));
-                  } catch {
-                    setAddressError(true);
-                    setForm((previous) => ({
-                      ...previous,
-                      address: initialValues.address,
-                    }));
-                  }
-                }}
+                onChange={handleAddressChange}
               />
             </Box>
 
@@ -324,12 +302,7 @@ export default function CreateMunicipalityPage(): ReactElement {
             >
               <Button
                 disabled={saving}
-                onClick={() => {
-                  resetForm();
-                  setError(undefined);
-                  setValidation(undefined);
-                  setSuccess(false);
-                }}
+                onClick={handleCancel}
                 variant="outlined"
               >
                 {t('municipality.create.cancel')}
@@ -343,5 +316,110 @@ export default function CreateMunicipalityPage(): ReactElement {
         </Box>
       </Box>
     </AdminLayout>
+  );
+}
+
+const regions = [
+  'Region Hovedstaden',
+  'Region Sjælland',
+  'Region Syddanmark',
+  'Region Midtjylland',
+  'Region Nordjylland',
+];
+
+/**
+ * Renders an option from the list of Danish regions.
+ * @param region - The region name
+ * @returns A region option
+ */
+function renderRegionOption(region: string): ReactElement {
+  return (
+    <MenuItem key={region} value={region}>
+      {region}
+    </MenuItem>
+  );
+}
+
+/**
+ * Renders fields for identifying a new municipality.
+ * @param props - The current values, field callbacks, and validation code
+ * @returns The name and region fields
+ */
+function MunicipalityIdentityFields({
+  form,
+  onNameChange,
+  onRegionChange,
+  validation,
+}: {
+  form: Pick<CreateMunicipality, 'name' | 'region'>;
+  onNameChange: (value: string) => void;
+  onRegionChange: (value: string) => void;
+  validation?: MunicipalityValidationError['code'];
+}): ReactElement {
+  const { t } = useTranslation();
+
+  /**
+   * Reads the edited municipality name.
+   * @param event - The name field change event
+   * @returns Nothing
+   */
+  function handleNameChange(
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ): void {
+    onNameChange(event.target.value);
+  }
+
+  /**
+   * Reads the selected region.
+   * @param event - The region field change event
+   * @returns Nothing
+   */
+  function handleRegionChange(
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ): void {
+    onRegionChange(event.target.value);
+  }
+
+  return (
+    <>
+      <TextField
+        error={validation === 'invalidName' || validation === 'nameInUse'}
+        fullWidth
+        helperText={
+          validation === 'nameInUse'
+            ? t('municipality.create.nameInUse')
+            : validation === 'invalidName'
+              ? t('municipality.create.invalidName')
+              : undefined
+        }
+        label={t('municipality.create.name')}
+        name="name"
+        onChange={handleNameChange}
+        required
+        slotProps={{
+          htmlInput: {
+            pattern: /(?:\p{L}\p{M}*)+(?: +(?:\p{L}\p{M}*)+)*/u.source,
+            title: t('municipality.create.nameFormat'),
+          },
+        }}
+        value={form.name}
+      />
+
+      <TextField
+        error={validation === 'invalidRegion'}
+        fullWidth
+        helperText={
+          validation === 'invalidRegion' &&
+          t('municipality.create.invalidRegion')
+        }
+        label={t('municipality.create.region')}
+        onChange={handleRegionChange}
+        required
+        select
+        value={form.region}
+      >
+        {regions.map(renderRegionOption)}
+      </TextField>
+    </>
   );
 }
