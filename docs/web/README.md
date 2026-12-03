@@ -18,9 +18,6 @@ how to register and link to new paths. Feature guides, such as
 [placeholder guide](../features/placeholders.md) explains which parts of the
 application flow are temporary and how to replace them.
 
-Feature guides, such as [contact persons](../features/contact-persons.md), are
-in [`docs/features/`](../features/).
-
 The [stylesheet](styles/stylesheet.md) documents the colours, typography, and
 component styles to use when implementing the UI.
 
@@ -33,13 +30,19 @@ Address lookups call Adressevælger directly from the browser using the public
 search. Configure it in `apps/web/.env` and restart Vite after changing it.
 CVR lookups call APICVR directly. Neither lookup uses the application proxy.
 
-## Actors and contact persons
+## Temporary feature placeholders
 
-Road-permit step 4, **Aktør**, embeds the actor list and create/edit dialogs,
-with each actor's contact persons inside it. Actors are saved immediately
-against the draft's actual case number and loaded with the API's `caseNumber`
-filter. An application needs at least one contact person before it can be
-submitted. See [contact persons](../features/contact-persons.md).
+Contact persons are implemented in a separate branch. Actor forms must allow
+saving without contact details or availability, and the active submission
+mapper omits contact-person data. The API temporarily creates a placeholder
+contact person for each non-private actor. Keep the placeholder shapes until
+that feature is integrated.
+
+Road-permit step 4, **Aktør**, embeds the actor list and create/edit dialogs.
+Actors are saved immediately against the draft's actual case number and loaded
+with the API's `caseNumber` filter. Actors are optional, and the summary displays
+any saved actors. The first actor supplies the legacy contact fields in the
+submission payload until that contract changes; an empty list sends blank fields.
 
 ## Common commands
 

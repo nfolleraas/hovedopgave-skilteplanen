@@ -8,14 +8,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import {
-  type Ref,
-  type SubmitEvent,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react';
+import { type SubmitEvent, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   lookupAddressDetails,
@@ -44,114 +37,6 @@ async function findAddresses(text: string, signal: AbortSignal) {
   return [...matches.values()];
 }
 
-/** Looks up the access point of a house number, or throws if it has none. */
-async function locateAddress(
-  addressId: string,
-  signal: AbortSignal,
-): Promise<AddressPoint> {
-  const address = await lookupAddressDetails(addressId, signal);
-  if (!address.coordinates) throw new Error('Address location is missing');
-  return address.coordinates;
-}
-
-type LocationState = 'locating' | 'error' | null;
-
-/** Opens the search when collapsed, and submits it when expanded. */
-function SearchButton({
-  expanded,
-  disabled,
-  controls,
-  onExpand,
-  ref,
-}: {
-  expanded: boolean;
-  disabled: boolean;
-  controls: string;
-  onExpand: () => void;
-  ref: Ref<HTMLButtonElement>;
-}) {
-  const { t } = useTranslation();
-  const label = expanded
-    ? t('permit.map.search.submit')
-    : t('permit.map.search.title');
-  return (
-    <IconButton
-      aria-controls={expanded ? undefined : controls}
-      aria-expanded={expanded ? undefined : false}
-      aria-label={label}
-      color="primary"
-      disabled={disabled}
-      onClick={(event) => {
-        if (!expanded) {
-          event.preventDefault();
-          onExpand();
-        }
-      }}
-      ref={ref}
-      sx={{ flex: '0 0 40px', width: 40, height: 40 }}
-      title={label}
-      type={expanded ? 'submit' : 'button'}
-    >
-      <SearchIcon />
-    </IconButton>
-  );
-}
-
-/** Shows that the chosen address is being located, or that it failed. */
-function LocationNotice({ state }: { state: LocationState }) {
-  const { t } = useTranslation();
-  if (!state) return null;
-  return (
-    <Paper
-      sx={{
-        position: 'absolute',
-        top: 'calc(100% + 4px)',
-        insetInline: 0,
-        p: 1,
-      }}
-    >
-      <Typography variant="body2">
-        {state === 'locating'
-          ? t('permit.map.search.locating')
-          : t('permit.map.search.error')}
-      </Typography>
-    </Paper>
-  );
-}
-
-/** Tells screen readers what the search is doing and what it found. */
-function SearchAnnouncement({
-  loading,
-  response,
-  locationState,
-  locatedAddress,
-}: {
-  loading: boolean;
-  /** The answer, while the suggestions are shown. */
-  response: SearchResponse | null;
-  locationState: LocationState;
-  locatedAddress: string;
-}) {
-  const { t } = useTranslation();
-  let result = '';
-  if (response?.failed) result = t('permit.map.search.error');
-  else if (response) {
-    result = response.matches.length
-      ? t('permit.map.search.chooseResult')
-      : t('permit.map.search.noResults');
-  }
-  return (
-    <Box role="status" sx={visuallyHidden}>
-      {loading && t('permit.map.search.searching')}
-      {result}
-      {locationState === 'locating' && t('permit.map.search.locating')}
-      {locationState === 'error' && t('permit.map.search.error')}
-      {locatedAddress &&
-        t('permit.map.search.positioned', { address: locatedAddress })}
-    </Box>
-  );
-}
-
 /** Renders address autocomplete and provides coordinates for the selected address. */
 export function MapAddressSearch({
   onLocate,
@@ -168,7 +53,9 @@ export function MapAddressSearch({
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [search, setSearch] = useState({ text: '', delay: searchDelay });
   const [response, setResponse] = useState<SearchResponse | null>(null);
-  const [locationState, setLocationState] = useState<LocationState>(null);
+  const [locationState, setLocationState] = useState<
+    'locating' | 'error' | null
+  >(null);
   const [locatedAddress, setLocatedAddress] = useState('');
   const query = search.text.trim();
   const canSearch = query.length >= minQueryLength;
@@ -250,10 +137,12 @@ export function MapAddressSearch({
     setLocationState('locating');
 
     try {
-      const point = await locateAddress(addressId, request.signal);
+      const address = await lookupAddressDetails(addressId, request.signal);
+      if (!address.coordinates) throw new Error('Address location is missing');
+      const [x, y] = address.coordinates;
       if (request.signal.aborted) return;
 
-      onLocate(point);
+      onLocate([x, y]);
       setSearch({ text: label, delay: searchDelay });
       setResponse(null);
       setLocatedAddress(label);
@@ -358,20 +247,63 @@ export function MapAddressSearch({
             value={null}
           />
         </Box>
-        <SearchButton
-          controls={inputId}
+        <IconButton
+          aria-controls={expanded ? undefined : inputId}
+          aria-expanded={expanded ? undefined : false}
+          aria-label={
+            expanded
+              ? t('permit.map.search.submit')
+              : t('permit.map.search.title')
+          }
+          color="primary"
           disabled={expanded && (!canSearch || locating)}
-          expanded={expanded}
-          onExpand={() => setExpanded(true)}
+          onClick={(event) => {
+            if (!expanded) {
+              event.preventDefault();
+              setExpanded(true);
+            }
+          }}
           ref={buttonRef}
-        />
-        <LocationNotice state={expanded ? locationState : null} />
-        <SearchAnnouncement
-          loading={loading}
-          locatedAddress={locatedAddress}
-          locationState={locationState}
-          response={showSuggestions ? response : null}
-        />
+          sx={{ flex: '0 0 40px', width: 40, height: 40 }}
+          title={
+            expanded
+              ? t('permit.map.search.submit')
+              : t('permit.map.search.title')
+          }
+          type={expanded ? 'submit' : 'button'}
+        >
+          <SearchIcon />
+        </IconButton>
+        {expanded && locationState && (
+          <Paper
+            sx={{
+              position: 'absolute',
+              top: 'calc(100% + 4px)',
+              insetInline: 0,
+              p: 1,
+            }}
+          >
+            <Typography variant="body2">
+              {locating
+                ? t('permit.map.search.locating')
+                : t('permit.map.search.error')}
+            </Typography>
+          </Paper>
+        )}
+        <Box role="status" sx={visuallyHidden}>
+          {loading && t('permit.map.search.searching')}
+          {showSuggestions && response?.failed && t('permit.map.search.error')}
+          {showSuggestions &&
+            response &&
+            !response.failed &&
+            (response.matches.length
+              ? t('permit.map.search.chooseResult')
+              : t('permit.map.search.noResults'))}
+          {locating && t('permit.map.search.locating')}
+          {locationState === 'error' && t('permit.map.search.error')}
+          {locatedAddress &&
+            t('permit.map.search.positioned', { address: locatedAddress })}
+        </Box>
       </Box>
     </ClickAwayListener>
   );

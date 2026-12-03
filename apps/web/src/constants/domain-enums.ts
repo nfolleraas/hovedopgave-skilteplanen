@@ -50,11 +50,3 @@ export const Status = {
   ChangeRequired: 'ChangeRequired',
 } as const;
 export type Status = (typeof Status)[keyof typeof Status];
-
-export const Availability = {
-  Day: 'Day',
-  Evening: 'Evening',
-  Night: 'Night',
-  AllDay: 'AllDay',
-} as const;
-export type Availability = (typeof Availability)[keyof typeof Availability];

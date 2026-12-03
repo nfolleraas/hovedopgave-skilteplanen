@@ -1,14 +1,19 @@
-import type { Availability } from '../../constants/domain-enums.js';
+import type { ContactAvailability } from '../../pages/actors-page/actor.types.js';
 import type { ContactPersonFormField } from '../../types/contact-person.types.js';
 
 // The availability labels live in locales/*/translation.json under
 // `wizard.enums`.
-export const availabilityLabelKeys: Record<Availability, string> = {
+export const availabilityLabelKeys: Record<ContactAvailability, string> = {
   Day: 'wizard.enums.Availability.Day',
   Evening: 'wizard.enums.Availability.Evening',
   Night: 'wizard.enums.Availability.Night',
   AllDay: 'wizard.enums.Availability.AllDay',
 };
+
+/** The availability choices, in the order the form lists them. */
+export const availabilityOptions = Object.keys(
+  availabilityLabelKeys,
+) as ContactAvailability[];
 
 export const contactPersonFieldLabelKeys: Record<
   ContactPersonFormField,

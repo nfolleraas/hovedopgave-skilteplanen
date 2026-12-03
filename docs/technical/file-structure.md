@@ -73,12 +73,14 @@ apps/api/
 │   │   ├── areas/             Areas (UC-034–036): controller, service,
 │   │   │                      repository, DTOs, mapper, and rules
 │   │   ├── auth/              Authentication controller, service, DTOs
-│   │   ├── contact-persons/   Contact persons (UC-031–033): controller,
-│   │   │                      service, repository, DTOs, mapper, and rules
-│   │   ├── health/            Database-backed health endpoint
-│   │   └── prisma/            Prisma NestJS module and service
+│   │   └── contact-persons/   Contact persons (UC-031–033): controller,
+│   │                          service, repository, DTOs, mapper, and rules
+│   ├── prisma/                Prisma NestJS module and service
+│   ├── common/                 Shared HTTP validation pipe
+│   ├── app.controller.ts      Root API controller
 │   ├── app.module.ts          Root NestJS module
-│   └── main.ts                API bootstrap, global prefix, and validation pipe
+│   ├── app.service.ts         Root API service
+│   └── main.ts                API bootstrap and HTTP configuration
 ├── test/                      Shared test setup and fixtures
 ├── openapi.json               OpenAPI document
 ├── package.json               API scripts and dependencies

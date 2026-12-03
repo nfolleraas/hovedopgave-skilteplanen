@@ -1,4 +1,4 @@
-import type { Availability } from '../constants/domain-enums.js';
+import type { ContactAvailability } from '../pages/actors-page/actor.types.js';
 import type { WizardApplication } from './application.types.js';
 
 /** Contact person as returned by the contact persons API. */
@@ -8,7 +8,7 @@ export interface ContactPerson {
   /** The actor the contact person belongs to. An actor can have several. */
   actorId: string;
   name: string;
-  availability: Availability;
+  availability: ContactAvailability;
   phoneNumber: string;
   email: string;
 }
@@ -28,7 +28,7 @@ export type ContactPersonInput = Partial<
 /** Form values are kept as text so the user's input is never reformatted. */
 export interface ContactPersonFormValues {
   name: string;
-  availability: Availability | '';
+  availability: ContactAvailability | '';
   phoneNumber: string;
   email: string;
 }

@@ -26,12 +26,12 @@ export const exampleApplicant: CompanyInformation = {
   cvr: '00000000',
 };
 
-export type WriteFailure =
+type WriteFailure =
   | 'conflict'
   | 'network'
   | 'serviceUnavailable'
   | 'unexpected';
-export type RejectedSelection =
+type RejectedSelection =
   | { field: 'municipality'; value: string | null }
   | { field: 'material' | 'trafficChange'; value: string };
 

@@ -1,9 +1,9 @@
 import { Box, MenuItem, TextField } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Availability } from '../../../../constants/domain-enums.js';
 import {
   availabilityLabelKeys,
+  availabilityOptions,
   contactPersonFieldLabelKeys,
 } from '../../../../features/contact-persons/contact-person-labels.js';
 import {
@@ -16,7 +16,7 @@ import type {
   ContactPersonFormField,
   ContactPersonFormValues,
 } from '../../../../types/contact-person.types.js';
-import { labelAboveSlots } from '../../components/form-field-helpers.js';
+import { labelAboveSlots } from '../../../areas-page/form-field-helpers.js';
 import { contactFieldId } from './contact-step-ids.js';
 
 // Same limits as the API's create-contact-person.dto.ts.
@@ -118,7 +118,7 @@ export function ContactForm({
       >
         {fieldSet.availability && (
           <TextField {...fieldProps('availability')} select>
-            {Object.values(Availability).map((value) => (
+            {availabilityOptions.map((value) => (
               <MenuItem key={value} value={value}>
                 {t(availabilityLabelKeys[value])}
               </MenuItem>

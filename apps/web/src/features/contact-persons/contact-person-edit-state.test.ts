@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { Availability } from '../../constants/domain-enums.js';
 import type { ContactPerson } from '../../types/contact-person.types.js';
 import {
   type ContactPersonEditAction,
@@ -18,7 +17,7 @@ function buildContactPerson(
     applicationId: 'APP-1',
     actorId: `actor-${uuid}`,
     name: 'Jens Jensen',
-    availability: Availability.Day,
+    availability: 'Day',
     phoneNumber: '12345678',
     email: 'jens@example.com',
     ...overrides,

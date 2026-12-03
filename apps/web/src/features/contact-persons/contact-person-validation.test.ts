@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ApplicationType, Availability } from '../../constants/domain-enums.js';
+import { ApplicationType } from '../../constants/domain-enums.js';
 import type { ContactPersonFormValues } from '../../types/contact-person.types.js';
 import {
   canDeleteContactPerson,
@@ -12,7 +12,7 @@ import {
 
 const completeValues: ContactPersonFormValues = {
   name: 'Jens Jensen',
-  availability: Availability.Day,
+  availability: 'Day',
   phoneNumber: '12345678',
   email: 'jens@example.com',
 };
@@ -117,7 +117,7 @@ describe('toContactPersonInput', () => {
       toContactPersonInput(ApplicationType.ExcavationPermit, completeValues),
     ).toEqual({
       name: 'Jens Jensen',
-      availability: Availability.Day,
+      availability: 'Day',
       phoneNumber: '12345678',
       email: 'jens@example.com',
     });

@@ -1,5 +1,14 @@
-import { Alert, Box, Button, Typography } from '@mui/material';
-import type { TFunction } from 'i18next';
+import {
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Typography,
+} from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
@@ -21,18 +30,11 @@ import { getAreaStepErrors } from '../../areas-page/areas-step/area-step-state.j
 import { useApplicationAreas } from '../../areas-page/use-application-areas.js';
 import DocumentsPage from '../../documents-page';
 import { useDocuments } from '../../documents-page/hooks/use-documents';
-import { DraftSaveBar, UnsavedDraftDialog } from './DraftControls';
-import {
-  getRejectionErrors,
-  saveFailureMessage,
-  submissionFailureMessage,
-} from './formErrors';
 import {
   emptyMaterialDraft,
   type MaterialDraft,
   type MaterialEntry,
   type RoadMarkingDetails,
-  type SubmissionStatus,
   type UsageDetails,
 } from './formTypes';
 import { ChooseMunicipalityAndTitlePage } from './pages/ChooseMunicipalityAndTitlePage';
@@ -41,6 +43,7 @@ import { MaterialsPage } from './pages/MaterialsPage';
 import { RoadMarkingPage } from './pages/RoadMarkingPage';
 import { SummaryAndSubmissionPage } from './pages/SummaryAndSubmissionPage';
 import { UsageDetailsPage } from './pages/UsageDetailsPage';
+import { getTrafficChangeLabels } from './permitOptions';
 import type {
   RoadPermitDraft,
   RoadPermitDraftSnapshot,
@@ -168,81 +171,6 @@ function usePermitChoices<T>(load: () => Promise<T[]>) {
   return { choices, retry: () => setChoices(undefined) };
 }
 
-/** The form's starting values: the saved draft, completed with empty values. */
-function formValuesFromDraft(draft: RoadPermitDraftSnapshot) {
-  return {
-    title: draft.title ?? '',
-    municipalityName: draft.municipalityName ?? null,
-    materials: draft.materials ?? ([] as MaterialEntry[]),
-    materialDraft: {
-      ...emptyMaterialDraft,
-      ...draft.materialDraft,
-    } satisfies MaterialDraft,
-    usageDetails: {
-      usage: '',
-      startDate: '',
-      endDate: '',
-      locationDescription: '',
-      houseNumberFrom: '',
-      houseNumberTo: '',
-      road: '',
-      postalCode: '',
-      city: '',
-      ...draft.usageDetails,
-    } satisfies UsageDetails,
-    roadMarking: {
-      trafficChanges: [],
-      accessWays: '',
-      trafficPrecautions: [],
-      ...draft.roadMarking,
-    } satisfies RoadMarkingDetails,
-  };
-}
-
-/** The errors that keep the materials, road marking and summary steps open. */
-function getStepErrors(
-  t: TFunction,
-  values: {
-    materials: MaterialEntry[];
-    materialDraft: MaterialDraft;
-    unavailableMaterial?: { message: string };
-    roadMarking: RoadMarkingDetails;
-    confirmed: boolean;
-  },
-) {
-  const { materials, materialDraft, unavailableMaterial } = values;
-  return {
-    materialErrors: getValidationErrors({
-      materials: materials.length
-        ? undefined
-        : t('permit.errors.materialsRequired'),
-      materialDraft: hasMaterialDraft(materialDraft)
-        ? t('permit.errors.materialDraft')
-        : undefined,
-      unavailableMaterial: unavailableMaterial?.message,
-    }),
-    trafficMeasureError: values.roadMarking.trafficPrecautions.length
-      ? undefined
-      : t('permit.errors.trafficMeasureRequired'),
-    confirmationError: values.confirmed
-      ? undefined
-      : t('permit.errors.confirmation'),
-  };
-}
-
-/** Submitting needs every step complete and no save or submission running. */
-function canSubmitForm(
-  saveStatus: 'idle' | 'saving' | 'saved',
-  submissionStatus: SubmissionStatus,
-  steps: DetailItem[],
-) {
-  return (
-    saveStatus !== 'saving' &&
-    (submissionStatus === 'idle' || submissionStatus === 'error') &&
-    steps.every((step) => !step.validationErrors?.length)
-  );
-}
-
 /** Owns the editable form values and connects them to the permit steps. */
 function RoadPermitForm({
   applicationType,
@@ -255,11 +183,9 @@ function RoadPermitForm({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  // The saved values, completed with empty ones, are read once.
-  const [initial] = useState(() => formValuesFromDraft(draft));
-  const [title, setTitle] = useState(initial.title);
-  const [municipalityName, setMunicipalityName] = useState(
-    initial.municipalityName,
+  const [title, setTitle] = useState(draft.title ?? '');
+  const [municipalityName, setMunicipalityName] = useState<string | null>(
+    draft.municipalityName ?? null,
   );
   const { choices: municipalities, retry: retryMunicipalities } =
     usePermitChoices(getMunicipalities);
@@ -267,13 +193,34 @@ function RoadPermitForm({
     usePermitChoices(getRoadPermitMaterialTypes);
   const { choices: trafficChangeChoices, retry: retryTrafficChanges } =
     usePermitChoices(getRoadPermitTrafficChanges);
-  const [materials, setMaterials] = useState(initial.materials);
-  const [materialDraft, setMaterialDraft] = useState(initial.materialDraft);
-  const [usageDetails, setUsageDetails] = useState(initial.usageDetails);
+  const [materials, setMaterials] = useState<MaterialEntry[]>(
+    draft.materials ?? [],
+  );
+  const [materialDraft, setMaterialDraft] = useState<MaterialDraft>({
+    ...emptyMaterialDraft,
+    ...draft.materialDraft,
+  });
+  const [usageDetails, setUsageDetails] = useState<UsageDetails>({
+    usage: '',
+    startDate: '',
+    endDate: '',
+    locationDescription: '',
+    houseNumberFrom: '',
+    houseNumberTo: '',
+    road: '',
+    postalCode: '',
+    city: '',
+    ...draft.usageDetails,
+  });
   const actorContext = useApplicationActors(caseNumber);
   // Contact persons are saved one by one through their own API.
   const contacts = useContactPersons(caseNumber, actorContext);
-  const [roadMarking, setRoadMarking] = useState(initial.roadMarking);
+  const [roadMarking, setRoadMarking] = useState<RoadMarkingDetails>({
+    trafficChanges: [],
+    accessWays: '',
+    trafficPrecautions: [],
+    ...draft.roadMarking,
+  });
   const documentsState = useDocuments(caseNumber);
 
   const areas = useApplicationAreas(caseNumber);
@@ -314,19 +261,47 @@ function RoadPermitForm({
     municipalities ?? [],
     t,
   );
-  // Choices the API rejected on submission stay marked until changed.
-  const rejected = getRejectionErrors(t, rejectedSelection);
-  const municipalityRejected = rejected.municipality !== undefined;
-  if (rejected.municipality) {
-    municipalityErrors.municipality = rejected.municipality;
+  const municipalityRejected = rejectedSelection?.field === 'municipality';
+  if (municipalityRejected) {
+    municipalityErrors.municipality = t(
+      'permit.errors.municipalityUnavailable',
+    );
   }
-  const { unavailableMaterial, trafficChange: trafficChangeError } = rejected;
-  const saveError = saveFailureMessage(t, saveFailure);
-  const submissionError =
-    submissionFailureMessage(t, submissionFailure) ??
-    rejected.municipality ??
-    unavailableMaterial?.message ??
-    trafficChangeError;
+  const unavailableMaterial =
+    rejectedSelection?.field === 'material'
+      ? {
+          type: rejectedSelection.value,
+          message: t('permit.errors.materialUnavailable'),
+        }
+      : undefined;
+  let trafficChangeError: string | undefined;
+  if (rejectedSelection?.field === 'trafficChange') {
+    const labels = getTrafficChangeLabels(t);
+    const change = rejectedSelection.value;
+    trafficChangeError = t('permit.errors.trafficChangeUnavailable', {
+      change: Object.hasOwn(labels, change) ? labels[change] : change,
+    });
+  }
+  const conflictError = t('permit.draft.conflictError');
+  const serviceUnavailable = t('permit.errors.serviceUnavailable');
+  const saveError = saveFailure
+    ? {
+        conflict: conflictError,
+        network: t('permit.draft.saveNetworkError'),
+        serviceUnavailable,
+        unexpected: t('permit.draft.saveError'),
+      }[saveFailure]
+    : undefined;
+  const submissionError = submissionFailure
+    ? {
+        conflict: conflictError,
+        network: t('permit.summary.submissionNetworkError'),
+        serviceUnavailable,
+        unexpected: t('permit.summary.submissionError'),
+      }[submissionFailure]
+    : municipalityRejected
+      ? municipalityErrors.municipality
+      : (unavailableMaterial?.message ?? trafficChangeError);
   const usageErrors = validateUsageDetails(usageDetails, t);
   // Until the areas are loaded, the step has no saved area.
   const areaErrors =
@@ -338,16 +313,22 @@ function RoadPermitForm({
     : actorContext.loadFailed
       ? t('permit.actors.loadError')
       : undefined;
-  const contactPersons = contacts.rows;
   const contactErrors = actorError ? [actorError] : contacts.errors;
-  const { materialErrors, trafficMeasureError, confirmationError } =
-    getStepErrors(t, {
-      materials,
-      materialDraft,
-      unavailableMaterial,
-      roadMarking,
-      confirmed,
-    });
+  const materialErrors = getValidationErrors({
+    materials: materials.length
+      ? undefined
+      : t('permit.errors.materialsRequired'),
+    materialDraft: hasMaterialDraft(materialDraft)
+      ? t('permit.errors.materialDraft')
+      : undefined,
+    unavailableMaterial: unavailableMaterial?.message,
+  });
+  const trafficMeasureError = roadMarking.trafficPrecautions.length
+    ? undefined
+    : t('permit.errors.trafficMeasureRequired');
+  const confirmationError = confirmed
+    ? undefined
+    : t('permit.errors.confirmation');
   const signPlanErrors = getValidationErrors(
     validateRequiredSignPlan(documentsState.documents, t),
   );
@@ -459,7 +440,7 @@ function RoadPermitForm({
           }}
           confirmationError={showErrors ? confirmationError : undefined}
           confirmed={confirmed}
-          contactPersons={contactPersons}
+          contactPersons={contacts.rows}
           documentsState={documentsState}
           materials={materials}
           municipalityName={municipalityName}
@@ -487,7 +468,10 @@ function RoadPermitForm({
       ),
     },
   ];
-  const canSubmit = canSubmitForm(saveStatus, submissionStatus, categories);
+  const canSubmit =
+    saveStatus !== 'saving' &&
+    (submissionStatus === 'idle' || submissionStatus === 'error') &&
+    categories.every((step) => !step.validationErrors?.length);
 
   return (
     <Box
@@ -513,26 +497,86 @@ function RoadPermitForm({
       >
         {t('permit.title')}
       </Typography>
-      <DraftSaveBar
-        disabled={isWriting || submissionStatus === 'success'}
-        onSave={handleSave}
-        saveError={saveError}
-        saveStatus={saveStatus}
-      />
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+          gap: 1,
+          mb: 2,
+        }}
+      >
+        <Typography role="status" sx={{ textAlign: 'end' }}>
+          {saveError ??
+            {
+              idle: '',
+              saving: t('permit.draft.saving'),
+              saved: t('permit.draft.saved'),
+            }[saveStatus]}
+        </Typography>
+        <Button
+          disabled={isWriting || submissionStatus === 'success'}
+          onClick={handleSave}
+          sx={{ minHeight: 44 }}
+          variant="outlined"
+        >
+          {t('permit.actions.saveDraft')}
+        </Button>
+      </Box>
       <MasterDetailGrid
         items={categories}
         onSubmit={canSubmit ? () => handleSubmit(confirmed) : undefined}
         showStepValidation
       />
-      <UnsavedDraftDialog
-        isWriting={isWriting}
-        onKeepEditing={() => blocker.reset?.()}
-        onLeave={() => blocker.proceed?.()}
-        onSaveAndLeave={saveAndLeave}
+      <Dialog
+        aria-describedby="permit-unsaved-description"
+        aria-labelledby="permit-unsaved-title"
+        onClose={() => {
+          if (!isWriting) blocker.reset?.();
+        }}
         open={blocker.state === 'blocked' && submissionStatus !== 'success'}
-        saveError={saveError}
-        saving={saveStatus === 'saving'}
-      />
+      >
+        <DialogTitle id="permit-unsaved-title">
+          {t('permit.draft.unsavedTitle')}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText id="permit-unsaved-description">
+            {t('permit.draft.unsavedDescription')}
+          </DialogContentText>
+          {saveStatus === 'saving' && (
+            <Typography role="status" sx={{ mt: 2 }}>
+              {t('permit.draft.saving')}
+            </Typography>
+          )}
+          {saveError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {saveError}
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions
+          sx={{
+            flexWrap: 'wrap',
+            gap: 1,
+            '& .MuiButton-root': { minHeight: 44 },
+          }}
+        >
+          <Button autoFocus disabled={isWriting} onClick={blocker.reset}>
+            {t('permit.draft.keepEditing')}
+          </Button>
+          <Button disabled={isWriting} onClick={blocker.proceed}>
+            {t('permit.draft.leaveWithoutSaving')}
+          </Button>
+          <Button
+            disabled={isWriting}
+            onClick={saveAndLeave}
+            variant="contained"
+          >
+            {t('permit.draft.saveAndLeave')}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

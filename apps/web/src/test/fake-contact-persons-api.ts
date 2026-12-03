@@ -4,7 +4,6 @@ import {
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { axiosClient } from '../api/client.api.js';
-import { Availability } from '../constants/domain-enums.js';
 import type { SavedActor } from '../pages/actors-page/actor.types.js';
 import { ActorRole } from '../pages/actors-page/actor.types.js';
 import type {
@@ -55,7 +54,7 @@ export function buildContactPerson(
     applicationId: 'APP-1',
     actorId: 'actor-1',
     name: 'Jens Jensen',
-    availability: Availability.Day,
+    availability: 'Day',
     phoneNumber: '12345678',
     email: 'jens@example.com',
     ...overrides,
@@ -182,7 +181,7 @@ export class FakeContactPersonsApi {
     }
     if (method === 'POST' && path === '/api/contact-persons') {
       const contactPerson = buildContactPerson(`created-${this.nextId++}`, {
-        availability: Availability.Day,
+        availability: 'Day',
         ...body,
       });
       this.contactPersons.set(contactPerson.uuid, contactPerson);

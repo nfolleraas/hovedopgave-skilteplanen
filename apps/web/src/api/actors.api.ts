@@ -1,4 +1,3 @@
-import { Availability } from '../constants/domain-enums.js';
 import {
   ActorRole,
   type ActorSubmission,
@@ -54,7 +53,7 @@ function isSavedActor(value: unknown): value is SavedActor {
         isText(person.name) &&
         isText(person.email) &&
         isText(person.phoneNumber) &&
-        Object.values(Availability).some(
+        ['Day', 'Evening', 'Night', 'AllDay'].some(
           (availability) => availability === person.availability,
         ),
     )

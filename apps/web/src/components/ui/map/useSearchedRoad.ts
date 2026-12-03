@@ -12,7 +12,7 @@ import { roadDataAttribution } from './roadData';
 /** A road chosen in the road search. A new object locates it again. */
 export type SearchedRoad = Pick<AreaPlace, 'roadName' | 'postalCode'>;
 
-export type SearchedRoadStatus = 'locating' | 'found' | 'notFound' | 'error';
+type SearchedRoadStatus = 'locating' | 'found' | 'notFound' | 'error';
 
 // Wide and pale, so the drawn stretch in brand blue stays visible on top.
 const searchedRoadStyle = new Style({

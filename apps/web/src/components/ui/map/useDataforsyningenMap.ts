@@ -3,7 +3,6 @@ import ScaleLine from 'ol/control/ScaleLine.js';
 import { defaults as defaultInteractions } from 'ol/interaction/defaults.js';
 import TileLayer from 'ol/layer/Tile.js';
 import OpenLayersMap from 'ol/Map.js';
-import { unByKey } from 'ol/Observable.js';
 import { fromLonLat } from 'ol/proj.js';
 import TileWMS from 'ol/source/TileWMS.js';
 import View from 'ol/View.js';
@@ -27,19 +26,6 @@ import type { useRoadSelection } from './useRoadSelection';
 import type { useSearchedRoad } from './useSearchedRoad';
 
 type TileError = 'unavailable' | 'overlayError';
-
-/**
- * Calls each handler when its source fails to load a tile, and returns a
- * function that removes the listeners again.
- */
-function listenForTileErrors(
-  listeners: (readonly [TileWMS, () => void])[],
-): () => void {
-  const keys = listeners.map(([tileSource, onError]) =>
-    tileSource.on('tileloaderror', onError),
-  );
-  return () => unByKey(keys);
-}
 
 export function useDataforsyningenMap({
   mapRef,
@@ -93,11 +79,11 @@ export function useDataforsyningenMap({
 
     /** Reports a base-map tile failure. */
     const reportTileError = () => reportTileFailure('unavailable');
+    source.on('tileloaderror', reportTileError);
     /** Flags an optional road-overlay tile failure separately from the base map. */
     const reportOverlayError = () => reportTileFailure('overlayError');
-    const overlaySources = roadOverlays.map(({ id, url, name }) => ({
-      id,
-      source: new TileWMS({
+    const roadLayers = roadOverlays.map(({ id, url, name }) => {
+      const overlaySource = new TileWMS({
         url,
         params: {
           LAYERS: name,
@@ -106,18 +92,13 @@ export function useDataforsyningenMap({
           TRANSPARENT: true,
         },
         attributions: roadDataAttribution,
-      }),
-    }));
-    const stopTileErrors = listenForTileErrors([
-      [source, reportTileError],
-      ...overlaySources.map(
-        (overlay) => [overlay.source, reportOverlayError] as const,
-      ),
-    ]);
-    const roadLayers = overlaySources.map(({ id, source: overlaySource }) => ({
-      id,
-      layer: new TileLayer({ source: overlaySource, visible: false }),
-    }));
+      });
+      overlaySource.on('tileloaderror', reportOverlayError);
+      return {
+        id,
+        layer: new TileLayer({ source: overlaySource, visible: false }),
+      };
+    });
     roadLayersRef.current = roadLayers;
     const view = new View({
       center: fromLonLat([10.4, 55.7]),
@@ -148,8 +129,11 @@ export function useDataforsyningenMap({
     });
     mapRef.current = map;
     return () => {
-      stopTileErrors();
+      source.un('tileloaderror', reportTileError);
       tileLayerRef.current = null;
+      for (const { layer } of roadLayers) {
+        layer.getSource()?.un('tileloaderror', reportOverlayError);
+      }
       roadLayersRef.current = [];
       mapRef.current = null;
       viewRef.current = null;
