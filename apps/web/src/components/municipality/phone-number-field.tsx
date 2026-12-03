@@ -1,5 +1,5 @@
 import { TextField } from '@mui/material';
-import type { ReactElement } from 'react';
+import type { ChangeEvent, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface PhoneNumberFieldProps {
@@ -22,6 +22,15 @@ export default function PhoneNumberField({
 }: PhoneNumberFieldProps): ReactElement {
   const { t } = useTranslation();
 
+  /**
+   * Passes the edited phone number to the form.
+   * @param event - The phone input change event
+   * @returns Nothing
+   */
+  function handleChange(event: ChangeEvent<HTMLInputElement>): void {
+    onChange(event.target.value);
+  }
+
   return (
     <TextField
       autoComplete="tel-national"
@@ -30,7 +39,7 @@ export default function PhoneNumberField({
       fullWidth
       helperText={errorMessage}
       label={t('municipality.update.phoneNumber')}
-      onChange={(event) => onChange(event.target.value)}
+      onChange={handleChange}
       required
       slotProps={{
         htmlInput: {

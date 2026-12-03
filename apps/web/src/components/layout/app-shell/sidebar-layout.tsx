@@ -25,6 +25,22 @@ export default function SidebarLayout({
   const [menuOpen, setMenuOpen] = useState(false);
   const { t } = useTranslation();
 
+  /**
+   * Opens the navigation drawer on a narrow screen.
+   * @returns Nothing
+   */
+  function openMenu(): void {
+    setMenuOpen(true);
+  }
+
+  /**
+   * Closes the navigation drawer after dismissal or navigation.
+   * @returns Nothing
+   */
+  function closeMenu(): void {
+    setMenuOpen(false);
+  }
+
   return (
     <Box
       sx={{
@@ -76,7 +92,7 @@ export default function SidebarLayout({
         tabIndex={-1}
       >
         <Button
-          onClick={() => setMenuOpen(true)}
+          onClick={openMenu}
           startIcon={<MenuIcon />}
           sx={{ display: { xs: 'inline-flex', md: 'none' }, mb: 2 }}
         >
@@ -88,13 +104,11 @@ export default function SidebarLayout({
 
       <Drawer
         anchor="left"
-        onClose={() => setMenuOpen(false)}
+        onClose={closeMenu}
         open={menuOpen}
         sx={{ display: { xs: 'block', md: 'none' } }}
       >
-        <Box sx={{ width: 260, pt: 2 }}>
-          {renderSidebar(() => setMenuOpen(false))}
-        </Box>
+        <Box sx={{ width: 260, pt: 2 }}>{renderSidebar(closeMenu)}</Box>
       </Drawer>
     </Box>
   );
