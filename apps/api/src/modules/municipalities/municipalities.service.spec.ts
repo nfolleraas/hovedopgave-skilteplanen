@@ -35,12 +35,26 @@ function createTestService() {
   return { service, repository };
 }
 
-describe('MunicipalitiesService', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+describe('MunicipalitiesService', /**
+ * Groups the municipality service tests.
+ * @returns Nothing
+ */
+() => {
+  afterEach(
+    /**
+     * Restores logger spies and other mocks after each test.
+     * @returns Nothing
+     */
+    () => {
+      vi.restoreAllMocks();
+    },
+  );
 
-  it('henter en kommune, der findes', async () => {
+  it('henter en kommune, der findes', /**
+   * Checks that an existing municipality can be retrieved.
+   * @returns A promise that resolves when the operation completes
+   */
+  async () => {
     const { service, repository } = createTestService();
     repository.findById.mockResolvedValue(municipality);
 
@@ -50,16 +64,30 @@ describe('MunicipalitiesService', () => {
     expect(repository.findById).toHaveBeenCalledWith(1);
   });
 
-  it('giver 404, hvis kommunen ikke findes', async () => {
+  it('giver 404, hvis kommunen ikke findes', /**
+   * Checks that a missing municipality is reported as not found.
+   * @returns A promise that resolves when the operation completes
+   */
+  async () => {
     const { service, repository } = createTestService();
     repository.findById.mockResolvedValue(null);
 
     await expect(service.findById(999)).rejects.toThrow(NotFoundException);
   });
 
-  it('logger opdateringen med den godkendte medarbejders nummer', async () => {
+  it('logger opdateringen med den godkendte medarbejders nummer', /**
+   * Checks that the update log identifies the authorized actor.
+   * @returns A promise that resolves when the operation completes
+   */
+  async () => {
     const { service, repository } = createTestService();
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(
+      /**
+       * Suppresses logger output while the test inspects the spy.
+       * @returns Nothing
+       */
+      () => {},
+    );
     repository.update.mockResolvedValue({
       municipality,
       changedFields: ['email'],
@@ -80,8 +108,18 @@ describe('MunicipalitiesService', () => {
     });
   });
 
-  it('logger ikke en opdatering uden ændringer', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+  it('logger ikke en opdatering uden ændringer', /**
+   * Checks that a no-op update produces no log event.
+   * @returns A promise that resolves when the operation completes
+   */
+  async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(
+      /**
+       * Suppresses logger output while the test inspects the spy.
+       * @returns Nothing
+       */
+      () => {},
+    );
     const { service, repository } = createTestService();
     repository.update.mockResolvedValue({ municipality, changedFields: [] });
 
@@ -91,7 +129,11 @@ describe('MunicipalitiesService', () => {
     expect(log).not.toHaveBeenCalled();
   });
 
-  it('afviser ugyldigt telefonnummer ved opdatering', async () => {
+  it('afviser ugyldigt telefonnummer ved opdatering', /**
+   * Checks that an invalid phone number prevents an update.
+   * @returns A promise that resolves when the operation completes
+   */
+  async () => {
     const { service, repository } = createTestService();
 
     await expect(
@@ -105,7 +147,11 @@ describe('MunicipalitiesService', () => {
     expect(repository.update).not.toHaveBeenCalled();
   });
 
-  it('afviser opdatering af en kommune, der ikke findes', async () => {
+  it('afviser opdatering af en kommune, der ikke findes', /**
+   * Checks that updating a missing municipality fails.
+   * @returns A promise that resolves when the operation completes
+   */
+  async () => {
     const { service, repository } = createTestService();
 
     repository.update.mockRejectedValue(new NotFoundException());

@@ -79,7 +79,13 @@ async function readSavedCaseWorker(
     return worker;
   }
 
-  const body: unknown = await response.json().catch(() => null);
+  const body: unknown = await response.json().catch(
+    /**
+     * Allows status-based error handling when the response has no usable JSON.
+     * @returns Null
+     */
+    () => null,
+  );
   if (typeof body === 'object' && body !== null && 'message' in body) {
     for (const [message, code] of Object.entries(saveErrorsByMessage)) {
       if (body.message === message) throw new CaseWorkerSaveError(code);

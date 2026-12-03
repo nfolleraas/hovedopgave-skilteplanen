@@ -41,30 +41,48 @@ export default function UpdateMunicipality({
   const [municipality, setMunicipality] = useState<Municipality>();
   const [loadError, setLoadError] = useState(false);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
+  useEffect(
     /**
-     * Fetches municipality details and updates the component only while the
-     * request is still active.
-     * @returns Nothing
+     * Loads the municipality and cancels the request when the effect is cleaned up.
+     * @returns The request cleanup callback
      */
-    async function loadMunicipality(): Promise<void> {
-      try {
-        const result = await getMunicipality(municipalityId, controller.signal);
-        if (!controller.signal.aborted) {
-          setMunicipality(result);
-        }
-      } catch {
-        if (!controller.signal.aborted) {
-          setLoadError(true);
+    () => {
+      const controller = new AbortController();
+
+      /**
+       * Fetches municipality details and updates the component only while the
+       * request is still active.
+       * @returns Nothing
+       */
+      async function loadMunicipality(): Promise<void> {
+        try {
+          const result = await getMunicipality(
+            municipalityId,
+            controller.signal,
+          );
+          if (!controller.signal.aborted) {
+            setMunicipality(result);
+          }
+        } catch {
+          if (!controller.signal.aborted) {
+            setLoadError(true);
+          }
         }
       }
-    }
 
-    void loadMunicipality();
-    return () => controller.abort();
-  }, [municipalityId]);
+      void loadMunicipality();
+      /**
+       * Aborts the active municipality request.
+       * @returns Nothing
+       */
+      function cancelRequest(): void {
+        controller.abort();
+      }
+
+      return cancelRequest;
+    },
+    [municipalityId],
+  );
 
   if (loadError) {
     return <Alert severity="error">{t('municipality.update.loadError')}</Alert>;
@@ -162,7 +180,13 @@ function MunicipalityUpdateForm({
   municipality: Municipality;
 }): ReactElement {
   const { t } = useTranslation();
-  const [saved, setSaved] = useState(() => mapMunicipalityToForm(municipality));
+  const [saved, setSaved] = useState(
+    /**
+     * Converts the initial municipality data to editable form values.
+     * @returns The initial form values
+     */
+    () => mapMunicipalityToForm(municipality),
+  );
   const [email, setEmail] = useState(saved.email);
   const [phoneNumber, setPhoneNumber] = useState(saved.phoneNumber);
   const [address, setAddress] = useState<MunicipalityUpdate['address'] | null>(
@@ -208,7 +232,14 @@ function MunicipalityUpdateForm({
     setEmail(values.email);
     setPhoneNumber(values.phoneNumber);
     setAddress(values.address);
-    setAddressKey((key) => key + 1);
+    setAddressKey(
+      /**
+       * Forces the address field to reset by changing its key.
+       * @param key - The current address field key
+       * @returns The next address field key
+       */
+      (key) => key + 1,
+    );
   }
 
   /**
@@ -286,7 +317,14 @@ function MunicipalityUpdateForm({
             fullWidth
             helperText={emailValidationMessage}
             label={t('municipality.update.email')}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={
+              /**
+               * Keeps the email draft in sync with the input.
+               * @param event - The email input change event
+               * @returns Nothing
+               */
+              (event) => setEmail(event.target.value)
+            }
             required
             slotProps={{ htmlInput: { pattern: /[^@]+@[^@]+\.[^@]+/.source } }}
             type="email"

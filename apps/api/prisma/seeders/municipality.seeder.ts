@@ -148,38 +148,45 @@ const municipalities = [
 export async function seedMunicipalities(
   prisma: PrismaClient,
 ): Promise<{ id: number }[]> {
-  return prisma.$transaction(async (tx) => {
-    const seeded: { id: number }[] = [];
-    for (const municipality of municipalities) {
-      const existing = await tx.municipality.findUnique({
-        where: { id: municipality.id },
-        select: { id: true },
-      });
-      if (existing) {
-        seeded.push(existing);
-        continue;
-      }
+  return prisma.$transaction(
+    /**
+     * Seeds the municipality fixtures in one transaction.
+     * @param tx - The transaction client
+     * @returns The seeded municipality identifiers
+     */
+    async (tx) => {
+      const seeded: { id: number }[] = [];
+      for (const municipality of municipalities) {
+        const existing = await tx.municipality.findUnique({
+          where: { id: municipality.id },
+          select: { id: true },
+        });
+        if (existing) {
+          seeded.push(existing);
+          continue;
+        }
 
-      const address = await tx.address.create({
-        data: {
-          street: 'Testvej',
-          houseNumber: '1',
-          postalCode: '0000',
-          city: municipality.name,
-        },
-        select: { uuid: true },
-      });
-      const created = await tx.municipality.create({
-        data: {
-          ...municipality,
-          email: `municipality-${municipality.id}@example.com`,
-          phoneNumber: '00000000',
-          addressId: address.uuid,
-        },
-        select: { id: true },
-      });
-      seeded.push(created);
-    }
-    return seeded;
-  });
+        const address = await tx.address.create({
+          data: {
+            street: 'Testvej',
+            houseNumber: '1',
+            postalCode: '0000',
+            city: municipality.name,
+          },
+          select: { uuid: true },
+        });
+        const created = await tx.municipality.create({
+          data: {
+            ...municipality,
+            email: `municipality-${municipality.id}@example.com`,
+            phoneNumber: '00000000',
+            addressId: address.uuid,
+          },
+          select: { id: true },
+        });
+        seeded.push(created);
+      }
+      return seeded;
+    },
+  );
 }

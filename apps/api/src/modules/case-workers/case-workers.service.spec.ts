@@ -36,27 +36,41 @@ function mockRepository() {
   };
 }
 
-describe('CaseWorkersService', () => {
+describe('CaseWorkersService', /**
+ * Groups the caseworker service tests.
+ * @returns Nothing
+ */
+() => {
   let service: CaseWorkersService;
   let repository: ReturnType<typeof mockRepository>;
 
-  beforeEach(async () => {
-    repository = mockRepository();
-    repository.findActor.mockResolvedValue({
-      isSuperUser: true,
-      municipalityId,
-    });
+  beforeEach(
+    /**
+     * Creates a fresh service with an authorized actor before each test.
+     * @returns A promise that resolves when the operation completes
+     */
+    async () => {
+      repository = mockRepository();
+      repository.findActor.mockResolvedValue({
+        isSuperUser: true,
+        municipalityId,
+      });
 
-    const module = await Test.createTestingModule({
-      providers: [
-        CaseWorkersService,
-        { provide: CaseWorkersRepository, useValue: repository },
-      ],
-    }).compile();
-    service = module.get(CaseWorkersService);
-  });
+      const module = await Test.createTestingModule({
+        providers: [
+          CaseWorkersService,
+          { provide: CaseWorkersRepository, useValue: repository },
+        ],
+      }).compile();
+      service = module.get(CaseWorkersService);
+    },
+  );
 
-  it('lists caseworkers only in the acting superuser’s municipality', async () => {
+  it('lists caseworkers only in the acting superuser’s municipality', /**
+   * Checks that listing stays within the actor’s municipality.
+   * @returns A promise that resolves when the operation completes
+   */
+  async () => {
     const workers = [
       { ...details, employeeNumber: input.employeeNumber, municipalityId },
     ];
@@ -70,7 +84,11 @@ describe('CaseWorkersService', () => {
     );
   });
 
-  it('rejects listing and creation for an ordinary caseworker', async () => {
+  it('rejects listing and creation for an ordinary caseworker', /**
+   * Checks that an ordinary caseworker cannot list or create workers.
+   * @returns A promise that resolves when the operation completes
+   */
+  async () => {
     repository.findActor.mockResolvedValue({
       isSuperUser: false,
       municipalityId,
@@ -92,14 +110,27 @@ describe('CaseWorkersService', () => {
     ['email address', { email: 'invalid' }],
     ['phone number', { phoneNumber: '1234567' }],
     ['password', { password: '   ' }],
-  ])('rejects creation with an invalid %s', async (_field, invalidFields) => {
-    await expect(
-      service.create(actorEmployeeNumber, { ...input, ...invalidFields }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(repository.create).not.toHaveBeenCalled();
-  });
+  ])(
+    'rejects creation with an invalid %s',
+    /**
+     * Checks that invalid caseworker data cannot be saved.
+     * @param _field - The field under test
+     * @param invalidFields - The invalid values to submit
+     * @returns A promise that resolves when the operation completes
+     */
+    async (_field, invalidFields) => {
+      await expect(
+        service.create(actorEmployeeNumber, { ...input, ...invalidFields }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repository.create).not.toHaveBeenCalled();
+    },
+  );
 
-  it('reports a conflict when the last superuser tries to remove their own role', async () => {
+  it('reports a conflict when the last superuser tries to remove their own role', /**
+   * Checks that the last superuser cannot remove their own role.
+   * @returns A promise that resolves when the operation completes
+   */
+  async () => {
     repository.update.mockResolvedValue({ conflict: 'lastSuperUser' });
 
     await expect(
@@ -110,7 +141,11 @@ describe('CaseWorkersService', () => {
     ).rejects.toThrow(ConflictException);
   });
 
-  it('rejects changing the employee number during an update', async () => {
+  it('rejects changing the employee number during an update', /**
+   * Checks that the employee number is immutable.
+   * @returns A promise that resolves when the operation completes
+   */
+  async () => {
     const update = { ...details, employeeNumber: 'SB002' };
 
     await expect(
@@ -119,7 +154,11 @@ describe('CaseWorkersService', () => {
     expect(repository.update).not.toHaveBeenCalled();
   });
 
-  it('reports a conflict when the repository rejects deleting the last superuser', async () => {
+  it('reports a conflict when the repository rejects deleting the last superuser', /**
+   * Checks that the last superuser cannot be deleted.
+   * @returns A promise that resolves when the operation completes
+   */
+  async () => {
     repository.delete.mockResolvedValue({ conflict: 'lastSuperUser' });
 
     await expect(

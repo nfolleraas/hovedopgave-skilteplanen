@@ -1,24 +1,35 @@
 import { expect, test } from '@playwright/test';
 import { mockAddressSearch, municipality } from './municipality.fixture';
 
-test('updates municipality details from the caseworker sidebar', async ({
-  page,
-}) => {
-  await page.route('**/api/municipalities/7', async (route) => {
-    const request = route.request();
+test('updates municipality details from the caseworker sidebar', /**
+ * Checks that municipality details can be edited from the caseworker sidebar.
+ * @param props - The Playwright fixtures containing the page
+ * @returns A promise that resolves when the operation completes
+ */
+async ({ page }) => {
+  await page.route(
+    '**/api/municipalities/7',
+    /**
+     * Mocks the read and update requests for the municipality.
+     * @param route - The intercepted municipality request
+     * @returns A promise that resolves when the operation completes
+     */
+    async (route) => {
+      const request = route.request();
 
-    if (request.method() === 'PATCH') {
-      await route.fulfill({
-        json: {
-          ...municipality,
-          email: 'ny-kontakt@example.test',
-        },
-      });
-      return;
-    }
+      if (request.method() === 'PATCH') {
+        await route.fulfill({
+          json: {
+            ...municipality,
+            email: 'ny-kontakt@example.test',
+          },
+        });
+        return;
+      }
 
-    await route.fulfill({ json: municipality });
-  });
+      await route.fulfill({ json: municipality });
+    },
+  );
 
   await mockAddressSearch(page, {
     ...municipality.address,
@@ -79,6 +90,11 @@ test('updates municipality details from the caseworker sidebar', async ({
 
   await email.fill('ny-kontakt@example.test');
   const requestPromise = page.waitForRequest(
+    /**
+     * Matches the municipality update request triggered by the form.
+     * @param request - The outgoing browser request
+     * @returns Whether the request updates the fixture municipality
+     */
     (request) =>
       request.method() === 'PATCH' &&
       request.url().endsWith('/api/municipalities/7'),
@@ -99,18 +115,29 @@ test('updates municipality details from the caseworker sidebar', async ({
   await expect(save).toBeDisabled();
 });
 
-test('shows a specific validation error and keeps the draft when saving by keyboard', async ({
-  page,
-}) => {
+test('shows a specific validation error and keeps the draft when saving by keyboard', /**
+ * Checks that keyboard submission preserves the draft after a validation error.
+ * @param props - The Playwright fixtures containing the page
+ * @returns A promise that resolves when the operation completes
+ */
+async ({ page }) => {
   let validationCode = 'invalidPostalCode';
-  await page.route('**/api/municipalities/7', async (route) => {
-    if (route.request().method() === 'PATCH') {
-      await route.fulfill({ status: 400, json: { code: validationCode } });
-      return;
-    }
+  await page.route(
+    '**/api/municipalities/7',
+    /**
+     * Returns fixture data for reads and a validation error for updates.
+     * @param route - The intercepted municipality request
+     * @returns A promise that resolves when the operation completes
+     */
+    async (route) => {
+      if (route.request().method() === 'PATCH') {
+        await route.fulfill({ status: 400, json: { code: validationCode } });
+        return;
+      }
 
-    await route.fulfill({ json: municipality });
-  });
+      await route.fulfill({ json: municipality });
+    },
+  );
 
   await page.goto('/sagsbehandler/kommuner/7/opdater');
   await expect(

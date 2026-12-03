@@ -26,22 +26,34 @@ export async function mockAddressSearch(
   page: Page,
   address = municipality.address,
 ): Promise<void> {
-  await page.route('https://adressevaelger.dk/husnumre/soeg?*', (route) =>
-    route.fulfill({
-      json: {
-        status: 'ok',
-        fund: [
-          {
-            id: address.uuid,
-            titel: `${address.street} ${address.houseNumber}, ${address.postalCode} ${address.city}`,
-            type: 'husnummer',
-          },
-        ],
-      },
-    }),
+  await page.route(
+    'https://adressevaelger.dk/husnumre/soeg?*',
+    /**
+     * Returns the address fixture as a search suggestion.
+     * @param route - The intercepted address search request
+     * @returns A promise that resolves after sending the response
+     */
+    (route) =>
+      route.fulfill({
+        json: {
+          status: 'ok',
+          fund: [
+            {
+              id: address.uuid,
+              titel: `${address.street} ${address.houseNumber}, ${address.postalCode} ${address.city}`,
+              type: 'husnummer',
+            },
+          ],
+        },
+      }),
   );
   await page.route(
     `https://adressevaelger.dk/husnumre/${address.uuid}?*`,
+    /**
+     * Returns the full address fixture for the selected suggestion.
+     * @param route - The intercepted address details request
+     * @returns A promise that resolves after sending the response
+     */
     (route) =>
       route.fulfill({
         json: {

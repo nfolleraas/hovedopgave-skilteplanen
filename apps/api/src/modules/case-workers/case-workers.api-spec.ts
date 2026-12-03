@@ -346,7 +346,14 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
         where: { caseWorkerId: input.employeeNumber },
         select: { uuid: true },
       })
-    ).map(({ uuid }) => uuid);
+    ).map(
+      /**
+       * Extracts the application identifiers for the persistence checks.
+       * @param options - The application record
+       * @returns The application identifier
+       */
+      ({ uuid }) => uuid,
+    );
 
     await expect(
       service.delete(input.employeeNumber, actorEmployeeNumber),

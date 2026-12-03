@@ -16,21 +16,42 @@ const validMunicipality = {
   },
 };
 
-describe('validateUpdateMunicipality', () => {
-  it('accepterer adresse og kontaktoplysninger uden navn', () => {
+describe('validateUpdateMunicipality', /**
+ * Groups the municipality update validation tests.
+ * @returns Nothing
+ */
+() => {
+  it('accepterer adresse og kontaktoplysninger uden navn', /**
+   * Checks that an update can omit the municipality name.
+   * @returns Nothing
+   */
+  () => {
     const { email, phoneNumber, address } = validMunicipality;
 
-    expect(() =>
-      validateUpdateMunicipality({ email, phoneNumber, address }),
+    expect(
+      /**
+       * Validates the required contact and address fields.
+       * @returns The validated update
+       */
+      () => validateUpdateMunicipality({ email, phoneNumber, address }),
     ).not.toThrow();
   });
 
-  it('accepterer en e-mail med plus og et underdomæne', () => {
-    expect(() =>
-      validateUpdateMunicipality({
-        ...validMunicipality,
-        email: 'kontakt+test@post.example.dk',
-      }),
+  it('accepterer en e-mail med plus og et underdomæne', /**
+   * Checks that supported email syntax includes plus signs and subdomains.
+   * @returns Nothing
+   */
+  () => {
+    expect(
+      /**
+       * Validates an email address with a plus sign and a subdomain.
+       * @returns The validated update
+       */
+      () =>
+        validateUpdateMunicipality({
+          ...validMunicipality,
+          email: 'kontakt+test@post.example.dk',
+        }),
     ).not.toThrow();
   });
 
@@ -39,36 +60,75 @@ describe('validateUpdateMunicipality', () => {
     'kontakt@example',
     'kontakt@-example.dk',
     'kontakt@example..dk',
-  ])('afviser e-mailadressen %s', (email) => {
-    expect(() =>
-      validateUpdateMunicipality({ ...validMunicipality, email }),
+  ])(
+    'afviser e-mailadressen %s',
+    /**
+     * Checks that the validator rejects the supplied email address.
+     * @param email - The email address under test
+     * @returns Nothing
+     */
+    (email) => {
+      expect(
+        /**
+         * Runs validation with the invalid email address.
+         * @returns The validated update if validation succeeds
+         */
+        () => validateUpdateMunicipality({ ...validMunicipality, email }),
+      ).toThrow(BadRequestException);
+    },
+  );
+
+  it('afviser ugyldig email', /**
+   * Checks that the validator rejects malformed email input.
+   * @returns Nothing
+   */
+  () => {
+    expect(
+      /**
+       * Runs validation with a malformed email address.
+       * @returns The validated update if validation succeeds
+       */
+      () =>
+        validateUpdateMunicipality({
+          ...validMunicipality,
+          email: 'ugyldig-email',
+        }),
     ).toThrow(BadRequestException);
   });
 
-  it('afviser ugyldig email', () => {
-    expect(() =>
-      validateUpdateMunicipality({
-        ...validMunicipality,
-        email: 'ugyldig-email',
-      }),
+  it('afviser telefonnummer med 7 cifre', /**
+   * Checks that the validator rejects a seven-digit phone number.
+   * @returns Nothing
+   */
+  () => {
+    expect(
+      /**
+       * Runs validation with a short phone number.
+       * @returns The validated update if validation succeeds
+       */
+      () =>
+        validateUpdateMunicipality({
+          ...validMunicipality,
+          phoneNumber: '1234567',
+        }),
     ).toThrow(BadRequestException);
   });
 
-  it('afviser telefonnummer med 7 cifre', () => {
-    expect(() =>
-      validateUpdateMunicipality({
-        ...validMunicipality,
-        phoneNumber: '1234567',
-      }),
-    ).toThrow(BadRequestException);
-  });
-
-  it('afviser manglende adresse', () => {
-    expect(() =>
-      validateUpdateMunicipality({
-        ...validMunicipality,
-        address: undefined,
-      }),
+  it('afviser manglende adresse', /**
+   * Checks that the validator requires an address.
+   * @returns Nothing
+   */
+  () => {
+    expect(
+      /**
+       * Runs validation without an address.
+       * @returns The validated update if validation succeeds
+       */
+      () =>
+        validateUpdateMunicipality({
+          ...validMunicipality,
+          address: undefined,
+        }),
     ).toThrow(BadRequestException);
   });
 });

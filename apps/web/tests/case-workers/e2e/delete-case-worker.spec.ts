@@ -2,36 +2,63 @@ import { expect, type Page, type Route, test } from '@playwright/test';
 
 const workerEndpoint = '**/api/case-workers/SB001';
 
-test.beforeEach(async ({ page }) => {
-  await page.route('**/api/case-workers', (route) =>
-    route.fulfill({
-      json: [
-        {
-          employeeNumber: 'SB001',
-          name: 'Anne Müller',
-          email: 'anne@example.test',
-          phoneNumber: '12345678',
-          isSuperUser: false,
-          municipalityId: 1,
-        },
-      ],
-    }),
-  );
-  await page.goto('/sagsbehandler/kommuner/1/sagsbehandlere');
-});
+test.beforeEach(
+  /**
+   * Sets up the caseworker list before each deletion test.
+   * @param props - The Playwright fixtures containing the page
+   * @returns A promise that resolves when the operation completes
+   */
+  async ({ page }) => {
+    await page.route(
+      '**/api/case-workers',
+      /**
+       * Returns the caseworker fixture for the list request.
+       * @param route - The intercepted list request
+       * @returns A promise that resolves after sending the response
+       */
+      (route) =>
+        route.fulfill({
+          json: [
+            {
+              employeeNumber: 'SB001',
+              name: 'Anne Müller',
+              email: 'anne@example.test',
+              phoneNumber: '12345678',
+              isSuperUser: false,
+              municipalityId: 1,
+            },
+          ],
+        }),
+    );
+    await page.goto('/sagsbehandler/kommuner/1/sagsbehandlere');
+  },
+);
 
-test('removes a caseworker only after confirmation', async ({ page }) => {
+test('removes a caseworker only after confirmation', /**
+ * Checks that a caseworker is deleted only after confirmation.
+ * @param props - The Playwright fixtures containing the page
+ * @returns A promise that resolves when the operation completes
+ */
+async ({ page }) => {
   const row = page.getByRole('row', { name: /SB001/ });
   const dialog = page.getByRole('dialog', { name: 'Slet sagsbehandler' });
   let deleteRequests = 0;
-  await page.route(workerEndpoint, async (route) => {
-    expect(route.request().method()).toBe('DELETE');
-    deleteRequests += 1;
-    await expect(
-      dialog.getByRole('button', { name: 'Sletter…' }),
-    ).toBeDisabled();
-    await route.fulfill({ status: 204 });
-  });
+  await page.route(
+    workerEndpoint,
+    /**
+     * Checks the pending deletion state and returns a successful response.
+     * @param route - The intercepted deletion request
+     * @returns A promise that resolves when the operation completes
+     */
+    async (route) => {
+      expect(route.request().method()).toBe('DELETE');
+      deleteRequests += 1;
+      await expect(
+        dialog.getByRole('button', { name: 'Sletter…' }),
+      ).toBeDisabled();
+      await route.fulfill({ status: 204 });
+    },
+  );
 
   await row
     .getByRole('button', { name: 'Slet Anne Müller', exact: true })

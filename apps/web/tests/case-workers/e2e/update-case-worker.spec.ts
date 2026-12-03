@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-test('updates a caseworker from the municipality list', async ({ page }) => {
+test('updates a caseworker from the municipality list', /**
+ * Checks that a caseworker can be edited from the municipality list.
+ * @param props - The Playwright fixtures containing the page
+ * @returns A promise that resolves when the operation completes
+ */
+async ({ page }) => {
   const worker = {
     employeeNumber: 'SB001',
     name: 'Anne Müller',
@@ -9,28 +14,42 @@ test('updates a caseworker from the municipality list', async ({ page }) => {
     isSuperUser: false,
     municipalityId: 1,
   };
-  await page.route('**/api/case-workers', (route) =>
-    route.fulfill({ json: [worker] }),
+  await page.route(
+    '**/api/case-workers',
+    /**
+     * Returns the existing caseworker to populate the list.
+     * @param route - The intercepted list request
+     * @returns A promise that resolves after sending the response
+     */
+    (route) => route.fulfill({ json: [worker] }),
   );
   let rejectUpdate = true;
-  await page.route('**/api/case-workers/SB001', async (route) => {
-    expect(route.request().method()).toBe('PATCH');
-    expect(route.request().postDataJSON()).toEqual({
-      name: 'Anne Jensen',
-      email: worker.email,
-      phoneNumber: worker.phoneNumber,
-      isSuperUser: false,
-    });
-    if (rejectUpdate) {
-      rejectUpdate = false;
-      await route.fulfill({
-        status: 409,
-        json: { message: 'Email already belongs to another caseworker' },
+  await page.route(
+    '**/api/case-workers/SB001',
+    /**
+     * Verifies the submitted edits and returns the updated worker.
+     * @param route - The intercepted update request
+     * @returns A promise that resolves when the operation completes
+     */
+    async (route) => {
+      expect(route.request().method()).toBe('PATCH');
+      expect(route.request().postDataJSON()).toEqual({
+        name: 'Anne Jensen',
+        email: worker.email,
+        phoneNumber: worker.phoneNumber,
+        isSuperUser: false,
       });
-      return;
-    }
-    await route.fulfill({ json: { ...worker, name: 'Anne Jensen' } });
-  });
+      if (rejectUpdate) {
+        rejectUpdate = false;
+        await route.fulfill({
+          status: 409,
+          json: { message: 'Email already belongs to another caseworker' },
+        });
+        return;
+      }
+      await route.fulfill({ json: { ...worker, name: 'Anne Jensen' } });
+    },
+  );
 
   await page.goto('/sagsbehandler/kommuner/1/sagsbehandlere');
   const row = page.getByRole('row', { name: /SB001/ });

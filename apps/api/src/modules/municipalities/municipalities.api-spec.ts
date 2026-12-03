@@ -8,14 +8,24 @@ import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-describe('Municipalities API', () => {
+describe('Municipalities API', /**
+ * Groups the municipality HTTP integration tests.
+ * @returns Nothing
+ */
+() => {
   let app: INestApplication<App> | undefined;
   let prisma: PrismaService | undefined;
   const marker = randomUUID();
   const actorEmployeeNumber = randomUUID().replaceAll('-', '').slice(0, 10);
-  const nameSuffix = marker
-    .replaceAll('-', '')
-    .replace(/\d/g, (digit) => 'ghijklmnop'.charAt(Number(digit)));
+  const nameSuffix = marker.replaceAll('-', '').replace(
+    /\d/g,
+    /**
+     * Replaces a digit with a letter for the municipality name suffix.
+     * @param digit - The digit to replace
+     * @returns The corresponding suffix letter
+     */
+    (digit) => 'ghijklmnop'.charAt(Number(digit)),
+  );
   const initial = {
     name: `Testkommune ${nameSuffix}`,
     region: 'Region Syddanmark',
@@ -62,25 +72,54 @@ describe('Municipalities API', () => {
     vi.unstubAllEnvs();
     try {
       if (prisma) {
-        await prisma.$transaction(async (tx) => {
-          const fixtures = await tx.municipality.findMany({
-            where: {
-              name: {
-                in: [initial.name, `${initial.name} changed`, other.name],
+        await prisma.$transaction(
+          /**
+           * Removes the municipality and address fixtures in one transaction.
+           * @param tx - The transaction client
+           * @returns A promise that resolves when the operation completes
+           */
+          async (tx) => {
+            const fixtures = await tx.municipality.findMany({
+              where: {
+                name: {
+                  in: [initial.name, `${initial.name} changed`, other.name],
+                },
               },
-            },
-            select: { id: true, addressId: true },
-          });
-          await tx.caseWorker.deleteMany({
-            where: { employeeNumber: actorEmployeeNumber },
-          });
-          await tx.municipality.deleteMany({
-            where: { id: { in: fixtures.map(({ id }) => id) } },
-          });
-          await tx.address.deleteMany({
-            where: { uuid: { in: fixtures.map(({ addressId }) => addressId) } },
-          });
-        });
+              select: { id: true, addressId: true },
+            });
+            await tx.caseWorker.deleteMany({
+              where: { employeeNumber: actorEmployeeNumber },
+            });
+            await tx.municipality.deleteMany({
+              where: {
+                id: {
+                  in: fixtures.map(
+                    /**
+                     * Extracts the municipality identifier for fixture cleanup.
+                     * @param options - The municipality fixture
+                     * @returns The municipality identifier
+                     */
+                    ({ id }) => id,
+                  ),
+                },
+              },
+            });
+            await tx.address.deleteMany({
+              where: {
+                uuid: {
+                  in: fixtures.map(
+                    /**
+                     * Extracts the address identifier for fixture cleanup.
+                     * @param options - The municipality fixture
+                     * @returns The address identifier
+                     */
+                    ({ addressId }) => addressId,
+                  ),
+                },
+              },
+            });
+          },
+        );
       }
     } finally {
       await app?.close();
@@ -142,8 +181,14 @@ describe('Municipalities API', () => {
       .patch(path)
       .send({ ...updated, phoneNumber: '123' })
       .expect(400)
-      .expect(({ body }) =>
-        expect(body).toMatchObject({ code: 'invalidPhoneNumber' }),
+      .expect(
+        /**
+         * Checks the response code for an invalid phone number.
+         * @param options - The HTTP response
+         * @returns Nothing
+         */
+        ({ body }) =>
+          expect(body).toMatchObject({ code: 'invalidPhoneNumber' }),
       );
 
     const otherMunicipality = await prisma.municipality.create({
@@ -156,13 +201,25 @@ describe('Municipalities API', () => {
       .patch(path)
       .send({ ...updated, email: other.email.toUpperCase() })
       .expect(409)
-      .expect(({ body }) => expect(body).toMatchObject({ code: 'emailInUse' }));
+      .expect(
+        /**
+         * Checks the response code for a duplicate email address.
+         * @param options - The HTTP response
+         * @returns Nothing
+         */
+        ({ body }) => expect(body).toMatchObject({ code: 'emailInUse' }),
+      );
     await client
       .patch(path)
       .send({ ...updated, phoneNumber: other.phoneNumber })
       .expect(409)
-      .expect(({ body }) =>
-        expect(body).toMatchObject({ code: 'phoneNumberInUse' }),
+      .expect(
+        /**
+         * Checks the response code for a duplicate phone number.
+         * @param options - The HTTP response
+         * @returns Nothing
+         */
+        ({ body }) => expect(body).toMatchObject({ code: 'phoneNumberInUse' }),
       );
     await client.patch(path).send(updated).expect(200);
 
