@@ -18,11 +18,11 @@ import {
 } from '@nestjs/swagger';
 import type { Document } from '../../generated/prisma/client.js';
 import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
+import { AllowAnyAuthenticated } from '../security/decorators/allow-any-authenticated.decorator.js';
 import { DocumentsService } from './documents.service.js';
 import { CreateDocumentDto } from './dto/create-document.dto.js';
 
 @ApiExtraModels(CreateDocumentDto)
-@RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER'] })
 @Controller('documents')
 export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}
@@ -34,6 +34,7 @@ export class DocumentsController {
    * @returns The newly created document
    */
   @Post()
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -66,6 +67,7 @@ export class DocumentsController {
    * @returns The application's stored documents
    */
   @Get()
+  @AllowAnyAuthenticated()
   async findAll(
     @Query('applicationId') applicationId?: string,
   ): Promise<Document[]> {
@@ -78,6 +80,7 @@ export class DocumentsController {
    * @returns The matching document
    */
   @Get(':uuid')
+  @AllowAnyAuthenticated()
   async findOne(@Param('uuid') uuid: string): Promise<Document> {
     return await this.documentsService.findOne(uuid);
   }
@@ -88,6 +91,7 @@ export class DocumentsController {
    * @returns A promise that resolves when the document has been removed
    */
   @Delete(':uuid')
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   async remove(@Param('uuid') uuid: string): Promise<void> {
     return await this.documentsService.remove(uuid);
   }

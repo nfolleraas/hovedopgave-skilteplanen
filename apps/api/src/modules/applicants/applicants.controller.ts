@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
+import { AllowAnyAuthenticated } from '../security/decorators/allow-any-authenticated.decorator.js';
 import { ApplicantsService } from './applicants.service.js';
 import type { ApplicantProfile } from './dto/applicant-profile.dto.js';
 import { CreateApplicantDto } from './dto/create-applicant.dto.js';
@@ -27,6 +28,7 @@ export class ApplicantsController {
    * @returns The editable fields of the active applicant.
    */
   @Get('profile')
+  @AllowAnyAuthenticated()
   getProfile(): Promise<ApplicantProfile> {
     return this.applicantsService.getProfile();
   }
@@ -38,6 +40,7 @@ export class ApplicantsController {
    * @returns The saved profile fields.
    */
   @Patch('profile')
+  @AllowAnyAuthenticated()
   updateProfile(@Body() data: UpdateApplicantDto): Promise<ApplicantProfile> {
     return this.applicantsService.updateProfile(data);
   }
