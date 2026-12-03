@@ -1,22 +1,11 @@
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Alert, Button, Stack, Typography } from '@mui/material';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  deleteCaseWorker,
-  getCaseWorkers,
-} from '../../../api/case-workers.api.js';
+import { getCaseWorkers } from '../../../api/case-workers.api.js';
 import type { CaseWorker } from '../../../types/case-worker.types.js';
 import CaseWorkerTable from './case-worker-table.js';
 import CreateCaseWorkerForm from './create-case-worker-form.js';
+import DeleteCaseWorkerDialog from './delete-case-worker-dialog.js';
 
 /**
  * Shows the municipality’s caseworkers and manages edits to the list.
@@ -50,11 +39,6 @@ export default function CaseWorkerList({
     [deletedName],
   );
   const [deleting, setDeleting] = useState<CaseWorker>();
-  const [deletePending, setDeletePending] = useState(false);
-  const [deleteError, setDeleteError] = useState<
-    'forbidden' | 'conflict' | 'save'
-  >();
-
   // biome-ignore lint/correctness/useExhaustiveDependencies: Retry requests a fresh list without changing the municipality.
   useEffect(
     /**
@@ -72,7 +56,15 @@ export default function CaseWorkerList({
         try {
           const list = await getCaseWorkers(controller.signal);
           if (controller.signal.aborted) return;
-          if (list.some((worker) => worker.municipalityId !== municipalityId)) {
+          const hasOutsideCaseworker = list.some(
+            /**
+             * Checks whether a returned caseworker belongs to another municipality.
+             * @param worker - The caseworker returned by the API
+             * @returns Whether the caseworker is outside the selected municipality
+             */
+            (worker) => worker.municipalityId !== municipalityId,
+          );
+          if (hasOutsideCaseworker) {
             setLoadError(true);
             return;
           }
@@ -100,7 +92,14 @@ export default function CaseWorkerList({
    */
   function retry(): void {
     setLoadError(false);
-    setLoadAttempt((attempt) => attempt + 1);
+    setLoadAttempt(
+      /**
+       * Advances the reload counter to trigger a fresh request.
+       * @param attempt - The previous reload counter
+       * @returns The next reload counter
+       */
+      (attempt) => attempt + 1,
+    );
   }
 
   /**
@@ -140,71 +139,44 @@ export default function CaseWorkerList({
    * @returns Nothing
    */
   function openDeleteDialog(worker: CaseWorker): void {
-    setDeleteError(undefined);
     setDeletedName(undefined);
     setDeleting(worker);
   }
 
   /**
-   * Deletes the selected caseworker after confirmation.
-   * @returns Nothing
-   */
-  async function confirmDelete(): Promise<void> {
-    if (!deleting || deletePending) return;
-
-    const employeeNumber = deleting.employeeNumber;
-    setDeletePending(true);
-    setDeleteError(undefined);
-    try {
-      await deleteCaseWorker(employeeNumber);
-      setWorkers(
-        /**
-         * Removes the deleted caseworker from the current list.
-         * @param current - The current caseworkers
-         * @returns The caseworkers remaining in the list
-         */
-        (current) =>
-          current?.filter(
-            /**
-             * Keeps caseworkers other than the deleted row.
-             * @param worker - The caseworker to compare
-             * @returns Whether to keep the caseworker
-             */
-            (worker) => worker.employeeNumber !== employeeNumber,
-          ),
-      );
-      setCreatedName(undefined);
-      setUpdatedName(undefined);
-      setDeletedName(deleting.name);
-      setDeleting(undefined);
-    } catch (error) {
-      if (error instanceof Error && error.name === 'HttpError403') {
-        setDeleteError('forbidden');
-      } else if (error instanceof Error && error.name === 'HttpError409') {
-        setDeleteError('conflict');
-      } else {
-        setDeleteError('save');
-      }
-    } finally {
-      setDeletePending(false);
-    }
-  }
-
-  /**
-   * Closes the dialog when there is no deletion request in progress.
+   * Clears the selection when the deletion dialog closes.
    * @returns Nothing
    */
   function closeDeleteDialog(): void {
-    if (!deletePending) setDeleting(undefined);
+    setDeleting(undefined);
   }
 
   /**
-   * Moves focus to the remaining dialog action after a deletion error.
-   * @param button - The dialog’s cancel button
+   * Removes the deleted row and announces the result.
+   * @param worker - The caseworker successfully deleted by the API
    * @returns Nothing
    */
-  function focusDeleteCancel(button: HTMLButtonElement | null): void {
-    button?.focus();
+  function showDeleted(worker: CaseWorker): void {
+    setWorkers(
+      /**
+       * Removes the deleted caseworker from the current list.
+       * @param current - The current caseworkers
+       * @returns The caseworkers remaining in the list
+       */
+      (current) =>
+        current?.filter(
+          /**
+           * Keeps caseworkers other than the deleted row.
+           * @param item - The caseworker to compare
+           * @returns Whether to keep the caseworker
+           */
+          (item) => item.employeeNumber !== worker.employeeNumber,
+        ),
+    );
+    setCreatedName(undefined);
+    setUpdatedName(undefined);
+    setDeletedName(worker.name);
+    closeDeleteDialog();
   }
 
   /**
@@ -308,56 +280,11 @@ export default function CaseWorkerList({
         <CreateCaseWorkerForm onCancel={closeForm} onSaved={showCreated} />
       )}
       {deleting && (
-        <Dialog
-          aria-labelledby="delete-caseworker-title"
-          fullWidth
-          maxWidth="xs"
+        <DeleteCaseWorkerDialog
           onClose={closeDeleteDialog}
-          open
-        >
-          <DialogTitle id="delete-caseworker-title">
-            {t('caseworker.management.deleteTitle')}
-          </DialogTitle>
-          <DialogContent>
-            {deleteError ? (
-              <Alert severity="error">
-                {
-                  {
-                    forbidden: t('caseworker.management.deleteForbidden'),
-                    conflict: t('caseworker.management.deleteConflict'),
-                    save: t('caseworker.management.deleteSave'),
-                  }[deleteError]
-                }
-              </Alert>
-            ) : (
-              t('caseworker.management.deleteConfirmation', {
-                name: deleting.name,
-              })
-            )}
-          </DialogContent>
-          <DialogActions sx={{ p: 2 }}>
-            <Button
-              disabled={deletePending}
-              onClick={closeDeleteDialog}
-              ref={deleteError ? focusDeleteCancel : undefined}
-              variant="outlined"
-            >
-              {t('caseworker.management.cancel')}
-            </Button>
-            {!deleteError && (
-              <Button
-                color="error"
-                disabled={deletePending}
-                onClick={confirmDelete}
-                variant="contained"
-              >
-                {deletePending
-                  ? t('caseworker.management.deleting')
-                  : t('caseworker.management.delete')}
-              </Button>
-            )}
-          </DialogActions>
-        </Dialog>
+          onDeleted={showDeleted}
+          worker={deleting}
+        />
       )}
     </Stack>
   );

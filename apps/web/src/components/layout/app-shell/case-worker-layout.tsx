@@ -8,13 +8,9 @@ import {
 } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { generatePath, Link, useParams } from 'react-router';
+import { routes } from '../../../app/router.js';
 import SidebarLayout from './sidebar-layout.js';
-
-export const caseworkerMunicipalityPath =
-  '/sagsbehandler/kommuner/:municipalityId';
-export const caseWorkerListPath = `${caseworkerMunicipalityPath}/sagsbehandlere`;
-export const updateMunicipalityPath = `${caseworkerMunicipalityPath}/opdater`;
 
 /**
  * Focuses the heading when a different page or municipality is shown so
@@ -49,44 +45,52 @@ export default function CaseWorkerLayout({
   const id = Number(municipalityId);
   const validId =
     /^\d+$/.test(municipalityId ?? '') && id > 0 && id <= 2147483647;
-  const listPath = `/sagsbehandler/kommuner/${id}/sagsbehandlere`;
-  const editPath = `/sagsbehandler/kommuner/${id}/opdater`;
+  const params = { municipalityId: String(id) };
+  const listPath = generatePath(routes.caseWorkerList, params);
+  const editPath = generatePath(routes.updateMunicipality, params);
 
   return (
     <SidebarLayout
       menuLabel={t('caseworker.openMenu')}
-      renderSidebar={(onNavigate) => (
-        <>
-          <Typography sx={{ px: 2, py: 2 }} variant="h6">
-            {t('caseworker.title')}
-          </Typography>
+      renderSidebar={
+        /**
+         * Renders the links for the selected municipality.
+         * @param onNavigate - A callback for closing the mobile drawer
+         * @returns The sidebar navigation
+         */
+        (onNavigate) => (
+          <>
+            <Typography sx={{ px: 2, py: 2 }} variant="h6">
+              {t('caseworker.title')}
+            </Typography>
 
-          <List aria-label={t('caseworker.title')} component="nav">
-            {validId && (
-              <ListItemButton
-                aria-current={editing ? 'page' : undefined}
-                component={Link}
-                onClick={onNavigate}
-                selected={editing}
-                to={editPath}
-              >
-                <ListItemText primary={t('municipality.update.title')} />
-              </ListItemButton>
-            )}
-            {validId && (
-              <ListItemButton
-                aria-current={listing ? 'page' : undefined}
-                component={Link}
-                onClick={onNavigate}
-                selected={listing}
-                to={listPath}
-              >
-                <ListItemText primary={t('caseworker.management.title')} />
-              </ListItemButton>
-            )}
-          </List>
-        </>
-      )}
+            <List aria-label={t('caseworker.title')} component="nav">
+              {validId && (
+                <ListItemButton
+                  aria-current={editing ? 'page' : undefined}
+                  component={Link}
+                  onClick={onNavigate}
+                  selected={editing}
+                  to={editPath}
+                >
+                  <ListItemText primary={t('municipality.update.title')} />
+                </ListItemButton>
+              )}
+              {validId && (
+                <ListItemButton
+                  aria-current={listing ? 'page' : undefined}
+                  component={Link}
+                  onClick={onNavigate}
+                  selected={listing}
+                  to={listPath}
+                >
+                  <ListItemText primary={t('caseworker.management.title')} />
+                </ListItemButton>
+              )}
+            </List>
+          </>
+        )
+      }
     >
       <title>{title}</title>
       <Box sx={{ width: '100%', maxWidth: 850 }}>

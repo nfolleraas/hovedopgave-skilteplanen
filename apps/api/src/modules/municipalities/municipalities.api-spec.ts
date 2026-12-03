@@ -5,6 +5,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
+import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('Municipalities API', () => {
@@ -35,17 +36,29 @@ describe('Municipalities API', () => {
     phoneNumber: String(randomInt(10_000_000, 100_000_000)),
   };
 
-  beforeAll(async () => {
+  /**
+   * Starts the API with the same request validation used at runtime.
+   * @returns Nothing
+   */
+  async function startTestApplication(): Promise<void> {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
+    // biome-ignore lint/correctness/useHookAtTopLevel: NestJS configures HTTP validation.
+    app.useGlobalPipes(createApiValidationPipe());
     prisma = app.get(PrismaService);
     await app.init();
-  });
+  }
 
-  afterAll(async () => {
+  beforeAll(startTestApplication);
+
+  /**
+   * Removes the test fixtures and closes the API.
+   * @returns Nothing
+   */
+  async function cleanUpTestApplication(): Promise<void> {
     vi.unstubAllEnvs();
     try {
       if (prisma) {
@@ -72,9 +85,15 @@ describe('Municipalities API', () => {
     } finally {
       await app?.close();
     }
-  });
+  }
 
-  it('allows a superuser to read and update only their own municipality', async () => {
+  afterAll(cleanUpTestApplication);
+
+  /**
+   * Verifies municipality update validation and municipal access restrictions.
+   * @returns Nothing
+   */
+  async function verifyMunicipalityAccess(): Promise<void> {
     if (!app || !prisma) throw new Error('The test application did not start');
     const client = request(app.getHttpServer());
     await client.post('/api/municipalities').send(initial).expect(404);
@@ -114,7 +133,11 @@ describe('Municipalities API', () => {
         name: `${initial.name} changed`,
         region: 'Region Sjælland',
       })
-      .expect(200);
+      .expect(400);
+    await client
+      .patch(path)
+      .send({ ...updated, address: { ...updated.address, extra: true } })
+      .expect(400);
     await client
       .patch(path)
       .send({ ...updated, phoneNumber: '123' })
@@ -150,5 +173,10 @@ describe('Municipalities API', () => {
       region: initial.region,
       addressId: created.addressId,
     });
-  });
+  }
+
+  it(
+    'allows a superuser to read and update only their own municipality',
+    verifyMunicipalityAccess,
+  );
 });

@@ -9,13 +9,14 @@ import {
 import type { FormEvent, ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { generatePath, Link } from 'react-router';
 import { mapMunicipalityToForm } from '../../api/mappers/municipalities.mapper.js';
 import {
   getMunicipality,
   MunicipalityValidationError,
   updateMunicipality,
 } from '../../api/municipalities.api.js';
+import { routes } from '../../app/router.js';
 import PhoneNumberField from '../../components/municipality/phone-number-field.js';
 import { AddressSearch } from '../../components/ui/address-search/address-search.js';
 import type {
@@ -161,7 +162,6 @@ function MunicipalityUpdateForm({
   municipality: Municipality;
 }): ReactElement {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [saved, setSaved] = useState(() => mapMunicipalityToForm(municipality));
   const [email, setEmail] = useState(saved.email);
   const [phoneNumber, setPhoneNumber] = useState(saved.phoneNumber);
@@ -314,10 +314,11 @@ function MunicipalityUpdateForm({
           sx={{ justifyContent: 'flex-end', mt: { xs: 3, md: 8 } }}
         >
           <Button
+            component={Link}
             disabled={saving}
-            onClick={() => {
-              void navigate(`/sagsbehandler/kommuner/${municipality.id}`);
-            }}
+            to={generatePath(routes.caseworkerMunicipality, {
+              municipalityId: String(municipality.id),
+            })}
             variant="outlined"
           >
             {t('municipality.update.cancel')}

@@ -41,7 +41,8 @@ test('updates municipality details from the caseworker sidebar', async ({
   const phone = page.getByRole('textbox', { name: 'Telefonnummer' });
   const address = page.getByRole('combobox', { name: 'Adresse' });
   const save = page.getByRole('button', { name: 'Gem ændringer' });
-  const cancel = page.getByRole('button', { name: 'Annuller' });
+  const cancel = page.getByRole('link', { name: 'Annuller' });
+  await expect(cancel).toHaveAttribute('href', '/sagsbehandler/kommuner/7');
 
   await expect(email).toHaveValue(municipality.email);
   await expect(address).toHaveValue('Vestergade 2, 5000 Odense C');
@@ -134,7 +135,7 @@ test('shows a specific validation error and keeps the draft when saving by keybo
   await page.keyboard.press('Tab');
   await expect(page.getByRole('combobox', { name: 'Adresse' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Annuller' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Annuller' })).toBeFocused();
   await page.keyboard.press('Tab');
   const saveButton = page.getByRole('button', { name: 'Gem ændringer' });
   await expect(saveButton).toBeFocused();

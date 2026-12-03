@@ -1,9 +1,4 @@
 import type { ComponentType } from 'react';
-import {
-  caseWorkerListPath,
-  caseworkerMunicipalityPath,
-  updateMunicipalityPath,
-} from '../components/layout/app-shell/case-worker-layout.js';
 import ApplicationPage from '../pages/application-page';
 import CreateRoadPermitPage from '../pages/application-page/create-road-permit';
 import CaseWorkersPage from '../pages/case-workers-page';
@@ -16,6 +11,8 @@ import LoginPage from '../pages/login-page';
 import MessagesPage from '../pages/messages-page';
 import ProfilePage from '../pages/profile-page/index.js';
 
+const caseworkerMunicipality = '/sagsbehandler/kommuner/:municipalityId';
+
 export const routes = {
   home: '/',
   application: '/ansoegning',
@@ -26,6 +23,9 @@ export const routes = {
   login: '/login',
   createBusinessApplicant: '/opret-erhverv',
   createPrivateApplicant: '/opret-privat',
+  caseworkerMunicipality,
+  caseWorkerList: `${caseworkerMunicipality}/sagsbehandlere`,
+  updateMunicipality: `${caseworkerMunicipality}/opdater`,
 } as const;
 
 export const pages: Record<string, ComponentType> = {
@@ -36,9 +36,9 @@ export const pages: Record<string, ComponentType> = {
   [routes.messages]: MessagesPage,
   [routes.profile]: ProfilePage,
   [routes.login]: LoginPage,
-  [caseWorkerListPath]: CaseWorkersPage,
-  [caseworkerMunicipalityPath]: CaseworkerMunicipalityPage,
-  [updateMunicipalityPath]: CaseworkerMunicipalityPage,
+  [routes.caseWorkerList]: CaseWorkersPage,
+  [routes.caseworkerMunicipality]: CaseworkerMunicipalityPage,
+  [routes.updateMunicipality]: CaseworkerMunicipalityPage,
   [routes.createBusinessApplicant]: BusinessApplicantPage,
   [routes.createPrivateApplicant]: PrivateApplicantPage,
 } as const;
