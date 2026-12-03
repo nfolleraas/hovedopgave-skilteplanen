@@ -40,11 +40,13 @@ export class MunicipalitiesService {
    * exists before updating it. Returns the saved record.
    * @param id - The municipality identifier
    * @param data - The submitted contact details and address
+   * @param employeeNumber - The employee number authorized for this update
    * @returns The saved municipality with its address
    */
   async update(
     id: number,
     data: UpdateMunicipalityDto,
+    employeeNumber: string,
   ): Promise<MunicipalityWithAddress> {
     validateUpdateMunicipality(data);
 
@@ -52,15 +54,10 @@ export class MunicipalitiesService {
       await this.municipalitiesRepository.update(id, data);
 
     if (changedFields.length > 0) {
-      const employeeNumber =
-        process.env.NODE_ENV === 'production'
-          ? null
-          : process.env.MUNICIPALITY_DEMO_EMPLOYEE_NUMBER?.trim() || null;
-
       this.logger.log({
         municipalityId: municipality.id,
         employeeNumber,
-        employeeNumberSource: employeeNumber ? 'mock' : 'unavailable',
+        employeeNumberSource: 'mock',
         timestamp: new Date().toISOString(),
         type: 'municipality',
         change: 'updated',

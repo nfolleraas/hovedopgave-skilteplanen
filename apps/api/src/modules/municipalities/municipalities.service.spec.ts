@@ -38,7 +38,6 @@ function createTestService() {
 describe('MunicipalitiesService', () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    vi.unstubAllEnvs();
   });
 
   it('henter en kommune, der findes', async () => {
@@ -58,8 +57,7 @@ describe('MunicipalitiesService', () => {
     await expect(service.findById(999)).rejects.toThrow(NotFoundException);
   });
 
-  it('logger opdateringen med det konfigurerede mock-medarbejdernummer', async () => {
-    vi.stubEnv('MUNICIPALITY_DEMO_EMPLOYEE_NUMBER', 'DEMO-001');
+  it('logger opdateringen med den godkendte medarbejders nummer', async () => {
     const { service, repository } = createTestService();
     const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     repository.update.mockResolvedValue({
@@ -67,7 +65,7 @@ describe('MunicipalitiesService', () => {
       changedFields: ['email'],
     });
 
-    const result = await service.update(1, municipality);
+    const result = await service.update(1, municipality, 'DEMO-001');
 
     expect(repository.update).toHaveBeenCalledWith(1, municipality);
     expect(result).toEqual(municipality);
@@ -82,32 +80,12 @@ describe('MunicipalitiesService', () => {
     });
   });
 
-  it('bruger ikke mock-medarbejdernummeret i produktion', async () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('MUNICIPALITY_DEMO_EMPLOYEE_NUMBER', 'DEMO-001');
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
-    const { service, repository } = createTestService();
-    repository.update.mockResolvedValue({
-      municipality,
-      changedFields: ['email'],
-    });
-
-    await service.update(1, municipality);
-
-    expect(log).toHaveBeenCalledWith(
-      expect.objectContaining({
-        employeeNumber: null,
-        employeeNumberSource: 'unavailable',
-      }),
-    );
-  });
-
   it('logger ikke en opdatering uden ændringer', async () => {
     const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     const { service, repository } = createTestService();
     repository.update.mockResolvedValue({ municipality, changedFields: [] });
 
-    await expect(service.update(1, municipality)).resolves.toEqual(
+    await expect(service.update(1, municipality, 'DEMO-001')).resolves.toEqual(
       municipality,
     );
     expect(log).not.toHaveBeenCalled();
@@ -117,10 +95,11 @@ describe('MunicipalitiesService', () => {
     const { service, repository } = createTestService();
 
     await expect(
-      service.update(1, {
-        ...municipality,
-        phoneNumber: '1234567',
-      }),
+      service.update(
+        1,
+        { ...municipality, phoneNumber: '1234567' },
+        'DEMO-001',
+      ),
     ).rejects.toThrow(BadRequestException);
 
     expect(repository.update).not.toHaveBeenCalled();
@@ -131,7 +110,7 @@ describe('MunicipalitiesService', () => {
 
     repository.update.mockRejectedValue(new NotFoundException());
 
-    await expect(service.update(999, municipality)).rejects.toThrow(
+    await expect(service.update(999, municipality, 'DEMO-001')).rejects.toThrow(
       NotFoundException,
     );
   });

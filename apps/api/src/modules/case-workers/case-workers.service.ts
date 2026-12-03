@@ -283,17 +283,18 @@ export class CaseWorkersService {
   }
 
   /**
-   * Rejects requests for municipality details outside the demo actor’s municipality.
+   * Authorizes the demo actor to access the requested municipality.
    * @param municipalityId - The requested municipality identifier
-   * @returns Nothing
+   * @returns The authorized superuser’s employee number
    */
-  async requireOwnMunicipality(municipalityId: number): Promise<void> {
-    const ownMunicipalityId = await this.resolveSuperUserMunicipality(
-      this.resolveDemoActor(),
-    );
+  async requireOwnMunicipality(municipalityId: number): Promise<string> {
+    const employeeNumber = this.resolveDemoActor();
+    const ownMunicipalityId =
+      await this.resolveSuperUserMunicipality(employeeNumber);
     if (municipalityId !== ownMunicipalityId) {
       throw new NotFoundException('Kommunen blev ikke fundet');
     }
+    return employeeNumber;
   }
 
   /**

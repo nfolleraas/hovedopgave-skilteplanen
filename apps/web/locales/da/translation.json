@@ -51,13 +51,6 @@
   "address": {
     "label": "Adresse"
   },
-  "admin": {
-    "caseworkers": "Sagsbehandlere",
-    "openMenu": "Åbn administrationsmenu",
-    "overview": "Oversigt",
-    "title": "Administration",
-    "users": "Brugere"
-  },
   "applicantRegistration": {
     "businessTitle": "Opret erhvervsansøger",
     "privateTitle": "Opret privatansøger",
@@ -227,6 +220,7 @@
       "created": "Sagsbehandleren {{name}} er oprettet.",
       "delete": "Slet",
       "deleteNamed": "Slet {{name}}",
+      "deleted": "Sagsbehandleren {{name}} er slettet.",
       "deleting": "Sletter…",
       "deleteConfirmation": "Er du sikker på, at du vil slette {{name}}?",
       "deleteConflict": "Sagsbehandleren kan ikke slettes, fordi det ville bryde en regel.",

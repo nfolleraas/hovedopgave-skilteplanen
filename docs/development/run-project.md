@@ -62,10 +62,10 @@ create or apply database migrations.
 ### Manuel test af opdateringsloggen for UC-024
 
 Start API'et fra repoets rod med en eksisterende demosuperbruger fra den
-kommune, du vil opdatere. Loggens mock-medarbejdernummer sættes separat:
+kommune, du vil opdatere. Loggen bruger den superbruger, som API’et godkender:
 
 ```bash
-CASE_WORKER_DEMO_EMPLOYEE_NUMBER=DEMO001 MUNICIPALITY_DEMO_EMPLOYEE_NUMBER=DEMO001 bun run --cwd apps/api dev
+CASE_WORKER_DEMO_EMPLOYEE_NUMBER=DEMO001 bun run --cwd apps/api dev
 ```
 
 Gem en ændring på sagsbehandlerens kommuneformular, og se opdateringshændelsen

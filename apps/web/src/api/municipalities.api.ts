@@ -29,6 +29,65 @@ export class MunicipalityValidationError extends Error {
 }
 
 /**
+ * Checks whether a JSON value can be inspected for named properties.
+ * @param value - The untrusted API response value
+ * @returns Whether the value is a non-null record
+ */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Checks the municipality and address fields supplied by the API.
+ * @param value - The untrusted API response value
+ * @param id - The requested municipality identifier
+ * @returns Whether the response describes the requested municipality
+ */
+function isMunicipalityDetails(
+  value: unknown,
+  id: number,
+): value is MunicipalityDetails {
+  if (
+    !isRecord(value) ||
+    value.id !== id ||
+    typeof value.name !== 'string' ||
+    typeof value.region !== 'string' ||
+    typeof value.email !== 'string' ||
+    typeof value.phoneNumber !== 'string' ||
+    typeof value.addressId !== 'string' ||
+    !isRecord(value.address)
+  ) {
+    return false;
+  }
+
+  const { address } = value;
+  return (
+    typeof address.uuid === 'string' &&
+    typeof address.street === 'string' &&
+    typeof address.houseNumber === 'string' &&
+    typeof address.postalCode === 'string' &&
+    typeof address.city === 'string'
+  );
+}
+
+/**
+ * Reads and validates the municipality in a successful API response.
+ * @param response - The response from the municipality API
+ * @param id - The requested municipality identifier
+ * @returns The validated municipality and address
+ */
+async function readMunicipality(
+  response: Response,
+  id: number,
+): Promise<MunicipalityDetails> {
+  const value: unknown = await response.json();
+  if (!isMunicipalityDetails(value, id)) {
+    throw new Error('Ugyldige kommuneoplysninger fra API’et');
+  }
+  return value;
+}
+
+/**
  * Fetches a municipality and its address for display in the form. An abort
  * signal lets the caller cancel the request when leaving the page.
  *
@@ -47,7 +106,7 @@ export async function getMunicipality(
     throw new Error('Kunne ikke hente kommunen');
   }
 
-  return response.json();
+  return readMunicipality(response, id);
 }
 
 /**
@@ -70,10 +129,21 @@ export async function updateMunicipality(
 
   if (!response.ok) {
     if (response.status === 400 || response.status === 409) {
-      const body: unknown = await response.json().catch(() => null);
+      const body: unknown = await response.json().catch(
+        /**
+         * Treats an unreadable error response as a generic API failure.
+         * @returns The absence of a readable error response
+         */
+        () => null,
+      );
 
-      if (typeof body === 'object' && body !== null && 'code' in body) {
+      if (isRecord(body)) {
         const code = validationCodes.find(
+          /**
+           * Matches the response code against the supported validation codes.
+           * @param candidate - A supported validation code
+           * @returns Whether the API returned this code
+           */
           (candidate) => candidate === body.code,
         );
         if (code) throw new MunicipalityValidationError(code);
@@ -83,7 +153,7 @@ export async function updateMunicipality(
     throw new Error('Kunne ikke opdatere kommunen');
   }
 
-  return response.json();
+  return readMunicipality(response, id);
 }
 export type Municipality = Pick<MunicipalityDetails, 'id' | 'name'>;
 

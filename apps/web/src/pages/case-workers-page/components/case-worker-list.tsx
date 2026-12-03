@@ -8,7 +8,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { type ReactElement, useEffect, useState } from 'react';
+import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   deleteCaseWorker,
@@ -36,6 +36,19 @@ export default function CaseWorkerList({
   const [editing, setEditing] = useState<CaseWorker>();
   const [createdName, setCreatedName] = useState<string>();
   const [updatedName, setUpdatedName] = useState<string>();
+  const [deletedName, setDeletedName] = useState<string>();
+  const createButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(
+    /**
+     * Focuses the create action after the deleted row leaves the page.
+     * @returns Nothing
+     */
+    function focusAfterDeletion(): void {
+      if (deletedName) createButton.current?.focus();
+    },
+    [deletedName],
+  );
   const [deleting, setDeleting] = useState<CaseWorker>();
   const [deletePending, setDeletePending] = useState(false);
   const [deleteError, setDeleteError] = useState<
@@ -96,6 +109,7 @@ export default function CaseWorkerList({
    */
   function openForm(): void {
     setCreating(true);
+    setDeletedName(undefined);
     setCreatedName(undefined);
     setUpdatedName(undefined);
   }
@@ -116,6 +130,7 @@ export default function CaseWorkerList({
    */
   function openEditForm(worker: CaseWorker): void {
     setEditing(worker);
+    setDeletedName(undefined);
     setUpdatedName(undefined);
   }
 
@@ -126,6 +141,7 @@ export default function CaseWorkerList({
    */
   function openDeleteDialog(worker: CaseWorker): void {
     setDeleteError(undefined);
+    setDeletedName(undefined);
     setDeleting(worker);
   }
 
@@ -141,9 +157,25 @@ export default function CaseWorkerList({
     setDeleteError(undefined);
     try {
       await deleteCaseWorker(employeeNumber);
-      setWorkers((current) =>
-        current?.filter((worker) => worker.employeeNumber !== employeeNumber),
+      setWorkers(
+        /**
+         * Removes the deleted caseworker from the current list.
+         * @param current - The current caseworkers
+         * @returns The caseworkers remaining in the list
+         */
+        (current) =>
+          current?.filter(
+            /**
+             * Keeps caseworkers other than the deleted row.
+             * @param worker - The caseworker to compare
+             * @returns Whether to keep the caseworker
+             */
+            (worker) => worker.employeeNumber !== employeeNumber,
+          ),
       );
+      setCreatedName(undefined);
+      setUpdatedName(undefined);
+      setDeletedName(deleting.name);
       setDeleting(undefined);
     } catch (error) {
       if (error instanceof Error && error.name === 'HttpError403') {
@@ -186,6 +218,33 @@ export default function CaseWorkerList({
     closeForm();
   }
 
+  /**
+   * Replaces the edited row with the saved caseworker and closes the form.
+   * @param worker - The updated caseworker returned by the API
+   * @returns Nothing
+   */
+  function showUpdated(worker: CaseWorker): void {
+    setWorkers(
+      /**
+       * Replaces the matching caseworker in the current list.
+       * @param current - The current caseworkers
+       * @returns The list containing the saved caseworker
+       */
+      (current) =>
+        current?.map(
+          /**
+           * Substitutes the saved caseworker for their previous row.
+           * @param item - The caseworker from the list
+           * @returns The caseworker to display
+           */
+          (item) =>
+            item.employeeNumber === worker.employeeNumber ? worker : item,
+        ),
+    );
+    setUpdatedName(worker.name);
+    closeForm();
+  }
+
   if (loadError) {
     return (
       <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
@@ -208,6 +267,7 @@ export default function CaseWorkerList({
     <Stack spacing={3}>
       <Button
         onClick={openForm}
+        ref={createButton}
         sx={{ alignSelf: 'flex-start' }}
         variant="contained"
       >
@@ -223,6 +283,11 @@ export default function CaseWorkerList({
           {t('caseworker.management.updated', { name: updatedName })}
         </Alert>
       )}
+      {deletedName && (
+        <Alert role="status" severity="success">
+          {t('caseworker.management.deleted', { name: deletedName })}
+        </Alert>
+      )}
       {workers.length === 0 ? (
         <Typography>{t('caseworker.management.empty')}</Typography>
       ) : (
@@ -235,15 +300,7 @@ export default function CaseWorkerList({
       {editing && (
         <CreateCaseWorkerForm
           onCancel={closeForm}
-          onSaved={(worker) => {
-            setWorkers((current) =>
-              current?.map((item) =>
-                item.employeeNumber === worker.employeeNumber ? worker : item,
-              ),
-            );
-            setUpdatedName(worker.name);
-            closeForm();
-          }}
+          onSaved={showUpdated}
           worker={editing}
         />
       )}

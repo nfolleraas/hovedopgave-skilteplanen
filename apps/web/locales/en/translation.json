@@ -51,13 +51,6 @@
   "address": {
     "label": "Address"
   },
-  "admin": {
-    "caseworkers": "Caseworkers",
-    "openMenu": "Open administration menu",
-    "overview": "Overview",
-    "title": "Administration",
-    "users": "Users"
-  },
   "applicantRegistration": {
     "businessTitle": "Register as a business applicant",
     "privateTitle": "Register as a private applicant",
@@ -227,6 +220,7 @@
       "created": "Caseworker {{name}} has been created.",
       "delete": "Delete",
       "deleteNamed": "Delete {{name}}",
+      "deleted": "Caseworker {{name}} has been deleted.",
       "deleting": "Deleting…",
       "deleteConfirmation": "Are you sure you want to delete {{name}}?",
       "deleteConflict": "The caseworker cannot be deleted because it would violate a rule.",

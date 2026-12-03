@@ -420,18 +420,25 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       });
       if (applicationFixture) {
         const { applicantId, applicant } = applicationFixture;
-        await prisma.$transaction(async (tx) => {
-          await tx.feedback.deleteMany({
-            where: { applicationId: caseNumber },
-          });
-          await tx.application.delete({ where: { caseNumber } });
-          if (applicantId) {
-            await tx.applicant.delete({ where: { uuid: applicantId } });
-          }
-          if (applicant?.addressId) {
-            await tx.address.delete({ where: { uuid: applicant.addressId } });
-          }
-        });
+        await prisma.$transaction(
+          /**
+           * Removes the test application and its dependent fixtures together.
+           * @param tx - The active database transaction
+           * @returns Nothing
+           */
+          async (tx) => {
+            await tx.feedback.deleteMany({
+              where: { applicationId: caseNumber },
+            });
+            await tx.application.delete({ where: { caseNumber } });
+            if (applicantId) {
+              await tx.applicant.delete({ where: { uuid: applicantId } });
+            }
+            if (applicant?.addressId) {
+              await tx.address.delete({ where: { uuid: applicant.addressId } });
+            }
+          },
+        );
       }
       if (fixture) {
         await prisma.$transaction([

@@ -53,7 +53,8 @@ export class MunicipalitiesController {
     @Param('id', ParseIntPipe) id: number,
     @Body() data: UpdateMunicipalityDto,
   ): Promise<MunicipalityWithAddress> {
-    await this.caseWorkersService.requireOwnMunicipality(id);
-    return this.municipalitiesService.update(id, data);
+    const employeeNumber =
+      await this.caseWorkersService.requireOwnMunicipality(id);
+    return this.municipalitiesService.update(id, data, employeeNumber);
   }
 }

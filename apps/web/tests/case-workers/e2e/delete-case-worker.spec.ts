@@ -48,6 +48,12 @@ test('removes a caseworker only after confirmation', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Slet' }).click();
   await expect(dialog).toBeHidden();
   await expect(row).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Opret sagsbehandler' }),
+  ).toBeFocused();
+  await expect(page.getByRole('status')).toHaveText(
+    'Sagsbehandleren Anne Müller er slettet.',
+  );
   expect(deleteRequests).toBe(1);
 });
 
