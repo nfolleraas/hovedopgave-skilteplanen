@@ -134,6 +134,18 @@ bun run --filter web dev
 bun run --filter api dev
 ```
 
+For at afprøve profilredigering lokalt, opret en testansøger, og find dens
+`uuid` i tabellen `Applicant` via pgweb. Start derefter udviklingsserverne fra
+roden med testansøgerens ID:
+
+```sh
+NODE_ENV=development DEV_PROFILE_APPLICANT_ID=DIT_TEST_UUID bun run dev
+```
+
+Åbn **Profil** i brugermenuen. Alle, der kan tilgå denne udviklingsinstans,
+kan redigere den valgte testansøger, så brug kun syntetiske testdata. API'et
+kræver begge miljøvariabler for at gøre testprofilen tilgængelig.
+
 ### Per-app scripts
 
 Kør dem fra roden med et workspace-filter, eller med almindelig `bun run` inde
@@ -144,17 +156,18 @@ bun run --filter web lint     # fra roden
 bun run lint                  # inde i apps/web
 ```
 
-| Script       | `web`                     | `api`                    |
-| ------------ | ------------------------- | ------------------------ |
-| `dev`        | Vite dev server med HMR   | `nest start --watch`     |
-| `build`      | `tsc -b && vite build`    | `nest build` til `dist/` |
-| `lint`       | `biome lint .`            | `biome lint .`           |
-| `test`       | Vitest og Playwright      | Vitest unit tests        |
-| `test:unit`  | Enhedstests med Vitest    | –                        |
-| `test:e2e`   | E2E-tests med Playwright  | Vitest e2e tests         |
-| `test:ui`    | Playwright UI             | –                        |
-| `preview`    | serverer produktionsbuild | –                        |
-| `start:prod` | –                         | `node dist/main`         |
+| Script       | `web`                     | `api`                                                  |
+| ------------ | ------------------------- | ------------------------------------------------------ |
+| `dev`        | Vite dev server med HMR   | Genererer Prisma Client og starter NestJS i watch mode |
+| `build`      | `tsc -b && vite build`    | `nest build` til `dist/`                               |
+| `lint`       | `biome lint .`            | `biome lint .`                                         |
+| `test`       | Vitest og Playwright      | Vitest unit tests                                      |
+| `test:unit`  | Enhedstests med Vitest    | –                                                      |
+| `test:e2e`   | E2E-tests med Playwright  | Vitest e2e tests                                       |
+| `test:ui`    | Playwright UI             | –                                                      |
+| `test:api`   | –                         | Vitest API tests                                       |
+| `preview`    | serverer produktionsbuild | –                                                      |
+| `start:prod` | –                         | `node dist/main`                                       |
 
 Se [frontendens testdokumentation](docs/web/README.md#tests) for opsætning af Playwright.
 

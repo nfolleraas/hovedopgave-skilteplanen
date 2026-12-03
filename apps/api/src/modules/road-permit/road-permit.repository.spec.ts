@@ -2,7 +2,6 @@ import { Test } from '@nestjs/testing';
 import { vi } from 'vitest';
 import { Prisma } from '../../generated/prisma/client.js';
 import {
-  ApplicantType,
   ApplicationType,
   Status,
   TrafficChange,
@@ -17,14 +16,10 @@ const applicationData = {
   applicantReference: 'ref-1',
   type: ApplicationType.RoadUsePermit,
   trafficChanges: [TrafficChange.SpeedLimitWorkZone],
-  applicant: {
-    create: {
-      name: 'Test applicant',
-      type: ApplicantType.Business,
-      phoneNumber: '87654321',
-      email: 'applicant@example.com',
-      mitIdKey: '',
-    },
+  roadPermitApplicant: {
+    name: 'Test applicant',
+    phoneNumber: '87654321',
+    email: 'applicant@example.com',
   },
 } satisfies Omit<CreateRoadPermitData, 'roadUsePermit'>;
 

@@ -1,3 +1,5 @@
+import { getDataforsyningenToken } from '../config/env.js';
+
 export interface AddressSuggestion {
   id: string;
   title: string;
@@ -39,7 +41,7 @@ interface AddressSearchResult {
  * @returns The authenticated address lookup URL
  */
 function addressUrl(path: string): URL {
-  const token = import.meta.env.VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN?.trim();
+  const token = getDataforsyningenToken();
   if (!token) throw new Error('Address search is not configured.');
   const url = new URL(path, 'https://adressevaelger.dk/husnumre/');
   url.searchParams.set('token', token);

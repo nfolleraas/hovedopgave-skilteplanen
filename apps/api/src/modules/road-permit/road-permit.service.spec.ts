@@ -57,18 +57,14 @@ describe('RoadPermitService', () => {
         type: ApplicationType.RoadUsePermit,
         trafficChanges: [],
         accessWays: null,
-        applicant: {
-          create: expect.objectContaining({
-            address: {
-              create: {
-                street: 'Testvej',
-                houseNumber: '12B',
-                postalCode: '8000',
-                city: 'Aarhus C',
-              },
-            },
-          }),
-        },
+        roadPermitApplicant: expect.objectContaining({
+          address: {
+            street: 'Testvej',
+            houseNumber: '12B',
+            postalCode: '8000',
+            city: 'Aarhus C',
+          },
+        }),
         roadUsePermit: {
           create: expect.objectContaining({
             isEvent: false,
@@ -170,7 +166,7 @@ describe('RoadPermitService', () => {
       'permit-1',
       expect.objectContaining({
         type: ApplicationType.RoadUsePermitEvent,
-        applicant: { create: expect.objectContaining({ address: undefined }) },
+        roadPermitApplicant: expect.objectContaining({ address: null }),
         roadUsePermit: {
           create: expect.objectContaining({
             isEvent: true,

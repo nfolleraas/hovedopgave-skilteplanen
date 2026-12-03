@@ -39,8 +39,8 @@ bun run --cwd apps/web dev
 bun run --cwd apps/api dev
 ```
 
-The API-only command starts NestJS watch mode. The web-only command starts the
-Vite development server.
+The API-only command generates Prisma Client before starting NestJS watch mode.
+The web-only command starts the Vite development server.
 
 ## Build and validate
 

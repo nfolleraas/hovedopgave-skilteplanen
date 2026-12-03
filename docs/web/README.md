@@ -63,7 +63,7 @@ bun run --filter web test
 | `bun run test:e2e`      | Local Playwright end-to-end tests            |
 | `bun run test:e2e:ci`   | Playwright using the existing CI environment |
 | `bun run test:ui`       | Interactive Playwright runner                |
-| `bun run test`          | Both suites, starting with Vitest            |
+| `bun run test`          | Unit tests and all Playwright projects       |
 
 From the repository root, add `--filter web` after `bun run`.
 
@@ -137,3 +137,29 @@ Reports and failure screenshots/traces are ignored by Git.
 The app's generated starter README is at
 [`apps/web/README.md`](../../apps/web/README.md). The root README is the source
 for shared development instructions.
+
+## Applicant browser tests
+
+The shared `playwright.config.ts` includes the `applicants-chromium` project,
+so `bun run --cwd apps/web test:e2e` runs the applicant tests with the other
+browser projects.
+
+Install Chromium once from the repository root:
+
+```sh
+bun run --cwd apps/web playwright install --with-deps chromium
+```
+
+To run only the applicant project, use this command from the repository root:
+
+```sh
+bun run --cwd apps/web test:e2e -- --project=applicants-chromium
+```
+
+If the test ports are occupied, set `PLAYWRIGHT_API_PORT` and
+`PLAYWRIGHT_WEB_PORT` to free local ports.
+
+The suite uses ports `5190` and `3190`. It requires a PostgreSQL connection
+through `DATABASE_URL` with permission to create databases. It applies the
+project migrations to a temporary database, starts the real API, and drops the
+database after the run. The address and CVR services are mocked in the applicant tests.

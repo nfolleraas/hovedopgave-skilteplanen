@@ -74,19 +74,20 @@ apps/api/
 │   │   │                      repository, DTOs, mapper, and rules
 │   │   └── auth/              Authentication controller, service, DTOs
 │   ├── prisma/                Prisma NestJS module and service
+│   ├── common/                 Shared HTTP validation pipe
 │   ├── app.controller.ts      Root API controller
 │   ├── app.module.ts          Root NestJS module
 │   ├── app.service.ts         Root API service
-│   ├── app.setup.ts           Global prefix and validation pipe
 │   └── main.ts                API bootstrap and HTTP configuration
-├── test/                      API end-to-end tests
+├── test/                      Shared test setup and fixtures
 ├── openapi.json               OpenAPI document
 ├── package.json               API scripts and dependencies
-└── vitest.config*.ts          Unit and end-to-end test configuration
+└── vitest.config*.ts          Unit and API test configuration
 ```
 
 API modules are organized by business capability. A module's controller,
-service, repository, DTOs, and mappers stay together under its module folder.
+service, repository, DTOs, mappers, and unit tests (`*.spec.ts`) stay together
+under its module folder. Feature API tests (`*.api-spec.ts`) live alongside their modules.
 
 ### Web: `apps/web/`
 
@@ -103,12 +104,12 @@ apps/web/
 │   ├── context/               React context providers
 │   ├── hooks/                 Reusable React hooks
 │   ├── lib/                   Shared library integrations
-│   ├── pages/                 Route-level page components and tests
-│   ├── test/                  Test helpers and the happy-dom setup
+│   ├── pages/                 Route-level page components and unit tests
 │   ├── types/                 Shared frontend and API types
 │   ├── utils/                 Small shared utilities
 │   ├── index.css              Global styles
 │   └── main.tsx               Frontend bootstrap
+├── tests/                     Test helpers, domain tests, and Playwright specs
 ├── locales/                   Translation files and i18n scripts
 ├── index.html                 Vite HTML entry point
 ├── package.json               Web scripts and dependencies

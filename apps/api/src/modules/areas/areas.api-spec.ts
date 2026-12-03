@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../../app.module.js';
+import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import {
   ApplicationType,
   RoadOwnership,
@@ -39,13 +40,7 @@ describe.skipIf(!databaseUrl)('Areas API (PostgreSQL)', () => {
     app = fixture.createNestApplication();
     app.setGlobalPrefix('api');
     // The same global pipe as main.ts, which validates the area DTOs.
-    app.useGlobalPipes(
-      new ValidationPipe({
-        forbidNonWhitelisted: true,
-        transform: true,
-        whitelist: true,
-      }),
-    );
+    app.useGlobalPipes(createApiValidationPipe());
     await app.init();
     prisma = fixture.get(PrismaService);
   }, 30_000);

@@ -49,14 +49,21 @@ export function RouteErrorPage(): ReactElement {
   );
 }
 
-/** Renders the shared layout and focuses content after supported route changes. */
+/**
+ * Renders the shared layout and focuses content after supported route changes.
+ * @returns The application navigation, active route, and footer
+ */
 export default function App(): ReactElement {
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const isCreateApplicantPage =
+    pathname === routes.createPrivateApplicant ||
+    pathname === routes.createBusinessApplicant;
   const previousPath = useRef(pathname);
   const hasSkipTarget =
     pathname === routes.home ||
     pathname === routes.application ||
+    pathname === routes.profile ||
     pathname === routes.createRoadPermit;
 
   useEffect(() => {
@@ -76,9 +83,9 @@ export default function App(): ReactElement {
           {t('navigation.skipToMain')}
         </a>
       )}
-      <Navbar />
+      {!isCreateApplicantPage && <Navbar />}
       <Outlet />
-      <Footer />
+      {!isCreateApplicantPage && <Footer />}
     </>
   );
 }
