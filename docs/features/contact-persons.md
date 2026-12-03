@@ -13,10 +13,10 @@ en ansøgning kan have flere aktører.
 
 Typen bestemmer kun, om ansøgeren selv vælger tilgængelighed:
 
-| Type | Tilgængelighed |
-| --- | --- |
-| `ExcavationPermit` (gravetilladelse) | Vælges: dag, aften, nat eller døgn |
-| `RoadUsePermit` (råden over vej) | Altid dag. Systemet sætter den (UC-031 A1, UC-033 A1) |
+| Type                                 | Tilgængelighed                                        |
+| ------------------------------------ | ----------------------------------------------------- |
+| `ExcavationPermit` (gravetilladelse) | Vælges: dag, aften, nat eller døgn                    |
+| `RoadUsePermit` (råden over vej)     | Altid dag. Systemet sætter den (UC-031 A1, UC-033 A1) |
 
 En kontaktperson har én tilgængelighed (`Availability` i Prisma). »Døgn«
 dækker hele døgnet.
@@ -39,13 +39,13 @@ kontaktpersoner (migrationen
 Koden ligger i
 [`apps/api/src/modules/contact-persons/`](../../apps/api/src/modules/contact-persons/).
 
-| Endpoint | Formål | Use case |
-| --- | --- | --- |
-| `GET /api/contact-persons?applicationId=` | Ansøgningens type og status og dens kontaktpersoner. Aktørerne hentes fra `GET /api/actors` | – |
-| `GET /api/contact-persons/:id` | Én kontaktperson | – |
-| `POST /api/contact-persons` | Opret kontaktperson på en aktør | UC-031 |
-| `PATCH /api/contact-persons/:id` | Opdater kontaktperson | UC-033 |
-| `DELETE /api/contact-persons/:id` | Slet kontaktperson | UC-032 |
+| Endpoint                                  | Formål                                                                                      | Use case |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------- | -------- |
+| `GET /api/contact-persons?applicationId=` | Ansøgningens type og status og dens kontaktpersoner. Aktørerne hentes fra `GET /api/actors` | –        |
+| `GET /api/contact-persons/:id`            | Én kontaktperson                                                                            | –        |
+| `POST /api/contact-persons`               | Opret kontaktperson på en aktør                                                             | UC-031   |
+| `PATCH /api/contact-persons/:id`          | Opdater kontaktperson                                                                       | UC-033   |
+| `DELETE /api/contact-persons/:id`         | Slet kontaktperson                                                                          | UC-032   |
 
 Reglerne ligger i
 [`rules/contact-person-rules.ts`](../../apps/api/src/modules/contact-persons/rules/contact-person-rules.ts):
@@ -84,14 +84,14 @@ Alle fejl har formen `{ code, message }`.
 
 ## Web
 
-| Del | Fil |
-| --- | --- |
-| API-kald | [`api/contact-persons.api.ts`](../../apps/web/src/api/contact-persons.api.ts) |
-| Typer | [`types/contact-person.types.ts`](../../apps/web/src/types/contact-person.types.ts) |
-| Redigeringstilstand (reducer) | [`features/contact-persons/contact-person-edit-state.ts`](../../apps/web/src/features/contact-persons/contact-person-edit-state.ts) |
-| Validering (spejler API'ets regler) | [`features/contact-persons/contact-person-validation.ts`](../../apps/web/src/features/contact-persons/contact-person-validation.ts) |
-| Tekstnøgler for enums og telefonformat | [`features/contact-persons/contact-person-labels.ts`](../../apps/web/src/features/contact-persons/contact-person-labels.ts) |
-| Kontaktpersonerne i aktør-trinnet | [`steps/contacts-step/`](../../apps/web/src/pages/application-page/steps/contacts-step/) |
+| Del                                    | Fil                                                                                                                                 |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| API-kald                               | [`api/contact-persons.api.ts`](../../apps/web/src/api/contact-persons.api.ts)                                                       |
+| Typer                                  | [`types/contact-person.types.ts`](../../apps/web/src/types/contact-person.types.ts)                                                 |
+| Redigeringstilstand (reducer)          | [`features/contact-persons/contact-person-edit-state.ts`](../../apps/web/src/features/contact-persons/contact-person-edit-state.ts) |
+| Validering (spejler API'ets regler)    | [`features/contact-persons/contact-person-validation.ts`](../../apps/web/src/features/contact-persons/contact-person-validation.ts) |
+| Tekstnøgler for enums og telefonformat | [`features/contact-persons/contact-person-labels.ts`](../../apps/web/src/features/contact-persons/contact-person-labels.ts)         |
+| Kontaktpersonerne i aktør-trinnet      | [`steps/contacts-step/`](../../apps/web/src/pages/application-page/steps/contacts-step/)                                            |
 
 ### I ansøgningen om råden over vej
 
@@ -156,12 +156,12 @@ Slettes en aktør, sletter API'et også dens kontaktpersoner, og
 
 ## Test
 
-| Slags | Hvor | Kør |
-| --- | --- | --- |
-| API unittest (regler og service) | `apps/api/src/modules/contact-persons/**/*.spec.ts` | `bun run --filter api test` |
-| API e2e (mod databasen i `TEST_DATABASE_URL`, springes over uden) | `apps/api/test/contact-persons.database.e2e-spec.ts` | `TEST_DATABASE_URL="$DATABASE_URL" bun run --cwd apps/api test:api contact-persons` |
-| Web unittest (validering, reducer) | `apps/web/src/features/contact-persons/*.test.ts` | `bun run --filter web test:unit` |
-| Web komponenttest (trinnet i formularen) | `apps/web/src/pages/application-page/steps/contacts-step/contacts-step.test.tsx` | `bun run --filter web test:unit` |
+| Slags                                                              | Hvor                                                                             | Kør                                                                                 |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| API unittest (regler og service)                                   | `apps/api/src/modules/contact-persons/**/*.spec.ts`                              | `bun run --filter api test`                                                         |
+| API-test (mod databasen i `TEST_DATABASE_URL`, springes over uden) | `apps/api/src/modules/contact-persons/contact-persons.api-spec.ts`               | `TEST_DATABASE_URL="$DATABASE_URL" bun run --cwd apps/api test:api contact-persons` |
+| Web unittest (validering, reducer)                                 | `apps/web/src/features/contact-persons/*.test.ts`                                | `bun run --filter web test:unit`                                                    |
+| Web komponenttest (trinnet i formularen)                           | `apps/web/src/pages/application-page/steps/contacts-step/contacts-step.test.tsx` | `bun run --filter web test:unit`                                                    |
 
 - Service-testene bruger en falsk `ContactPersonsRepository`, så de kræver
   ikke databasen.

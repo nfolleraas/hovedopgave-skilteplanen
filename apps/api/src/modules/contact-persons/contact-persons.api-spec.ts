@@ -3,15 +3,15 @@ import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
+import { AppModule } from '../../app.module.js';
 import {
   ActorRole,
   ApplicantType,
   ApplicationType,
   Status,
   TrafficChange,
-} from '../src/generated/prisma/enums.js';
-import { PrismaService } from '../src/modules/prisma/prisma.service.js';
+} from '../../generated/prisma/enums.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 // This suite writes to PostgreSQL. Use a database with migrations applied.
 const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -32,6 +32,10 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
     actorIds: [] as string[],
   };
 
+  /**
+   * Creates an address that is removed after the suite.
+   * @returns The UUID of the created address
+   */
   async function createAddress(): Promise<string> {
     const { uuid } = await prisma.address.create({
       data: {
@@ -45,6 +49,12 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
     return uuid;
   }
 
+  /**
+   * Creates an actor on the application that is removed after the suite.
+   * @param caseNumber - Case number of the application the actor joins
+   * @param name - Name of the actor
+   * @returns The created actor
+   */
   async function createActor(caseNumber: string, name: string) {
     const actor = await prisma.actor.create({
       data: {
@@ -60,7 +70,12 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
     return actor;
   }
 
-  /** A draft application with one actor, unless other values are given. */
+  /**
+   * Creates a draft application with one actor, unless other values are given.
+   * @param suffix - Text that makes the application's name unique
+   * @param options - Optional application type and status
+   * @returns The case number and the application's actor
+   */
   async function createApplication(
     suffix: string,
     {
@@ -103,6 +118,11 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
     email: 'jens@example.com',
   };
 
+  /**
+   * Sends a create request to the contact persons endpoint.
+   * @param body - Request body to send
+   * @returns The pending supertest request
+   */
   function post(body: object) {
     return request(app.getHttpServer()).post('/api/contact-persons').send(body);
   }
