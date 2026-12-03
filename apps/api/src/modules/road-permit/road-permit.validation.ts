@@ -326,7 +326,9 @@ function validateContact(
  * @param value - value
  * @returns The operation result
  */
-export function parseRoadPermitSubmission(value: unknown) {
+export function parseRoadPermitSubmission(
+  value: unknown,
+): CreateRoadPermitDto & { municipalityName: string } {
   submissionShape(value, '');
   const extra = value as CreateRoadPermitDto;
   validateActorDrafts(extra.actors ?? [], true);
