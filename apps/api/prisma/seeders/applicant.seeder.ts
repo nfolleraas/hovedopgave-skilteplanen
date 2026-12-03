@@ -4,7 +4,7 @@ import type {
 } from '../../src/generated/prisma/client.js';
 
 const defaultPrivateMitidUuid = '0f14d45d-cbec-49a4-b666-7805cc4a7cb5';
-const defaultBusinessCvr = '95338926';
+const defaultBusinessCvr = '99674321';
 
 /**
  * Seeds active private and business applicants matching configurable sandbox identities.
@@ -53,10 +53,10 @@ export async function seedApplicants(prisma: PrismaClient): Promise<{
       where: { cvrNumber },
       update: { isActive: true },
       create: {
-        name: 'Testfirma (testansøger)',
+        name: 'Testorganisation nr. 99674321',
         type: 'Business',
         email: 'testfirma@example.test',
-        phoneNumber: '20112255',
+        phoneNumber: '12345678',
         mitIdKey: null,
         cvrNumber,
         isActive: true,
