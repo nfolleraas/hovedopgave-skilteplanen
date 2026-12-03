@@ -65,22 +65,29 @@ apps/api/
 │   ├── schema.prisma          Prisma data model
 │   └── seed.ts                Development seed entry point
 ├── src/
+│   ├── common/                Code shared by modules, such as application types
 │   ├── config/                Application, authentication, and CORS config
+│   ├── generated/prisma/      Generated Prisma Client (not committed)
 │   ├── modules/
 │   │   ├── applicants/        Applicant controller, service, repository, DTOs
-│   │   └── auth/              Authentication module and colocated API tests
+│   │   ├── areas/             Areas (UC-034–036): controller, service,
+│   │   │                      repository, DTOs, mapper, and rules
+│   │   └── security/          Authentication, authorization, and colocated API tests
 │   ├── prisma/                Prisma NestJS module and service
+│   ├── common/                 Shared HTTP validation pipe
 │   ├── app.controller.ts      Root API controller
 │   ├── app.module.ts          Root NestJS module
 │   ├── app.service.ts         Root API service
 │   └── main.ts                API bootstrap and HTTP configuration
+├── test/                      Shared test setup and fixtures
 ├── openapi.json               OpenAPI document
 ├── package.json               API scripts and dependencies
 └── vitest.config*.ts          Unit and API test configuration
 ```
 
 API modules are organized by business capability. A module's controller,
-service, repository, DTOs, and mappers stay together under its module folder.
+service, repository, DTOs, mappers, and unit tests (`*.spec.ts`) stay together
+under its module folder. Feature API tests (`*.api-spec.ts`) live alongside their modules.
 
 ### Web: `apps/web/`
 
@@ -93,15 +100,17 @@ apps/web/
 │   ├── assets/                Imported images and other bundled assets
 │   ├── components/            Reusable layout and UI components
 │   ├── config/                Frontend environment configuration
+│   ├── constants/             Enum values mirrored from the Prisma schema
 │   ├── context/               React context providers
 │   ├── hooks/                 Reusable React hooks
 │   ├── lib/                   Shared library integrations
-│   ├── pages/                 Route-level page components and tests
+│   ├── pages/                 Route-level page components and unit tests
 │   ├── types/                 Shared frontend and API types
 │   ├── utils/                 Small shared utilities
-│   ├── App.tsx                Legacy/root application component
 │   ├── index.css              Global styles
 │   └── main.tsx               Frontend bootstrap
+├── tests/                     Test helpers, domain tests, and Playwright specs
+├── locales/                   Translation files and i18n scripts
 ├── index.html                 Vite HTML entry point
 ├── package.json               Web scripts and dependencies
 └── vite.config.ts             Vite configuration
@@ -116,10 +125,14 @@ building blocks belong under `src/components/`.
 docs/
 ├── agents/                    Agent setup documentation
 ├── api/                       API documentation
-└── technical/                Cross-cutting engineering documentation
-    ├── coding-convention.md   Coding and formatting conventions
-    ├── file-structure.md      This file
-    └── i18n.md                Frontend translation setup and usage
+├── development/               How to run and validate the project
+├── features/                  Feature documentation, such as areas, and
+│                              which code is a placeholder
+├── technical/                 Cross-cutting engineering documentation
+│   ├── coding-convention.md   Coding and formatting conventions
+│   ├── file-structure.md      This file
+│   └── i18n.md                Frontend translation setup and usage
+└── web/                       Web app, accessibility, and stylesheet
 ```
 
 Update this document when a new top-level application, major shared folder, or

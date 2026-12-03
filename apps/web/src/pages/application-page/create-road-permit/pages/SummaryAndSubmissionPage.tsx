@@ -15,7 +15,7 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ReactNode, useEffect, useId, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { visuallyHidden } from '../../../../components/ui/visuallyHidden';
 import type { SavedActor } from '../../../actors-page/actor.types';
@@ -256,10 +256,14 @@ export function SummaryAndSubmissionPage({
       Object.values(validationErrors.municipality).some(Boolean) ||
       Object.values(validationErrors.usage).some(Boolean) ||
       Boolean(validationErrors.actors));
-  const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
-    dateStyle: 'medium',
-    timeZone: 'UTC',
-  });
+  const dateFormat = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+        dateStyle: 'medium',
+        timeZone: 'UTC',
+      }),
+    [i18n.resolvedLanguage],
+  );
   /** Formats a valid date in the selected language using UTC to preserve the calendar day. */
   const formatDate = (date: string) => {
     if (!date) return '';

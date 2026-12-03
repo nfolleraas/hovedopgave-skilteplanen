@@ -13,7 +13,10 @@ container, Vite listens on port `5173` and proxies `/api` requests to the API on
 port `3000`.
 
 The [routing guide](routing.md) explains how URLs map to page components and
-how to register and link to new paths.
+how to register and link to new paths. Feature guides, such as
+[areas](../features/areas.md), are in [`docs/features/`](../features/). The
+[placeholder guide](../features/placeholders.md) explains which parts of the
+application flow are temporary and how to replace them.
 
 The [stylesheet](styles/stylesheet.md) documents the colours, typography, and
 component styles to use when implementing the UI.
@@ -23,9 +26,9 @@ for accessible pages and components, including screen readers, keyboard-only
 navigation, visual accessibility, and clear language for non-technical users.
 
 Address lookups call Adressevælger directly from the browser using the public
-`VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN` setting, also used by the map. Configure
-it in `apps/web/.env` and restart Vite after changing it. CVR lookups call
-APICVR directly. Neither lookup uses the application proxy.
+`VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN` setting, also used by the map and road
+search. Configure it in `apps/web/.env` and restart Vite after changing it.
+CVR lookups call APICVR directly. Neither lookup uses the application proxy.
 
 ## Temporary feature placeholders
 
@@ -49,6 +52,8 @@ Run these from the repository root:
 bun run --cwd apps/web dev
 bun run --cwd apps/web build
 bun run --cwd apps/web lint
+bun run --cwd apps/web test
+bun run --cwd apps/web test:unit
 bun run --cwd apps/web test:e2e
 ```
 
@@ -60,7 +65,7 @@ bun run --cwd apps/web test:e2e
 | `bun run test:e2e`      | Local Playwright end-to-end tests            |
 | `bun run test:e2e:ci`   | Playwright using the existing CI environment |
 | `bun run test:ui`       | Interactive Playwright runner                |
-| `bun run test`          | Both suites, starting with Vitest            |
+| `bun run test`          | Unit tests and all Playwright projects       |
 
 From the repository root, add `--filter web` after `bun run`.
 
@@ -134,3 +139,29 @@ Reports and failure screenshots/traces are ignored by Git.
 The app's generated starter README is at
 [`apps/web/README.md`](../../apps/web/README.md). The root README is the source
 for shared development instructions.
+
+## Applicant browser tests
+
+The shared `playwright.config.ts` includes the `applicants-chromium` project,
+so `bun run --cwd apps/web test:e2e` runs the applicant tests with the other
+browser projects.
+
+Install Chromium once from the repository root:
+
+```sh
+bun run --cwd apps/web playwright install --with-deps chromium
+```
+
+To run only the applicant project, use this command from the repository root:
+
+```sh
+bun run --cwd apps/web test:e2e -- --project=applicants-chromium
+```
+
+If the test ports are occupied, set `PLAYWRIGHT_API_PORT` and
+`PLAYWRIGHT_WEB_PORT` to free local ports.
+
+The suite uses ports `5190` and `3190`. It requires a PostgreSQL connection
+through `DATABASE_URL` with permission to create databases. It applies the
+project migrations to a temporary database, starts the real API, and drops the
+database after the run. The address and CVR services are mocked in the applicant tests.

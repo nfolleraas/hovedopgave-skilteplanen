@@ -26,8 +26,8 @@ import { logout } from '../../../api/auth.api.js';
 import { routes } from '../../../app/router.js';
 
 /**
- * Renders translated navigation and the signed-in session action.
- * @returns The navbar and its logout dialog.
+ * Renders translated navigation, marks the active section, and provides session actions.
+ * @returns The navbar, user menu, and logout dialog.
  */
 export default function Navbar(): ReactElement {
   const { t, i18n } = useTranslation();
@@ -107,6 +107,13 @@ export default function Navbar(): ReactElement {
         onClose={() => setMenuAnchor(null)}
         open={menuOpen}
       >
+        <MenuItem
+          component={Link}
+          onClick={() => setMenuAnchor(null)}
+          to={routes.profile}
+        >
+          {t('navigation.profile')}
+        </MenuItem>
         <MenuItem onClick={() => setMenuAnchor(null)}>
           {t('navigation.settings')}
         </MenuItem>

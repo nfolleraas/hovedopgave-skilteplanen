@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import App, { NotFoundPage } from './app/App.js';
+import App, { NotFoundPage, RouteErrorPage } from './app/App.js';
 import { Providers } from './app/providers.js';
 import { requireSession } from './app/require-session.js';
 import { pages, routes } from './app/router.js';
@@ -18,6 +18,7 @@ if (!root) {
 const router = createBrowserRouter([
   {
     Component: App,
+    ErrorBoundary: RouteErrorPage,
     children: [
       ...Object.entries(pages).map(([path, Component]) => ({
         path,

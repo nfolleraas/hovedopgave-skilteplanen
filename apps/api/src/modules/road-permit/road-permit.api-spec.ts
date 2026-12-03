@@ -1,10 +1,11 @@
-import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { createAuthenticatedApplicant } from '../../../test/fixtures/authenticated-applicant.js';
 import { roadPermitSubmission } from '../../../test/fixtures/road-permit.js';
 import { AppModule } from '../../app.module.js';
+import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import { Status, TrafficChange } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -23,13 +24,7 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
     }).compile();
     app = fixture.createNestApplication();
     app.setGlobalPrefix('api');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        forbidNonWhitelisted: true,
-        transform: true,
-        whitelist: true,
-      }),
-    );
+    app.useGlobalPipes(createApiValidationPipe());
     await app.init();
     prisma = fixture.get(PrismaService);
     authenticated = await createAuthenticatedApplicant(app);
@@ -83,6 +78,18 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
       .set('Cookie', authenticated.cookie)
       .send({ roadMarking: dto.roadMarking })
       .expect(200);
+    // Submission uses the areas already saved on the draft.
+    await request(app.getHttpServer())
+      .post('/api/areas')
+      .send({
+        applicationId: caseNumber,
+        roadName: 'Adamsgade',
+        roadOwnership: 'Municipality',
+        postalCode: '5000',
+        houseNumberFrom: '5',
+        houseNumberTo: '31',
+      })
+      .expect(201);
 
     const submissions = await Promise.all([
       request(app.getHttpServer())

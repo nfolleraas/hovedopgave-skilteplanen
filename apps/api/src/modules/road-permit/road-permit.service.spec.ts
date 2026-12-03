@@ -63,16 +63,14 @@ describe('RoadPermitService', () => {
         type: ApplicationType.RoadUsePermit,
         trafficChanges: [],
         accessWays: null,
-        areas: {
-          create: {
-            roadName: 'Adamsgade',
-            houseNumberFrom: '5',
-            houseNumberTo: '31',
-            postalCode: '5000',
-            city: 'Odense C',
-            alternativeDescription: 'Along the pavement',
+        roadPermitApplicant: expect.objectContaining({
+          address: {
+            street: 'Testvej',
+            houseNumber: '12B',
+            postalCode: '8000',
+            city: 'Aarhus C',
           },
-        },
+        }),
         applicant: { connect: { uuid: 'test-applicant' } },
         municipality: { connect: { id: 10017 } },
         roadUsePermit: {
@@ -95,6 +93,8 @@ describe('RoadPermitService', () => {
       }),
       applicationScope,
     );
+    // The areas are saved on the draft before submission, not from the form.
+    expect(repository.submit.mock.calls[0][1]).not.toHaveProperty('areas');
   });
 
   it.each([
@@ -177,6 +177,7 @@ describe('RoadPermitService', () => {
       expect.objectContaining({
         type: ApplicationType.RoadUsePermitEvent,
         applicant: { connect: { uuid: 'test-applicant' } },
+        roadPermitApplicant: expect.objectContaining({ address: null }),
         roadUsePermit: {
           create: expect.objectContaining({
             isEvent: true,
