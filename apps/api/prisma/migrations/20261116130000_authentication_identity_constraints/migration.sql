@@ -6,7 +6,7 @@ UPDATE "Administrator"
 SET "email" = LOWER(BTRIM("email"));
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Applicant_cvrNumber_key" ON "Applicant"("cvrNumber");
+CREATE UNIQUE INDEX IF NOT EXISTS "Applicant_cvrNumber_key" ON "Applicant"("cvrNumber");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Applicant_mitIdKey_key" ON "Applicant"("mitIdKey");
