@@ -55,5 +55,8 @@ PostgreSQL and applies migrations before running the API integration suite.
 - [Modules and seeders](modules-and-seeders.md): feature module structure,
   validation responsibilities, dependency injection, root-module registration,
   and generic Prisma seeder examples.
+- [Areas](../features/areas.md): the areas endpoints and their rules.
 - [Contact persons](../features/contact-persons.md): the contact persons
   endpoints and their rules.
+- [Placeholders](../features/placeholders.md): what the areas depend on
+  and how to merge them with the other features.

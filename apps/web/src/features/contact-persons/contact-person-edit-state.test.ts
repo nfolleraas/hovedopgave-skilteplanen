@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
+import { Availability } from '../../constants/domain-enums.js';
 import type { ContactPerson } from '../../types/contact-person.types.js';
-import { Availability } from '../../types/prisma-enums.js';
 import {
   type ContactPersonEditAction,
   type ContactPersonEditState,

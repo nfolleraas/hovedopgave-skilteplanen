@@ -4,6 +4,7 @@ import {
   saveRoadPermitDraft,
   submitRoadPermitApplication,
 } from '../../../api/roadPermit.api';
+import type { SavedActor } from '../../actors-page/actor.types';
 import type { CompanyInformation, SubmissionStatus } from './formTypes';
 import type {
   RoadPermitApplication,
@@ -23,13 +24,6 @@ export const exampleApplicant: CompanyInformation = {
   email: 'kontakt@example.com',
   companyPhone: '34567890',
   cvr: '00000000',
-};
-
-export const exampleDocument = {
-  name: 'Test Dokument',
-  DocumentType: 'Skilteplan',
-  Doc_URL: '/testDokument',
-  DateForUpload: '21-10-2001',
 };
 
 export type WriteFailure =
@@ -82,9 +76,17 @@ function getRejectedSelection(
   }
 }
 
+/**
+ * Saves permit drafts and submits actors through the legacy contact fields.
+ * @param caseNumber - The application draft's case number
+ * @param currentDraft - The current permit form snapshot
+ * @param actors - The actors saved for the application
+ * @returns The permit write state and action handlers
+ */
 export function useRoadPermitWrites(
   caseNumber: string,
   currentDraft: RoadPermitDraft,
+  actors: SavedActor[],
 ) {
   const [submissionStatus, setSubmissionStatus] =
     useState<SubmissionStatus>('idle');
@@ -122,12 +124,18 @@ export function useRoadPermitWrites(
     }
   }
 
-  async function handleSubmit(confirmed: boolean) {
+  /**
+   * Submits the completed permit with the primary actor as legacy contact data.
+   * @param confirmed - Whether the applicant confirmed the summary
+   * @returns A promise that resolves after the submission attempt
+   */
+  async function handleSubmit(confirmed: boolean): Promise<void> {
     if (!confirmed || writePending.current || submissionStatus === 'success')
       return;
 
     const { title, municipalityName, materials, usageDetails, roadMarking } =
       currentDraft;
+    const [primaryActor] = actors;
     const application: RoadPermitApplication = {
       title,
       municipalityName,
@@ -137,7 +145,11 @@ export function useRoadPermitWrites(
         postalCode: usageDetails.postalCode.trim(),
         city: usageDetails.city.trim(),
       },
-      documentPlaceholder: exampleDocument,
+      contactInformation: {
+        name: primaryActor?.name ?? '',
+        phone: primaryActor?.phoneNumber ?? '',
+        email: primaryActor?.email ?? '',
+      },
       roadMarking,
       applicant: exampleApplicant,
       confirmed,

@@ -1,9 +1,9 @@
+import { Availability } from '../constants/domain-enums.js';
 import {
   ActorRole,
   type ActorSubmission,
   type SavedActor,
 } from '../pages/actors-page/actor.types.js';
-import { Availability } from '../types/prisma-enums.js';
 import { apiClient } from './client.api.js';
 
 /**

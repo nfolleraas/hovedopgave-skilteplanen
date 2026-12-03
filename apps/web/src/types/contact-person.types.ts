@@ -1,5 +1,5 @@
+import type { Availability } from '../constants/domain-enums.js';
 import type { WizardApplication } from './application.types.js';
-import type { Availability } from './prisma-enums.js';
 
 /** Contact person as returned by the contact persons API. */
 export interface ContactPerson {

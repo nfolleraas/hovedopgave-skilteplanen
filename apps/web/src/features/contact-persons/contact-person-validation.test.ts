@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
+import { ApplicationType, Availability } from '../../constants/domain-enums.js';
 import type { ContactPersonFormValues } from '../../types/contact-person.types.js';
-import { ApplicationType, Availability } from '../../types/prisma-enums.js';
 import {
   canDeleteContactPerson,
   canEditContactPersons,

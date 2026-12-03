@@ -12,10 +12,63 @@ import { reportError } from '../../../lib/report-error.js';
 
 interface AddressSearchProps {
   disabled?: boolean;
+  variant?: 'applicant';
   error?: string;
   initialAddress?: VerifiedAddress;
   initialAddressId?: string;
   onChange: (address: VerifiedAddress | null, id: string | null) => void;
+}
+
+interface AddressSearchFeedbackOptions {
+  isApplicant: boolean;
+  failed: boolean;
+  noMatches: boolean;
+  pending: boolean;
+  error?: string;
+  translate: (key: string) => string;
+}
+
+/**
+ * Selects translated address field feedback for the current search state.
+ * @param options - Search state, variant, and translation callback
+ * @returns The translated search status, hint, and field feedback
+ */
+function getAddressSearchFeedback(options: AddressSearchFeedbackOptions): {
+  helperText: string | undefined;
+  searchHint: string;
+  searchStatus: string;
+} {
+  const {
+    isApplicant,
+    failed,
+    noMatches,
+    pending,
+    error,
+    translate: t,
+  } = options;
+  const searchHint = isApplicant
+    ? t('applicantRegistration.addressHint')
+    : t('actors.addressSearchHint');
+  const searchStatus = isApplicant
+    ? t('applicantRegistration.addressSearching')
+    : t('actors.addressSearching');
+
+  let helperText = error;
+  if (failed) {
+    helperText = isApplicant
+      ? t('applicantRegistration.errors.addressSearch')
+      : t('actors.errors.addressLookup');
+  } else if (!error) {
+    if (noMatches) {
+      helperText = t('applicantRegistration.errors.addressNoMatches');
+    } else if (pending) {
+      helperText = searchStatus;
+    } else if (!isApplicant) {
+      helperText = searchHint;
+    }
+  }
+
+  return { helperText, searchHint, searchStatus };
 }
 
 /**
@@ -30,8 +83,12 @@ export function AddressSearch({
   initialAddress,
   initialAddressId,
   onChange,
+  variant,
 }: AddressSearchProps): ReactElement {
   const { t } = useTranslation();
+  const isApplicant = variant === 'applicant';
+  const size = isApplicant ? 'medium' : 'small';
+  const [searched, setSearched] = useState(false);
   const initialAddressOption = initialAddress
     ? {
         id: initialAddressId ?? 'saved-address',
@@ -59,7 +116,10 @@ export function AddressSearch({
           query.trim(),
           controller.signal,
         );
-        if (!controller.signal.aborted) setOptions(suggestions);
+        if (!controller.signal.aborted) {
+          setOptions(suggestions);
+          setSearched(true);
+        }
       } catch (error: unknown) {
         if (!controller.signal.aborted) {
           reportError('Address search failed', error);
@@ -81,6 +141,7 @@ export function AddressSearch({
    * Replaces the search text, cancelling pending requests and clearing the
    * previously verified address.
    * @param text - Replacement address search text
+   * @returns Nothing
    */
   function changeQuery(text: string): void {
     searchController.current?.abort();
@@ -89,6 +150,7 @@ export function AddressSearch({
     setOptions([]);
     setSelected(null);
     setFailed(false);
+    setSearched(false);
     setResolving(false);
     setSearching(text.trim().length >= 3);
     onChange(null, null);
@@ -98,6 +160,7 @@ export function AddressSearch({
    * Clears the selection, refines the search, or resolves a house-number
    * suggestion, publishing the address only if its lookup is still current.
    * @param option - Selected suggestion, or null to clear the selection
+   * @returns A promise that resolves after any address lookup
    */
   async function selectAddress(
     option: AddressSuggestion | null,
@@ -107,7 +170,8 @@ export function AddressSearch({
       return;
     }
     if (option.searchText) {
-      changeQuery(`${option.searchText} `);
+      if (isApplicant && option.searchText === query.trim()) return;
+      changeQuery(isApplicant ? option.searchText : `${option.searchText} `);
       return;
     }
     searchController.current?.abort();
@@ -134,29 +198,32 @@ export function AddressSearch({
     }
   }
 
-  const helperText = failed
-    ? t('actors.errors.addressLookup')
-    : (error ??
-      (searching || resolving
-        ? t('actors.addressSearching')
-        : t('actors.addressSearchHint')));
+  const pending = searching || resolving;
+  const noMatches = isApplicant && searched && options.length === 0;
+  const { helperText, searchHint, searchStatus } = getAddressSearchFeedback({
+    isApplicant,
+    failed,
+    noMatches,
+    pending,
+    error,
+    translate: t,
+  });
 
   return (
     <Autocomplete
-      autoHighlight
+      autoHighlight={!isApplicant}
       clearText={t('actors.addressClear')}
       closeText={t('actors.addressClose')}
       disabled={disabled}
       filterOptions={(suggestions) => suggestions}
+      getOptionKey={(option) => option.id}
       getOptionLabel={(option) => option.title}
       inputValue={query}
       isOptionEqualToValue={(option, value) => option.id === value.id}
-      loading={searching || resolving}
-      loadingText={t('actors.addressSearching')}
+      loading={pending}
+      loadingText={searchStatus}
       noOptionsText={
-        query.trim().length < 3
-          ? t('actors.addressSearchHint')
-          : t('actors.addressNoMatches')
+        query.trim().length < 3 ? searchHint : t('actors.addressNoMatches')
       }
       onChange={(_event, option) => void selectAddress(option)}
       onInputChange={(_event, text, reason) => {
@@ -167,16 +234,27 @@ export function AddressSearch({
       renderInput={(params) => (
         <TextField
           {...params}
-          error={Boolean(error) || failed}
+          error={Boolean(error) || failed || noMatches}
           helperText={helperText}
           label={t('actors.address')}
           name="address"
-          placeholder={t('actors.addressPlaceholder')}
+          placeholder={
+            isApplicant
+              ? t('applicantRegistration.addressPlaceholder')
+              : t('actors.addressPlaceholder')
+          }
           required
-          size="small"
+          size={size}
+          slotProps={{
+            ...params.slotProps,
+            htmlInput: {
+              ...params.slotProps.htmlInput,
+              maxLength: isApplicant ? 73 : undefined,
+            },
+          }}
         />
       )}
-      size="small"
+      size={size}
       value={selected}
     />
   );

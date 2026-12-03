@@ -1,6 +1,7 @@
 import { Box, MenuItem, TextField } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Availability } from '../../../../constants/domain-enums.js';
 import {
   availabilityLabelKeys,
   contactPersonFieldLabelKeys,
@@ -15,7 +16,6 @@ import type {
   ContactPersonFormField,
   ContactPersonFormValues,
 } from '../../../../types/contact-person.types.js';
-import { Availability } from '../../../../types/prisma-enums.js';
 import { labelAboveSlots } from '../../components/form-field-helpers.js';
 import { contactFieldId } from './contact-step-ids.js';
 

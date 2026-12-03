@@ -3,11 +3,11 @@ import Feature from 'ol/Feature.js';
 import LineString from 'ol/geom/LineString.js';
 import { fromLonLat } from 'ol/proj.js';
 import { describe, expect, it, vi } from 'vitest';
+import { lookupAddressDetails } from '../../src/api/addresses.api';
 import { findRoadName } from '../../src/components/ui/map/findRoadName';
 import { findRoadRange } from '../../src/components/ui/map/findRoadRange';
-import { getAddressData } from '../../src/utils/adressevaelger';
 
-vi.mock('../../src/utils/adressevaelger');
+vi.mock('../../src/api/addresses.api');
 vi.mock('../../src/components/ui/map/findRoadName');
 
 const endpoints = [
@@ -43,23 +43,14 @@ function resolveRange(endPostcode = '5000', endRoadCode = '0106') {
       });
     }),
   );
-  vi.mocked(getAddressData).mockImplementation(async (id) => {
+  vi.mocked(lookupAddressDetails).mockImplementation(async (id) => {
     const end = id === '1';
     return {
-      husnummer: {
-        vejnavn: end && endRoadCode !== '0106' ? 'Nearby road' : 'Adamsgade',
-        husnummertekst: end ? '5A' : '31',
-        postnummer: end
-          ? {
-              postnr: endPostcode,
-              navn: endPostcode === '5000' ? 'Odense C' : 'Odense V',
-            }
-          : { postnr: '5000', navn: 'Odense C' },
-        navngivenvejkommunedel: {
-          kommune: '0461',
-          vejkode: end ? endRoadCode : '0106',
-        },
-      },
+      street: end && endRoadCode !== '0106' ? 'Nearby road' : 'Adamsgade',
+      houseNumber: end ? '5A' : '31',
+      postalCode: end ? endPostcode : '5000',
+      city: end && endPostcode !== '5000' ? 'Odense V' : 'Odense C',
+      roadCodes: { municipality: '0461', road: end ? endRoadCode : '0106' },
     };
   });
   return findRoadRange(road, line, projection, new AbortController().signal);

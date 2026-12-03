@@ -4,6 +4,7 @@ import {
   HttpStatus,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { ApplicationType, Status } from '../../generated/prisma/enums.js';
@@ -12,7 +13,9 @@ import type { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import type { CreateRoadPermitData } from './mappers/road-permit.mapper.js';
 
 const editableDraft = {
-  type: ApplicationType.RoadUsePermit,
+  type: {
+    in: [ApplicationType.RoadUsePermit, ApplicationType.RoadUsePermitEvent],
+  },
   status: Status.Draft,
   roadUsePermit: null,
 } satisfies Prisma.ApplicationWhereInput;
@@ -47,6 +50,15 @@ export class RoadPermitRepository {
         throw new ConflictException(
           'The application is no longer an editable draft.',
         );
+      }
+      // The areas are saved on the draft before submission (UC-034).
+      if (!(await prisma.area.count({ where: { applicationId: id } }))) {
+        throw new UnprocessableEntityException({
+          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+          error: 'Unprocessable Entity',
+          message: 'The application must have at least one area.',
+          code: 'AREAS_REQUIRED',
+        });
       }
       // Contact persons are saved separately, through /api/contact-persons.
       const contactPersons = await prisma.contactPerson.count({
@@ -97,7 +109,9 @@ export class RoadPermitRepository {
     return drafts.map(({ caseNumber, title, type, roadUsePermit }) => ({
       caseNumber,
       title,
-      canResume: type === editableDraft.type && roadUsePermit === null,
+      canResume:
+        editableDraft.type.in.some((allowedType) => allowedType === type) &&
+        roadUsePermit === null,
     }));
   }
 
@@ -105,7 +119,12 @@ export class RoadPermitRepository {
   async findOne(id: string) {
     const draft = await this.prisma.application.findFirst({
       where: { ...editableDraft, caseNumber: id },
-      select: { caseNumber: true, status: true, roadPermitDraft: true },
+      select: {
+        caseNumber: true,
+        type: true,
+        status: true,
+        roadPermitDraft: true,
+      },
     });
     if (!draft) throw new NotFoundException('Road-permit draft not found.');
     return draft;

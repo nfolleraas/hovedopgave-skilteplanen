@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { createApiValidationPipe } from '../src/common/api-validation.pipe.js';
 import {
   ActorRole,
   ApplicantType,
@@ -101,13 +102,7 @@ describe('ActorsService database write', () => {
     }).compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        forbidNonWhitelisted: true,
-        transform: true,
-        whitelist: true,
-      }),
-    );
+    app.useGlobalPipes(createApiValidationPipe());
     await app.init();
   }, 30_000);
 

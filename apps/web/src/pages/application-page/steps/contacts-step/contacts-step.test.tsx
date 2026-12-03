@@ -8,7 +8,7 @@ import {
 } from '../../../../test/fake-contact-persons-api.js';
 import { renderWithProviders } from '../../../../test/render.js';
 import type { ContactPersonApplication } from '../../../../types/contact-person.types.js';
-import { ActorRole } from '../../../../types/prisma-enums.js';
+import { ActorRole } from '../../../actors-page/actor.types.js';
 import { useApplicationActors } from '../../../actors-page/use-application-actors.js';
 import { ContactPersonsPage } from '../../create-road-permit/pages/ContactPersonsPage.js';
 import { useContactPersons } from '../../create-road-permit/useContactPersons.js';

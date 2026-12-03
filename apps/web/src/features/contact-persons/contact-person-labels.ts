@@ -1,5 +1,5 @@
+import type { Availability } from '../../constants/domain-enums.js';
 import type { ContactPersonFormField } from '../../types/contact-person.types.js';
-import type { Availability } from '../../types/prisma-enums.js';
 
 // The availability labels live in locales/*/translation.json under
 // `wizard.enums`.

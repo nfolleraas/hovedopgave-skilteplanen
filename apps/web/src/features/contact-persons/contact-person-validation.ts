@@ -1,10 +1,10 @@
+import { ApplicationType, type Status } from '../../constants/domain-enums.js';
 import type {
   ContactPerson,
   ContactPersonFormField,
   ContactPersonFormValues,
   ContactPersonInput,
 } from '../../types/contact-person.types.js';
-import { ApplicationType, type Status } from '../../types/prisma-enums.js';
 
 // These rules mirror
 // apps/api/src/modules/contact-persons/rules/contact-person-rules.ts, which

@@ -7,4 +7,5 @@ export default {
   // verifies that both catalogs are complete and aligned.
   keepRemoved: true,
   createOldCatalogs: false,
+  sort: true,
 };

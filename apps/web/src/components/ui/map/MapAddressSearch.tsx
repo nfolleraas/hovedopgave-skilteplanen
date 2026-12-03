@@ -17,13 +17,16 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getAddressData, searchAddresses } from '../../../utils/adressevaelger';
+import {
+  lookupAddressDetails,
+  searchAddresses,
+} from '../../../api/addresses.api';
 import { visuallyHidden } from '../visuallyHidden';
 
 const maxQueryLength = 73;
-const minQueryLength = 2;
+const minQueryLength = 3;
 const suggestionLimit = 5;
-const searchDelay = 250;
+const searchDelay = 300;
 
 type SearchMatch = { addressId?: string; label: string };
 type SearchResponse = { matches: SearchMatch[]; failed?: true };
@@ -31,15 +34,11 @@ type AddressPoint = [number, number];
 
 /** Returns a limited set of unique address suggestions from Adressevælger. */
 async function findAddresses(text: string, signal: AbortSignal) {
-  const results = await searchAddresses(text, signal, {
-    limit: suggestionLimit,
-  });
+  const results = await searchAddresses(text, signal);
   const matches = new Map<string, SearchMatch>();
-  for (const { type, id, titel } of results) {
-    if (!titel || (type === 'husnummer' && !id)) continue;
-
-    const addressId = type === 'husnummer' ? id : undefined;
-    matches.set(addressId ?? titel, { addressId, label: titel });
+  for (const { id, title, searchText } of results) {
+    const addressId = searchText ? undefined : id;
+    matches.set(addressId ?? title, { addressId, label: title });
     if (matches.size === suggestionLimit) break;
   }
   return [...matches.values()];
@@ -50,18 +49,9 @@ async function locateAddress(
   addressId: string,
   signal: AbortSignal,
 ): Promise<AddressPoint> {
-  const data = await getAddressData<{
-    husnummer?: {
-      adgangspunkt?: {
-        geometri?: { coordinates?: number[] };
-      };
-    };
-  }>(encodeURIComponent(addressId), new URLSearchParams(), signal);
-  const [x, y] = data.husnummer?.adgangspunkt?.geometri?.coordinates ?? [];
-  if (!Number.isFinite(x) || !Number.isFinite(y)) {
-    throw new Error('Address location is missing');
-  }
-  return [x, y];
+  const address = await lookupAddressDetails(addressId, signal);
+  if (!address.coordinates) throw new Error('Address location is missing');
+  return address.coordinates;
 }
 
 type LocationState = 'locating' | 'error' | null;

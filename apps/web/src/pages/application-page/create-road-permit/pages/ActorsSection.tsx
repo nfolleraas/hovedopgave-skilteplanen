@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogTitle } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 import { useRef, useState } from 'react';
+import type { ApplicationType } from '../../../../types/application.types.js';
 import type { SavedActor } from '../../../actors-page/actor.types.js';
 import { ActorForm } from '../../../actors-page/actor-form.js';
 import type { ActorsPageContext } from '../../../actors-page/actors-page.context.js';
@@ -10,12 +11,14 @@ import ActorsPage from '../../../actors-page/index.js';
 export function ActorsSection({
   context,
   renderContacts,
+  applicationType,
 }: {
   context: ActorsPageContext;
   renderContacts: (actor: SavedActor) => ReactNode;
+  applicationType?: ApplicationType;
 }): ReactElement {
   const [editor, setEditor] = useState<SavedActor | 'create' | null>(null);
-  // Only read when the dialog closes, so changing it needs no re-render.
+  // Read only in handlers, so it does not need to rerender the dialog.
   const isSaving = useRef(false);
 
   return (
@@ -41,6 +44,7 @@ export function ActorsSection({
         <DialogContent>
           {editor && (
             <ActorForm
+              applicationType={applicationType}
               initialActor={editor === 'create' ? undefined : editor}
               key={editor === 'create' ? 'create' : editor.uuid}
               onCancel={() => setEditor(null)}

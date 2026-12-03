@@ -4,12 +4,13 @@ import {
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { axiosClient } from '../api/client.api.js';
+import { Availability } from '../constants/domain-enums.js';
 import type { SavedActor } from '../pages/actors-page/actor.types.js';
+import { ActorRole } from '../pages/actors-page/actor.types.js';
 import type {
   ContactPerson,
   ContactPersonApplication,
 } from '../types/contact-person.types.js';
-import { ActorRole, Availability } from '../types/prisma-enums.js';
 
 /** An actor without its contact persons, which the fake keeps separately. */
 type TestActor = Omit<SavedActor, 'contactPersons'>;

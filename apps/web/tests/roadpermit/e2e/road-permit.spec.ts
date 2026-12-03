@@ -22,6 +22,29 @@ async function startDraft(page: Page) {
   return caseNumber;
 }
 
+/** Locates Parkvej on the map, draws a stretch on it and returns the dialog that saves it as an area. */
+async function drawParkvej(page: Page) {
+  await page.getByRole('button', { name: 'Search the map' }).click();
+  await page
+    .getByRole('combobox', { name: 'Address', exact: true })
+    .fill('Parkvej 12');
+  await page.getByRole('option', { name: mapAddress }).click();
+  await expect(page.getByText(`Map centered on ${mapAddress}.`)).toBeAttached();
+
+  const map = page.getByRole('region', { name: 'Map of the area of use' });
+  await page
+    .getByRole('button', { name: 'Draw road stretch', exact: true })
+    .click();
+  const area = await map.boundingBox();
+  if (!area) throw new Error('Map is not visible.');
+  await map.click({ position: { x: area.width / 2 - 60, y: area.height / 2 } });
+  await expect(
+    page.getByText('Choose the end point on the road.'),
+  ).toBeVisible();
+  await map.click({ position: { x: area.width / 2 + 60, y: area.height / 2 } });
+  return page.getByRole('dialog', { name: 'Add road as an area' });
+}
+
 async function chooseMunicipality(page: Page) {
   await page
     .getByRole('searchbox', { name: 'Search for a municipality' })
@@ -144,27 +167,38 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await chooseMunicipality(page);
   await next.click();
 
-  await page.getByRole('combobox', { name: /type of use/i }).click();
-  await page.getByRole('option', { name: 'Construction work' }).click();
-  await page.getByLabel('Start date').fill('2030-11-16');
-  await page.getByLabel('End date').fill('2030-11-15');
   await next.click();
   await expect(validation).toContainText(
-    'The end date cannot be before the start date.',
+    'The application must have at least one area.',
   );
-  await page.getByLabel('End date').fill('2030-11-18');
-  const roadField = page.getByRole('combobox', { name: /^road\b/i });
-  await roadField.fill('Parkvej');
+  const dialog = await drawParkvej(page);
+  await dialog.getByRole('combobox', { name: /road status/i }).click();
+  await page.getByRole('option', { name: 'Municipal road' }).click();
+  await dialog.getByRole('combobox', { name: /type of use/i }).click();
+  await page.getByRole('option', { name: 'Construction work' }).click();
+  await dialog.getByLabel('Start date').fill('2030-11-16');
+  await dialog.getByLabel('End date').fill('2030-11-15');
+  const saveArea = dialog.getByRole('button', { name: 'Save area' });
+  await saveArea.click();
   await expect(
-    page.getByRole('option', { name: 'Parkvej, 2750 Ballerup' }),
+    dialog.getByText('The end date cannot be before the start date.'),
   ).toBeVisible();
-  await page.getByRole('option', { name: 'Parkvej, 5260 Odense S' }).click();
-  await expect(page.getByLabel('Postal code')).toHaveValue('5260');
-  await expect(page.getByLabel('City', { exact: false })).toHaveValue(
-    'Odense S',
-  );
-  await page.getByLabel('House number from').fill('12');
-  await page.getByLabel('House number to').fill('20');
+  await dialog.getByLabel('End date').fill('2030-11-18');
+  await saveArea.click();
+  await expect(dialog).toBeHidden();
+
+  // The new area still needs its road element and measurements.
+  await next.click();
+  await expect(validation).toContainText('Area 1 · Parkvej is missing');
+  await page.getByRole('button', { name: 'Edit Area 1 · Parkvej' }).click();
+  await page.getByRole('combobox', { name: /road element/i }).click();
+  await page.getByRole('option', { name: 'Pavement' }).click();
+  await page.getByRole('combobox', { name: /road side/i }).click();
+  await page.getByRole('option', { name: 'Right' }).click();
+  await page.getByLabel(/^length/i).fill('18');
+  await page.getByLabel(/^width/i).fill('0,6');
+  await page.getByRole('button', { name: 'Save area' }).click();
+  await expect(page.getByText('Area 1 · Parkvej was saved.')).toBeVisible();
   await next.click();
 
   await page.getByRole('combobox', { name: /material type/i }).click();
@@ -251,8 +285,38 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await page.getByRole('checkbox', { name: 'Type B', exact: true }).check();
   await next.click();
   await expect(
-    page.getByRole('heading', { name: 'Attachments for the application' }),
+    page.getByRole('heading', { name: 'Documents and sign plans' }),
   ).toBeVisible();
+  const signPlanDocumentId = randomUUID();
+  await page.route('**/api/sign-plans', (route) =>
+    route.fulfill({ json: { documentId: signPlanDocumentId }, status: 201 }),
+  );
+  await page.route(`**/api/documents/${signPlanDocumentId}`, (route) =>
+    route.fulfill({
+      json: {
+        applicationId: caseNumber,
+        date: '2030-11-16T00:00:00.000Z',
+        documentType: 'SignPlan',
+        name: 'required-sign-plan.pdf',
+        url: '/previews/required-sign-plan.pdf',
+        uuid: signPlanDocumentId,
+      },
+    }),
+  );
+  await page.getByRole('button', { name: 'Add signplan' }).click();
+  const signPlanDialog = page.getByRole('dialog', { name: 'Add signplan' });
+  await signPlanDialog.locator('input[type="file"]').setInputFiles({
+    name: 'required-sign-plan.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%%EOF'),
+  });
+  await expect(
+    signPlanDialog.getByText('Upload complete. 1 file was uploaded.'),
+  ).toBeVisible();
+  await signPlanDialog
+    .getByRole('button', { name: 'Close add signplan' })
+    .click();
+  await expect(signPlanDialog).toBeHidden();
   await next.click();
 
   await expect(
@@ -344,7 +408,7 @@ test('recovers the map layer list after a failed request', async ({ page }) => {
   await expect(layers.getByRole('alert')).toBeHidden();
 });
 
-test('locates an address and transfers a drawn road stretch to the form', async ({
+test('locates an address and saves a drawn road stretch as an area', async ({
   page,
 }) => {
   await mockMapServices(page);
@@ -353,40 +417,27 @@ test('locates an address and transfers a drawn road stretch to the form', async 
     .getByRole('navigation', { name: 'Application steps' })
     .getByRole('button', { name: 'Usage details' })
     .click();
-  await page.getByRole('button', { name: 'Search the map' }).click();
-  await page
-    .getByRole('combobox', { name: 'Address', exact: true })
-    .fill('Parkvej 12');
-  await page.getByRole('option', { name: mapAddress }).click();
-  await expect(page.getByText(`Map centered on ${mapAddress}.`)).toBeAttached();
 
-  const map = page.getByRole('region', { name: 'Map of the area of use' });
-  await page
-    .getByRole('button', { name: 'Draw road stretch', exact: true })
-    .click();
-  const area = await map.boundingBox();
-  if (!area) throw new Error('Map is not visible.');
-  await map.click({ position: { x: area.width / 2 - 60, y: area.height / 2 } });
-  await expect(
-    page.getByText('Choose the end point on the road.'),
-  ).toBeVisible();
-  await map.click({ position: { x: area.width / 2 + 60, y: area.height / 2 } });
-
-  const confirm = page.getByRole('dialog', {
-    name: 'Confirm road and house numbers',
-  });
-  await expect(confirm.getByLabel(/^road\b/i)).toHaveValue('Parkvej');
-  await expect(confirm.getByLabel('House number from')).toHaveValue('12');
-  await expect(confirm.getByLabel('House number to')).toHaveValue('20');
-  await confirm.getByRole('button', { name: 'Confirm', exact: true }).click();
-  await expect(confirm).toBeHidden();
-  await expect(page.getByRole('combobox', { name: /^road\b/i })).toHaveValue(
+  const dialog = await drawParkvej(page);
+  await expect(dialog.getByRole('textbox', { name: 'Road' })).toHaveValue(
     'Parkvej',
   );
-  await expect(page.getByLabel('House number from')).toHaveValue('12');
-  await expect(page.getByLabel('House number to')).toHaveValue('20');
-  await expect(page.getByLabel('Postal code')).toHaveValue('5260');
-  await expect(page.getByLabel('City', { exact: false })).toHaveValue(
+  await expect(dialog.getByLabel('House number from')).toHaveValue('12');
+  await expect(dialog.getByLabel('House number to')).toHaveValue('20');
+  await expect(dialog.getByLabel('Postal code')).toHaveValue('5260');
+  await expect(dialog.getByLabel('City', { exact: false })).toHaveValue(
     'Odense S',
   );
+  await dialog.getByRole('combobox', { name: /road status/i }).click();
+  await page.getByRole('option', { name: 'Municipal road' }).click();
+  await dialog.getByRole('combobox', { name: /type of use/i }).click();
+  await page.getByRole('option', { name: 'Construction work' }).click();
+  await dialog.getByLabel('Start date').fill('2030-11-16');
+  await dialog.getByLabel('End date').fill('2030-11-18');
+  await dialog.getByRole('button', { name: 'Save area' }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole('region', { name: 'Area 1 Parkvej' }),
+  ).toBeVisible();
 });

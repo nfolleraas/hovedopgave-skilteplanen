@@ -49,7 +49,8 @@ apps/api/src/modules/<feature>/
 
 Use `mappers/` when the API response has a different shape from the Prisma
 model, and `rules/` when business rules are large enough to test on their own.
-The [contact persons module](../../apps/api/src/modules/contact-persons/) uses both.
+The [areas module](../../apps/api/src/modules/areas/) and the
+[contact persons module](../../apps/api/src/modules/contact-persons/) use both.
 
 The generated resource may include additional files, such as a spec file or an
 `entities/` folder. Keep the spec file when tests are needed, but remove
@@ -125,7 +126,7 @@ Each layer validates only what it is responsible for:
 - DTOs describe and check the request shape with `class-validator`
   decorators: types, required fields, enum values, formats, and maximum
   lengths. The global `ValidationPipe` in
-  [`app.setup.ts`](../../apps/api/src/app.setup.ts) runs these checks before
+  [`main.ts`](../../apps/api/src/main.ts) runs these checks before
   the controller is called. It also needs the decorators to strip and reject
   unknown properties (`whitelist` and `forbidNonWhitelisted`), so every DTO
   property must have at least one decorator.
@@ -188,7 +189,7 @@ export class ModuleNameService {
 // module-name.repository.ts
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
 
 @Injectable()
 export class ModuleNameRepository {
@@ -258,7 +259,7 @@ apps/api/
 ├── prisma7.config.ts           Prisma CLI paths, datasource, and seed command
 └── src/
     ├── generated/prisma/       Generated Prisma Client; do not edit manually
-    └── modules/prisma/
+    └── prisma/
         ├── prisma.module.ts    Global NestJS module
         └── prisma.service.ts   NestJS-managed Prisma Client
 ```
@@ -312,7 +313,7 @@ warnings before committing the migration.
 
 ### PrismaService and dependency injection
 
-[`PrismaService`](../../apps/api/src/modules/prisma/prisma.service.ts) extends
+[`PrismaService`](../../apps/api/src/prisma/prisma.service.ts) extends
 the generated `PrismaClient`. It reads `DATABASE_URL`, creates the PostgreSQL
 adapter, connects during Nest's module initialization, and disconnects during
 module shutdown:
@@ -333,14 +334,14 @@ export class PrismaService
 }
 ```
 
-[`PrismaModule`](../../apps/api/src/modules/prisma/prisma.module.ts) is marked
+[`PrismaModule`](../../apps/api/src/prisma/prisma.module.ts) is marked
 `@Global()`, provides `PrismaService`, and exports it. Feature repositories can
 therefore inject the one application-managed client without importing
 `PrismaModule` in their feature module:
 
 ```ts
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
 
 @Injectable()
 export class ModuleNameRepository {
@@ -385,14 +386,14 @@ Run them from `apps/api`. Do not rely on the workspace-filter form from the
 repository root for Prisma commands; Prisma's relative configuration and schema
 paths are resolved more reliably from the API workspace.
 
-| Script | What it does | When to use it |
-| --- | --- | --- |
-| `db:format` | Formats the Prisma schema files. | After editing `.prisma` files or before reviewing a schema change. |
-| `db:generate` | Generates the type-safe Prisma Client into `src/generated/prisma/`. | After changing the schema, before TypeScript code uses the new model or enum. The API `build` script runs this automatically. |
-| `db:seed` | Runs the seed command configured in `prisma7.config.ts`, which executes `prisma/seed.ts` and all registered seeders. | To populate or refresh development data. Seeders should be safe to run repeatedly. |
-| `db:migrate` | Creates a development migration from schema changes and applies all pending migrations. | During local development after changing the schema. Review the generated SQL. |
-| `db:deploy` | Applies committed pending migrations without creating new ones. | Deployment and CI environments. Do not use it to develop a new schema change. |
-| `db:reset` | Drops or resets the development database, reapplies all migrations, and runs seeders. | Only when intentionally rebuilding a development database. This destroys local database data. |
+| Script        | What it does                                                                                                         | When to use it                                                                                                                |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `db:format`   | Formats the Prisma schema files.                                                                                     | After editing `.prisma` files or before reviewing a schema change.                                                            |
+| `db:generate` | Generates the type-safe Prisma Client into `src/generated/prisma/`.                                                  | After changing the schema, before TypeScript code uses the new model or enum. The API `build` script runs this automatically. |
+| `db:seed`     | Runs the seed command configured in `prisma7.config.ts`, which executes `prisma/seed.ts` and all registered seeders. | To populate or refresh development data. Seeders should be safe to run repeatedly.                                            |
+| `db:migrate`  | Creates a development migration from schema changes and applies all pending migrations.                              | During local development after changing the schema. Review the generated SQL.                                                 |
+| `db:deploy`   | Applies committed pending migrations without creating new ones.                                                      | Deployment and CI environments. Do not use it to develop a new schema change.                                                 |
+| `db:reset`    | Drops or resets the development database, reapplies all migrations, and runs seeders.                                | Only when intentionally rebuilding a development database. This destroys local database data.                                 |
 
 Examples from `apps/api`:
 
@@ -521,4 +522,3 @@ try {
 Do not instantiate a second `PrismaClient` inside an individual seeder. The
 shared client from `seed.ts` ensures all seeders use the same connection and
 that the entry point controls cleanup.
-

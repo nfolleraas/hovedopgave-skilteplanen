@@ -15,7 +15,12 @@ import {
   MasterDetailGrid,
 } from '../../../components/layout/masterDetail/masterDetail';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
+import type { ApplicationType } from '../../../types/application.types';
 import { useApplicationActors } from '../../actors-page/use-application-actors';
+import { getAreaStepErrors } from '../../areas-page/areas-step/area-step-state.js';
+import { useApplicationAreas } from '../../areas-page/use-application-areas.js';
+import DocumentsPage from '../../documents-page';
+import { useDocuments } from '../../documents-page/hooks/use-documents';
 import { DraftSaveBar, UnsavedDraftDialog } from './DraftControls';
 import {
   getRejectionErrors,
@@ -32,7 +37,6 @@ import {
 } from './formTypes';
 import { ChooseMunicipalityAndTitlePage } from './pages/ChooseMunicipalityAndTitlePage';
 import { ContactPersonsPage } from './pages/ContactPersonsPage';
-import { DocumentsAndDrawingsPage } from './pages/DocumentsAndDrawingsPage';
 import { MaterialsPage } from './pages/MaterialsPage';
 import { RoadMarkingPage } from './pages/RoadMarkingPage';
 import { SummaryAndSubmissionPage } from './pages/SummaryAndSubmissionPage';
@@ -42,15 +46,12 @@ import type {
   RoadPermitDraftSnapshot,
 } from './RoadPermitApplication.types';
 import { useContactPersons } from './useContactPersons';
-import {
-  exampleApplicant,
-  exampleDocument,
-  useRoadPermitWrites,
-} from './useRoadPermitWrites';
+import { exampleApplicant, useRoadPermitWrites } from './useRoadPermitWrites';
 import { useUnsavedDraftNavigation } from './useUnsavedDraftNavigation';
 import {
   hasMaterialDraft,
   validateMunicipalityAndTitle,
+  validateRequiredSignPlan,
   validateUsageDetails,
 } from './validation';
 
@@ -129,9 +130,21 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
       </Box>
     );
   }
-  return <RoadPermitForm caseNumber={caseNumber} draft={result.draft} />;
+  return (
+    <RoadPermitForm
+      applicationType={result.applicationType}
+      caseNumber={caseNumber}
+      draft={result.draft}
+    />
+  );
 }
 
+/**
+ * Loads a list of choices once, and again when retry is called.
+ * @param load - Loads the choices
+ * @returns The choices (undefined while loading, null after a failure) and a
+ * retry function
+ */
 function usePermitChoices<T>(load: () => Promise<T[]>) {
   const [choices, setChoices] = useState<T[] | null>();
 
@@ -232,9 +245,11 @@ function canSubmitForm(
 
 /** Owns the editable form values and connects them to the permit steps. */
 function RoadPermitForm({
+  applicationType,
   caseNumber,
   draft,
 }: {
+  applicationType: ApplicationType;
   caseNumber: string;
   draft: RoadPermitDraftSnapshot;
 }) {
@@ -259,6 +274,9 @@ function RoadPermitForm({
   // Contact persons are saved one by one through their own API.
   const contacts = useContactPersons(caseNumber, actorContext);
   const [roadMarking, setRoadMarking] = useState(initial.roadMarking);
+  const documentsState = useDocuments(caseNumber);
+
+  const areas = useApplicationAreas(caseNumber);
 
   const [confirmed, setConfirmed] = useState(false);
   const currentDraft: RoadPermitDraft = {
@@ -279,7 +297,7 @@ function RoadPermitForm({
     saveStatus,
     submissionFailure,
     submissionStatus,
-  } = useRoadPermitWrites(caseNumber, currentDraft);
+  } = useRoadPermitWrites(caseNumber, currentDraft, actorContext.actors);
   const { blocker, saveAndLeave } = useUnsavedDraftNavigation(
     hasUnsavedChanges,
     handleSave,
@@ -310,6 +328,11 @@ function RoadPermitForm({
     unavailableMaterial?.message ??
     trafficChangeError;
   const usageErrors = validateUsageDetails(usageDetails, t);
+  // Until the areas are loaded, the step has no saved area.
+  const areaErrors =
+    areas.load.status === 'ready'
+      ? getAreaStepErrors(t, areas.load.application.type, areas.state)
+      : [t('areas.summary.noAreas')];
   const actorError = actorContext.isLoading
     ? t('permit.actors.loading')
     : actorContext.loadFailed
@@ -325,6 +348,9 @@ function RoadPermitForm({
       roadMarking,
       confirmed,
     });
+  const signPlanErrors = getValidationErrors(
+    validateRequiredSignPlan(documentsState.documents, t),
+  );
 
   const categories: DetailItem[] = [
     {
@@ -351,11 +377,12 @@ function RoadPermitForm({
     {
       id: 'usage-details',
       label: t('permit.steps.usage'),
-      validationErrors: getValidationErrors(usageErrors),
+      validationErrors: [...getValidationErrors(usageErrors), ...areaErrors],
       content: (showErrors) => (
         <UsageDetailsPage
-          errors={showErrors ? usageErrors : undefined}
+          areas={areas}
           onChange={setUsageDetails}
+          showErrors={showErrors}
           value={usageDetails}
         />
       ),
@@ -379,10 +406,14 @@ function RoadPermitForm({
     },
     {
       id: 'actors',
-      label: t('permit.steps.contact'),
+      label: t('actors.title'),
       validationErrors: contactErrors,
       content: (
-        <ContactPersonsPage actorContext={actorContext} contacts={contacts} />
+        <ContactPersonsPage
+          actorContext={actorContext}
+          applicationType={applicationType}
+          contacts={contacts}
+        />
       ),
     },
 
@@ -404,9 +435,16 @@ function RoadPermitForm({
       ),
     },
     {
-      id: 'documents-and-drawings',
-      label: t('permit.steps.documents'),
-      content: <DocumentsAndDrawingsPage />,
+      id: 'documents',
+      label: t('documents.title'),
+      validationErrors: signPlanErrors,
+      content: (
+        <DocumentsPage
+          applicationId={caseNumber}
+          documentsState={documentsState}
+          listHeadingLevel="h3"
+        />
+      ),
     },
     {
       id: 'summary-and-submission',
@@ -422,7 +460,7 @@ function RoadPermitForm({
           confirmationError={showErrors ? confirmationError : undefined}
           confirmed={confirmed}
           contactPersons={contactPersons}
-          documentToUpload={exampleDocument}
+          documentsState={documentsState}
           materials={materials}
           municipalityName={municipalityName}
           onConfirmedChange={setConfirmed}
