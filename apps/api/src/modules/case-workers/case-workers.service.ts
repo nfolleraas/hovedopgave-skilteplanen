@@ -22,7 +22,11 @@ const namePattern = /^[\p{L}\p{M} '\u2019-]+$/u;
 const emailPattern =
   /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
 
-/** Validates and normalizes the fields shared by creation and update. */
+/**
+ * Validates and normalizes the fields shared by creation and update.
+ * @param data - The submitted caseworker details
+ * @returns The normalized caseworker details
+ */
 function validateDetails(data: UpdateCaseWorkerDto): UpdateCaseWorkerDto {
   const name =
     typeof data?.name === 'string' ? data.name.trim().normalize('NFC') : '';
@@ -58,17 +62,29 @@ function validateDetails(data: UpdateCaseWorkerDto): UpdateCaseWorkerDto {
 export class CaseWorkersService {
   private readonly logger = new Logger(CaseWorkersService.name);
 
-  /** Injects the repository used for permission checks and persistence. */
+  /**
+   * Injects the repository used for permission checks and persistence.
+   * @param repository - The caseworker data repository
+   */
   constructor(private readonly repository: CaseWorkersRepository) {}
 
-  /** Lists the caseworkers in the acting superuser’s municipality. */
+  /**
+   * Lists the caseworkers in the acting superuser’s municipality.
+   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * @returns The caseworkers in the superuser’s municipality
+   */
   async findAll(actorEmployeeNumber: string): Promise<CaseWorkerDetails[]> {
     const municipalityId =
       await this.resolveSuperUserMunicipality(actorEmployeeNumber);
     return this.repository.findAllByMunicipality(municipalityId);
   }
 
-  /** Retrieves caseworker details within the acting superuser’s municipality. */
+  /**
+   * Retrieves caseworker details within the acting superuser’s municipality.
+   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * @param employeeNumber - The selected caseworker’s employee number
+   * @returns The selected caseworker
+   */
   async findOne(
     actorEmployeeNumber: string,
     employeeNumber: string,
@@ -86,7 +102,12 @@ export class CaseWorkersService {
     return caseWorker;
   }
 
-  /** Validates and creates a caseworker in the superuser’s municipality. */
+  /**
+   * Validates and creates a caseworker in the superuser’s municipality.
+   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * @param data - The submitted caseworker details
+   * @returns The created caseworker
+   */
   async create(
     actorEmployeeNumber: string,
     data: CreateCaseWorkerDto,
@@ -140,7 +161,13 @@ export class CaseWorkersService {
     );
   }
 
-  /** Updates a caseworker in the actor’s municipality and logs the change. */
+  /**
+   * Updates a caseworker in the actor’s municipality and logs the change.
+   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * @param employeeNumber - The selected caseworker’s employee number
+   * @param data - The submitted caseworker details
+   * @returns The updated caseworker
+   */
   async update(
     actorEmployeeNumber: string,
     employeeNumber: string,
@@ -184,7 +211,12 @@ export class CaseWorkersService {
     }
   }
 
-  /** Deletes another caseworker in the actor’s municipality and logs the outcome. */
+  /**
+   * Deletes another caseworker in the actor’s municipality and logs the outcome.
+   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * @param employeeNumber - The selected caseworker’s employee number
+   * @returns Nothing
+   */
   async delete(
     actorEmployeeNumber: string,
     employeeNumber: string,
@@ -250,7 +282,11 @@ export class CaseWorkersService {
     }
   }
 
-  /** Rejects requests for municipality details outside the demo actor’s municipality. */
+  /**
+   * Rejects requests for municipality details outside the demo actor’s municipality.
+   * @param municipalityId - The requested municipality identifier
+   * @returns Nothing
+   */
   async requireOwnMunicipality(municipalityId: number): Promise<void> {
     const ownMunicipalityId = await this.resolveSuperUserMunicipality(
       this.resolveDemoActor(),
@@ -260,7 +296,10 @@ export class CaseWorkersService {
     }
   }
 
-  /** Resolves a server-configured actor only in development and tests. */
+  /**
+   * Resolves a server-configured actor only in development and tests.
+   * @returns The configured demo employee number
+   */
   resolveDemoActor(): string {
     const environment = process.env.NODE_ENV;
     const employeeNumber = process.env.CASE_WORKER_DEMO_EMPLOYEE_NUMBER?.trim();
@@ -277,7 +316,11 @@ export class CaseWorkersService {
     return employeeNumber;
   }
 
-  /** Resolves the municipality after checking the actor’s superuser status. */
+  /**
+   * Resolves the municipality after checking the actor’s superuser status.
+   * @param employeeNumber - The selected caseworker’s employee number
+   * @returns The acting superuser’s municipality identifier
+   */
   private async resolveSuperUserMunicipality(
     employeeNumber: string,
   ): Promise<number> {

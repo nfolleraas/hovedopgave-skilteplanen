@@ -36,7 +36,12 @@ const namePattern = /^[\p{L}\p{M} '\u2019-]+$/u;
 const emailPattern =
   /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
 
-/** Returns invalid fields in focus order. Credentials are required only on creation. */
+/**
+ * Validates caseworker details and returns invalid fields in focus order.
+ * @param input - The submitted caseworker details
+ * @param creating - Whether the form requires new credentials
+ * @returns The fields that failed validation
+ */
 function validateCaseWorker(
   input: CaseWorkerInput,
   creating: boolean,
@@ -57,7 +62,11 @@ function validateCaseWorker(
   return errors;
 }
 
-/** Uses the same dialog for creating and editing a caseworker. */
+/**
+ * Provides a dialog for creating or editing a caseworker.
+ * @param props - The save and cancel handlers and optional caseworker to edit
+ * @returns The caseworker form dialog
+ */
 export default function CreateCaseWorkerForm({
   onCancel,
   onSaved,
@@ -69,12 +78,19 @@ export default function CreateCaseWorkerForm({
   const [saving, setSaving] = useState(false);
   const nameInput = useRef<HTMLInputElement>(null);
 
-  /** Moves focus to the first field after the dialog opens. */
+  /**
+   * Moves focus to the first field after the dialog opens.
+   * @returns Nothing
+   */
   function focusFirstField(): void {
     nameInput.current?.focus();
   }
 
-  /** Preserves the submitted values and focuses the first field with an error. */
+  /**
+   * Submits valid caseworker details or focuses the first invalid field.
+   * @param event - The form submission event
+   * @returns Nothing
+   */
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
   ): Promise<void> {
@@ -156,7 +172,7 @@ export default function CreateCaseWorkerForm({
           ? t('caseworker.management.update')
           : t('caseworker.management.create')}
       </DialogTitle>
-      <form className="record-form" noValidate onSubmit={handleSubmit}>
+      <form noValidate onSubmit={handleSubmit}>
         <DialogContent dividers>
           <Stack spacing={2}>
             {failure && (

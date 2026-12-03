@@ -79,6 +79,8 @@
       "create": "Create caseworker",
       "created": "Caseworker {{name}} has been created.",
       "delete": "Delete",
+      "deleteNamed": "Delete {{name}}",
+      "deleting": "Deleting…",
       "deleteConfirmation": "Are you sure you want to delete {{name}}?",
       "deleteConflict": "The caseworker cannot be deleted because it would violate a rule.",
       "deleteForbidden": "You are not allowed to delete this caseworker.",
@@ -114,6 +116,7 @@
       "title": "Caseworkers",
       "update": "Update caseworker",
       "updateAction": "Update",
+      "updateNamed": "Update {{name}}",
       "updated": "{{name}} has been updated.",
       "updateSaveError": "Could not update the caseworker. Try again.",
       "yes": "Yes"
@@ -207,20 +210,10 @@
     "title": "Log in"
   },
   "municipality": {
-    "create": {
+    "update": {
       "addressError": "Select a valid address with a house number.",
       "cancel": "Cancel",
       "email": "Email",
-      "error": "Could not create municipality",
-      "name": "Municipality name",
-      "nameFormat": "Use only letters and spaces between words.",
-      "phoneNumber": "Phone number",
-      "region": "Region",
-      "save": "Save municipality",
-      "success": "Municipality created successfully",
-      "title": "Create municipality"
-    },
-    "update": {
       "emailInUse": "The email address is already used by another municipality.",
       "invalidEmail": "Enter a valid email address.",
       "invalidPhoneNumber": "The phone number must contain 8 digits.",
@@ -228,6 +221,7 @@
       "loadError": "Could not load the municipality. Check the URL or try again.",
       "loading": "Loading municipality details…",
       "noChanges": "There are no changes to save.",
+      "phoneNumber": "Phone number",
       "phoneNumberInUse": "The phone number is already used by another municipality.",
       "save": "Save changes",
       "saveError": "Could not save the changes. Try again.",

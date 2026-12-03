@@ -5,7 +5,6 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
 
 export type MunicipalityWithAddress = Prisma.MunicipalityGetPayload<{
@@ -23,13 +22,14 @@ interface MunicipalityUpdateResult {
 export class MunicipalitiesRepository {
   /**
    * Uses the shared Prisma service that manages the database connection.
+   * @param prisma - The shared database client
    */
   constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Looks up a municipality and includes its address.
-   *
    * @returns The municipality, or null when the ID does not exist.
+   * @param id - The municipality identifier
    */
   findById(id: number): Promise<MunicipalityWithAddress | null> {
     return this.prisma.municipality.findUnique({
@@ -39,38 +39,22 @@ export class MunicipalitiesRepository {
   }
 
   /**
-   * Creates the municipality and a new address in one database operation.
-   * Returns the municipality with its associated address.
-   */
-  create(data: CreateMunicipalityDto): Promise<MunicipalityWithAddress> {
-    return this.prisma.municipality.create({
-      data: {
-        name: data.name,
-        region: data.region,
-        email: data.email,
-        phoneNumber: data.phoneNumber,
-        address: {
-          create: {
-            street: data.address.street,
-            houseNumber: data.address.houseNumber,
-            postalCode: data.address.postalCode,
-            city: data.address.city,
-          },
-        },
-      },
-      include: { address: true },
-    });
-  }
-
-  /**
    * Compares and saves the editable fields in the same transaction so the
    * returned field names describe the saved update.
+   * @param id - The municipality identifier
+   * @param data - The submitted contact details and address
+   * @returns The updated municipality and the changed field names
    */
   update(
     id: number,
     data: UpdateMunicipalityDto,
   ): Promise<MunicipalityUpdateResult> {
     return this.prisma.$transaction(
+      /**
+       * Saves contact and address changes and detects conflicting contact details.
+       * @param tx - The active database transaction
+       * @returns The saved municipality and changed field names
+       */
       async (tx) => {
         const current = await tx.municipality.findUnique({
           where: { id },

@@ -1,14 +1,10 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
 import {
   MunicipalitiesRepository,
   type MunicipalityWithAddress,
 } from './municipalities.repository.js';
-import {
-  validateCreateMunicipality,
-  validateUpdateMunicipality,
-} from './municipalities.validator.js';
+import { validateUpdateMunicipality } from './municipalities.validator.js';
 
 @Injectable()
 export class MunicipalitiesService {
@@ -17,6 +13,7 @@ export class MunicipalitiesService {
   /**
    * Receives the repository that performs database operations for
    * municipalities.
+   * @param municipalitiesRepository - The municipality data repository
    */
   constructor(
     private readonly municipalitiesRepository: MunicipalitiesRepository,
@@ -24,7 +21,8 @@ export class MunicipalitiesService {
 
   /**
    * Looks up the municipality and includes its address.
-   *
+   * @param id - The municipality identifier
+   * @returns The municipality with its address
    * @throws NotFoundException if the ID does not match a municipality.
    */
   async findById(id: number): Promise<MunicipalityWithAddress> {
@@ -38,28 +36,11 @@ export class MunicipalitiesService {
   }
 
   /**
-   * Validates the creation request and saves the municipality with its
-   * address. Returns the record saved by the database.
-   */
-  async create(data: CreateMunicipalityDto): Promise<MunicipalityWithAddress> {
-    validateCreateMunicipality(data);
-
-    const municipality = await this.municipalitiesRepository.create(data);
-
-    this.logger.log({
-      municipalityName: municipality.name,
-      timestamp: new Date().toISOString(),
-      type: 'municipality',
-      change: 'created',
-      municipalityId: municipality.id,
-    });
-
-    return municipality;
-  }
-
-  /**
    * Validates the contact details and address and checks that the municipality
    * exists before updating it. Returns the saved record.
+   * @param id - The municipality identifier
+   * @param data - The submitted contact details and address
+   * @returns The saved municipality with its address
    */
   async update(
     id: number,

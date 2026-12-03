@@ -1,9 +1,7 @@
 import { BadRequestException, HttpStatus } from '@nestjs/common';
-import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
 
 type MunicipalityValidationCode =
-  | 'invalidName'
   | 'invalidEmail'
   | 'invalidPhoneNumber'
   | 'invalidAddress'
@@ -13,7 +11,12 @@ type MunicipalityValidationCode =
 const emailPattern =
   /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
 
-/** Includes a stable code so clients can translate validation messages. */
+/**
+ * Includes a stable code so clients can translate validation messages.
+ * @param code - The stable code for the invalid field
+ * @param message - The error message returned by the API
+ * @returns The validation exception
+ */
 function validationError(
   code: MunicipalityValidationCode,
   message: string,
@@ -28,6 +31,8 @@ function validationError(
 
 /**
  * Checks that the input is an object before the validator reads its fields.
+ * @param value - The input to inspect
+ * @returns Whether the input is a non-null object
  */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -35,30 +40,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * Accepts a string with at least one non-whitespace character.
+ * @param value - The input to inspect
+ * @returns Whether the input contains non-whitespace text
  */
 function hasText(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
 /**
- * Requires a municipality name made of letters separated by spaces.
- */
-function validateName(data: unknown): asserts data is Record<string, unknown> {
-  if (!isRecord(data) || !hasText(data.name)) {
-    throw validationError('invalidName', 'Kommunens navn skal udfyldes');
-  }
-
-  if (!/^(?:\p{L}\p{M}*)+(?: +(?:\p{L}\p{M}*)+)*$/u.test(data.name)) {
-    throw validationError(
-      'invalidName',
-      'Kommunens navn må kun indeholde bogstaver og mellemrum mellem ord',
-    );
-  }
-}
-
-/**
  * Checks the email format and requires a phone number with eight digits.
- *
+ * @param data - The contact fields to validate
+ * @returns Nothing
  * @throws BadRequestException if either contact field is invalid.
  */
 function validateContact(data: Record<string, unknown>): void {
@@ -81,6 +73,9 @@ function validateContact(data: Record<string, unknown>): void {
  * Checks the street, house number, postal code, and city. Uses the caller’s
  * error message for missing fields and a separate message for an invalid
  * postal code format.
+ * @param address - The submitted address
+ * @param missingAddressMessage - The message for missing address fields
+ * @returns Nothing
  */
 function validateAddress(
   address: unknown,
@@ -105,28 +100,10 @@ function validateAddress(
 }
 
 /**
- * Validates the name, region, contact details, and address before creation.
- * Successful validation narrows the input type to CreateMunicipalityDto.
- *
- * @throws BadRequestException if any required field is invalid.
- */
-export function validateCreateMunicipality(
-  data: unknown,
-): asserts data is CreateMunicipalityDto {
-  validateName(data);
-
-  if (!hasText(data.region)) {
-    throw new BadRequestException('Region skal udfyldes');
-  }
-
-  validateContact(data);
-  validateAddress(data.address, 'Kommunens adresse skal udfyldes');
-}
-
-/**
  * Validates the email address, phone number, and address before an update.
  * Successful validation narrows the input type to UpdateMunicipalityDto.
- *
+ * @param data - The submitted contact details and address
+ * @returns Nothing
  * @throws BadRequestException if any required field is invalid.
  */
 export function validateUpdateMunicipality(

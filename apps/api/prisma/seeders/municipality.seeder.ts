@@ -7,6 +7,8 @@ const demoAddressId = '54f6636e-b097-45b7-9991-c83a59b01805';
 
 /**
  * Creates a demo municipality for manual testing and preserves edits on reruns.
+ * @param prisma - The development database client
+ * @returns The seeded demo municipality
  */
 export async function seedMunicipality(
   prisma: PrismaClient,
@@ -138,7 +140,11 @@ const municipalities = [
   { id: 10098, name: 'Morsø', region: 'Nordjylland' },
 ];
 
-/** Seeds the municipality choices with fixed IDs and preserves existing records. */
+/**
+ * Seeds the municipality choices with fixed IDs and preserves existing records.
+ * @param prisma - The development database client
+ * @returns The identifiers of the seeded municipalities
+ */
 export async function seedMunicipalities(
   prisma: PrismaClient,
 ): Promise<{ id: number }[]> {

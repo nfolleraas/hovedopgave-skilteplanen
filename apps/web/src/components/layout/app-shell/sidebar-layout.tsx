@@ -14,6 +14,8 @@ interface SidebarLayoutProps {
  * Shows a persistent sidebar on larger screens and a drawer on mobile.
  * Supplies a callback to close the drawer after navigation and a skip link to
  * the main content.
+ * @param props - The content and navigation options
+ * @returns The rendered navigation layout
  */
 export default function SidebarLayout({
   children,

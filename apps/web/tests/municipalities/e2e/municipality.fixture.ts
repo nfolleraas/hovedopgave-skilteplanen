@@ -16,6 +16,12 @@ export const municipality = {
   },
 };
 
+/**
+ * Supplies address suggestions and details from the given fixture.
+ * @param page - The page whose address requests are intercepted
+ * @param address - The address returned by the mock service
+ * @returns Nothing
+ */
 export async function mockAddressSearch(
   page: Page,
   address = municipality.address,

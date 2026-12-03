@@ -22,15 +22,20 @@ test.beforeEach(async ({ page }) => {
 
 test('removes a caseworker only after confirmation', async ({ page }) => {
   const row = page.getByRole('row', { name: /SB001/ });
+  const dialog = page.getByRole('dialog', { name: 'Slet sagsbehandler' });
   let deleteRequests = 0;
   await page.route(workerEndpoint, async (route) => {
     expect(route.request().method()).toBe('DELETE');
     deleteRequests += 1;
+    await expect(
+      dialog.getByRole('button', { name: 'Sletter…' }),
+    ).toBeDisabled();
     await route.fulfill({ status: 204 });
   });
 
-  await row.getByRole('button', { name: 'Slet' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Slet sagsbehandler' });
+  await row
+    .getByRole('button', { name: 'Slet Anne Müller', exact: true })
+    .click();
   await expect(dialog).toContainText(
     'Er du sikker på, at du vil slette Anne Müller?',
   );
@@ -53,12 +58,42 @@ test('keeps the caseworker when the API rejects deletion', async ({ page }) => {
     await route.fulfill({ status: 409 });
   });
 
-  await row.getByRole('button', { name: 'Slet' }).click();
+  await page.setViewportSize({ width: 320, height: 720 });
+  const deleteButton = row.getByRole('button', {
+    name: 'Slet Anne Müller',
+    exact: true,
+  });
+  const updateButton = row.getByRole('button', {
+    name: 'Opdater Anne Müller',
+    exact: true,
+  });
+  await expect(deleteButton).toBeVisible();
+  await expect(updateButton).toBeVisible();
+  const cellBounds = await row.getByRole('cell').last().boundingBox();
+  const deleteBounds = await deleteButton.boundingBox();
+  const updateBounds = await updateButton.boundingBox();
+  expect(cellBounds).not.toBeNull();
+  expect(deleteBounds).not.toBeNull();
+  expect(updateBounds).not.toBeNull();
+  if (!cellBounds || !deleteBounds || !updateBounds) {
+    throw new Error('The caseworker actions have no rendered bounds');
+  }
+  expect(deleteBounds.x + deleteBounds.width).toBeLessThanOrEqual(
+    cellBounds.x + cellBounds.width,
+  );
+  expect(updateBounds.x + updateBounds.width).toBeLessThanOrEqual(
+    cellBounds.x + cellBounds.width,
+  );
+
+  await deleteButton.click();
   const dialog = page.getByRole('dialog', { name: 'Slet sagsbehandler' });
   await dialog.getByRole('button', { name: 'Slet' }).click();
   await expect(dialog.getByRole('alert')).toHaveText(
     'Sagsbehandleren kan ikke slettes, fordi det ville bryde en regel.',
   );
-  await dialog.getByRole('button', { name: 'Annuller' }).click();
+  await expect(dialog.getByRole('button', { name: 'Annuller' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(deleteButton).toBeFocused();
   await expect(row).toBeVisible();
 });

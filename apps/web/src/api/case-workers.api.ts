@@ -25,7 +25,10 @@ type SaveErrorCode =
 export class CaseWorkerSaveError extends Error {
   readonly code: SaveErrorCode;
 
-  /** Creates an error for the UI message identified by code. */
+  /**
+   * Creates an error for the UI message identified by code.
+   * @param code - The translated save-error identifier
+   */
   constructor(code: SaveErrorCode) {
     super(code);
     this.code = code;
@@ -95,7 +98,11 @@ async function readSavedCaseWorker(
   }
 }
 
-/** Loads the caseworkers available to the current superuser. */
+/**
+ * Loads the caseworkers available to the current superuser.
+ * @param signal - An optional signal for cancelling the request
+ * @returns The available caseworkers
+ */
 export async function getCaseWorkers(
   signal: AbortSignal,
 ): Promise<CaseWorker[]> {
@@ -108,7 +115,11 @@ export async function getCaseWorkers(
   return workers;
 }
 
-/** Creates a caseworker and reports the reason if the API rejects the save. */
+/**
+ * Creates a caseworker and reports the reason if the API rejects the save.
+ * @param data - The submitted caseworker details
+ * @returns The created caseworker
+ */
 export async function createCaseWorker(
   input: CaseWorkerInput,
 ): Promise<CaseWorker> {
@@ -121,7 +132,12 @@ export async function createCaseWorker(
   return readSavedCaseWorker(response, 'saveError');
 }
 
-/** Updates a caseworker and returns the saved details. */
+/**
+ * Updates a caseworker and returns the saved details.
+ * @param employeeNumber - The selected caseworker’s employee number
+ * @param data - The submitted caseworker details
+ * @returns The updated caseworker
+ */
 export async function updateCaseWorker(
   employeeNumber: string,
   input: CaseWorkerUpdateInput,
@@ -135,7 +151,11 @@ export async function updateCaseWorker(
   return readSavedCaseWorker(response, 'updateSaveError');
 }
 
-/** Deletes a caseworker and releases their assigned applications. */
+/**
+ * Deletes a caseworker and releases their assigned applications.
+ * @param employeeNumber - The selected caseworker’s employee number
+ * @returns Nothing
+ */
 export async function deleteCaseWorker(employeeNumber: string): Promise<void> {
   const response = await fetch(`${apiUrl}/${employeeNumber}`, {
     method: 'DELETE',

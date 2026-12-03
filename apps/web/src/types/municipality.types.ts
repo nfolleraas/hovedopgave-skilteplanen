@@ -16,14 +16,6 @@ export interface Municipality {
   address: MunicipalityAddress;
 }
 
-export interface CreateMunicipality {
-  name: string;
-  region: string;
-  email: string;
-  phoneNumber: string;
-  address: Omit<MunicipalityAddress, 'uuid'>;
-}
-
 export interface UpdateMunicipality {
   email: string;
   phoneNumber: string;

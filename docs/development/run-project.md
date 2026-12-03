@@ -91,16 +91,16 @@ Brug `POST /api/case-workers` til oprettelse og
 Udskift `DEMO001` med superbrugerens medarbejdernummer. Ruterne svarer
 med HTTP 503 uden den konfigurerede udviklingsidentitet. Demoidentiteten
 kan kun bruges ved `NODE_ENV=development` eller `NODE_ENV=test`.
+Brug `localhost` eller `127.0.0.1` til demoen. API'et kræver både en
+loopback-forbindelse og et lokalt værtsnavn for sagsbehandlerruterne og
+kommunevisning og -redigering. Brug en lokal portvideresendelse, hvis appen
+kører i en container, og eksponér ikke demoflowet via en offentlig proxy.
 
-### Playwright med PostgreSQL
 
-Sæt `E2E_DATABASE_URL` til en separat PostgreSQL-testdatabase og kør
-`bun run --cwd apps/web test:e2e`. Playwright starter NestJS og anvender
-migrationer og de eksisterende demo-seeders. Kommuneflowet opretter sin egen
-kommune i browseren og fjerner kommunen og dens adresse bagefter.
-Adressesøgningen bruger et fast testsvar.
+### Test af kommune og sagsbehandlere
 
-Uden `E2E_DATABASE_URL` køres browser-testene med mockede API-svar.
+Playwright tester kommuneopdatering og sagsbehandlerflows med mockede API-svar.
+API-integrationstestene opretter deres egne fixtures i PostgreSQL.
 
 ## Prisma commands
 

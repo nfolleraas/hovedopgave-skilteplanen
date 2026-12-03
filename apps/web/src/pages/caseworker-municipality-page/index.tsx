@@ -6,12 +6,19 @@ import CaseWorkerLayout, {
 } from '../../components/layout/app-shell/case-worker-layout.js';
 import UpdateMunicipality from './update-municipality.js';
 
-/** Shows the municipality overview or its edit form. */
+/**
+ * Shows the municipality overview or its edit form.
+ * @returns The page within the caseworker layout
+ */
 export default function CaseworkerMunicipalityPage(): ReactElement {
   const { t } = useTranslation();
   const editing = Boolean(useMatch(updateMunicipalityPath));
 
-  /** Renders the municipality details for the selected municipality. */
+  /**
+   * Renders the municipality details for the selected municipality.
+   * @param municipalityId - The selected municipality identifier
+   * @returns The page content for the selected municipality
+   */
   function renderContent(municipalityId: number): ReactElement {
     return (
       <UpdateMunicipality

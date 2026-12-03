@@ -19,6 +19,8 @@ export const updateMunicipalityPath = `${caseworkerMunicipalityPath}/opdater`;
 /**
  * Focuses the heading when a different page or municipality is shown so
  * keyboard and screen reader users have the new page context.
+ * @param heading - The heading to focus when mounted
+ * @returns Nothing
  */
 function focusHeading(heading: HTMLHeadingElement | null): void {
   heading?.focus();
@@ -30,7 +32,11 @@ interface CaseWorkerLayoutProps {
   renderContent: (municipalityId: number) => ReactNode;
 }
 
-/** Renders the shared sidebar and supplies a valid municipality ID to the page. */
+/**
+ * Renders the shared sidebar and supplies a valid municipality ID to the page.
+ * @param props - The title, active navigation section, and content renderer
+ * @returns The caseworker page layout
+ */
 export default function CaseWorkerLayout({
   title,
   section,
@@ -91,7 +97,6 @@ export default function CaseWorkerLayout({
           sx={{
             mb: 4,
             fontWeight: 600,
-            '#root &:focus-visible': { outline: 'none', boxShadow: 'none' },
           }}
           tabIndex={-1}
           variant="h4"

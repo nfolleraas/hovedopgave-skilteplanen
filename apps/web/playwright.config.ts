@@ -18,7 +18,7 @@ export default defineConfig({
       name: 'chromium-da',
       testDir: '.',
       testMatch: [
-        'src/tests/**/*.spec.{ts,tsx}',
+        'tests/municipalities/e2e/*.spec.ts',
         'tests/case-workers/e2e/*.spec.ts',
       ],
       use: { ...devices['Desktop Chrome'], locale: 'da-DK' },
@@ -47,7 +47,12 @@ export default defineConfig({
       name: 'road-permit-chromium',
       testDir: './tests',
       testMatch: '**/*.spec.{ts,tsx}',
-      testIgnore: ['**/actors/**', '**/navigation/**', '**/case-workers/**'],
+      testIgnore: [
+        '**/actors/**',
+        '**/navigation/**',
+        '**/case-workers/**',
+        '**/municipalities/**',
+      ],
       use: {
         ...devices['Desktop Chrome'],
         actionTimeout: 8_000,

@@ -28,7 +28,12 @@ type DeleteResult =
   | { releasedCases: number }
   | { conflict: 'forbidden' | 'notFound' | 'lastCaseWorker' | 'lastSuperUser' };
 
-/** Locks the municipality before checking the actor’s current permissions. */
+/**
+ * Locks the municipality before checking the actor’s current permissions.
+ * @param tx - The active database transaction
+ * @param employeeNumber - The selected caseworker’s employee number
+ * @returns The authorized municipality identifier, if any
+ */
 async function lockActorMunicipality(
   tx: Prisma.TransactionClient,
   employeeNumber: string,
@@ -54,7 +59,12 @@ async function lockActorMunicipality(
   return authorized?.municipalityId ?? null;
 }
 
-/** Coordinates email checks across creates and updates. */
+/**
+ * Coordinates email checks across creates and updates.
+ * @param tx - The active database transaction
+ * @param email - The normalized email address to lock
+ * @returns Nothing
+ */
 async function lockEmail(
   tx: Prisma.TransactionClient,
   email: string,
@@ -64,10 +74,17 @@ async function lockEmail(
 
 @Injectable()
 export class CaseWorkersRepository {
-  /** Injects the shared Prisma client for caseworker queries. */
+  /**
+   * Injects the shared Prisma client for caseworker queries.
+   * @param prisma - The shared database client
+   */
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Looks up the acting caseworker’s permissions and municipality. */
+  /**
+   * Looks up the acting caseworker’s permissions and municipality.
+   * @param employeeNumber - The selected caseworker’s employee number
+   * @returns The actor’s permissions and municipality, if found
+   */
   async findActor(employeeNumber: string): Promise<{
     isSuperUser: boolean;
     municipalityId: number;
@@ -78,7 +95,11 @@ export class CaseWorkersRepository {
     });
   }
 
-  /** Lists the municipality’s caseworkers in name and employee-number order. */
+  /**
+   * Lists the municipality’s caseworkers in name and employee-number order.
+   * @param municipalityId - The municipality identifier
+   * @returns The municipality’s caseworkers
+   */
   async findAllByMunicipality(
     municipalityId: number,
   ): Promise<CaseWorkerDetails[]> {
@@ -89,7 +110,12 @@ export class CaseWorkersRepository {
     });
   }
 
-  /** Finds a caseworker by employee number within the specified municipality. */
+  /**
+   * Finds a caseworker by employee number within the specified municipality.
+   * @param municipalityId - The municipality identifier
+   * @param employeeNumber - The selected caseworker’s employee number
+   * @returns The caseworker in the municipality, if found
+   */
   async findByMunicipality(
     municipalityId: number,
     employeeNumber: string,
@@ -100,14 +126,23 @@ export class CaseWorkersRepository {
     });
   }
 
-  /** Stores a caseworker or reports which duplicate prevented creation. */
+  /**
+   * Stores a caseworker or reports which duplicate prevented creation.
+   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * @param data - The caseworker record to store
+   * @returns The created caseworker or a conflict
+   */
   async create(
     actorEmployeeNumber: string,
     data: Prisma.CaseWorkerUncheckedCreateInput,
   ): Promise<CreateResult> {
     try {
       return await this.prisma.$transaction(
-        /** Verifies access and inserts the caseworker in one transaction. */
+        /**
+         * Verifies access and inserts the caseworker in one transaction.
+         * @param tx - The active database transaction
+         * @returns The created caseworker or a conflict
+         */
         async (tx) => {
           const municipalityId = await lockActorMunicipality(
             tx,
@@ -161,14 +196,24 @@ export class CaseWorkersRepository {
     }
   }
 
-  /** Checks municipality access and saves the update and notification atomically. */
+  /**
+   * Checks municipality access and saves the update and notification atomically.
+   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * @param employeeNumber - The selected caseworker’s employee number
+   * @param data - The submitted caseworker details
+   * @returns The updated caseworker or a conflict
+   */
   async update(
     actorEmployeeNumber: string,
     employeeNumber: string,
     data: UpdateCaseWorkerDto,
   ): Promise<UpdateResult> {
     return this.prisma.$transaction(
-      /** Serializes municipality role changes and rechecks the actor after locking. */
+      /**
+       * Serializes municipality role changes and rechecks the actor after locking.
+       * @param tx - The active database transaction
+       * @returns The updated caseworker or a conflict
+       */
       async (tx) => {
         const municipalityId = await lockActorMunicipality(
           tx,
@@ -247,13 +292,22 @@ export class CaseWorkersRepository {
     );
   }
 
-  /** Releases the worker’s cases and deletes the worker in one transaction. */
+  /**
+   * Releases the worker’s cases and deletes the worker in one transaction.
+   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * @param employeeNumber - The selected caseworker’s employee number
+   * @returns The number of released cases or a conflict
+   */
   async delete(
     actorEmployeeNumber: string,
     employeeNumber: string,
   ): Promise<DeleteResult> {
     return this.prisma.$transaction(
-      /** Checks municipal staffing and preserves cases before removing the worker. */
+      /**
+       * Checks municipal staffing and preserves cases before deleting the worker.
+       * @param tx - The active database transaction
+       * @returns The number of released cases or a conflict
+       */
       async (tx) => {
         const municipalityId = await lockActorMunicipality(
           tx,

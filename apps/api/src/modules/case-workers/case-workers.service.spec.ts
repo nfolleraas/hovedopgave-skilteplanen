@@ -21,7 +21,10 @@ const input = {
   password: 'Example password',
 };
 
-/** Creates a fresh repository mock for each test. */
+/**
+ * Creates a fresh repository mock for each test.
+ * @returns The caseworker repository mocks
+ */
 function mockRepository() {
   return {
     findActor: vi.fn<CaseWorkersRepository['findActor']>(),

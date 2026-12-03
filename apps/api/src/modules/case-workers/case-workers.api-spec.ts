@@ -4,17 +4,20 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { expect, it, vi } from 'vitest';
-import { AppModule } from '../src/app.module.js';
+import { AppModule } from '../../app.module.js';
 import {
   ApplicantType,
   ApplicationType,
   TrafficChange,
-} from '../src/generated/prisma/client.js';
-import { CaseWorkersRepository } from '../src/modules/case-workers/case-workers.repository.js';
-import { CaseWorkersService } from '../src/modules/case-workers/case-workers.service.js';
-import { PrismaService } from '../src/modules/prisma/prisma.service.js';
+} from '../../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CaseWorkersRepository } from './case-workers.repository.js';
+import { CaseWorkersService } from './case-workers.service.js';
 
-/** Exercises the caseworker use cases against PostgreSQL and removes its fixtures afterward. */
+/**
+ * Exercises the caseworker lifecycle against PostgreSQL and cleans up its fixtures.
+ * @returns Nothing
+ */
 async function verifyCaseWorkerLifecycle(): Promise<void> {
   const prisma = new PrismaService();
   const service = new CaseWorkersService(new CaseWorkersRepository(prisma));
@@ -111,6 +114,11 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       .send(input)
       .expect(503);
     vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', actorEmployeeNumber);
+    await client
+      .post(collectionPath)
+      .set('Host', 'shared-preview.example.test')
+      .send(input)
+      .expect(403);
 
     const { body: created } = await client
       .post(collectionPath)

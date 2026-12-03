@@ -26,6 +26,8 @@ import type {
 /**
  * Fetches the municipality for the given ID and shows a loading status, an
  * error, or the edit form populated with saved values.
+ * @param props - The municipality identifier and edit mode
+ * @returns The municipality view
  */
 export default function UpdateMunicipality({
   editing,
@@ -44,6 +46,7 @@ export default function UpdateMunicipality({
     /**
      * Fetches municipality details and updates the component only while the
      * request is still active.
+     * @returns Nothing
      */
     async function loadMunicipality(): Promise<void> {
       try {
@@ -83,9 +86,9 @@ export default function UpdateMunicipality({
         {name}
       </Typography>
       <Box component="dl">
-        <dt>{t('municipality.create.email')}</dt>
+        <dt>{t('municipality.update.email')}</dt>
         <dd>{email}</dd>
-        <dt>{t('municipality.create.phoneNumber')}</dt>
+        <dt>{t('municipality.update.phoneNumber')}</dt>
         <dd>{phoneNumber}</dd>
         <dt>{t('address.label')}</dt>
         <dd>
@@ -98,8 +101,59 @@ export default function UpdateMunicipality({
 }
 
 /**
+ * Checks whether the selected address differs from the saved address.
+ * @param address - The selected address, if any
+ * @param saved - The last saved address
+ * @returns Whether a different address has been selected
+ */
+function hasAddressChanged(
+  address: MunicipalityUpdate['address'] | null,
+  saved: MunicipalityUpdate['address'],
+): boolean {
+  return (
+    address !== null &&
+    (address.street !== saved.street ||
+      address.houseNumber !== saved.houseNumber ||
+      address.postalCode !== saved.postalCode ||
+      address.city !== saved.city)
+  );
+}
+
+/**
+ * Resolves the fields affected by a municipality validation error.
+ * @param code - The active validation error code
+ * @param messages - The translated messages for each validation error
+ * @returns The invalid field indicators and any address error message
+ */
+function getFieldValidation(
+  code: MunicipalityValidationError['code'] | undefined,
+  messages: Record<MunicipalityValidationError['code'], string>,
+): {
+  emailValidationMessage: string | undefined;
+  phoneValidationMessage: string | undefined;
+  addressValidationMessage: string | undefined;
+} {
+  return {
+    emailValidationMessage:
+      code === 'invalidEmail' || code === 'emailInUse'
+        ? messages[code]
+        : undefined,
+    phoneValidationMessage:
+      code === 'invalidPhoneNumber' || code === 'phoneNumberInUse'
+        ? messages[code]
+        : undefined,
+    addressValidationMessage:
+      code === 'invalidAddress' || code === 'invalidPostalCode'
+        ? messages[code]
+        : undefined,
+  };
+}
+
+/**
  * Lets the caseworker edit the municipality’s email address, phone number, and
- * address. Keeps a copy of the last saved values so the form can be reset.
+ * address.
+ * @param props - The municipality whose contact details are being edited
+ * @returns The municipality update form
  */
 function MunicipalityUpdateForm({
   municipality,
@@ -124,38 +178,31 @@ function MunicipalityUpdateForm({
   const hasChanges =
     email !== saved.email ||
     phoneNumber !== saved.phoneNumber ||
-    (address !== null &&
-      (address.street !== saved.address.street ||
-        address.houseNumber !== saved.address.houseNumber ||
-        address.postalCode !== saved.address.postalCode ||
-        address.city !== saved.address.city));
+    hasAddressChanged(address, saved.address);
   const canSave = !saving && address !== null && hasChanges;
   const validationMessages = {
     invalidEmail: t('municipality.update.invalidEmail'),
     emailInUse: t('municipality.update.emailInUse'),
     phoneNumberInUse: t('municipality.update.phoneNumberInUse'),
     invalidPhoneNumber: t('municipality.update.invalidPhoneNumber'),
-    invalidAddress: t('municipality.create.addressError'),
+    invalidAddress: t('municipality.update.addressError'),
     invalidPostalCode: t('municipality.update.invalidPostalCode'),
   };
 
-  const emailInvalid =
-    status === 'error' &&
-    (validationCode === 'invalidEmail' || validationCode === 'emailInUse');
-  const phoneInvalid =
-    status === 'error' &&
-    (validationCode === 'invalidPhoneNumber' ||
-      validationCode === 'phoneNumberInUse');
-  const addressValidationMessage =
-    status === 'error' &&
-    (validationCode === 'invalidAddress' ||
-      validationCode === 'invalidPostalCode')
-      ? validationMessages[validationCode]
-      : undefined;
+  const {
+    emailValidationMessage,
+    phoneValidationMessage,
+    addressValidationMessage,
+  } = getFieldValidation(
+    status === 'error' ? validationCode : undefined,
+    validationMessages,
+  );
 
   /**
    * Restores the supplied form values and remounts the address field with the
    * saved address, clearing any active search.
+   * @param values - The saved contact details and address
+   * @returns Nothing
    */
   function resetForm(values: MunicipalityUpdate): void {
     setEmail(values.email);
@@ -167,6 +214,8 @@ function MunicipalityUpdateForm({
   /**
    * Checks the selected address and sends the three editable fields to the
    * API. Shows the saved response on success and keeps the draft on failure.
+   * @param event - The form submission event
+   * @returns Nothing
    */
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
@@ -198,12 +247,7 @@ function MunicipalityUpdateForm({
   }
 
   return (
-    <Box
-      aria-busy={saving}
-      className="record-form"
-      component="form"
-      onSubmit={handleSubmit}
-    >
+    <Box aria-busy={saving} component="form" onSubmit={handleSubmit}>
       <Stack spacing={3}>
         <Typography component="h2" variant="h6">
           {municipality.name}
@@ -231,16 +275,17 @@ function MunicipalityUpdateForm({
         >
           <PhoneNumberField
             disabled={saving}
-            error={phoneInvalid}
+            errorMessage={phoneValidationMessage}
             onChange={setPhoneNumber}
             value={phoneNumber}
           />
           <TextField
             autoComplete="email"
             disabled={saving}
-            error={emailInvalid}
+            error={Boolean(emailValidationMessage)}
             fullWidth
-            label={t('municipality.create.email')}
+            helperText={emailValidationMessage}
+            label={t('municipality.update.email')}
             onChange={(event) => setEmail(event.target.value)}
             required
             slotProps={{ htmlInput: { pattern: /[^@]+@[^@]+\.[^@]+/.source } }}
@@ -275,7 +320,7 @@ function MunicipalityUpdateForm({
             }}
             variant="outlined"
           >
-            {t('municipality.create.cancel')}
+            {t('municipality.update.cancel')}
           </Button>
           <Button disabled={!canSave} type="submit" variant="contained">
             {saving

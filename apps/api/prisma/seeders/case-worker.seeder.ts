@@ -6,7 +6,12 @@ import type {
 
 const demoEmployeeNumber = 'DEMO001';
 
-/** Seeds the superuser used by the local caseworker routes. */
+/**
+ * Seeds the superuser used by the local caseworker routes.
+ * @param prisma - The development database client
+ * @param municipalityId - The demo municipality identifier
+ * @returns The seeded demo superuser
+ */
 export async function seedDemoSuperUser(
   prisma: PrismaClient,
   municipalityId: number,

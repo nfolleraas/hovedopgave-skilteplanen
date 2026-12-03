@@ -273,7 +273,6 @@ export function ActorForm({
   return (
     <Paper
       aria-busy={saving || lookingUpCompany}
-      className="record-form"
       component="form"
       elevation={0}
       noValidate

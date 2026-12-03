@@ -101,9 +101,10 @@ test('updates municipality details from the caseworker sidebar', async ({
 test('shows a specific validation error and keeps the draft when saving by keyboard', async ({
   page,
 }) => {
+  let validationCode = 'invalidPostalCode';
   await page.route('**/api/municipalities/7', async (route) => {
     if (route.request().method() === 'PATCH') {
-      await route.fulfill({ status: 400, json: { code: 'invalidPostalCode' } });
+      await route.fulfill({ status: 400, json: { code: validationCode } });
       return;
     }
 
@@ -114,9 +115,11 @@ test('shows a specific validation error and keeps the draft when saving by keybo
   await expect(
     page.getByRole('heading', { name: 'Testkommune' }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Opdater kommuneoplysninger' }),
-  ).toBeFocused();
+  const heading = page.getByRole('heading', {
+    name: 'Opdater kommuneoplysninger',
+  });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveCSS('outline-style', 'solid');
 
   await page.keyboard.press('Tab');
   await expect(
@@ -125,6 +128,7 @@ test('shows a specific validation error and keeps the draft when saving by keybo
   await page.keyboard.press('Tab');
   const email = page.getByRole('textbox', { name: 'E-mail' });
   await expect(email).toBeFocused();
+  await expect(email).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('kladde@example.test');
   await page.keyboard.press('Tab');
@@ -132,13 +136,27 @@ test('shows a specific validation error and keeps the draft when saving by keybo
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Annuller' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(
-    page.getByRole('button', { name: 'Gem ændringer' }),
-  ).toBeFocused();
+  const saveButton = page.getByRole('button', { name: 'Gem ændringer' });
+  await expect(saveButton).toBeFocused();
+  await expect(saveButton).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Enter');
 
   await expect(page.getByRole('alert')).toHaveText(
     'Vælg en adresse med et postnummer på 4 cifre.',
   );
   await expect(email).toHaveValue('kladde@example.test');
+
+  validationCode = 'emailInUse';
+  await saveButton.click();
+  await expect(email).toHaveAccessibleDescription(
+    'E-mailadressen bruges allerede af en anden kommune.',
+  );
+
+  validationCode = 'phoneNumberInUse';
+  await saveButton.click();
+  await expect(
+    page.getByRole('textbox', { name: 'Telefonnummer' }),
+  ).toHaveAccessibleDescription(
+    'Telefonnummeret bruges allerede af en anden kommune.',
+  );
 });

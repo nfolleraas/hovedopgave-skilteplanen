@@ -1,5 +1,4 @@
 import type {
-  CreateMunicipality,
   Municipality as MunicipalityDetails,
   UpdateMunicipality,
 } from '../types/municipality.types.js';
@@ -19,6 +18,10 @@ const validationCodes = [
 export class MunicipalityValidationError extends Error {
   readonly code: (typeof validationCodes)[number];
 
+  /**
+   * Creates an error for a municipality validation code.
+   * @param code - The code returned by the API
+   */
   constructor(code: (typeof validationCodes)[number]) {
     super(code);
     this.code = code;
@@ -29,6 +32,9 @@ export class MunicipalityValidationError extends Error {
  * Fetches a municipality and its address for display in the form. An abort
  * signal lets the caller cancel the request when leaving the page.
  *
+ * @param id - The municipality identifier
+ * @param signal - An optional signal for cancelling the request
+ * @returns The municipality and its address
  * @throws Error if the API responds with an error status.
  */
 export async function getMunicipality(
@@ -45,31 +51,11 @@ export async function getMunicipality(
 }
 
 /**
- * Sends the municipality name, region, contact details, and address to the
- * creation endpoint.
- *
- * @returns The municipality saved by the API.
- */
-export async function createMunicipality(
-  data: CreateMunicipality,
-): Promise<MunicipalityDetails> {
-  const response = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-
-  if (!response.ok) {
-    throw new Error('Kunne ikke oprette kommunen');
-  }
-
-  return response.json();
-}
-
-/**
  * Sends the address, phone number, and email address to the municipality
  * update endpoint.
  *
+ * @param id - The municipality identifier
+ * @param data - The updated contact details and address
  * @returns The saved municipality details for display in the form.
  */
 export async function updateMunicipality(
@@ -101,6 +87,10 @@ export async function updateMunicipality(
 }
 export type Municipality = Pick<MunicipalityDetails, 'id' | 'name'>;
 
+/**
+ * Loads the municipality choices for application forms.
+ * @returns The response with the municipality choices
+ */
 export async function getMunicipalities() {
   return apiClient.get<Municipality[]>('/municipalities');
 }

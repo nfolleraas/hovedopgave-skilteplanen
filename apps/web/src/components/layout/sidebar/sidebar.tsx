@@ -10,6 +10,8 @@ interface AdminSidebarProps {
 /**
  * Renders translated administration links and marks the current page. Calls
  * onNavigate when a link is selected so the mobile drawer can close.
+ * @param props - The content and navigation options
+ * @returns The rendered navigation layout
  */
 export default function AdminSidebar({
   onNavigate,
@@ -18,7 +20,6 @@ export default function AdminSidebar({
   const { pathname } = useLocation();
   const menuItems = [
     { label: t('admin.overview'), path: '/admin' },
-    { label: t('municipality.create.title'), path: '/admin/kommuner/opret' },
     { label: t('admin.users'), path: '/admin/brugere' },
     { label: t('admin.caseworkers'), path: '/admin/sagsbehandlere' },
     { label: t('navigation.settings'), path: '/admin/indstillinger' },

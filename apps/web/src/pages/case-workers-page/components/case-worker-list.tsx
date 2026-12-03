@@ -5,14 +5,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Paper,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Typography,
 } from '@mui/material';
 import { type ReactElement, useEffect, useState } from 'react';
@@ -22,15 +15,20 @@ import {
   getCaseWorkers,
 } from '../../../api/case-workers.api.js';
 import type { CaseWorker } from '../../../types/case-worker.types.js';
+import CaseWorkerTable from './case-worker-table.js';
 import CreateCaseWorkerForm from './create-case-worker-form.js';
 
-/** Shows the municipality’s caseworkers and opens the creation form. */
+/**
+ * Shows the municipality’s caseworkers and manages edits to the list.
+ * @param props - The municipality whose caseworkers to display
+ * @returns The caseworker management view
+ */
 export default function CaseWorkerList({
   municipalityId,
 }: {
   municipalityId: number;
 }): ReactElement {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [workers, setWorkers] = useState<CaseWorker[]>();
   const [loadError, setLoadError] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -39,17 +37,24 @@ export default function CaseWorkerList({
   const [createdName, setCreatedName] = useState<string>();
   const [updatedName, setUpdatedName] = useState<string>();
   const [deleting, setDeleting] = useState<CaseWorker>();
+  const [deletePending, setDeletePending] = useState(false);
   const [deleteError, setDeleteError] = useState<
     'forbidden' | 'conflict' | 'save'
   >();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: Retry requests a fresh list without changing the municipality.
   useEffect(
-    /** Fetches the list for this view and cancels it when the view closes. */
+    /**
+     * Fetches the list for this view and cancels it when the view closes.
+     * @returns The cleanup callback that aborts the request
+     */
     function loadWorkers() {
       const controller = new AbortController();
 
-      /** Rejects a list belonging to a different municipality than the URL. */
+      /**
+       * Rejects a list belonging to a different municipality than the URL.
+       * @returns Nothing
+       */
       async function load(): Promise<void> {
         try {
           const list = await getCaseWorkers(controller.signal);
@@ -65,7 +70,10 @@ export default function CaseWorkerList({
       }
 
       void load();
-      /** Cancels the request when the effect is replaced or the page closes. */
+      /**
+       * Cancels the request when the effect is replaced or the page closes.
+       * @returns Nothing
+       */
       return function cancelRequest(): void {
         controller.abort();
       };
@@ -73,30 +81,63 @@ export default function CaseWorkerList({
     [municipalityId, loadAttempt],
   );
 
-  /** Clears the error and requests the list again. */
+  /**
+   * Clears the error and requests the list again.
+   * @returns Nothing
+   */
   function retry(): void {
     setLoadError(false);
     setLoadAttempt((attempt) => attempt + 1);
   }
 
-  /** Opens a fresh creation form. */
+  /**
+   * Opens a fresh creation form.
+   * @returns Nothing
+   */
   function openForm(): void {
     setCreating(true);
     setCreatedName(undefined);
     setUpdatedName(undefined);
   }
 
-  /** Closes the dialog and clears the selected caseworker. */
+  /**
+   * Closes the dialog and clears the selected caseworker.
+   * @returns Nothing
+   */
   function closeForm(): void {
     setCreating(false);
     setEditing(undefined);
   }
 
-  /** Deletes the selected caseworker after confirmation. */
+  /**
+   * Opens the form for the selected caseworker.
+   * @param worker - The caseworker to edit
+   * @returns Nothing
+   */
+  function openEditForm(worker: CaseWorker): void {
+    setEditing(worker);
+    setUpdatedName(undefined);
+  }
+
+  /**
+   * Opens the confirmation dialog for the selected caseworker.
+   * @param worker - The caseworker to delete
+   * @returns Nothing
+   */
+  function openDeleteDialog(worker: CaseWorker): void {
+    setDeleteError(undefined);
+    setDeleting(worker);
+  }
+
+  /**
+   * Deletes the selected caseworker after confirmation.
+   * @returns Nothing
+   */
   async function confirmDelete(): Promise<void> {
-    if (!deleting) return;
+    if (!deleting || deletePending) return;
 
     const employeeNumber = deleting.employeeNumber;
+    setDeletePending(true);
     setDeleteError(undefined);
     try {
       await deleteCaseWorker(employeeNumber);
@@ -112,10 +153,33 @@ export default function CaseWorkerList({
       } else {
         setDeleteError('save');
       }
+    } finally {
+      setDeletePending(false);
     }
   }
 
-  /** Displays the newly saved caseworker in the list. */
+  /**
+   * Closes the dialog when there is no deletion request in progress.
+   * @returns Nothing
+   */
+  function closeDeleteDialog(): void {
+    if (!deletePending) setDeleting(undefined);
+  }
+
+  /**
+   * Moves focus to the remaining dialog action after a deletion error.
+   * @param button - The dialog’s cancel button
+   * @returns Nothing
+   */
+  function focusDeleteCancel(button: HTMLButtonElement | null): void {
+    button?.focus();
+  }
+
+  /**
+   * Displays the newly saved caseworker in the list.
+   * @param worker - The newly saved caseworker
+   * @returns Nothing
+   */
   function showCreated(worker: CaseWorker): void {
     setWorkers([...(workers ?? []), worker]);
     setCreatedName(worker.name);
@@ -140,13 +204,6 @@ export default function CaseWorkerList({
       </Typography>
     );
 
-  const sortedWorkers = workers.toSorted(
-    /** Orders names in the current language and breaks ties by employee number. */
-    (left, right) =>
-      left.name.localeCompare(right.name, i18n.language) ||
-      left.employeeNumber.localeCompare(right.employeeNumber),
-  );
-
   return (
     <Stack spacing={3}>
       <Button
@@ -166,100 +223,14 @@ export default function CaseWorkerList({
           {t('caseworker.management.updated', { name: updatedName })}
         </Alert>
       )}
-      {sortedWorkers.length === 0 ? (
+      {workers.length === 0 ? (
         <Typography>{t('caseworker.management.empty')}</Typography>
       ) : (
-        <TableContainer
-          component={Paper}
-          sx={{
-            '& td': { overflowWrap: 'anywhere' },
-            '& th, & td': { px: { xs: 1, sm: 2 } },
-          }}
-          variant="outlined"
-        >
-          <Table
-            aria-label={t('caseworker.management.title')}
-            sx={{ tableLayout: 'fixed' }}
-          >
-            <TableHead sx={{ bgcolor: '#F7F9FC' }}>
-              <TableRow>
-                <TableCell scope="col" sx={{ overflowWrap: 'anywhere' }}>
-                  {t('caseworker.management.employeeNumber')}
-                </TableCell>
-                <TableCell scope="col">
-                  {t('caseworker.management.name')}
-                </TableCell>
-                <TableCell scope="col" sx={{ width: '30%' }}>
-                  {t('caseworker.management.email')}
-                </TableCell>
-                <TableCell scope="col" sx={{ overflowWrap: 'anywhere' }}>
-                  {t('caseworker.management.superUser')}
-                </TableCell>
-                <TableCell scope="col" sx={{ width: { sm: '220px' } }}>
-                  {t('caseworker.management.actions')}
-                </TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {sortedWorkers.map(
-                ({ employeeNumber, name, email, isSuperUser }) => (
-                  <TableRow key={employeeNumber}>
-                    <TableCell component="th" scope="row">
-                      {employeeNumber}
-                    </TableCell>
-                    <TableCell>{name}</TableCell>
-                    <TableCell>{email}</TableCell>
-                    <TableCell>
-                      {isSuperUser
-                        ? t('caseworker.management.yes')
-                        : t('caseworker.management.no')}
-                    </TableCell>
-                    <TableCell>
-                      <Stack
-                        direction={{ xs: 'column', sm: 'row' }}
-                        spacing={1}
-                      >
-                        <Button
-                          color="error"
-                          onClick={() => {
-                            setDeleteError(undefined);
-                            setDeleting(
-                              sortedWorkers.find(
-                                (worker) =>
-                                  worker.employeeNumber === employeeNumber,
-                              ),
-                            );
-                          }}
-                          size="small"
-                          sx={{ minWidth: 64, whiteSpace: 'nowrap' }}
-                          variant="outlined"
-                        >
-                          {t('caseworker.management.delete')}
-                        </Button>
-                        <Button
-                          onClick={() => {
-                            setEditing(
-                              sortedWorkers.find(
-                                (worker) =>
-                                  worker.employeeNumber === employeeNumber,
-                              ),
-                            );
-                            setUpdatedName(undefined);
-                          }}
-                          size="small"
-                          sx={{ minWidth: 88, whiteSpace: 'nowrap' }}
-                          variant="contained"
-                        >
-                          {t('caseworker.management.updateAction')}
-                        </Button>
-                      </Stack>
-                    </TableCell>
-                  </TableRow>
-                ),
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <CaseWorkerTable
+          onDelete={openDeleteDialog}
+          onEdit={openEditForm}
+          workers={workers}
+        />
       )}
       {editing && (
         <CreateCaseWorkerForm
@@ -284,7 +255,7 @@ export default function CaseWorkerList({
           aria-labelledby="delete-caseworker-title"
           fullWidth
           maxWidth="xs"
-          onClose={deleteError ? undefined : () => setDeleting(undefined)}
+          onClose={closeDeleteDialog}
           open
         >
           <DialogTitle id="delete-caseworker-title">
@@ -307,17 +278,25 @@ export default function CaseWorkerList({
               })
             )}
           </DialogContent>
-          <DialogActions className="record-actions" sx={{ p: 2 }}>
-            <Button onClick={() => setDeleting(undefined)} variant="outlined">
+          <DialogActions sx={{ p: 2 }}>
+            <Button
+              disabled={deletePending}
+              onClick={closeDeleteDialog}
+              ref={deleteError ? focusDeleteCancel : undefined}
+              variant="outlined"
+            >
               {t('caseworker.management.cancel')}
             </Button>
             {!deleteError && (
               <Button
                 color="error"
-                onClick={() => void confirmDelete()}
+                disabled={deletePending}
+                onClick={confirmDelete}
                 variant="contained"
               >
-                {t('caseworker.management.delete')}
+                {deletePending
+                  ? t('caseworker.management.deleting')
+                  : t('caseworker.management.delete')}
               </Button>
             )}
           </DialogActions>

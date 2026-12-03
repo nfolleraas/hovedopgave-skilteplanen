@@ -16,7 +16,10 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString }),
 });
 
-/** Seeds the demo data and prints the municipality URL and superuser number. */
+/**
+ * Seeds the demo data and prints the municipality URL and superuser number.
+ * @returns Nothing
+ */
 export async function seed(): Promise<void> {
   const municipalities = await seedMunicipalities(prisma);
   console.log('Seeded municipalities:', municipalities.length);

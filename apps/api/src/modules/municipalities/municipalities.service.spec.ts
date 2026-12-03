@@ -20,11 +20,11 @@ const municipality = {
 /**
  * Creates a municipality service with a mock repository so tests can verify
  * service calls without connecting to the database.
+ * @returns The service and its repository mocks
  */
 function createTestService() {
   const repository = {
     findById: vi.fn(),
-    create: vi.fn(),
     update: vi.fn(),
   };
 
@@ -56,36 +56,6 @@ describe('MunicipalitiesService', () => {
     repository.findById.mockResolvedValue(null);
 
     await expect(service.findById(999)).rejects.toThrow(NotFoundException);
-  });
-
-  it('opretter og logger en kommune med gyldige oplysninger', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
-    const { service, repository } = createTestService();
-    repository.create.mockResolvedValue(municipality);
-
-    const result = await service.create(municipality);
-
-    expect(repository.create).toHaveBeenCalledWith(municipality);
-    expect(result).toEqual(municipality);
-    expect(log).toHaveBeenCalledExactlyOnceWith({
-      municipalityName: municipality.name,
-      timestamp: expect.stringMatching(
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
-      ),
-      type: 'municipality',
-      change: 'created',
-      municipalityId: municipality.id,
-    });
-  });
-
-  it('logger kun en oprettelse, når kommunen er gemt', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
-    const { service, repository } = createTestService();
-    const error = new Error('Databasen kunne ikke gemme kommunen');
-    repository.create.mockRejectedValue(error);
-
-    await expect(service.create(municipality)).rejects.toThrow(error);
-    expect(log).not.toHaveBeenCalled();
   });
 
   it('logger opdateringen med det konfigurerede mock-medarbejdernummer', async () => {
@@ -141,19 +111,6 @@ describe('MunicipalitiesService', () => {
       municipality,
     );
     expect(log).not.toHaveBeenCalled();
-  });
-
-  it('afviser ugyldig email ved oprettelse', async () => {
-    const { service, repository } = createTestService();
-
-    await expect(
-      service.create({
-        ...municipality,
-        email: 'ugyldig-email',
-      }),
-    ).rejects.toThrow(BadRequestException);
-
-    expect(repository.create).not.toHaveBeenCalled();
   });
 
   it('afviser ugyldigt telefonnummer ved opdatering', async () => {

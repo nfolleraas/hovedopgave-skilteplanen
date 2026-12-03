@@ -54,6 +54,7 @@ async function verifyCreation({ page }: { page: Page }): Promise<void> {
   const dialog = page.getByRole('dialog', { name: 'Opret sagsbehandler' });
   const name = dialog.getByRole('textbox', { name: 'Navn' });
   await expect(name).toBeFocused();
+  await expect(name).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(create).toBeFocused();

@@ -77,18 +77,10 @@ describe('Municipalities API', () => {
   it('allows a superuser to read and update only their own municipality', async () => {
     if (!app || !prisma) throw new Error('The test application did not start');
     const client = request(app.getHttpServer());
-    await client
-      .post('/api/municipalities')
-      .send({ ...initial, name: 'Odense Kommune 😊' })
-      .expect(400)
-      .expect(({ body }) =>
-        expect(body).toMatchObject({ code: 'invalidName' }),
-      );
-    const created = await client
-      .post('/api/municipalities')
-      .send(initial)
-      .expect(201);
-    expect(created.body).toMatchObject(initial);
+    await client.post('/api/municipalities').send(initial).expect(404);
+    const created = await prisma.municipality.create({
+      data: { ...initial, address: { create: initial.address } },
+    });
 
     await prisma.caseWorker.create({
       data: {
@@ -98,12 +90,17 @@ describe('Municipalities API', () => {
         phoneNumber: '12345678',
         passwordHash: 'unused',
         isSuperUser: true,
-        municipalityId: created.body.id,
+        municipalityId: created.id,
       },
     });
     vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', actorEmployeeNumber);
 
-    const path = `/api/municipalities/${created.body.id}`;
+    const path = `/api/municipalities/${created.id}`;
+    await client
+      .get(path)
+      .set('Host', 'shared-preview.example.test')
+      .expect(403);
+
     const updated = {
       email: `updated-${marker}@example.test`,
       phoneNumber: String(randomInt(10_000_000, 100_000_000)),
@@ -126,11 +123,10 @@ describe('Municipalities API', () => {
         expect(body).toMatchObject({ code: 'invalidPhoneNumber' }),
       );
 
-    const otherMunicipality = await client
-      .post('/api/municipalities')
-      .send(other)
-      .expect(201);
-    const otherPath = `/api/municipalities/${otherMunicipality.body.id}`;
+    const otherMunicipality = await prisma.municipality.create({
+      data: { ...other, address: { create: other.address } },
+    });
+    const otherPath = `/api/municipalities/${otherMunicipality.id}`;
     await client.get(otherPath).expect(404);
     await client.patch(otherPath).send(updated).expect(404);
     await client
@@ -152,7 +148,7 @@ describe('Municipalities API', () => {
       ...updated,
       name: initial.name,
       region: initial.region,
-      addressId: created.body.addressId,
+      addressId: created.addressId,
     });
   });
 });
