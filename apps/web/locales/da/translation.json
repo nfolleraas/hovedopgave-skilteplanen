@@ -144,8 +144,30 @@
     "title": "Ansøgningsplatformen"
   },
   "login": {
-    "formPlaceholder": "Her kommer loginformularen.",
-    "title": "Log ind"
+    "administrator": "Administrator",
+    "business": "Log ind med MitID Erhverv",
+    "cancelled": "Login blev afbrudt. Du kan prøve igen.",
+    "checkingSession": "Kontrollerer, om du er logget ind …",
+    "closeLogout": "Luk",
+    "email": "E-mail",
+    "expired": "Din session er udløbet. Log ind igen.",
+    "failed": "Login kunne ikke gennemføres. Prøv igen.",
+    "forbidden": "Din konto har ikke adgang. Kontakt din administrator.",
+    "invalidCredentials": "E-mail eller adgangskode er forkert.",
+    "loggedOut": "Du er logget ud.",
+    "logoutFailed": "Kunne ikke logge ud. Prøv igen.",
+    "municipality": "Kommune",
+    "odense": "Log ind med Odense Kommune",
+    "password": "Adgangskode",
+    "private": "Log ind med MitID Privat",
+    "providerUnavailable": "Loginudbyderen er midlertidigt utilgængelig. Prøv igen senere.",
+    "registrationRequired": "Du skal oprette dig som ansøger, før du kan fortsætte. Oprettelse er endnu ikke tilgængelig.",
+    "retryLogout": "Prøv igen",
+    "sessionUnavailable": "Kunne ikke kontrollere din session. Prøv igen.",
+    "signingIn": "Logger ind …",
+    "signingOut": "Logger ud …",
+    "title": "Log ind",
+    "tryLater": "For mange loginforsøg. Prøv igen senere."
   },
   "navigation": {
     "application": "Ansøgning",

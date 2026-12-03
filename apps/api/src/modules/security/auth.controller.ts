@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Inject,
@@ -32,8 +33,14 @@ export class AuthController {
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
 
+  /**
+   * Returns the current session without allowing the browser to cache it.
+   * @param request - The request containing validated session claims.
+   * @returns The current authentication session.
+   */
   @AllowAnyAuthenticated()
   @Get('me')
+  @Header('Cache-Control', 'no-store')
   me(@Req() request: AuthenticatedRequest): CurrentAuthSession {
     return this.authService.me(this.requireClaims(request));
   }

@@ -6,11 +6,16 @@ import {
   Inject,
   Query,
   Redirect,
+  Req,
   Res,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { AUTH_CONFIG, type AuthConfig } from '../../../config/auth.config.js';
 import { setSessionCookies } from '../auth-cookie.utils.js';
+import {
+  completeProviderLogin,
+  startProviderLogin,
+} from '../browser-login.utils.js';
 import { Public } from '../decorators/public.decorator.js';
 import { MitidService } from './mitid.service.js';
 
@@ -28,32 +33,42 @@ export class MitidController {
 
   /**
    * Starts a private-person MitID flow and redirects to Signicat.
+   * @param request - The incoming login-start request.
    * @param returnPath - An optional untrusted local return path query value.
    * @returns The server-created Signicat authorization URL.
    */
   @Public()
   @Get('private/start')
   @Header('Cache-Control', 'no-store')
+  @Header('Vary', 'Accept')
   @Redirect(undefined, HttpStatus.FOUND)
   async startPrivate(
+    @Req() request: Request,
     @Query('returnPath') returnPath?: unknown,
   ): Promise<{ url: string }> {
-    return { url: await this.mitidService.startPrivate(returnPath) };
+    return startProviderLogin(request, () =>
+      this.mitidService.startPrivate(returnPath),
+    );
   }
 
   /**
    * Starts a MitID Business flow and redirects to Signicat.
+   * @param request - The incoming login-start request.
    * @param returnPath - An optional untrusted local return path query value.
    * @returns The server-created Signicat authorization URL.
    */
   @Public()
   @Get('business/start')
   @Header('Cache-Control', 'no-store')
+  @Header('Vary', 'Accept')
   @Redirect(undefined, HttpStatus.FOUND)
   async startBusiness(
+    @Req() request: Request,
     @Query('returnPath') returnPath?: unknown,
   ): Promise<{ url: string }> {
-    return { url: await this.mitidService.startBusiness(returnPath) };
+    return startProviderLogin(request, () =>
+      this.mitidService.startBusiness(returnPath),
+    );
   }
 
   /**
@@ -62,23 +77,27 @@ export class MitidController {
    * @param state - The untrusted OIDC state query value.
    * @param code - The untrusted authorization code query value.
    * @param error - The optional provider error query value.
-   * @returns The authentication status and selected login context without provider claims.
+   * @returns A promise that resolves after sending the login outcome.
    */
   @Public()
   @Get('callback')
   @Header('Cache-Control', 'no-store')
   async callback(
-    @Res({ passthrough: true }) response: Response,
+    @Res() response: Response,
     @Query('state') state?: unknown,
     @Query('code') code?: unknown,
     @Query('error') error?: unknown,
-  ): Promise<{ status: string; loginType: string }> {
-    const result = await this.mitidService.callback({ state, code, error });
-
-    if (result.session) {
-      setSessionCookies(response, this.config, result.session);
-    }
-
-    return { status: result.status, loginType: result.loginType };
+  ): Promise<void> {
+    await completeProviderLogin(
+      response,
+      async () => {
+        const result = await this.mitidService.callback({ state, code, error });
+        if (result.session) {
+          setSessionCookies(response, this.config, result.session);
+        }
+        return result;
+      },
+      error,
+    );
   }
 }

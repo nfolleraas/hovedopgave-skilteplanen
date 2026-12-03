@@ -1,4 +1,9 @@
-import type { INestApplication } from '@nestjs/common';
+import {
+  ForbiddenException,
+  type INestApplication,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -118,6 +123,83 @@ describe('MitID authentication API', () => {
 
     expect(response.headers['set-cookie']).toBeUndefined();
   });
+
+  /**
+   * Verifies that browser callbacks retain the cookies and navigate to the login page.
+   * @returns A promise that resolves after the redirect assertions.
+   */
+  async function expectBrowserSession(): Promise<void> {
+    const response = await request(app.getHttpServer())
+      .get('/api/auth/mitid/callback?state=state&code=code')
+      .accept('html')
+      .expect(303)
+      .expect('Location', '/login?result=authenticated');
+
+    expect(response.headers['set-cookie']).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('sk_access=access-token'),
+      ]),
+    );
+    expect(response.text).not.toContain('provider-subject');
+  }
+
+  it('redirects browser callbacks with session cookies', expectBrowserSession);
+
+  /**
+   * Verifies that browser applicants can see the registration-required state.
+   * @returns A promise that resolves after the redirect assertions.
+   */
+  async function expectBrowserRegistration(): Promise<void> {
+    service.callback.mockResolvedValueOnce({
+      loginType: 'PRIVATE_APPLICANT',
+      status: 'registration-required',
+    });
+
+    await request(app.getHttpServer())
+      .get('/api/auth/mitid/callback?state=state&code=code')
+      .accept('html')
+      .expect(303)
+      .expect('Location', '/login?result=registration-required');
+  }
+
+  it(
+    'redirects unknown applicants to the registration-required notice',
+    expectBrowserRegistration,
+  );
+
+  /**
+   * Verifies that browser error redirects carry only a login status.
+   * @returns A promise that resolves after checking the start and callback errors.
+   */
+  async function expectBrowserErrors(): Promise<void> {
+    service.startPrivate.mockRejectedValueOnce(
+      new ServiceUnavailableException(),
+    );
+    await request(app.getHttpServer())
+      .get('/api/auth/mitid/private/start')
+      .accept('html')
+      .expect(302)
+      .expect('Location', '/login?result=provider-unavailable');
+
+    service.callback.mockRejectedValueOnce(new UnauthorizedException());
+    await request(app.getHttpServer())
+      .get('/api/auth/mitid/callback?state=state&error=access_denied')
+      .accept('html')
+      .expect(303)
+      .expect('Location', '/login?result=cancelled');
+
+    service.callback.mockRejectedValueOnce(new ForbiddenException());
+    await request(app.getHttpServer())
+      .get('/api/auth/mitid/callback?state=state&code=code')
+      .accept('html')
+      .expect(303)
+      .expect('Location', '/login?result=forbidden');
+  }
+
+  it(
+    'maps unavailable, cancelled, and forbidden browser logins to status notices',
+    expectBrowserErrors,
+  );
 
   it('sets the same applicant session cookies for a resolved business', async () => {
     service.callback.mockResolvedValueOnce({

@@ -144,8 +144,30 @@
     "title": "Applicantplatform"
   },
   "login": {
-    "formPlaceholder": "The login form will appear here.",
-    "title": "Log in"
+    "administrator": "Administrator",
+    "business": "Sign in with MitID Business",
+    "cancelled": "Sign-in was cancelled. You can try again.",
+    "checkingSession": "Checking whether you are signed in …",
+    "closeLogout": "Close",
+    "email": "Email",
+    "expired": "Your session expired. Sign in again.",
+    "failed": "Sign-in could not be completed. Try again.",
+    "forbidden": "Your account does not have access. Contact your administrator.",
+    "invalidCredentials": "The email or password is incorrect.",
+    "loggedOut": "You are signed out.",
+    "logoutFailed": "Could not sign out. Try again.",
+    "municipality": "Municipality",
+    "odense": "Sign in with Odense Municipality",
+    "password": "Password",
+    "private": "Sign in with MitID Private",
+    "providerUnavailable": "The sign-in provider is temporarily unavailable. Try again later.",
+    "registrationRequired": "Create an applicant account to continue. Registration is not available yet.",
+    "retryLogout": "Try again",
+    "sessionUnavailable": "Could not check your session. Try again.",
+    "signingIn": "Signing in …",
+    "signingOut": "Signing out …",
+    "title": "Log in",
+    "tryLater": "Too many sign-in attempts. Try again later."
   },
   "navigation": {
     "application": "Application",

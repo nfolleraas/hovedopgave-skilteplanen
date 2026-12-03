@@ -1,7 +1,7 @@
 import { Container, Typography } from '@mui/material';
 import { type ReactElement, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet, useLocation } from 'react-router';
+import { matchPath, Outlet, useLocation, useRevalidator } from 'react-router';
 import Footer from '../components/layout/footer/footer.js';
 import Navbar from '../components/layout/navbar/navbar.js';
 import { routes } from './router.js';
@@ -25,10 +25,13 @@ export function NotFoundPage(): ReactElement {
 export default function App(): ReactElement {
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const isLoginPage = Boolean(matchPath(routes.login, pathname));
+  const { revalidate } = useRevalidator();
   const previousPath = useRef(pathname);
   const hasSkipTarget =
     pathname === routes.home ||
     pathname === routes.application ||
+    pathname === routes.login ||
     pathname === routes.createRoadPermit;
 
   useEffect(() => {
@@ -41,6 +44,23 @@ export default function App(): ReactElement {
     previousPath.current = pathname;
   }, [hasSkipTarget, pathname]);
 
+  useEffect(() => {
+    if (isLoginPage) return;
+
+    /**
+     * Rechecks the protected route session when the platform regains focus.
+     * @returns Nothing.
+     */
+    function checkSessionOnFocus(): void {
+      void revalidate();
+    }
+
+    window.addEventListener('focus', checkSessionOnFocus);
+    return () => {
+      window.removeEventListener('focus', checkSessionOnFocus);
+    };
+  }, [isLoginPage, revalidate]);
+
   return (
     <>
       {hasSkipTarget && (
@@ -48,7 +68,7 @@ export default function App(): ReactElement {
           {t('navigation.skipToMain')}
         </a>
       )}
-      <Navbar />
+      {!isLoginPage && <Navbar />}
       <Outlet />
       <Footer />
     </>
