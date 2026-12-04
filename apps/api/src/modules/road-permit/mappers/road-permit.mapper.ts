@@ -24,9 +24,9 @@ export type CreateRoadPermitData = Omit<
 };
 
 /**
- * Converts the submitted form into Prisma create data for the application, applicant snapshot, and permit.
- * @param dto - dto
- * @returns The operation result
+ * Converts the submitted form into Prisma create data for the application and permit.
+ * @param dto - The submitted road-permit form
+ * @returns The application and permit create data
  */
 export function mapCreateRoadPermit(
   dto: CreateRoadPermitDto,
@@ -53,19 +53,6 @@ export function mapCreateRoadPermit(
     ...(dto.applicantId
       ? { applicant: { connect: { uuid: dto.applicantId } } }
       : {}),
-    roadPermitApplicant: {
-      ...dto.applicant,
-      phoneNumber: dto.applicant.companyPhone,
-      cvrNumber: dto.applicant.cvr,
-      address: applicantAddress
-        ? {
-            street: addressParts?.[1] ?? applicantAddress,
-            houseNumber: addressParts?.[2] ?? '',
-            postalCode: dto.applicant.postalCode,
-            city: dto.applicant.city,
-          }
-        : null,
-    },
     trafficCalmingMeasures: {
       create: dto.roadMarking.trafficPrecautions.map((measure) => ({
         type: measure.type as TrafficCalmingMeasureType,
