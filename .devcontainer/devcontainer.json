@@ -53,16 +53,7 @@
         "workbench.startupEditor": "none",
         "workbench.iconTheme": "material-icon-theme",
         "editor.defaultFormatter": "biomejs.biome",
-        "[astro]": {
-          "editor.defaultFormatter": "biomejs.biome"
-        },
         "[css]": {
-          "editor.defaultFormatter": "biomejs.biome"
-        },
-        "[graphql]": {
-          "editor.defaultFormatter": "biomejs.biome"
-        },
-        "[grit]": {
           "editor.defaultFormatter": "biomejs.biome"
         },
         "[html]": {
@@ -86,12 +77,6 @@
         "[scss]": {
           "editor.defaultFormatter": "biomejs.biome"
         },
-        "[snippets]": {
-          "editor.defaultFormatter": "biomejs.biome"
-        },
-        "[svelte]": {
-          "editor.defaultFormatter": "biomejs.biome"
-        },
         "[tailwindcss]": {
           "editor.defaultFormatter": "biomejs.biome"
         },
@@ -99,9 +84,6 @@
           "editor.defaultFormatter": "biomejs.biome"
         },
         "[typescriptreact]": {
-          "editor.defaultFormatter": "biomejs.biome"
-        },
-        "[vue]": {
           "editor.defaultFormatter": "biomejs.biome"
         },
         "[xml]": {
