@@ -122,7 +122,7 @@ export function AreaCard({
           <Typography
             component="h4"
             id={titleId}
-            sx={{ fontSize: '1.125rem', fontWeight: 600, lineHeight: 1.4 }}
+            sx={{ fontSize: '1.375rem', fontWeight: 600, lineHeight: 1.4 }}
             tabIndex={-1}
           >
             {t('areas.areaNumber', { number })}
@@ -130,12 +130,12 @@ export function AreaCard({
           <Typography
             component="h5"
             id={roadId}
-            sx={{ fontWeight: 500 }}
+            sx={{ fontSize: '1.125rem', fontWeight: 500 }}
             variant="body1"
           >
             {roadName || t('areas.newRoad')}
           </Typography>
-          <Typography color="text.secondary" variant="body2">
+          <Typography color="text.secondary" variant="body1">
             {statusParts.join(' · ')}
             {!isExpanded && isMissingFields && (
               <>
@@ -187,27 +187,54 @@ export function AreaCard({
           <Box
             component="dl"
             sx={{
+              alignContent: 'start',
               columnGap: 3,
-              display: 'flex',
-              flexWrap: 'wrap',
+              display: 'grid',
+              gridTemplateColumns: 'max-content max-content minmax(0, 1fr)',
               m: 0,
               rowGap: 0.5,
             }}
           >
-            {detailFields.map((field) => (
-              <Box key={field} sx={{ display: 'flex', gap: 0.5 }}>
-                <Typography
-                  color="text.secondary"
-                  component="dt"
-                  variant="body2"
+            {detailFields.map((field) => {
+              // The fields sit side by side. A written description gets its
+              // label on its own line, with the text below it at full width;
+              // its wrapper uses `display: contents` so both join the grid.
+              const isDescription =
+                field === 'alternativeDescription' && Boolean(details[field]);
+              return (
+                <Box
+                  key={field}
+                  sx={{
+                    display: isDescription ? 'contents' : 'flex',
+                    gap: 0.5,
+                  }}
                 >
-                  {t(areaFieldLabelKeys[field])}:
-                </Typography>
-                <Typography component="dd" sx={{ m: 0 }} variant="body2">
-                  {details[field] || '–'}
-                </Typography>
-              </Box>
-            ))}
+                  <Typography
+                    color="text.secondary"
+                    component="dt"
+                    sx={{
+                      flexShrink: 0,
+                      gridColumn: isDescription ? '1 / -1' : undefined,
+                    }}
+                    variant="body1"
+                  >
+                    {t(areaFieldLabelKeys[field])}:
+                  </Typography>
+                  <Typography
+                    component="dd"
+                    sx={{
+                      gridColumn: isDescription ? '1 / -1' : undefined,
+                      m: 0,
+                      minWidth: 0,
+                      overflowWrap: 'anywhere',
+                    }}
+                    variant="body1"
+                  >
+                    {details[field] || '–'}
+                  </Typography>
+                </Box>
+              );
+            })}
           </Box>
           <AreaMapExcerpt
             houseNumberFrom={details.houseNumberFrom}
