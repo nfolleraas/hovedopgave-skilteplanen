@@ -1,9 +1,14 @@
+import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { DocumentType, Status } from '../src/generated/prisma/enums.js';
+import {
+  ApplicantType,
+  DocumentType,
+  Status,
+} from '../src/generated/prisma/enums.js';
 import { PrismaService } from '../src/modules/prisma/prisma.service.js';
 import { mapCreateRoadPermit } from '../src/modules/road-permit/mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from '../src/modules/road-permit/road-permit.repository.js';
@@ -59,7 +64,6 @@ describe('Road permit transactions (PostgreSQL)', () => {
           title: true,
           roadPermitDraft: true,
           applicantId: true,
-          roadPermitApplicant: true,
         },
       }),
     ).resolves.toEqual({
@@ -67,7 +71,6 @@ describe('Road permit transactions (PostgreSQL)', () => {
       title: original.title,
       roadPermitDraft: original,
       applicantId: null,
-      roadPermitApplicant: null,
     });
     expect(
       await prisma.roadUsePermit.count({
@@ -105,37 +108,33 @@ describe('Road permit transactions (PostgreSQL)', () => {
       }),
     ).resolves.toEqual({ status: Status.InProgress });
   });
-  it('accepts two permits with the same submitted applicant details', async () => {
-    const where = { email: roadPermitSubmission.applicant.email };
-    const applicantCount = await prisma.applicant.count({ where });
+  it('links two submitted permits to the same test applicant', async () => {
+    const { uuid } = await prisma.applicant.create({
+      data: {
+        type: ApplicantType.Private,
+        name: 'Testansøger',
+        email: `road-permit-transaction-${randomUUID()}@example.test`,
+        phoneNumber: '00000000',
+      },
+    });
     const first = await permits.create();
     const second = await permits.create();
     const caseNumbers = [first.caseNumber, second.caseNumber];
     await Promise.all(caseNumbers.map(saveArea));
 
+    const data = mapCreateRoadPermit(roadPermitSubmission);
+    data.applicant = { connect: { uuid, isActive: true } };
     await Promise.all(
-      caseNumbers.map((caseNumber) =>
-        permits.submit(caseNumber, mapCreateRoadPermit(roadPermitSubmission)),
-      ),
+      caseNumbers.map((caseNumber) => permits.submit(caseNumber, data)),
     );
 
     const applications = await prisma.application.findMany({
       where: { caseNumber: { in: caseNumbers } },
-      select: { status: true, applicantId: true, roadPermitApplicant: true },
+      select: { status: true, applicantId: true },
     });
-    expect(applications).toHaveLength(2);
-    for (const application of applications) {
-      expect(application).toMatchObject({
-        status: Status.InProgress,
-        applicantId: null,
-        roadPermitApplicant: {
-          email: roadPermitSubmission.applicant.email,
-          cvrNumber: roadPermitSubmission.applicant.cvr,
-        },
-      });
-    }
-    await expect(prisma.applicant.count({ where })).resolves.toBe(
-      applicantCount,
-    );
+    expect(applications).toEqual([
+      { status: Status.InProgress, applicantId: uuid },
+      { status: Status.InProgress, applicantId: uuid },
+    ]);
   });
 });
