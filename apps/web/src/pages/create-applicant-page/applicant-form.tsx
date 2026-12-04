@@ -206,7 +206,7 @@ export default function ApplicantForm({
 
   if (received) {
     return (
-      <Container component="main" maxWidth="md">
+      <Container component="main" id="main-content" maxWidth="md" tabIndex={-1}>
         <title>{title}</title>
         <Typography component="h1" sx={{ mt: 5, mb: 3 }} variant="h4">
           {title}
@@ -226,7 +226,13 @@ export default function ApplicantForm({
   }
 
   return (
-    <Container component="main" maxWidth="md" sx={applicantInputFocusStyles}>
+    <Container
+      component="main"
+      id="main-content"
+      maxWidth="md"
+      sx={applicantInputFocusStyles}
+      tabIndex={-1}
+    >
       <title>{title}</title>
       <Box component="form" noValidate onSubmit={handleSubmit} sx={{ mt: 5 }}>
         <Typography component="h1" sx={{ mb: 4 }} variant="h4">
