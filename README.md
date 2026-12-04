@@ -146,6 +146,11 @@ NODE_ENV=development DEV_PROFILE_APPLICANT_ID=DIT_TEST_UUID bun run dev
 kan redigere den valgte testansøger, så brug kun syntetiske testdata. API'et
 kræver begge miljøvariabler for at gøre testprofilen tilgængelig.
 
+Når login endnu ikke er tilkoblet, knyttes nye vejbrugsansøgninger i
+udviklingsmiljøet til samme testansøger. Kør `bun run --cwd apps/api db:seed`
+for at oprette standardtestansøgeren. Hvis `DEV_PROFILE_APPLICANT_ID`
+er angivet, bruges i stedet den aktive ansøger med det ID.
+
 ### Per-app scripts
 
 Kør dem fra roden med et workspace-filter, eller med almindelig `bun run` inde

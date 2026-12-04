@@ -358,7 +358,6 @@
     "title": "Log in"
   },
   "mapStep": {
-    "cannotFindRoad": "Can't find the road?",
     "noResults": "No roads found",
     "ownershipRequired": "Choose whether the road is a municipal road or a private road.",
     "resultCount_one": "{{count}} road found. Use the up and down arrows and press Enter to choose a road.",
