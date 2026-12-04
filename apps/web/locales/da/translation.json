@@ -292,8 +292,14 @@
     "title": "Ansøgningsplatformen"
   },
   "login": {
+    "closeAlert": "Luk besked",
+    "municipalityService": "{{municipality}} Kommune",
+    "administratorService": "Skilteplanens administratorlogin",
+    "authenticationService": "Loginservicen",
     "administrator": "Administrator",
+    "applicantType": "Ansøgertype",
     "business": "Log ind med MitID Erhverv",
+    "businessTab": "Erhverv",
     "cancelled": "Login blev afbrudt. Du kan prøve igen.",
     "checkingSession": "Kontrollerer, om du er logget ind …",
     "closeLogout": "Luk",
@@ -305,9 +311,12 @@
     "loggedOut": "Du er logget ud.",
     "logoutFailed": "Kunne ikke logge ud. Prøv igen.",
     "municipality": "Kommune",
+    "continueMunicipalityLogin": "Fortsæt til kommunens login",
+    "municipalityHelp": "Vælg din kommune for at fortsætte til kommunens login.",
     "odense": "Log ind med Odense Kommune",
     "password": "Adgangskode",
     "private": "Log ind med MitID Privat",
+    "privateTab": "Privat",
     "providerUnavailable": "{{service}} er i øjeblikket utilgængelig. Prøv igen senere.",
     "retryLogout": "Prøv igen",
     "sessionUnavailable": "Kunne ikke kontrollere din session hos Skilteplanen. Prøv igen.",
@@ -315,12 +324,7 @@
     "signingOut": "Logger ud …",
     "title": "Log ind",
     "tryLater": "For mange loginforsøg. Prøv igen senere.",
-    "closeAlert": "Luk besked",
-    "municipalityService": "{{municipality}} Kommune",
-    "administratorService": "Skilteplanens administratorlogin",
-    "authenticationService": "Loginservicen",
-    "continueMunicipalityLogin": "Fortsæt til kommunens login",
-    "municipalityHelp": "Vælg din kommune for at fortsætte til kommunens login."
+    "with": "Log ind med"
   },
   "mapStep": {
     "cannotFindRoad": "Kan du ikke finde vejen?",

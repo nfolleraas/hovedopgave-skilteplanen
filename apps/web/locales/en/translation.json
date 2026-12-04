@@ -292,8 +292,14 @@
     "title": "Applicantplatform"
   },
   "login": {
+    "closeAlert": "Dismiss message",
+    "municipalityService": "{{municipality}} Municipality",
+    "administratorService": "The Skilteplanen administrator sign-in service",
+    "authenticationService": "The sign-in service",
     "administrator": "Administrator",
+    "applicantType": "Applicant type",
     "business": "Sign in with MitID Business",
+    "businessTab": "Business",
     "cancelled": "Sign-in was cancelled. You can try again.",
     "checkingSession": "Checking whether you are signed in …",
     "closeLogout": "Close",
@@ -305,9 +311,12 @@
     "loggedOut": "You are signed out.",
     "logoutFailed": "Could not sign out. Try again.",
     "municipality": "Municipality",
+    "continueMunicipalityLogin": "Continue to municipality login",
+    "municipalityHelp": "Select your municipality to continue to its login.",
     "odense": "Sign in with Odense Municipality",
     "password": "Password",
     "private": "Sign in with MitID Private",
+    "privateTab": "Private",
     "providerUnavailable": "{{service}} is currently unreachable. Try again later.",
     "retryLogout": "Try again",
     "sessionUnavailable": "Could not check your session with Skilteplanen. Try again.",
@@ -315,12 +324,7 @@
     "signingOut": "Signing out …",
     "title": "Log in",
     "tryLater": "Too many sign-in attempts. Try again later.",
-    "closeAlert": "Dismiss message",
-    "municipalityService": "{{municipality}} Municipality",
-    "administratorService": "The Skilteplanen administrator sign-in service",
-    "authenticationService": "The sign-in service",
-    "continueMunicipalityLogin": "Continue to municipality login",
-    "municipalityHelp": "Select your municipality to continue to its login."
+    "with": "Log in with"
   },
   "mapStep": {
     "cannotFindRoad": "Can't find the road?",

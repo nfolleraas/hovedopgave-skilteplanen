@@ -45,6 +45,42 @@ test('English preference survives a reload', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'MitID' })).toBeVisible();
 });
 
+/**
+ * Checks that applicant tabs select the matching MitID start endpoint.
+ * @param options - The browser page fixture.
+ * @returns A promise that resolves after both flows and keyboard switching are checked.
+ */
+async function checkMitidApplicantTabs({
+  page,
+}: {
+  page: Page;
+}): Promise<void> {
+  await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401 }));
+  await page.goto('/login');
+  const privateTab = page.getByRole('tab', { name: 'Privat', exact: true });
+  const businessTab = page.getByRole('tab', { name: 'Erhverv', exact: true });
+  await expect(privateTab).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page.getByRole('link', { name: 'Log ind med MitID Privat', exact: true }),
+  ).toHaveAttribute('href', '/api/auth/mitid/private/start');
+
+  await businessTab.click();
+  await expect(businessTab).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page.getByRole('link', { name: 'Log ind med MitID Erhverv', exact: true }),
+  ).toHaveAttribute('href', '/api/auth/mitid/business/start');
+
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  await expect(privateTab).toBeFocused();
+  await expect(privateTab).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page.getByRole('link', { name: 'Log ind med MitID Privat', exact: true }),
+  ).toBeVisible();
+}
+
+test('MitID applicant tabs select the login flow', checkMitidApplicantTabs);
+
 test('unsupported detected languages fall back to English', async ({
   browser,
   baseURL,
