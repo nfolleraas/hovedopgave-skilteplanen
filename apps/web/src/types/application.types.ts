@@ -1,4 +1,4 @@
-import { ApplicationType } from '../constants/domain-enums.js';
+import { ApplicationType, type Status } from '../constants/domain-enums.js';
 
 export type { ApplicationType } from '../constants/domain-enums.js';
 
@@ -14,3 +14,10 @@ export const supportedApplicationTypes = [
 
 export type SupportedApplicationType =
   (typeof supportedApplicationTypes)[number];
+
+/** What the contacts step needs to know about the application. */
+export interface WizardApplication {
+  caseNumber: string;
+  type: ApplicationType;
+  status: Status;
+}

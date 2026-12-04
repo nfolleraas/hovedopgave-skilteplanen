@@ -46,6 +46,7 @@ export function useApplicationActors(caseNumber: string): ActorsPageContext {
     createActor: async (values) => {
       const saved = await createActor(caseNumber, values);
       setActors((current) => [...current, saved]);
+      return saved;
     },
     updateActor: async (uuid, values) => {
       const saved = await updateActor(uuid, values);
