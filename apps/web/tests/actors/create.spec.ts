@@ -1,5 +1,79 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import type { SavedActor } from '../../src/pages/actors-page/actor.types.js';
 import { actor, openActorStep, startApplication } from './actors.helpers';
+
+/**
+ * Answers the address search with the test actor's address.
+ * @param page - The page whose address requests are answered
+ * @returns A promise that resolves once the routes are set up
+ */
+async function routeAddressLookup(page: Page): Promise<void> {
+  await page.route('https://adressevaelger.dk/husnumre/soeg?*', (route) =>
+    route.fulfill({
+      json: {
+        status: 'ok',
+        fund: [
+          {
+            type: 'husnummer',
+            id: actor.address.uuid,
+            titel: 'Vestergade 10, 5000 Odense C',
+          },
+        ],
+      },
+    }),
+  );
+  await page.route(
+    `https://adressevaelger.dk/husnumre/${actor.address.uuid}?*`,
+    (route) =>
+      route.fulfill({
+        json: {
+          status: 'ok',
+          husnummer: {
+            status: '3',
+            vejnavn: actor.address.street,
+            husnummertekst: actor.address.houseNumber,
+            postnummer: {
+              postnr: actor.address.postalCode,
+              navn: actor.address.city,
+            },
+          },
+        },
+      }),
+  );
+}
+
+/**
+ * Fills the actor editor's name, phone, email and address.
+ * @param page - The page with the actor editor
+ * @param editor - The actor editor dialog
+ * @param details - The actor whose details are filled in
+ * @returns A promise that resolves once the address is chosen
+ */
+async function fillActorDetails(
+  page: Page,
+  editor: Locator,
+  details: SavedActor,
+): Promise<void> {
+  await editor
+    .getByRole('textbox', { name: 'Navn', exact: false })
+    .fill(details.name);
+  await editor
+    .getByRole('textbox', { name: 'Telefonnummer' })
+    .fill(details.phoneNumber);
+  await editor
+    .getByRole('textbox', { name: 'E-mail', exact: false })
+    .fill(details.email);
+  await editor
+    .getByRole('combobox', { name: 'Adresse', exact: false })
+    .fill('Vestergade');
+  const lookup = page.waitForResponse(
+    `https://adressevaelger.dk/husnumre/${actor.address.uuid}?*`,
+  );
+  await page
+    .getByRole('option', { name: 'Vestergade 10, 5000 Odense C' })
+    .click();
+  await lookup;
+}
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/actors?*', (route) =>
@@ -50,38 +124,7 @@ test('creates an actor for the current application without leaving its step', as
   await page.route('**/api/actors?*', (route) =>
     route.fulfill({ json: created ? [actor] : [] }),
   );
-  await page.route('https://adressevaelger.dk/husnumre/soeg?*', (route) =>
-    route.fulfill({
-      json: {
-        status: 'ok',
-        fund: [
-          {
-            type: 'husnummer',
-            id: actor.address.uuid,
-            titel: 'Vestergade 10, 5000 Odense C',
-          },
-        ],
-      },
-    }),
-  );
-  await page.route(
-    `https://adressevaelger.dk/husnumre/${actor.address.uuid}?*`,
-    (route) =>
-      route.fulfill({
-        json: {
-          status: 'ok',
-          husnummer: {
-            status: '3',
-            vejnavn: actor.address.street,
-            husnummertekst: actor.address.houseNumber,
-            postnummer: {
-              postnr: actor.address.postalCode,
-              navn: actor.address.city,
-            },
-          },
-        },
-      }),
-  );
+  await routeAddressLookup(page);
   const caseNumber = await startApplication(page);
   const applicationURL = page.url();
   await page.route('**/api/actors', async (route) => {
@@ -106,25 +149,7 @@ test('creates an actor for the current application without leaving its step', as
   const editor = page.getByRole('dialog', { name: 'Opret aktør' });
   await editor.getByRole('combobox', { name: 'Rolle' }).click();
   await page.getByRole('option', { name: 'Privat', exact: true }).click();
-  await editor
-    .getByRole('textbox', { name: 'Navn', exact: false })
-    .fill(actor.name);
-  await editor
-    .getByRole('textbox', { name: 'Telefonnummer' })
-    .fill(actor.phoneNumber);
-  await editor
-    .getByRole('textbox', { name: 'E-mail', exact: false })
-    .fill(actor.email);
-  await editor
-    .getByRole('combobox', { name: 'Adresse', exact: false })
-    .fill('Vestergade');
-  const lookup = page.waitForResponse(
-    `https://adressevaelger.dk/husnumre/${actor.address.uuid}?*`,
-  );
-  await page
-    .getByRole('option', { name: 'Vestergade 10, 5000 Odense C' })
-    .click();
-  await lookup;
+  await fillActorDetails(page, editor, actor);
   await editor.getByRole('button', { name: 'Gem aktør', exact: true }).click();
   await expect(editor).toHaveCount(0);
   await expect(
@@ -137,6 +162,47 @@ test('creates an actor for the current application without leaving its step', as
   await expect(
     page.getByRole('button', { name: actor.name, exact: true }),
   ).toBeVisible();
+});
+
+test('opens a new contact person form when a non-private actor is created', async ({
+  page,
+}) => {
+  const company: SavedActor = {
+    ...actor,
+    name: 'Graveselskabet A/S',
+    role: 'Contractor',
+    cvrNumber: '12345678',
+    department: 'Anlæg',
+  };
+  await page.route('**/api/actors?*', (route) => route.fulfill({ json: [] }));
+  await routeAddressLookup(page);
+  await page.route(`https://apicvr.dk/api/v1/${company.cvrNumber}`, (route) =>
+    route.fulfill({ json: { vat: company.cvrNumber, name: company.name } }),
+  );
+  await startApplication(page);
+  await page.route('**/api/actors', (route) =>
+    route.fulfill({ status: 201, json: company }),
+  );
+  await page.getByRole('button', { name: 'Opret aktør', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Opret aktør' });
+  await editor.getByRole('combobox', { name: 'Rolle' }).click();
+  await page.getByRole('option', { name: 'Entreprenør', exact: true }).click();
+  await editor
+    .getByRole('textbox', { name: 'CVR-nummer', exact: false })
+    .fill(company.cvrNumber ?? '');
+  await fillActorDetails(page, editor, company);
+  await editor
+    .getByRole('textbox', { name: 'Afdeling', exact: false })
+    .fill(company.department ?? '');
+  await editor.getByRole('button', { name: 'Gem aktør', exact: true }).click();
+  await expect(editor).toHaveCount(0);
+
+  await expect(
+    page.getByRole('button', { name: company.name, exact: true }),
+  ).toHaveAttribute('aria-expanded', 'true');
+  await expect(
+    page.getByRole('heading', { name: 'Ny kontaktperson', exact: true }),
+  ).toBeFocused();
 });
 
 test('placeholder application routes are no longer available', async ({

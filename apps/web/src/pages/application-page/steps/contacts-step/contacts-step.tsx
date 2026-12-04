@@ -45,8 +45,14 @@ interface ContactsStepProps {
   actors: { uuid: string; name: string }[];
   state: ContactPersonEditState;
   dispatch: Dispatch<ContactPersonEditAction>;
-  /** Renders the actors, each with `contactsFor(actor)` as its contacts. */
-  children: (contactsFor: (actorId: string) => ReactNode) => ReactNode;
+  /**
+   * Renders the actors, each with `contactsFor(actor)` as its contacts.
+   * `addContactFor(actor)` opens a new contact person form for an actor.
+   */
+  children: (
+    contactsFor: (actorId: string) => ReactNode,
+    addContactFor: (actorId: string) => void,
+  ) => ReactNode;
 }
 
 /**
@@ -229,22 +235,25 @@ export function ContactsStep({
         onCloseNotice={() => setNotice(null)}
       />
 
-      {children((actorId) => (
-        <ContactList
-          activeKey={state.activeKey}
-          actorId={actorId}
-          actorName={actorName(actorId)}
-          addDisabled={hasUnsavedChanges || isSaving}
-          canEdit={canEdit}
-          entries={state.entries.filter(
-            (entry) => entry.saved && entry.actorId === actorId,
-          )}
-          form={active?.actorId === actorId && state.draft && contactForm}
-          onAdd={handleAdd}
-          onDelete={handleDelete}
-          onEdit={handleEdit}
-        />
-      ))}
+      {children(
+        (actorId) => (
+          <ContactList
+            activeKey={state.activeKey}
+            actorId={actorId}
+            actorName={actorName(actorId)}
+            addDisabled={hasUnsavedChanges || isSaving}
+            canEdit={canEdit}
+            entries={state.entries.filter(
+              (entry) => entry.saved && entry.actorId === actorId,
+            )}
+            form={active?.actorId === actorId && state.draft && contactForm}
+            onAdd={handleAdd}
+            onDelete={handleDelete}
+            onEdit={handleEdit}
+          />
+        ),
+        handleAdd,
+      )}
 
       <DeleteContactDialog
         actorName={deleteTarget ? actorName(deleteTarget.actorId) : ''}

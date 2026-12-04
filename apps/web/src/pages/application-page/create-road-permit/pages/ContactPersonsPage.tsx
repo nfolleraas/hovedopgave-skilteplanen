@@ -48,10 +48,11 @@ export function ContactPersonsPage({
       dispatch={dispatch}
       state={state}
     >
-      {(contactsFor) => (
+      {(contactsFor, addContactFor) => (
         <ActorsSection
           applicationType={applicationType}
           context={actorContext}
+          onAddContact={addContactFor}
           renderContacts={(actor) => contactsFor(actor.uuid)}
         />
       )}

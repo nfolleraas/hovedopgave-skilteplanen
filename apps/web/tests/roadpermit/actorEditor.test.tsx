@@ -37,7 +37,7 @@ async function submitPendingVerification() {
     isLoading: false,
     loadFailed: false,
     retry: vi.fn(),
-    createActor: vi.fn(async () => {}),
+    createActor: vi.fn(async () => actor),
     updateActor: vi.fn(async () => {}),
   };
   await renderWithTranslations(
