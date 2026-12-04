@@ -8,6 +8,7 @@ import {
   Usage,
 } from '../../generated/prisma/enums.js';
 import { ActorsService } from '../actors/actors.service.js';
+import { AreasService } from '../areas/areas.service.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { MunicipalityService } from '../municipality/municipality.service.js';
 import { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
@@ -32,6 +33,13 @@ describe('RoadPermitService', () => {
     const module = await Test.createTestingModule({
       providers: [
         RoadPermitService,
+        {
+          provide: AreasService,
+          useValue: {
+            prepareSubmission: vi.fn().mockReturnValue([]),
+            createForSubmission: vi.fn(),
+          },
+        },
         { provide: ActorsService, useValue: { createForSubmission: vi.fn() } },
         {
           provide: DocumentsService,
@@ -92,7 +100,7 @@ describe('RoadPermitService', () => {
       }),
       expect.any(Function),
     );
-    // The areas are saved on the draft before submission, not from the form.
+    // Areas are created by the area module through the shared transaction callback.
     expect(repository.submit.mock.calls[0][1]).not.toHaveProperty('areas');
   });
 

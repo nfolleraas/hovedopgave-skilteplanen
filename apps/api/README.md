@@ -146,10 +146,21 @@ Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
 
 ## Atomic application drafts and private document uploads
 
-The road-permit form keeps actors, contacts, permit fields and document references
+The road-permit form keeps actors, contacts, areas, permit fields and document references
 in frontend state. Saving a draft stores the complete snapshot in
 Application.roadPermitDraft. Incomplete field values are allowed; submission
 applies module-owned validation.
+
+Areas follow the same draft lifecycle. Map selections, manual roads, edits and
+deletions remain in frontend state. Saving the application stores `areas` and
+`areaDraft` (including unfinished editor text) in the snapshot; it creates no
+Area, AreaDetail or AreaSize records. Reopening restores that editor state.
+
+Submission requires at least one complete area and uses the areas module's DTO
+and application-type rules. The areas service maps every area, normalizes house
+numbers and calculates square meters. Its repository creates the area, detail
+and size records with the submission transaction client. The old area derived
+from usage fields and the requirement for pre-created database areas are removed.
 
 POST /api/documents/uploads reuses the existing R2 transport, file-type checks,
 document UI and sign-plan DTOs. It uploads to the private bucket configured by

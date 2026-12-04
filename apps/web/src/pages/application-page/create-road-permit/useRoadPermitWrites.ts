@@ -147,6 +147,7 @@ export function useRoadPermitWrites(
       currentDraft;
     const [primaryActor] = currentDraft.actors ?? [];
     const application: RoadPermitApplication = {
+      areas: currentDraft.areas ?? [],
       actors: currentDraft.actors ?? [],
       documents: currentDraft.documents ?? [],
       applicantId: currentDraft.applicantId,

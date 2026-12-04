@@ -1,13 +1,12 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { createArea } from '../../src/api/areas.api.js';
 import { roadSearchService } from '../../src/api/road-search.api.js';
 import { MapStep } from '../../src/pages/areas-page/map-step/map-step.js';
 import type { Area } from '../../src/types/area.types.js';
 import { renderWithTranslations } from '../renderWithTranslations';
 
-vi.mock('../../src/api/areas.api.js', () => ({ createArea: vi.fn() }));
+const createArea = vi.fn();
 
 vi.mock('../../src/components/ui/map/DataforsyningenMap', async () => ({
   /** Replaces the map: the searched road is drawn without the real map. */
@@ -32,7 +31,7 @@ describe('MapStep', () => {
       },
     ];
     const area = { uuid: 'area-1', roadName: 'Strandvej' } as Area;
-    vi.mocked(createArea).mockResolvedValue(area);
+    createArea.mockReset().mockReturnValue(area);
     const onAreaCreated = vi.fn();
     await renderWithTranslations(
       <MapStep
@@ -42,6 +41,7 @@ describe('MapStep', () => {
           type: 'RoadUsePermit',
           status: 'Draft',
         }}
+        createArea={createArea}
         onAddManually={() => {}}
         onAreaCreated={onAreaCreated}
         usageDetails={{
@@ -95,7 +95,7 @@ describe('MapStep', () => {
     await user.click(dialog.getByRole('button', { name: 'Gem område' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(createArea).toHaveBeenCalledExactlyOnceWith('APP-1', {
+    expect(createArea).toHaveBeenCalledExactlyOnceWith({
       roadName: 'Strandvej',
       roadOwnership: 'Municipality',
       postalCode: '5000',

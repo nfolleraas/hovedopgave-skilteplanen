@@ -24,7 +24,7 @@ export type CreateRoadPermitData = Omit<
 };
 
 /**
- * Converts the submitted form into Prisma create data for the application, work area, applicant, and permit.
+ * Converts the submitted form into Prisma create data for the application, applicant snapshot, and permit.
  * @param dto - dto
  * @returns The operation result
  */
@@ -52,38 +52,21 @@ export function mapCreateRoadPermit(
       : ApplicationType.RoadUsePermit,
     trafficChanges: [...new Set(selectedTrafficChanges)],
     accessWays: dto.roadMarking.accessWays.trim() || null,
-    applicant: dto.applicantId
-      ? { connect: { uuid: dto.applicantId } }
-      : {
-          create: {
-            name: dto.applicant.name,
-            type: ApplicantType.Business,
-            phoneNumber: dto.applicant.companyPhone,
-            email: dto.applicant.email,
-            cvrNumber: dto.applicant.cvr,
-            mitIdKey: '', // TODO: Supply the authenticated applicant's MitID key.
-            address: applicantAddress
-              ? {
-                  create: {
-                    street: addressParts?.[1] ?? applicantAddress,
-                    houseNumber: addressParts?.[2] ?? '',
-                    postalCode: dto.applicant.postalCode,
-                    city: dto.applicant.city,
-                  },
-                }
-              : undefined,
-          },
-        },
-    areas: {
-      create: {
-        roadName: usageDetails.road.trim(),
-        houseNumberFrom: usageDetails.houseNumberFrom?.trim() || null,
-        houseNumberTo: usageDetails.houseNumberTo?.trim() || null,
-        postalCode: usageDetails.postalCode.trim(),
-        city: usageDetails.city.trim(),
-        alternativeDescription:
-          usageDetails.locationDescription?.trim() || null,
-      },
+    ...(dto.applicantId
+      ? { applicant: { connect: { uuid: dto.applicantId } } }
+      : {}),
+    roadPermitApplicant: {
+      ...dto.applicant,
+      phoneNumber: dto.applicant.companyPhone,
+      cvrNumber: dto.applicant.cvr,
+      address: applicantAddress
+        ? {
+            street: addressParts?.[1] ?? applicantAddress,
+            houseNumber: addressParts?.[2] ?? '',
+            postalCode: dto.applicant.postalCode,
+            city: dto.applicant.city,
+          }
+        : null,
     },
     trafficCalmingMeasures: {
       create: dto.roadMarking.trafficPrecautions.map((measure) => ({

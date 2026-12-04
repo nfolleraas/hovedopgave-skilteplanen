@@ -145,6 +145,53 @@ test('saves and reopens a draft after retrying failed requests on mobile', async
   ).toBeChecked();
 });
 
+test('saves and restores unfinished areas without writing area records', async ({
+  page,
+  request,
+}) => {
+  await mockMapServices(page);
+  const caseNumber = await startDraft(page);
+  const writes: string[] = [];
+  page.on('request', (pending) => {
+    if (pending.url().includes('/api/areas') && pending.method() !== 'GET')
+      writes.push(pending.method());
+  });
+  await page
+    .getByRole('button', { name: 'Usage details', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: '+ Add road manually', exact: true })
+    .click();
+  await page.getByLabel(/^street name/i).fill('Unfinished road');
+  await page.getByLabel(/^length/i).fill('1,');
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/road-permit/${caseNumber}`) &&
+      response.request().method() === 'PATCH',
+  );
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  expect((await saved).status()).toBe(200);
+  const snapshot = await (
+    await request.get(`/api/road-permit/${caseNumber}`)
+  ).json();
+  expect(snapshot.roadPermitDraft.areaDraft.draft).toMatchObject({
+    roadName: 'Unfinished road',
+    lengthInMeters: '1,',
+  });
+  expect(snapshot.roadPermitDraft.areas).toEqual([]);
+  const stored = await (
+    await request.get(`/api/areas?applicationId=${caseNumber}`)
+  ).json();
+  expect(stored.areas).toEqual([]);
+  await page.reload();
+  await page
+    .getByRole('button', { name: 'Usage details', exact: true })
+    .click();
+  await expect(page.getByLabel(/^street name/i)).toHaveValue('Unfinished road');
+  await expect(page.getByLabel(/^length/i)).toHaveValue('1,');
+  expect(writes).toEqual([]);
+});
+
 test('validates, reviews and submits a road permit against its existing draft', async ({
   page,
   request,
@@ -357,6 +404,15 @@ test('validates, reviews and submits a road permit against its existing draft', 
   expect(snapshots[1]).toMatchObject({
     actors: [expect.objectContaining({ name: 'Test Contact' })],
     documents: [expect.objectContaining({ uuid: signPlanDocumentId })],
+    areas: [
+      expect.objectContaining({
+        roadName: 'Parkvej',
+        roadSection: 'Pavement',
+        roadSide: 'Right',
+        lengthInMeters: 18,
+        widthInMeters: 0.6,
+      }),
+    ],
   });
 });
 

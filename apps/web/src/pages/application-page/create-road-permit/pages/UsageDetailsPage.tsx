@@ -15,9 +15,13 @@ type UsageDetailsPageProps = {
   onChange: (value: UsageDetails) => void;
 };
 
-/** Shows the map on top and the areas below it. Saving a road on the map also fills in the usage details. */
+/**
+ * Shows the map and local area editor while retaining the current usage details.
+ * @param props - The local area state, usage details and change handler
+ * @returns The usage step with its area editor
+ */
 export function UsageDetailsPage({
-  areas: { load, state, dispatch },
+  areas: { load, state, dispatch, createArea, updateArea },
   showErrors,
   value,
   onChange,
@@ -41,6 +45,7 @@ export function UsageDetailsPage({
       <MapStep
         addManuallyDisabled={isDirty(state)}
         application={load.application}
+        createArea={createArea}
         onAddManually={() => {
           // Focusing the new area's heading scrolls the empty form into view.
           setFocusId(areaCardIds.title(nextManualKey(state)));
@@ -54,9 +59,11 @@ export function UsageDetailsPage({
       />
       <AreasStep
         application={load.application}
+        createArea={createArea}
         dispatch={dispatch}
         showErrors={showErrors}
         state={state}
+        updateArea={updateArea}
       />
     </Box>
   );

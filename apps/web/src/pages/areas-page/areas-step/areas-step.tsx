@@ -1,9 +1,13 @@
 import { type Dispatch, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createArea, deleteArea, updateArea } from '../../../api/areas.api.js';
 import { getApiErrorCode } from '../../../api/client.api.js';
 import { usePendingFocus } from '../../../hooks/use-pending-focus.js';
-import type { Area, AreaApplication } from '../../../types/area.types.js';
+import type {
+  Area,
+  AreaApplication,
+  AreaCreateInput,
+  AreaInput,
+} from '../../../types/area.types.js';
 import {
   type AreaEditAction,
   type AreaEditState,
@@ -26,6 +30,8 @@ import { DeleteAreaDialog } from './delete-area-dialog.js';
 import { UnsavedChangesDialog } from './unsaved-changes-dialog.js';
 
 interface AreasStepProps {
+  createArea: (input: AreaCreateInput) => Area;
+  updateArea: (uuid: string, input: AreaInput) => Area;
   application: AreaApplication;
   state: AreaEditState;
   dispatch: Dispatch<AreaEditAction>;
@@ -41,6 +47,8 @@ interface AreasStepProps {
  * @returns The rendered section
  */
 export function AreasStep({
+  createArea,
+  updateArea,
   application,
   state,
   dispatch,
@@ -75,7 +83,11 @@ export function AreasStep({
   // "Indtast vej manuelt", and it closes again after "Gem område" or
   // "Annuller".
 
-  /** When an area disappears, focus the next area or the add button by the map. */
+  /**
+   * Focuses the next area or the add button when an area disappears.
+   * @param key - The removed area key
+   * @returns Nothing after requesting focus
+   */
   function focusAfterRemoving(key: string) {
     const index = state.entries.findIndex((entry) => entry.key === key);
     const remaining = state.entries.filter((entry) => entry.key !== key);
@@ -86,6 +98,8 @@ export function AreasStep({
   /**
    * Saves the open area. With `manageFocus`, focus moves to the first
    * invalid field or, after saving, to the area's heading.
+   * @param options - Whether to move keyboard focus after saving
+   * @returns Whether the local area was saved
    */
   async function save({ manageFocus = false } = {}): Promise<boolean> {
     if (!active || !state.draft || isSaving) return false;
@@ -104,10 +118,10 @@ export function AreasStep({
     try {
       const input = toAreaInput(type, state.draft, { includeRoad });
       // Only manual roads are created here; searched roads come from the
-      // map step. The API keeps the source so it survives a page reload.
+      // map step. The application snapshot preserves the source on reload.
       const area = active.saved
-        ? await updateArea(active.saved.uuid, input)
-        : await createArea(application.caseNumber, {
+        ? updateArea(active.saved.uuid, input)
+        : createArea({
             ...input,
             isManual: includeRoad,
           });
@@ -137,6 +151,7 @@ export function AreasStep({
    * Starts deleting an area. An unsaved area is dropped at once, the last
    * saved area is refused, and other saved areas ask for confirmation.
    * @param entry - The area to delete
+   * @returns Nothing after selecting or removing the area
    */
   function handleDelete(entry: AreaEntry) {
     setNotice(null);
@@ -154,7 +169,7 @@ export function AreasStep({
   }
 
   /**
-   * Deletes the confirmed area in the API and shows the result.
+   * Removes the confirmed area from the local application draft.
    * @returns A promise that resolves when the request has finished
    */
   async function confirmDelete() {
@@ -162,7 +177,6 @@ export function AreasStep({
     setIsDeleting(true);
     setDeleteError(null);
     try {
-      await deleteArea(deleteTarget.uuid);
       focusAfterRemoving(deleteTarget.uuid);
       dispatch({ type: 'removed', key: deleteTarget.uuid });
       setNotice({

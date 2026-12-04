@@ -51,14 +51,26 @@ export class AreasRepository {
   ): Promise<AreaWithRelations[]> {
     return await this.prisma.$transaction(async (tx) => {
       check(await lockApplication(tx, caseNumber));
-      const created: AreaWithRelations[] = [];
-      for (const area of areas) {
-        created.push(
-          await tx.area.create({ data: area, include: areaInclude }),
-        );
-      }
-      return created;
+      return this.addInTransaction(tx, areas);
     });
+  }
+
+  /**
+   * Creates areas and their nested records without opening a separate transaction.
+   * @param transaction - The transaction supplied by the coordinating repository
+   * @param areas - Validated area creation data
+   * @returns The created areas and their detail and size records
+   */
+  async addInTransaction(
+    transaction: Prisma.TransactionClient,
+    areas: Prisma.AreaCreateInput[],
+  ): Promise<AreaWithRelations[]> {
+    const created: AreaWithRelations[] = [];
+    for (const area of areas)
+      created.push(
+        await transaction.area.create({ data: area, include: areaInclude }),
+      );
+    return created;
   }
 
   /**

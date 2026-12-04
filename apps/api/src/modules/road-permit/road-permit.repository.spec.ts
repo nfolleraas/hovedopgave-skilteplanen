@@ -253,22 +253,6 @@ describe('RoadPermitRepository', () => {
     expect(transaction.roadUsePermit.create).not.toHaveBeenCalled();
   });
 
-  it('rejects a draft without areas before writing the permit', async () => {
-    transaction.application.updateMany.mockResolvedValue({ count: 1 });
-    transaction.area.count.mockResolvedValue(0);
-
-    await expect(
-      repository.submit('generated-case', data),
-    ).rejects.toMatchObject({
-      response: expect.objectContaining({ code: 'AREAS_REQUIRED' }),
-    });
-    expect(transaction.area.count).toHaveBeenCalledExactlyOnceWith({
-      where: { applicationId: 'generated-case' },
-    });
-    expect(transaction.application.update).not.toHaveBeenCalled();
-    expect(transaction.roadUsePermit.create).not.toHaveBeenCalled();
-  });
-
   it('rejects the transaction when the permit write fails', async () => {
     const error = new Error('Permit write failed');
     transaction.application.updateMany.mockResolvedValue({ count: 1 });

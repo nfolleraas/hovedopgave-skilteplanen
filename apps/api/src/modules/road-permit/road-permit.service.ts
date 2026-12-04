@@ -4,7 +4,9 @@ import {
   Injectable,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import type { ApplicationType } from '../../generated/prisma/enums.js';
 import { ActorsService } from '../actors/actors.service.js';
+import { AreasService } from '../areas/areas.service.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { MunicipalityService } from '../municipality/municipality.service.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
@@ -20,6 +22,7 @@ export class RoadPermitService {
    * Initializes the module dependencies.
    * @param roadPermitRepository - road permit repository
    * @param municipalities - municipalities
+   * @param areas - The area lifecycle service
    * @param actors - actors
    * @param documents - The document lifecycle service
    * @returns The initialized class instance
@@ -28,6 +31,7 @@ export class RoadPermitService {
     private readonly roadPermitRepository: RoadPermitRepository,
     private readonly municipalities: MunicipalityService,
     private readonly actors: ActorsService,
+    private readonly areas: AreasService,
     private readonly documents: DocumentsService,
   ) {}
 
@@ -56,9 +60,15 @@ export class RoadPermitService {
         code: 'MUNICIPALITY_UNAVAILABLE',
       });
     }
+    const areaData = this.areas.prepareSubmission(
+      id,
+      data.type as ApplicationType,
+      dto.areas ?? [],
+    );
     return this.roadPermitRepository.submit(id, data, async (transaction) => {
       await this.documents.attach(transaction, id, dto.documents ?? []);
       await this.actors.createForSubmission(transaction, id, dto.actors ?? []);
+      await this.areas.createForSubmission(transaction, areaData);
     });
   }
 

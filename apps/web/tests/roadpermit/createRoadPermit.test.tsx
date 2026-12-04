@@ -239,6 +239,16 @@ async function fillRequiredDetails(user: UserEvent) {
   });
   await user.click(dialog.getByRole('button', { name: 'Save area' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await user.click(button('Edit Area 1 · Adamsgade'));
+  await user.click(screen.getByRole('combobox', { name: /road element/i }));
+  await user.click(screen.getByRole('option', { name: 'Pavement' }));
+  await user.click(screen.getByRole('combobox', { name: /road side/i }));
+  await user.click(screen.getByRole('option', { name: 'Right' }));
+  await user.type(screen.getByLabelText(/^length/i), '18');
+  await user.type(screen.getByLabelText(/^width/i), '0,6');
+  await user.click(button('Save area'));
+  expect(createAreaRequest).not.toHaveBeenCalled();
+  expect(loadAreas).not.toHaveBeenCalled();
   await next(user);
 
   await user.click(screen.getByRole('combobox', { name: /material type/i }));
@@ -443,6 +453,39 @@ describe('Road permit application', () => {
     );
     await user.click(button('Review & submission'));
     expect(screen.getByText('87654321')).toBeTruthy();
+  });
+
+  it('saves and restores unfinished area editor input without separate area requests', async () => {
+    const user = userEvent.setup();
+    const view = await renderPermitFlow();
+    await user.click(button('Usage details'));
+    await user.click(button('+ Add road manually'));
+    await user.type(screen.getByLabelText(/^street name/i), 'Unfinished road');
+    await user.type(screen.getByLabelText(/^length/i), '1,');
+    await user.click(button('Save draft'));
+    const snapshot = saveDraft.mock.calls.at(-1)?.[1];
+    if (!snapshot) throw new Error('Draft snapshot was not saved.');
+    expect(snapshot.areaDraft?.draft).toMatchObject({
+      roadName: 'Unfinished road',
+      lengthInMeters: '1,',
+    });
+    expect(snapshot.areas).toEqual([]);
+    view.unmount();
+    loadDraft.mockResolvedValueOnce({
+      status: 'loaded',
+      applicationType: 'RoadUsePermit',
+      draft: snapshot,
+    });
+    await renderPermitFlow();
+    await user.click(button('Usage details'));
+    expect(screen.getByLabelText<HTMLInputElement>(/^street name/i).value).toBe(
+      'Unfinished road',
+    );
+    expect(screen.getByLabelText<HTMLInputElement>(/^length/i).value).toBe(
+      '1,',
+    );
+    expect(createAreaRequest).not.toHaveBeenCalled();
+    expect(loadAreas).not.toHaveBeenCalled();
   });
 
   it('creates the draft from the application overview before opening the form', async () => {
@@ -1233,15 +1276,17 @@ describe('Road permit application', () => {
         }),
       }),
     );
-    expect(createAreaRequest).toHaveBeenCalledExactlyOnceWith(draftId, {
-      roadName: 'Adamsgade',
-      roadOwnership: 'Municipality',
-      postalCode: '5000',
-      houseNumberFrom: '5',
-      houseNumberTo: '31',
-      alternativeDescription: null,
-      isManual: false,
-    });
+    expect(createAreaRequest).not.toHaveBeenCalled();
+    expect(submitApplication.mock.calls[0][1].areas).toEqual([
+      expect.objectContaining({
+        roadName: 'Adamsgade',
+        roadOwnership: 'Municipality',
+        roadSection: 'Pavement',
+        roadSide: 'Right',
+        lengthInMeters: 18,
+        widthInMeters: 0.6,
+      }),
+    ]);
 
     await act(async () => finishRequest());
     const success = await screen.findByRole('dialog', {

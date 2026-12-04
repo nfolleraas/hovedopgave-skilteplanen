@@ -234,11 +234,20 @@ function RoadPermitForm({
   });
   const documentsState = useDraftDocuments(draft.documents);
 
-  const areas = useApplicationAreas(caseNumber);
+  const areas = useApplicationAreas(
+    caseNumber,
+    applicationType,
+    draft.areaDraft,
+    draft.areas,
+  );
 
   const [applicant] = useState({ ...exampleApplicant, ...draft.applicant });
   const [confirmed, setConfirmed] = useState(draft.confirmed ?? false);
   const currentDraft: RoadPermitDraft = {
+    areas: areas.state.entries.flatMap((entry) =>
+      entry.saved ? [entry.saved] : [],
+    ),
+    areaDraft: areas.state,
     actors: actorContext.actors.map((actor) => ({
       uuid: actor.uuid,
       role: actor.role,

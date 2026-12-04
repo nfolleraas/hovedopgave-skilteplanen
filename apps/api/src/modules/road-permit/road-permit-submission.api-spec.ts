@@ -12,6 +12,7 @@ import {
   Status,
 } from '../../generated/prisma/enums.js';
 import { ActorsService } from '../actors/actors.service.js';
+import { AreasService } from '../areas/areas.service.js';
 import {
   documentRetentionMs,
   readDocumentUploads,
@@ -32,6 +33,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
     let permits: RoadPermitRepository;
     let uploads: DocumentsService;
     let actors: ActorsService;
+    let areas: AreasService;
     const cases: string[] = [];
     const r2 = {
       upload: vi.fn(),
@@ -60,6 +62,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       permits = module.get(RoadPermitRepository);
       uploads = module.get(DocumentsService);
       actors = module.get(ActorsService);
+      areas = module.get(AreasService);
     });
 
     beforeEach(() => {
@@ -92,7 +95,22 @@ describe.skipIf(!process.env.DATABASE_URL)(
         await prisma.material.deleteMany({
           where: { roadUsePermitId: caseNumber },
         });
+        const storedAreas = await prisma.area.findMany({
+          where: { applicationId: caseNumber },
+        });
         await prisma.area.deleteMany({ where: { applicationId: caseNumber } });
+        await prisma.areaDetail.deleteMany({
+          where: {
+            uuid: {
+              in: storedAreas.flatMap((area) => area.areaDetailId ?? []),
+            },
+          },
+        });
+        await prisma.areaSize.deleteMany({
+          where: {
+            uuid: { in: storedAreas.flatMap((area) => area.areaSizeId ?? []) },
+          },
+        });
         await prisma.trafficCalmingMeasure.deleteMany({
           where: { applicationId: caseNumber },
         });
@@ -142,6 +160,15 @@ describe.skipIf(!process.env.DATABASE_URL)(
       const document = await uploadSignPlan(caseNumber);
       const dto: CreateRoadPermitDto = {
         ...roadPermitSubmission,
+        areas: [
+          ...(roadPermitSubmission.areas ?? []),
+          {
+            ...(roadPermitSubmission.areas?.[0] ?? {}),
+            uuid: 'local-area-2',
+            roadName: 'Second road',
+            isManual: true,
+          },
+        ],
         applicant: {
           ...roadPermitSubmission.applicant,
           email: `${randomUUID()}@example.com`,
@@ -230,6 +257,83 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .expect(400);
     });
 
+    it('restores complete areas and unfinished editor input without creating area records', async () => {
+      const { caseNumber, dto } = await fixture();
+      const snapshot = {
+        ...dto,
+        areaDraft: {
+          entries: [
+            { key: 'local-area-1', saved: dto.areas?.[0], source: 'search' },
+            { key: 'new-3', saved: null, source: 'manual' },
+          ],
+          activeKey: 'new-3',
+          draft: { roadName: 'Unfinished road', lengthInMeters: '1,' },
+          showErrors: false,
+          pendingKey: null,
+          nextTempId: 4,
+        },
+      };
+      await request(app.getHttpServer())
+        .patch(`/api/road-permit/${caseNumber}`)
+        .send(snapshot)
+        .expect(200);
+      const restored = await request(app.getHttpServer())
+        .get(`/api/road-permit/${caseNumber}`)
+        .expect(200);
+      expect(restored.body.roadPermitDraft).toEqual(snapshot);
+      expect(
+        await prisma.area.count({ where: { applicationId: caseNumber } }),
+      ).toBe(0);
+      await request(app.getHttpServer())
+        .patch(`/api/road-permit/${caseNumber}`)
+        .send({
+          ...snapshot,
+          areaDraft: {
+            ...snapshot.areaDraft,
+            draft: { lengthInMeters: { invalid: true } },
+          },
+        })
+        .expect(400);
+      const unchanged = await request(app.getHttpServer())
+        .get(`/api/road-permit/${caseNumber}`)
+        .expect(200);
+      expect(unchanged.body.roadPermitDraft).toEqual(snapshot);
+    });
+
+    it('rejects missing, incomplete, duplicate, or invalid areas before any submission writes', async () => {
+      const { caseNumber, dto } = await fixture();
+      await request(app.getHttpServer())
+        .post(`/api/road-permit/${caseNumber}/submit`)
+        .send({ ...dto, areas: [] })
+        .expect(422);
+      for (const invalidAreas of [
+        [{ uuid: 'partial', roadName: 'Draft road' }],
+        [{ ...dto.areas?.[0], lengthInMeters: 0 }],
+        [{ ...dto.areas?.[0], roadSection: 'Unknown' }],
+        [dto.areas?.[0], dto.areas?.[0]],
+        [{ ...dto.areas?.[0], direction: 'Along' }],
+      ]) {
+        await request(app.getHttpServer())
+          .post(`/api/road-permit/${caseNumber}/submit`)
+          .send({ ...dto, areas: invalidAreas })
+          .expect(400);
+      }
+      expect(
+        await prisma.area.count({ where: { applicationId: caseNumber } }),
+      ).toBe(0);
+      expect(
+        await prisma.document.count({ where: { applicationId: caseNumber } }),
+      ).toBe(0);
+      expect(
+        await prisma.actor.count({
+          where: { applications: { some: { caseNumber } } },
+        }),
+      ).toBe(0);
+      expect(
+        await prisma.application.findUniqueOrThrow({ where: { caseNumber } }),
+      ).toMatchObject({ status: 'Draft' });
+    });
+
     it('restores server-owned preview metadata instead of trusting client-supplied URLs', async () => {
       const { caseNumber, dto, document } = await fixture();
       await request(app.getHttpServer())
@@ -276,17 +380,36 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .expect(404);
     });
 
-    it('rolls back actor, contact, document, sign plan, applicant and permit writes, restores the snapshot, and safely retries', async () => {
+    it('rolls back area, detail, size, actor, contact, document and permit writes, restores the snapshot, and safely retries', async () => {
       const { caseNumber, dto, document } = await fixture();
       await request(app.getHttpServer())
         .patch(`/api/road-permit/${caseNumber}`)
         .send(dto)
         .expect(200);
+      const createdDetailIds: string[] = [];
+      const createdSizeIds: string[] = [];
       const invalid = mapCreateRoadPermit(dto);
       invalid.roadUsePermit.create.endDate = new Date(Number.NaN);
       await expect(
         permits.submit(caseNumber, invalid, async (transaction) => {
           await uploads.attach(transaction, caseNumber, dto.documents ?? []);
+          await areas.createForSubmission(
+            transaction,
+            areas.prepareSubmission(
+              caseNumber,
+              'RoadUsePermit',
+              dto.areas ?? [],
+            ),
+          );
+          const writtenAreas = await transaction.area.findMany({
+            where: { applicationId: caseNumber },
+          });
+          createdDetailIds.push(
+            ...writtenAreas.flatMap((area) => area.areaDetailId ?? []),
+          );
+          createdSizeIds.push(
+            ...writtenAreas.flatMap((area) => area.areaSizeId ?? []),
+          );
           await actors.createForSubmission(
             transaction,
             caseNumber,
@@ -294,6 +417,18 @@ describe.skipIf(!process.env.DATABASE_URL)(
           );
         }),
       ).rejects.toThrow('Invalid Date');
+      expect(createdDetailIds).toHaveLength(2);
+      expect(createdSizeIds).toHaveLength(2);
+      expect(
+        await prisma.areaSize.count({
+          where: { uuid: { in: createdSizeIds } },
+        }),
+      ).toBe(0);
+      expect(
+        await prisma.areaDetail.count({
+          where: { uuid: { in: createdDetailIds } },
+        }),
+      ).toBe(0);
       const restored = await request(app.getHttpServer())
         .get(`/api/road-permit/${caseNumber}`)
         .expect(200);
@@ -337,6 +472,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
         trafficCalmingMeasures: [],
         roadUsePermit: null,
       });
+      expect(
+        await prisma.area.count({ where: { applicationId: caseNumber } }),
+      ).toBe(0);
       expect((await receipts(caseNumber))[0].completed).toBe(true);
       expect(r2.delete).not.toHaveBeenCalled();
       await request(app.getHttpServer())
@@ -370,6 +508,29 @@ describe.skipIf(!process.env.DATABASE_URL)(
         roadPermitDraft: null,
         documentUploads: [],
       });
+      const committedAreas = await prisma.area.findMany({
+        where: { applicationId: caseNumber },
+        include: { areaDetail: true, areaSize: true },
+      });
+      expect(committedAreas).toHaveLength(2);
+      expect(committedAreas).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            roadName: 'Adamsgade',
+            isManual: false,
+            areaDetail: expect.objectContaining({
+              roadSection: 'Pavement',
+              roadSide: 'Right',
+            }),
+            areaSize: expect.objectContaining({
+              lengthInMeters: 18,
+              widthInMeters: 0.6,
+              areaInSquareMeters: expect.closeTo(10.8),
+            }),
+          }),
+          expect.objectContaining({ roadName: 'Second road', isManual: true }),
+        ]),
+      );
       await request(app.getHttpServer()).get(document.url).expect(200);
     });
 
