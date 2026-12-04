@@ -128,6 +128,63 @@ afhængigheder følger `bun.lock`. Ved tilføjelse af en workspace-app skal dens
         "workbench.startupEditor": "none",
         "workbench.iconTheme": "material-icon-theme",
         "editor.defaultFormatter": "biomejs.biome",
+        "[astro]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[css]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[graphql]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[grit]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[html]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[javascript]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[javascriptreact]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[json]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[jsonc]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[markdown]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[scss]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[snippets]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[svelte]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[tailwindcss]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[typescript]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[typescriptreact]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[vue]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[xml]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[yaml]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
         "editor.formatOnSave": true,
         "editor.codeActionsOnSave": {
           "source.fixAll.biome": "explicit",
@@ -182,7 +239,12 @@ afhængigheder følger `bun.lock`. Ved tilføjelse af en workspace-app skal dens
 - **`customizations.vscode.settings`** er editor-indstillinger, der kun anvendes
   inde i containeren. `workbench.iconTheme` vælger Material Icon Theme for alle,
   fordi at installere selve extensionen alene ikke aktiverer den. Resten gør
-  Biome til formatter og linter: formatér ved hver gem, og ved en eksplicit gem
+  Biome til formatter og linter. Eksplicitte formattervalg pr. sprog sikrer,
+  at brugerens sprogspecifikke formattervalg ikke tilsidesætter containerens
+  Biome-standard. Listen følger de sprog, som Biome-extensionen registrerer;
+  selve formateringen afhænger stadig af den installerede Biome-version og
+  repoets ekskluderinger. Genopbyg containeren for at anvende ændrede
+  editorindstillinger. Formatér ved hver gem, og ved en eksplicit gem
   anvendes også sikre lint-fixes, import-organisation og sortering af JSX-
   attributter. Biome læser den enkelte `biome.json` i repo-roten og finder sit
   binary i `node_modules`, derfor er `@biomejs/biome` en root dev dependency
