@@ -25,6 +25,17 @@ export type ContactPersonInput = Partial<
   Omit<ContactPerson, 'uuid' | 'applicationId' | 'actorId'>
 >;
 
+/** Persistence operations shared by saved applications and local drafts. */
+export interface ContactPersonPersistence {
+  create: (
+    applicationId: string,
+    actorId: string,
+    input: ContactPersonInput,
+  ) => Promise<ContactPerson>;
+  update: (uuid: string, input: ContactPersonInput) => Promise<ContactPerson>;
+  delete: (uuid: string) => Promise<void>;
+}
+
 /** Form values are kept as text so the user's input is never reformatted. */
 export interface ContactPersonFormValues {
   name: string;

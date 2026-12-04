@@ -1,0 +1,207 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
+import { expect, it, vi } from 'vitest';
+import {
+  createContactPerson,
+  deleteContactPerson,
+  getApplicationContactPersons,
+  updateContactPerson,
+} from '../../src/api/contact-persons.api.js';
+import type { SavedActor } from '../../src/pages/actors-page/actor.types.js';
+import { useApplicationActors } from '../../src/pages/actors-page/use-application-actors.js';
+import { ContactPersonsPage } from '../../src/pages/application-page/create-road-permit/pages/ContactPersonsPage.js';
+import type { ApplicationActorDraft } from '../../src/pages/application-page/create-road-permit/RoadPermitApplication.types.js';
+import { useDraftContactPersons } from '../../src/pages/application-page/create-road-permit/useDraftContactPersons.js';
+import { renderWithTranslations } from '../renderWithTranslations.js';
+
+vi.mock('../../src/api/contact-persons.api.js', () => ({
+  createContactPerson: vi.fn(),
+  updateContactPerson: vi.fn(),
+  deleteContactPerson: vi.fn(),
+  getApplicationContactPersons: vi.fn(),
+}));
+
+const actor: ApplicationActorDraft = {
+  uuid: 'local-actor',
+  role: 'Private',
+  name: 'Anna Jensen',
+  email: 'anna@example.com',
+  phoneNumber: '12345678',
+  address: {
+    street: 'Testvej',
+    houseNumber: '1',
+    postalCode: '5000',
+    city: 'Odense',
+  },
+};
+
+/**
+ * Renders the real contact editor with local application state.
+ * @param props - Actor snapshots restored with the application draft
+ * @returns The contact editor and observable draft values
+ */
+function DraftContacts({
+  initial,
+}: {
+  initial: ApplicationActorDraft[];
+}): ReactElement {
+  const actorContext = useApplicationActors(initial);
+  const contacts = useDraftContactPersons(
+    'draft-case',
+    'RoadUsePermit',
+    actorContext,
+  );
+  return (
+    <>
+      <ContactPersonsPage
+        actorContext={actorContext}
+        applicationType="RoadUsePermit"
+        contacts={contacts}
+      />
+      <output data-testid="actors">
+        {JSON.stringify(actorContext.actors)}
+      </output>
+      <output data-testid="errors">{contacts.errors.join(', ')}</output>
+    </>
+  );
+}
+
+it('creates, edits and restores a contact through the local draft without API writes', /**
+ * Verifies editor saves reach the actor snapshot and survive restoration.
+ * @returns A promise that resolves after checking the restored contact
+ */ async (): Promise<void> => {
+  const user = userEvent.setup();
+  const view = await renderWithTranslations(
+    <DraftContacts initial={[actor]} />,
+  );
+  await user.click(
+    screen.getByRole('button', { name: actor.name, exact: true }),
+  );
+  await user.click(
+    screen.getByRole('button', { name: `Create contact at ${actor.name}` }),
+  );
+  await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'Bo Jensen');
+  await user.type(
+    screen.getByRole('textbox', { name: /^Phone number/ }),
+    '87654321',
+  );
+  await user.type(
+    screen.getByRole('textbox', { name: /^Email/ }),
+    'bo@example.com',
+  );
+  expect(screen.getByTestId('errors').textContent).not.toBe('');
+  await user.click(screen.getByRole('button', { name: 'Save contact person' }));
+  expect(screen.getByTestId('errors').textContent).toBe('');
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', {
+      name: `Create contact at ${actor.name}`,
+    }).disabled,
+  ).toBe(true);
+
+  await user.click(screen.getByRole('button', { name: 'Edit Bo Jensen' }));
+  const name = screen.getByRole('textbox', { name: /^Name/ });
+  await user.clear(name);
+  await user.type(name, 'Bo Hansen');
+  await user.click(screen.getByRole('button', { name: 'Save changes' }));
+  const saved: SavedActor[] = JSON.parse(
+    screen.getByTestId('actors').textContent ?? '[]',
+  );
+  expect(saved[0].contactPersons[0]).toMatchObject({
+    name: 'Bo Hansen',
+    email: 'bo@example.com',
+    phoneNumber: '87654321',
+    availability: 'Day',
+  });
+  view.unmount();
+  await renderWithTranslations(
+    <DraftContacts
+      initial={[{ ...actor, contactPerson: saved[0].contactPersons[0] }]}
+    />,
+  );
+  await user.click(
+    screen.getByRole('button', { name: actor.name, exact: true }),
+  );
+  expect(screen.getByRole('button', { name: 'Edit Bo Hansen' })).toBeTruthy();
+  expect(screen.getByTestId('errors').textContent).toBe('');
+  expect(getApplicationContactPersons).not.toHaveBeenCalled();
+  expect(createContactPerson).not.toHaveBeenCalled();
+  expect(updateContactPerson).not.toHaveBeenCalled();
+});
+
+it('deletes a draft contact locally after confirmation while retaining the other contact', /**
+ * Verifies contact deletion updates the actor snapshot and summary validation.
+ * @returns A promise that resolves after checking the remaining contact
+ */ async (): Promise<void> => {
+  const user = userEvent.setup();
+  await renderWithTranslations(
+    <DraftContacts
+      initial={[
+        {
+          ...actor,
+          contactPerson: {
+            name: 'Bo Jensen',
+            email: 'bo@example.com',
+            phoneNumber: '87654321',
+          },
+        },
+        {
+          ...actor,
+          uuid: 'other-actor',
+          name: 'Other Actor',
+          contactPerson: {
+            name: 'Eva Jensen',
+            email: 'eva@example.com',
+            phoneNumber: '12345678',
+          },
+        },
+      ]}
+    />,
+  );
+  await user.click(
+    screen.getByRole('button', { name: actor.name, exact: true }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Delete Bo Jensen' }));
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }),
+  );
+  const saved: SavedActor[] = JSON.parse(
+    screen.getByTestId('actors').textContent ?? '[]',
+  );
+  expect(saved[0].contactPersons).toEqual([]);
+  expect(saved[1].contactPersons[0].name).toBe('Eva Jensen');
+  expect(screen.getByTestId('errors').textContent).toBe('');
+  expect(deleteContactPerson).not.toHaveBeenCalled();
+});
+
+it('removes an actor’s contacts from summary validation when the actor is deleted', /**
+ * Verifies actor removal cannot leave stale contacts satisfying submission rules.
+ * @returns A promise that resolves after checking the empty contact state
+ */ async (): Promise<void> => {
+  const user = userEvent.setup();
+  await renderWithTranslations(
+    <DraftContacts
+      initial={[
+        {
+          ...actor,
+          contactPerson: {
+            name: 'Bo Jensen',
+            email: 'bo@example.com',
+            phoneNumber: '87654321',
+          },
+        },
+      ]}
+    />,
+  );
+  expect(screen.getByTestId('errors').textContent).toBe('');
+  await user.click(
+    screen.getByRole('button', { name: `Delete ${actor.name}` }),
+  );
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }),
+  );
+  expect(screen.getByTestId('actors').textContent).toBe('[]');
+  expect(screen.getByTestId('errors').textContent).toBe(
+    'Add at least one contact person.',
+  );
+});

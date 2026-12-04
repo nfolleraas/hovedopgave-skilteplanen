@@ -16,6 +16,7 @@ export interface ContactNotice {
 }
 
 interface ContactDeletionOptions {
+  deleteRequest?: typeof deleteContactPerson;
   dispatch: Dispatch<ContactPersonEditAction>;
   savedCount: number;
   /** The contact person in the delete dialog, owned by the step. */
@@ -26,8 +27,13 @@ interface ContactDeletionOptions {
   focusAfterRemoving: (key: string) => void;
 }
 
-/** Deleting a contact person after confirmation (UC-032). */
+/**
+ * Deletes a contact person after confirmation using the selected persistence.
+ * @param options - Deletion state, persistence and focus callbacks
+ * @returns The deletion progress, error and confirmation handlers
+ */
 export function useContactDeletion({
+  deleteRequest = deleteContactPerson,
   dispatch,
   savedCount,
   deleteTarget,
@@ -61,12 +67,16 @@ export function useContactDeletion({
     setDeleteTarget(null);
   }
 
-  async function confirmDelete() {
+  /**
+   * Removes the confirmed contact and reports any persistence failure.
+   * @returns A promise that resolves after updating deletion feedback
+   */
+  async function confirmDelete(): Promise<void> {
     if (!deleteTarget) return;
     setIsDeleting(true);
     setDeleteError(null);
     try {
-      await deleteContactPerson(deleteTarget.uuid);
+      await deleteRequest(deleteTarget.uuid);
       removed(deleteTarget, 'contacts.deleted');
     } catch (error) {
       const { code } = apiFailure(error);

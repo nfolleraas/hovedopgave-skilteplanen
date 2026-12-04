@@ -52,9 +52,12 @@ export function useApplicationActors(
    * Saves draft values while retaining contacts and rejecting duplicate identities.
    * @param uuid - The local editing identifier
    * @param values - Validated editor values
-   * @returns A promise that resolves after updating local state
+   * @returns The actor saved in local state
    */
-  async function save(uuid: string, values: ActorSubmission): Promise<void> {
+  async function save(
+    uuid: string,
+    values: ActorSubmission,
+  ): Promise<SavedActor> {
     const field = values.cvrNumber?.trim() ? 'cvrNumber' : 'email';
     if (
       actors.some(
@@ -92,15 +95,29 @@ export function useApplicationActors(
         ? current.map((item) => (item.uuid === uuid ? actor : item))
         : [...current, actor],
     );
+    return actor;
   }
 
   /**
    * Adds an actor without calling the actor API.
    * @param values - Validated editor values
-   * @returns A promise that resolves after adding the actor draft
+   * @returns The newly created local actor draft
    */
-  async function createActor(values: ActorSubmission): Promise<void> {
-    await save(crypto.randomUUID(), values);
+  async function createActor(values: ActorSubmission): Promise<SavedActor> {
+    return await save(crypto.randomUUID(), values);
+  }
+
+  /**
+   * Updates an actor in the local application draft.
+   * @param uuid - The local actor identifier
+   * @param values - Validated editor values
+   * @returns A promise that resolves after updating the actor draft
+   */
+  async function updateActor(
+    uuid: string,
+    values: ActorSubmission,
+  ): Promise<void> {
+    await save(uuid, values);
   }
 
   /**
@@ -116,24 +133,16 @@ export function useApplicationActors(
    * Keeps the existing editor contract without issuing a load request.
    * @returns Nothing because draft actors have already been restored
    */
+  function retry(): void {}
 
   return {
     actors,
     setActors,
     deleteActor,
-    isLoading,
-    loadFailed,
-    retry: () => setAttempt((current) => current + 1),
-    createActor: async (values) => {
-      const saved = await createActor(caseNumber, values);
-      setActors((current) => [...current, saved]);
-      return saved;
-    },
-    updateActor: async (uuid, values) => {
-      const saved = await updateActor(uuid, values);
-      setActors((current) =>
-        current.map((actor) => (actor.uuid === uuid ? saved : actor)),
-      );
-    },
+    isLoading: false,
+    loadFailed: false,
+    retry,
+    createActor,
+    updateActor,
   };
 }

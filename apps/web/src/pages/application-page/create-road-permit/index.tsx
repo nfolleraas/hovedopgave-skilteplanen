@@ -48,7 +48,7 @@ import type {
   RoadPermitDraft,
   RoadPermitDraftSnapshot,
 } from './RoadPermitApplication.types';
-import { useContactPersons } from './useContactPersons';
+import { useDraftContactPersons } from './useDraftContactPersons';
 import { exampleApplicant, useRoadPermitWrites } from './useRoadPermitWrites';
 import { useUnsavedDraftNavigation } from './useUnsavedDraftNavigation';
 import {
@@ -227,6 +227,11 @@ function RoadPermitForm({
     ...draft.usageDetails,
   });
   const actorContext = useApplicationActors(draft.actors);
+  const contacts = useDraftContactPersons(
+    caseNumber,
+    applicationType,
+    actorContext,
+  );
   const [roadMarking, setRoadMarking] = useState<RoadMarkingDetails>({
     trafficChanges: [],
     accessWays: '',

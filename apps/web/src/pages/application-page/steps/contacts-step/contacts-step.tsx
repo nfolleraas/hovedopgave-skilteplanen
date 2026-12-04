@@ -22,6 +22,7 @@ import type { WizardApplication } from '../../../../types/application.types.js';
 import type {
   ContactPerson,
   ContactPersonFormField,
+  ContactPersonPersistence,
 } from '../../../../types/contact-person.types.js';
 import { ContactList } from './contact-list.js';
 import { ContactPanel } from './contact-panel.js';
@@ -40,6 +41,8 @@ import {
 } from './use-contact-deletion.js';
 
 interface ContactsStepProps {
+  persistence?: ContactPersonPersistence;
+  maxContactsPerActor?: number;
   application: WizardApplication;
   /** The actors on the application. A contact person belongs to one. */
   actors: { uuid: string; name: string }[];
@@ -60,8 +63,12 @@ interface ContactsStepProps {
  * update (UC-033). The contact persons are listed inside the actor they
  * belong to, and the form opens there. The road-permit form renders the
  * heading and the step navigation and checks the step.
+ * @param props - Application, editor state, persistence and actor rendering
+ * @returns The contact editor, feedback and confirmation dialogs
  */
 export function ContactsStep({
+  persistence,
+  maxContactsPerActor,
   application,
   actors,
   state,
@@ -128,6 +135,7 @@ export function ContactsStep({
    * shown and focus on the first invalid field (UC-031 F1–F4, UC-033
    * F1–F4). After saving, the form closes and focus moves to the contact
    * person's Edit button.
+   * @returns Whether valid contact details were saved successfully
    */
   async function save(): Promise<boolean> {
     if (!active || !state.draft || isSaving) return false;
@@ -145,8 +153,11 @@ export function ContactsStep({
     try {
       const input = toContactPersonInput(type, state.draft);
       const contactPerson = active.saved
-        ? await updateContactPerson(active.saved.uuid, input)
-        : await createContactPerson(
+        ? await (persistence?.update ?? updateContactPerson)(
+            active.saved.uuid,
+            input,
+          )
+        : await (persistence?.create ?? createContactPerson)(
             application.caseNumber,
             active.actorId,
             input,
@@ -204,6 +215,7 @@ export function ContactsStep({
       setDeleteTarget,
       setNotice,
       focusAfterRemoving,
+      deleteRequest: persistence?.delete,
     });
 
   const contactForm = state.draft && active && (
@@ -241,7 +253,14 @@ export function ContactsStep({
             activeKey={state.activeKey}
             actorId={actorId}
             actorName={actorName(actorId)}
-            addDisabled={hasUnsavedChanges || isSaving}
+            addDisabled={
+              hasUnsavedChanges ||
+              isSaving ||
+              (maxContactsPerActor !== undefined &&
+                state.entries.filter(
+                  (entry) => entry.saved && entry.actorId === actorId,
+                ).length >= maxContactsPerActor)
+            }
             canEdit={canEdit}
             entries={state.entries.filter(
               (entry) => entry.saved && entry.actorId === actorId,
