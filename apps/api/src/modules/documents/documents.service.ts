@@ -8,13 +8,22 @@ import type { Document } from '../../generated/prisma/client.js';
 import { DocumentType } from '../../generated/prisma/enums.js';
 import { getAllowedDocumentFileExtension } from '../../utils/allowed-document-file-extensions.js';
 import { R2Service } from '../r2/r2.service.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { DocumentsRepository } from './documents.repository.js';
 import { CreateDocumentDto } from './dto/create-document.dto.js';
 import { mapCreateDocument } from './mappers/document.mapper.js';
 
 @Injectable()
 export class DocumentsService {
+  /**
+   * Creates the domain service with current-request authorization.
+   * @param authorization - The authorization dependency for authorized resource operations.
+   * @param documentsRepository - The documentsRepository dependency for authorized resource operations.
+   * @param r2Service - The r2Service dependency for authorized resource operations.
+   * @returns The domain service.
+   */
   constructor(
+    private readonly authorization: AuthorizationService,
     private readonly documentsRepository: DocumentsRepository,
     private readonly r2Service: R2Service,
   ) {}
@@ -29,6 +38,7 @@ export class DocumentsService {
     dto: CreateDocumentDto,
     file: Express.Multer.File,
   ): Promise<Document> {
+    await this.authorization.requireApplication(dto.applicationId);
     if (!file) throw new BadRequestException('A document file is required.');
 
     const publicUrl = this.getPublicUrl();
@@ -95,6 +105,7 @@ export class DocumentsService {
       throw new BadRequestException('An application ID is required.');
     }
 
+    await this.authorization.requireApplication(normalizedApplicationId);
     return await this.documentsRepository.getAll(normalizedApplicationId);
   }
 
@@ -104,6 +115,7 @@ export class DocumentsService {
    * @returns The matching document
    */
   async findOne(uuid: string): Promise<Document> {
+    await this.authorization.requireDocument(uuid);
     const document = await this.documentsRepository.get(uuid);
 
     if (!document) {

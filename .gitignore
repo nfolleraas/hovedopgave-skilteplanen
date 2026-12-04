@@ -33,10 +33,3 @@ dist-ssr
 /apps/api/skills-lock.json
 /apps/web/test-results/
 /apps/web/playwright-report/
-
-
-.vscode/settings.json
-
-# Playwright artifacts
-/apps/web/test-results/
-/apps/web/playwright-report/

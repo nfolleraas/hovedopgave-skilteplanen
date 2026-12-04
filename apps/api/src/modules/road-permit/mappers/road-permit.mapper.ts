@@ -24,13 +24,16 @@ export type CreateRoadPermitData = Omit<
 };
 
 /**
- * Maps the submitted form to application, traffic calming, and permit data.
- * The areas are saved on the draft through the areas API.
- * @param dto - The submitted road permit form
- * @returns The application data and the nested road use permit
+ * Maps a permit submission to persistence data with authenticated ownership.
+ * @param dto - The validated submitted form values.
+ * @param applicantId - The authenticated applicant identifier.
+ * @param municipalityId - The selected supported municipality identifier.
+ * @returns The application and permit persistence data.
  */
 export function mapCreateRoadPermit(
   dto: CreateRoadPermitDto,
+  applicantId: string,
+  municipalityId: number,
 ): CreateRoadPermitData {
   const { usageDetails } = dto;
   const startDate = new Date(usageDetails.startDate);
@@ -48,6 +51,8 @@ export function mapCreateRoadPermit(
       : ApplicationType.RoadUsePermit,
     trafficChanges: [...new Set(selectedTrafficChanges)],
     accessWays: dto.roadMarking.accessWays.trim() || null,
+    applicant: { connect: { uuid: applicantId } },
+    municipality: { connect: { id: municipalityId } },
     // The areas are already saved on the draft through the areas API.
     // Contact persons belong to an actor and are saved through
     // /api/contact-persons, so contactInformation is not stored here.
@@ -76,7 +81,6 @@ export function mapCreateRoadPermit(
         },
       },
     },
-    // Municipality, confirmation and extra company details have no matching
-    // columns.
+    // Confirmation and extra company details have no matching columns.
   };
 }

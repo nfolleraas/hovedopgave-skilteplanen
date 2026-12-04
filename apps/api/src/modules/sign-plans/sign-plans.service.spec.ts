@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { createAuthorizationMock } from '../../../test/fixtures/authorization.js';
 import { R2Service } from '../r2/r2.service.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { SignPlansRepository } from './sign-plans.repository.js';
 import { SignPlansService } from './sign-plans.service.js';
 
@@ -18,6 +20,7 @@ describe('SignPlansService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: AuthorizationService, useValue: createAuthorizationMock() },
         SignPlansService,
         { provide: SignPlansRepository, useValue: repository },
         {

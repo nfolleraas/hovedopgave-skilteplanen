@@ -10,6 +10,7 @@ describe('ApplicantsService', () => {
   const transaction = {} as Prisma.TransactionClient;
   const addressService = { findMatchingForApplicant: vi.fn() };
   const repository = {
+    consumePendingRegistration: vi.fn(),
     findActiveProfile: vi.fn(),
     updateActiveProfile: vi.fn(),
     withRegistrationTransaction: vi.fn(
@@ -40,6 +41,11 @@ describe('ApplicantsService', () => {
 
   beforeEach(() => {
     repository.createApplicant.mockClear();
+    repository.consumePendingRegistration.mockReset().mockResolvedValue({
+      applicantType: 'Private',
+      externalIdentityKey: 'verified-mitid-key',
+      cvrNumber: null,
+    });
     addressService.findMatchingForApplicant.mockReset().mockResolvedValue(null);
     repository.findActiveProfile.mockReset();
     repository.updateActiveProfile.mockReset();
@@ -61,9 +67,9 @@ describe('ApplicantsService', () => {
       type: 'Private',
     };
 
-    await expect(service.createApplicant(validApplicant)).resolves.toEqual(
-      createdApplicant,
-    );
+    await expect(
+      service.createApplicant(validApplicant, 'pending-id'),
+    ).resolves.toEqual(createdApplicant);
     expect(repository.createApplicant).toHaveBeenCalledWith(
       {
         name: validApplicant.name,
@@ -71,7 +77,7 @@ describe('ApplicantsService', () => {
         phoneNumber: validApplicant.phoneNumber,
         email: 'test@example.com',
         cvrNumber: null,
-        mitIdKey: null,
+        mitIdKey: 'verified-mitid-key',
         address: { create: validApplicant.address },
       },
       transaction,
@@ -85,7 +91,11 @@ describe('ApplicantsService', () => {
       cvrNumber: '12345678',
     };
 
-    await service.createApplicant(businessApplicant);
+    repository.consumePendingRegistration.mockResolvedValueOnce({
+      applicantType: 'Business',
+      cvrNumber: businessApplicant.cvrNumber,
+    });
+    await service.createApplicant(businessApplicant, 'pending-id');
 
     expect(repository.createApplicant).toHaveBeenCalledWith(
       {
@@ -105,7 +115,7 @@ describe('ApplicantsService', () => {
     const existing = { uuid: 'address-1' };
     addressService.findMatchingForApplicant.mockResolvedValue(existing);
 
-    await service.createApplicant(validApplicant);
+    await service.createApplicant(validApplicant, 'pending-id');
 
     expect(addressService.findMatchingForApplicant).toHaveBeenCalledWith(
       validApplicant.address,
@@ -121,13 +131,16 @@ describe('ApplicantsService', () => {
     const error = new Error('Database unavailable');
     repository.createApplicant.mockRejectedValueOnce(error);
 
-    await expect(service.createApplicant(validApplicant)).rejects.toThrow(
-      error,
-    );
+    await expect(
+      service.createApplicant(validApplicant, 'pending-id'),
+    ).rejects.toThrow(error);
   });
 
   it('omits CVR when creating a private applicant', async () => {
-    await service.createApplicant({ ...validApplicant, cvrNumber: '12345678' });
+    await service.createApplicant(
+      { ...validApplicant, cvrNumber: '12345678' },
+      'pending-id',
+    );
 
     expect(repository.createApplicant).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'Private', cvrNumber: null }),
@@ -144,7 +157,7 @@ describe('ApplicantsService', () => {
     );
 
     await expect(
-      service.createApplicant(validApplicant),
+      service.createApplicant(validApplicant, 'pending-id'),
     ).resolves.toBeUndefined();
   });
 
@@ -156,11 +169,11 @@ describe('ApplicantsService', () => {
       }),
     );
 
-    await expect(service.createApplicant(validApplicant)).rejects.toMatchObject(
-      {
-        status: 503,
-      },
-    );
+    await expect(
+      service.createApplicant(validApplicant, 'pending-id'),
+    ).rejects.toMatchObject({
+      status: 503,
+    });
   });
 
   describe('updating the development profile', () => {

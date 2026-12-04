@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { Applicant, Prisma } from '../../generated/prisma/client.js';
+import type {
+  Applicant,
+  PendingRegistration,
+  Prisma,
+} from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ApplicantProfile } from './dto/applicant-profile.dto.js';
 
@@ -77,6 +81,33 @@ export class ApplicantsRepository {
     run: (transaction: Prisma.TransactionClient) => Promise<T>,
   ): Promise<T> {
     return this.prisma.$transaction(run, { isolationLevel: 'ReadCommitted' });
+  }
+
+  /**
+   * Claims an unexpired registration inside the applicant creation transaction.
+   * @param uuid - The pending registration identifier from the onboarding token.
+   * @param transaction - Open registration transaction.
+   * @returns The claimed registration, or null if it is unavailable.
+   */
+  async consumePendingRegistration(
+    uuid: string,
+    transaction: Prisma.TransactionClient,
+  ): Promise<PendingRegistration | null> {
+    const now = new Date();
+    const result = await transaction.pendingRegistration.updateMany({
+      where: {
+        uuid,
+        provider: 'SIGNICAT',
+        consumedAt: null,
+        expiresAt: { gt: now },
+      },
+      data: { consumedAt: now },
+    });
+
+    if (result.count === 0) return null;
+    return transaction.pendingRegistration.findUniqueOrThrow({
+      where: { uuid },
+    });
   }
 
   /**

@@ -9,10 +9,11 @@
   "scripts": {
     "build": "bun run db:generate && nest build",
     "deploy": "nest deploy",
-    "start": "nest start",
-    "start:dev": "bun run dev",
-    "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main",
+    "start": "NODE_ENV=development nest start",
+    "start:dev": "NODE_ENV=development nest start --watch",
+    "start:debug": "NODE_ENV=development nest start --debug --watch",
+    "start:prod": "NODE_ENV=production node dist/main",
+    "admin:bootstrap": "bun src/scripts/bootstrap-administrator.ts",
     "lint": "biome lint .",
     "pretest": "bun run db:generate",
     "test": "vitest run",
@@ -29,7 +30,7 @@
     "db:seed": "bun --bun prisma --config prisma7.config.ts db seed",
     "db:migrate": "bun run db:generate && bun --bun prisma --config prisma7.config.ts migrate dev",
     "db:deploy": "bun run db:generate && bun --bun prisma --config prisma7.config.ts migrate deploy",
-    "db:reset": "bun run db:generate && bun --bun prisma --config prisma7.config.ts migrate reset"
+    "db:reset": "bun run db:generate && bun --bun prisma --config prisma7.config.ts migrate reset && bun run db:seed"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1161.0",
@@ -41,6 +42,8 @@
     "@prisma/client": "^7",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
+    "argon2": "^0.45.2",
+    "jose": "^6.2.17",
     "pg": "^8.23.1",
     "prisma": "^7",
     "reflect-metadata": "^0.2.2",

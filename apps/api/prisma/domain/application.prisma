@@ -12,6 +12,8 @@ model Application {
   areas                  Area[]
   trafficChanges         TrafficChange[]         @default([])
   accessWays             String?
+  municipalityId         Int?
+  municipality           Municipality?           @relation(fields: [municipalityId], references: [id], onDelete: Restrict)
   applicantId            String?
   applicant              Applicant?              @relation(fields: [applicantId], references: [uuid], onDelete: Restrict)
   caseWorkerId           String?

@@ -1,8 +1,9 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
-import { ApplicantType } from '../src/generated/prisma/enums.js';
-import { developmentApplicantId } from '../src/modules/road-permit/development-applicant.js';
+import { seedAdministrator } from './seeders/administrator.seeder.js';
+import { seedApplicants } from './seeders/applicant.seeder.js';
 import { seedMunicipalities } from './seeders/municipality.seeder.js';
+import { seedMunicipalityAuthentication } from './seeders/municipality-auth.seeder.js';
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -19,19 +20,24 @@ const prisma = new PrismaClient({
  * @returns A promise that resolves when all seeders have completed
  */
 export async function seed(): Promise<void> {
+  const administrator = await seedAdministrator(prisma);
+  console.log('Seeded demo administrator:', administrator.email);
+
   const municipalities = await seedMunicipalities(prisma);
   console.log('Seeded municipalities:', municipalities.length);
-  await prisma.applicant.upsert({
-    where: { uuid: developmentApplicantId },
-    update: {},
-    create: {
-      uuid: developmentApplicantId,
-      type: ApplicantType.Private,
-      name: 'Testansøger',
-      phoneNumber: '00000000',
-      email: 'road-permit-applicant@example.test',
-    },
-  });
+
+  const applicants = await seedApplicants(prisma);
+  console.log('Seeded private applicant:', applicants.privateApplicant.uuid);
+  console.log('Seeded business applicant:', applicants.businessApplicant.uuid);
+
+  const municipalityAuthentication =
+    await seedMunicipalityAuthentication(prisma);
+  console.log(
+    'Seeded municipality authentication:',
+    municipalityAuthentication.map(
+      (record) => record.caseWorker.employeeNumber,
+    ),
+  );
 }
 
 try {

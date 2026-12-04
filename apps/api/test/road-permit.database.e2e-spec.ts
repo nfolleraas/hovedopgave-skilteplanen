@@ -1,17 +1,13 @@
-import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import {
-  ApplicantType,
-  DocumentType,
-  Status,
-} from '../src/generated/prisma/enums.js';
+import { DocumentType, Status } from '../src/generated/prisma/enums.js';
 import { PrismaService } from '../src/modules/prisma/prisma.service.js';
 import { mapCreateRoadPermit } from '../src/modules/road-permit/mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from '../src/modules/road-permit/road-permit.repository.js';
+import { createAuthenticatedApplicant } from './fixtures/authenticated-applicant.js';
 import { addContactPerson } from './fixtures/contact-person.js';
 import { roadPermitSubmission } from './fixtures/road-permit.js';
 
@@ -19,6 +15,7 @@ describe('Road permit transactions (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let permits: RoadPermitRepository;
+  let authenticated: Awaited<ReturnType<typeof createAuthenticatedApplicant>>;
 
   beforeAll(async () => {
     const fixture = await Test.createTestingModule({
@@ -29,9 +26,11 @@ describe('Road permit transactions (PostgreSQL)', () => {
     await app.init();
     prisma = fixture.get(PrismaService);
     permits = fixture.get(RoadPermitRepository);
+    authenticated = await createAuthenticatedApplicant(app);
   });
 
   afterAll(async () => {
+    await authenticated?.cleanup();
     await app?.close();
   });
 
@@ -47,11 +46,15 @@ describe('Road permit transactions (PostgreSQL)', () => {
   }
 
   it('rejects a submission without a contact person and keeps the draft', async () => {
-    const { caseNumber } = await permits.create();
+    const { caseNumber } = await permits.create(authenticated.applicantId);
     await saveArea(caseNumber);
     await request(app.getHttpServer())
       .post(`/api/road-permit/${caseNumber}/submit`)
-      .send(roadPermitSubmission)
+      .set('Cookie', authenticated.cookie)
+      .send({
+        ...roadPermitSubmission,
+        municipalityName: authenticated.municipalityName,
+      })
       .expect(400)
       .expect(({ body }) => expect(body.code).toBe('CONTACT_PERSON_REQUIRED'));
     await expect(
@@ -63,17 +66,25 @@ describe('Road permit transactions (PostgreSQL)', () => {
   });
 
   it('rolls back the application update when the linked permit write fails', async () => {
-    const { caseNumber } = await permits.create();
+    const { caseNumber } = await permits.create(authenticated.applicantId);
     const original = { title: 'Draft before submission' };
-    await permits.update(caseNumber, original);
+    await permits.update(caseNumber, original, {
+      applicantId: authenticated.applicantId,
+    });
     await saveArea(caseNumber);
     await addContactPerson(prisma, caseNumber);
-    const data = mapCreateRoadPermit(roadPermitSubmission);
+    const data = mapCreateRoadPermit(
+      roadPermitSubmission,
+      authenticated.applicantId,
+      authenticated.municipalityId,
+    );
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
 
-    await expect(permits.submit(caseNumber, data)).rejects.toThrow(
-      'Invalid Date',
-    );
+    await expect(
+      permits.submit(caseNumber, data, {
+        applicantId: authenticated.applicantId,
+      }),
+    ).rejects.toThrow('Invalid Date');
     await expect(
       prisma.application.findUniqueOrThrow({
         where: { caseNumber },
@@ -88,7 +99,7 @@ describe('Road permit transactions (PostgreSQL)', () => {
       status: Status.Draft,
       title: original.title,
       roadPermitDraft: original,
-      applicantId: null,
+      applicantId: authenticated.applicantId,
     });
     expect(
       await prisma.roadUsePermit.count({
@@ -97,12 +108,13 @@ describe('Road permit transactions (PostgreSQL)', () => {
     ).toBe(0);
     await request(app.getHttpServer())
       .patch(`/api/road-permit/${caseNumber}`)
+      .set('Cookie', authenticated.cookie)
       .send({ title: 'Draft is still editable' })
       .expect(200);
   });
 
   it('preserves documents linked to a draft when it is submitted', async () => {
-    const { caseNumber } = await permits.create();
+    const { caseNumber } = await permits.create(authenticated.applicantId);
     await saveArea(caseNumber);
     await addContactPerson(prisma, caseNumber);
     const document = await prisma.document.create({
@@ -115,7 +127,15 @@ describe('Road permit transactions (PostgreSQL)', () => {
       },
     });
 
-    await permits.submit(caseNumber, mapCreateRoadPermit(roadPermitSubmission));
+    await permits.submit(
+      caseNumber,
+      mapCreateRoadPermit(
+        roadPermitSubmission,
+        authenticated.applicantId,
+        authenticated.municipalityId,
+      ),
+      { applicantId: authenticated.applicantId },
+    );
 
     await expect(
       prisma.document.findUniqueOrThrow({ where: { uuid: document.uuid } }),
@@ -127,36 +147,45 @@ describe('Road permit transactions (PostgreSQL)', () => {
       }),
     ).resolves.toEqual({ status: Status.InProgress });
   });
-  it('links two submitted permits to the same test applicant', async () => {
-    const { uuid } = await prisma.applicant.create({
-      data: {
-        type: ApplicantType.Private,
-        name: 'Testansøger',
-        email: `road-permit-transaction-${randomUUID()}@example.test`,
-        phoneNumber: '00000000',
-      },
-    });
-    const first = await permits.create();
-    const second = await permits.create();
+
+  it('links two submitted permits to the same authenticated applicant', async () => {
+    const where = { email: roadPermitSubmission.applicant.email };
+    const applicantCount = await prisma.applicant.count({ where });
+    const { applicantId, municipalityId } = authenticated;
+    const first = await permits.create(applicantId);
+    const second = await permits.create(applicantId);
     const caseNumbers = [first.caseNumber, second.caseNumber];
     await Promise.all(caseNumbers.map(saveArea));
     await Promise.all(
       caseNumbers.map((caseNumber) => addContactPerson(prisma, caseNumber)),
     );
-
-    const data = mapCreateRoadPermit(roadPermitSubmission);
-    data.applicant = { connect: { uuid, isActive: true } };
     await Promise.all(
-      caseNumbers.map((caseNumber) => permits.submit(caseNumber, data)),
+      caseNumbers.map((caseNumber) =>
+        permits.submit(
+          caseNumber,
+          mapCreateRoadPermit(
+            roadPermitSubmission,
+            applicantId,
+            municipalityId,
+          ),
+          { applicantId },
+        ),
+      ),
     );
 
     const applications = await prisma.application.findMany({
       where: { caseNumber: { in: caseNumbers } },
       select: { status: true, applicantId: true },
     });
-    expect(applications).toEqual([
-      { status: Status.InProgress, applicantId: uuid },
-      { status: Status.InProgress, applicantId: uuid },
-    ]);
+    expect(applications).toHaveLength(2);
+    for (const application of applications) {
+      expect(application).toMatchObject({
+        status: Status.InProgress,
+        applicantId,
+      });
+    }
+    await expect(prisma.applicant.count({ where })).resolves.toBe(
+      applicantCount,
+    );
   });
 });
