@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react';
 import ApplicationPage from '../pages/application-page';
 import CreateRoadPermitPage from '../pages/application-page/create-road-permit';
-import ContactsPage from '../pages/contacts-page';
 import BusinessApplicantPage from '../pages/create-applicant-page/business.js';
 import PrivateApplicantPage from '../pages/create-applicant-page/private.js';
 import HomePage from '../pages/home-page';
@@ -13,7 +12,6 @@ export const routes = {
   home: '/',
   application: '/ansoegning',
   createRoadPermit: '/ansoegning/opret-vejtilladelse',
-  contacts: '/kontaktpersoner',
   messages: '/beskeder',
   profile: '/profil',
   login: '/login',
@@ -25,7 +23,6 @@ export const pages: Record<string, ComponentType> = {
   [routes.home]: HomePage,
   [routes.application]: ApplicationPage,
   [routes.createRoadPermit]: CreateRoadPermitPage,
-  [routes.contacts]: ContactsPage,
   [routes.messages]: MessagesPage,
   [routes.profile]: ProfilePage,
   [routes.login]: LoginPage,

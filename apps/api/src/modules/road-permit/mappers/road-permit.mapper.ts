@@ -49,7 +49,8 @@ export function mapCreateRoadPermit(
     trafficChanges: [...new Set(selectedTrafficChanges)],
     accessWays: dto.roadMarking.accessWays.trim() || null,
     // The areas are already saved on the draft through the areas API.
-    // Contact-person placeholders are created when actors are saved.
+    // Contact persons belong to an actor and are saved through
+    // /api/contact-persons, so contactInformation is not stored here.
     trafficCalmingMeasures: {
       create: dto.roadMarking.trafficPrecautions.map((measure) => ({
         type: measure.type as TrafficCalmingMeasureType,

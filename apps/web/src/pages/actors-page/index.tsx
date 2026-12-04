@@ -9,7 +9,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { deleteActor as deleteActorRequest } from '../../api/actors.api.js';
@@ -18,18 +18,39 @@ import { reportError } from '../../lib/report-error.js';
 import type { SavedActor } from './actor.types.js';
 import type { ActorsPageContext } from './actors-page.context.js';
 
+/**
+ * The application's actors, each expandable to show its details and contact
+ * persons, with buttons to create, update and delete actors.
+ * @param props - The actors, the handlers and the actor to expand
+ * @returns The actor list
+ */
 export default function ActorsPage({
   context,
   onCreate,
   onEdit,
+  renderContacts,
+  expandActorId,
 }: {
   context: ActorsPageContext;
+  /** An actor to expand, e.g. one just created; null expands none. */
+  expandActorId?: string | null;
   onCreate: () => void;
   onEdit: (actor: SavedActor) => void;
+  /** The actor's contact persons, with the controls to manage them. */
+  renderContacts: (actor: SavedActor) => ReactNode;
 }): ReactElement {
   const { t } = useTranslation();
   const { actors, setActors, isLoading, loadFailed, retry } = context;
   const [expandedActors, setExpandedActors] = useState<Set<string>>(new Set());
+  const [lastExpandActorId, setLastExpandActorId] = useState(expandActorId);
+  // Expanded while rendering, not in an effect, so the actor's details are
+  // visible in the same render that moves focus into them.
+  if (expandActorId !== lastExpandActorId) {
+    setLastExpandActorId(expandActorId);
+    if (expandActorId) {
+      setExpandedActors((current) => new Set(current).add(expandActorId));
+    }
+  }
   const [actorToDelete, setActorToDelete] = useState<SavedActor | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
@@ -267,56 +288,7 @@ export default function ActorsPage({
                     >
                       {t('actors.contacts')}
                     </Typography>
-                    <Stack spacing={2}>
-                      {actor.contactPersons.length === 0 ? (
-                        <Typography color="text.secondary">
-                          {t('actors.noContacts')}
-                        </Typography>
-                      ) : (
-                        actor.contactPersons.map((contact) => (
-                          <Box
-                            key={contact.uuid}
-                            sx={{
-                              bgcolor: 'background.supporting',
-                              borderRadius: 1,
-                              p: 2,
-                              overflowWrap: 'anywhere',
-                            }}
-                          >
-                            <Typography component="h4" sx={{ fontWeight: 600 }}>
-                              {contact.name}
-                            </Typography>
-                            <Typography>
-                              {t('actors.contactPhone', {
-                                phoneNumber: contact.phoneNumber,
-                              })}
-                            </Typography>
-                            <Typography>
-                              {t('actors.contactEmail', {
-                                email: contact.email,
-                              })}
-                            </Typography>
-                          </Box>
-                        ))
-                      )}
-                      {/* PLACEHOLDER: Wire contact creation in the contact-person branch. */}
-                      <Button
-                        aria-disabled="true"
-                        aria-label={t('actors.createContactLabel', {
-                          name: actor.name,
-                        })}
-                        color="primary"
-                        sx={{
-                          alignSelf: { xs: 'stretch', sm: 'flex-end' },
-                          minHeight: 44,
-                        }}
-                        title={t('actors.createContactHint')}
-                        type="button"
-                        variant="contained"
-                      >
-                        {t('actors.createContact')}
-                      </Button>
-                    </Stack>
+                    {renderContacts(actor)}
                   </Paper>
                 </Box>
               </Box>

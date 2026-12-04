@@ -150,18 +150,8 @@ describe('actor API', () => {
         postalCode: '5000',
         city: 'Odense',
       },
-      contactPerson: {
-        name: 'Jane Doe',
-        email: 'jane@example.com',
-        phoneNumber: '87654321',
-        availability: 'Evening',
-      },
     };
-    const savedActor = {
-      ...validActor,
-      uuid: 'server-actor-id',
-      contactPersons: [{ uuid: 'server-contact-id', ...draft.contactPerson }],
-    };
+    const savedActor = { ...validActor, uuid: 'server-actor-id' };
     respond = (config) => {
       const { role: _role, ...update } = draft;
       const expected =

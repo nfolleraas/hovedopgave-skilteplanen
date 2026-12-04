@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Actor, Prisma } from '../../generated/prisma/client.js';
-import { ActorRole, Availability } from '../../generated/prisma/enums.js';
+import { ActorRole } from '../../generated/prisma/enums.js';
 import { AddressService } from '../address/address.service.js';
 import { ApplicationsRepository } from '../applications/applications.repository.js';
 import { ActorsRepository } from './actors.repository.js';
@@ -60,21 +60,6 @@ export class ActorsService {
           : createActorDto;
 
       const data = this.actorMapper.toCreateInput(actorData, address?.uuid);
-      // PLACEHOLDER: Remove when the contact-person branch adds real creation.
-      if (createActorDto.role !== ActorRole.Private) {
-        data.contactPersons = {
-          create: {
-            name: 'PLACEHOLDER kontaktperson',
-            email: 'placeholder@example.com',
-            phoneNumber: '00000000',
-            availability: Availability.AllDay,
-            application: {
-              connect: { caseNumber: createActorDto.applicationCaseNumber },
-            },
-          },
-        };
-      }
-
       return repository.create(data);
     });
   }

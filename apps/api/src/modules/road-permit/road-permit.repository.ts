@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   HttpStatus,
   Injectable,
@@ -25,7 +26,7 @@ export class RoadPermitRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Creates an application before its permit, applicant, or location details exist. */
-  create() {
+  async create() {
     return this.prisma.application.create({
       data: {
         title: '',
@@ -57,6 +58,18 @@ export class RoadPermitRepository {
           error: 'Unprocessable Entity',
           message: 'The application must have at least one area.',
           code: 'AREAS_REQUIRED',
+        });
+      }
+      // Contact persons are saved separately, through /api/contact-persons.
+      const contactPersons = await prisma.contactPerson.count({
+        where: { applicationId: id },
+      });
+      if (!contactPersons) {
+        throw new BadRequestException({
+          statusCode: HttpStatus.BAD_REQUEST,
+          error: 'Bad Request',
+          message: 'The application must have at least one contact person.',
+          code: 'CONTACT_PERSON_REQUIRED',
         });
       }
 

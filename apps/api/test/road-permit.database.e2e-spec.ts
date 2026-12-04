@@ -12,6 +12,7 @@ import {
 import { PrismaService } from '../src/modules/prisma/prisma.service.js';
 import { mapCreateRoadPermit } from '../src/modules/road-permit/mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from '../src/modules/road-permit/road-permit.repository.js';
+import { addContactPerson } from './fixtures/contact-person.js';
 import { roadPermitSubmission } from './fixtures/road-permit.js';
 
 describe('Road permit transactions (PostgreSQL)', () => {
@@ -45,11 +46,28 @@ describe('Road permit transactions (PostgreSQL)', () => {
     });
   }
 
+  it('rejects a submission without a contact person and keeps the draft', async () => {
+    const { caseNumber } = await permits.create();
+    await saveArea(caseNumber);
+    await request(app.getHttpServer())
+      .post(`/api/road-permit/${caseNumber}/submit`)
+      .send(roadPermitSubmission)
+      .expect(400)
+      .expect(({ body }) => expect(body.code).toBe('CONTACT_PERSON_REQUIRED'));
+    await expect(
+      prisma.application.findUniqueOrThrow({
+        where: { caseNumber },
+        select: { status: true },
+      }),
+    ).resolves.toEqual({ status: Status.Draft });
+  });
+
   it('rolls back the application update when the linked permit write fails', async () => {
     const { caseNumber } = await permits.create();
     const original = { title: 'Draft before submission' };
     await permits.update(caseNumber, original);
     await saveArea(caseNumber);
+    await addContactPerson(prisma, caseNumber);
     const data = mapCreateRoadPermit(roadPermitSubmission);
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
 
@@ -86,6 +104,7 @@ describe('Road permit transactions (PostgreSQL)', () => {
   it('preserves documents linked to a draft when it is submitted', async () => {
     const { caseNumber } = await permits.create();
     await saveArea(caseNumber);
+    await addContactPerson(prisma, caseNumber);
     const document = await prisma.document.create({
       data: {
         applicationId: caseNumber,
@@ -121,6 +140,9 @@ describe('Road permit transactions (PostgreSQL)', () => {
     const second = await permits.create();
     const caseNumbers = [first.caseNumber, second.caseNumber];
     await Promise.all(caseNumbers.map(saveArea));
+    await Promise.all(
+      caseNumbers.map((caseNumber) => addContactPerson(prisma, caseNumber)),
+    );
 
     const data = mapCreateRoadPermit(roadPermitSubmission);
     data.applicant = { connect: { uuid, isActive: true } };
