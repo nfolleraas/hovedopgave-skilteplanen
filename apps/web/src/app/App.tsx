@@ -112,7 +112,7 @@ export default function App(): ReactElement {
           {t('navigation.skipToMain')}
         </a>
       )}
-      {!isLoginPage && !isCreateApplicantPage && <Navbar />}
+      {!isCreateApplicantPage && <Navbar />}
       <Outlet />
       {!isCreateApplicantPage && <Footer />}
     </>

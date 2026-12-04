@@ -21,7 +21,13 @@ import {
 } from '@mui/material';
 import { type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, matchPath, useLocation, useRevalidator } from 'react-router';
+import {
+  Link,
+  matchPath,
+  useLocation,
+  useMatches,
+  useRevalidator,
+} from 'react-router';
 import { logout } from '../../../api/auth.api.js';
 import { routes } from '../../../app/router.js';
 
@@ -33,6 +39,13 @@ export default function Navbar(): ReactElement {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const { revalidate } = useRevalidator();
+  const isAuthenticated = useMatches().some(
+    ({ loaderData: data }) =>
+      typeof data === 'object' &&
+      data !== null &&
+      'tokenUse' in data &&
+      data.tokenUse === 'ACCESS',
+  );
   const [logoutState, setLogoutState] = useState<'idle' | 'pending' | 'failed'>(
     'idle',
   );
@@ -107,18 +120,24 @@ export default function Navbar(): ReactElement {
         onClose={() => setMenuAnchor(null)}
         open={menuOpen}
       >
-        <MenuItem
-          component={Link}
-          onClick={() => setMenuAnchor(null)}
-          to={routes.profile}
-        >
-          {t('navigation.profile')}
-        </MenuItem>
-        <MenuItem onClick={() => setMenuAnchor(null)}>
-          {t('navigation.settings')}
-        </MenuItem>
-        <MenuItem onClick={signOut}>{t('navigation.logOut')}</MenuItem>
-        <Divider />
+        {isAuthenticated && (
+          <MenuItem
+            component={Link}
+            onClick={() => setMenuAnchor(null)}
+            to={routes.profile}
+          >
+            {t('navigation.profile')}
+          </MenuItem>
+        )}
+        {isAuthenticated && (
+          <MenuItem onClick={() => setMenuAnchor(null)}>
+            {t('navigation.settings')}
+          </MenuItem>
+        )}
+        {isAuthenticated && (
+          <MenuItem onClick={signOut}>{t('navigation.logOut')}</MenuItem>
+        )}
+        {isAuthenticated && <Divider />}
         <ListSubheader>{t('navigation.language')}</ListSubheader>
         <MenuItem
           aria-checked={currentLanguage.startsWith('da')}

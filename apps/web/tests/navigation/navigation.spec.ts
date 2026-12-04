@@ -41,7 +41,7 @@ test('English preference survives a reload', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.reload();
-  await expect(page.getByRole('banner')).toHaveCount(0);
+  await expect(page.getByRole('banner')).toBeVisible();
   await expect(page.getByRole('tab', { name: 'MitID' })).toBeVisible();
 });
 

@@ -1,16 +1,17 @@
 import { type LoaderFunctionArgs, replace } from 'react-router';
 import { getSession } from '../api/auth.api.js';
+import type { AuthSession } from '../types/auth.types.js';
 import { setLoginResult } from '../utils/login-result.js';
 import { applicantRegistrationPath, routes } from './router.js';
 
 /**
  * Requires the appropriate session before rendering a protected page.
  * @param options - The router loader arguments for the requested page.
- * @returns Null when the request can continue.
+ * @returns The verified session when the request can continue.
  */
 export async function requireSession({
   request,
-}: LoaderFunctionArgs): Promise<null> {
+}: LoaderFunctionArgs): Promise<AuthSession> {
   let session: Awaited<ReturnType<typeof getSession>>;
   try {
     session = await getSession(request.signal);
@@ -28,10 +29,10 @@ export async function requireSession({
   if (session?.tokenUse === 'ONBOARDING') {
     const registrationPath = applicantRegistrationPath(session.applicantType);
     if (pathname !== registrationPath) throw replace(registrationPath);
-    return null;
+    return session;
   }
 
   if (session?.tokenUse !== 'ACCESS') throw replace(routes.login);
   if (isRegistration) throw replace(routes.home);
-  return null;
+  return session;
 }
