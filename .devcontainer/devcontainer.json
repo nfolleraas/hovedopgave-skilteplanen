@@ -45,7 +45,8 @@
         "Prisma.prisma",
         "eamodio.gitlens",
         "GitHub.vscode-github-actions",
-        "ms-playwright.playwright"
+        "ms-playwright.playwright",
+        "openai.chatgpt"
       ],
       "settings": {
         "terminal.integrated.defaultProfile.linux": "zsh",
