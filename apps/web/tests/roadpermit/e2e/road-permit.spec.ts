@@ -145,17 +145,26 @@ test('saves and reopens a draft after retrying failed requests on mobile', async
   ).toBeChecked();
 });
 
-test('saves and restores unfinished areas without writing area records', async ({
-  page,
-  request,
-}) => {
+test('saves and restores unfinished areas without separate area requests', /**
+ * Checks real-browser draft restoration without loading or persisting areas separately.
+ * @param options - The browser page and API client for persisted-state checks
+ * @returns A promise that resolves after verifying saved input across a reload
+ */ async ({ page, request }): Promise<void> => {
   await mockMapServices(page);
+  const areaRequests: string[] = [];
+  page.on(
+    'request',
+    /**
+     * Tracks area requests issued by the browser during the draft lifecycle.
+     * @param pending - The request sent by the application
+     * @returns Nothing after recording an area request
+     */ (pending): void => {
+      if (new URL(pending.url()).pathname === '/api/areas') {
+        areaRequests.push(pending.method());
+      }
+    },
+  );
   const caseNumber = await startDraft(page);
-  const writes: string[] = [];
-  page.on('request', (pending) => {
-    if (pending.url().includes('/api/areas') && pending.method() !== 'GET')
-      writes.push(pending.method());
-  });
   await page
     .getByRole('button', { name: 'Usage details', exact: true })
     .click();
@@ -189,7 +198,7 @@ test('saves and restores unfinished areas without writing area records', async (
     .click();
   await expect(page.getByLabel(/^street name/i)).toHaveValue('Unfinished road');
   await expect(page.getByLabel(/^length/i)).toHaveValue('1,');
-  expect(writes).toEqual([]);
+  expect(areaRequests).toEqual([]);
 });
 
 test('validates, reviews and submits a road permit against its existing draft', async ({

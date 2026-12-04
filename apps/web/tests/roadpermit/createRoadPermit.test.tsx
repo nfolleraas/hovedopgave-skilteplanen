@@ -496,39 +496,6 @@ describe('Road permit application', () => {
     expect(screen.getByText('87654321')).toBeTruthy();
   });
 
-  it('saves and restores unfinished area editor input without separate area requests', async () => {
-    const user = userEvent.setup();
-    const view = await renderPermitFlow();
-    await user.click(button('Usage details'));
-    await user.click(button('+ Add road manually'));
-    await user.type(screen.getByLabelText(/^street name/i), 'Unfinished road');
-    await user.type(screen.getByLabelText(/^length/i), '1,');
-    await user.click(button('Save draft'));
-    const snapshot = saveDraft.mock.calls.at(-1)?.[1];
-    if (!snapshot) throw new Error('Draft snapshot was not saved.');
-    expect(snapshot.areaDraft?.draft).toMatchObject({
-      roadName: 'Unfinished road',
-      lengthInMeters: '1,',
-    });
-    expect(snapshot.areas).toEqual([]);
-    view.unmount();
-    loadDraft.mockResolvedValueOnce({
-      status: 'loaded',
-      applicationType: 'RoadUsePermit',
-      draft: snapshot,
-    });
-    await renderPermitFlow();
-    await user.click(button('Usage details'));
-    expect(screen.getByLabelText<HTMLInputElement>(/^street name/i).value).toBe(
-      'Unfinished road',
-    );
-    expect(screen.getByLabelText<HTMLInputElement>(/^length/i).value).toBe(
-      '1,',
-    );
-    expect(createAreaRequest).not.toHaveBeenCalled();
-    expect(loadAreas).not.toHaveBeenCalled();
-  });
-
   it('creates the draft from the application overview before opening the form', async () => {
     const user = userEvent.setup();
     await renderPermitFlow(routes.application);
