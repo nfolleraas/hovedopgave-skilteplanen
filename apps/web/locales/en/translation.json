@@ -8,13 +8,8 @@
     "addressPlaceholder": "Street, number, postal code and city",
     "addressSearchHint": "Enter at least 3 characters to search.",
     "addressSearching": "Searching for addresses…",
-    "contactEmail": "Email: {{email}}",
-    "contactPhone": "Phone number: {{phoneNumber}}",
     "contacts": "Contact persons",
     "create": "Create actor",
-    "createContact": "Create contact",
-    "createContactHint": "Contact creation is coming later.",
-    "createContactLabel": "Create contact for {{name}}",
     "cvrLookupHint": "Confirm the CVR number to retrieve the company details.",
     "cvrLookupSearch": "Search",
     "cvrNumber": "CVR number",
@@ -102,6 +97,9 @@
     },
     "title": "Choose an application type",
     "unavailable": "Coming later"
+  },
+  "applicationWizard": {
+    "caseNotFound": "The application was not found."
   },
   "areas": {
     "addManually": "+ Add road manually",
@@ -212,6 +210,70 @@
   "common": {
     "brandName": "Skilteplanen",
     "skipToContent": "Skip to main content"
+  },
+  "contacts": {
+    "actorNotFound": "The actor is no longer on the application. Reload the page.",
+    "addContact": "Create contact",
+    "addContactFor": "Create contact at {{name}}",
+    "alreadyDeleted": "The contact person {{name}} had already been deleted.",
+    "cancel": "Cancel",
+    "cannotSaveYet": "The contact person cannot be saved yet. Correct the fields marked in red.",
+    "created": "The contact person {{name}} has been created.",
+    "delete": "Delete",
+    "deleteContactFor": "Delete {{name}}",
+    "deleteDialog": {
+      "confirm": "Delete",
+      "title": "Delete contact person?",
+      "warning": "The contact person is deleted from the application and cannot be restored."
+    },
+    "deleteError": "The contact person could not be deleted. Try again later or contact support.",
+    "deleted": "The contact person {{name}} has been deleted.",
+    "duplicate": "The phone number or email is already used by another contact person on the application.",
+    "edit": "Edit",
+    "editContactFor": "Edit {{name}}",
+    "editTitle": "Edit contact person",
+    "emailLine": "Email: {{email}}",
+    "errors": {
+      "availability": {
+        "required": "Choose an availability"
+      },
+      "email": {
+        "email": "Enter a valid email address, e.g. name@company.dk",
+        "required": "Enter an email address"
+      },
+      "name": {
+        "name": "The name may only contain letters, spaces, hyphens and apostrophes",
+        "required": "Enter a name"
+      },
+      "phoneNumber": {
+        "phoneNumber": "The phone number must be 8 digits",
+        "required": "Enter a phone number"
+      }
+    },
+    "fields": {
+      "availability": "Availability",
+      "email": "Email",
+      "name": "Name",
+      "phoneNumber": "Phone number"
+    },
+    "intro": "Add the people the municipality can contact about the application. There must be at least one contact person.",
+    "lastContactError": "The application must have at least one contact person. Create a new contact person before you delete this one.",
+    "newContact": "New contact person",
+    "notEditable": "Contact persons can only be changed while the application is a draft or requires changes.",
+    "notFound": "The contact person no longer exists. It may have been deleted in another tab. Reload the page.",
+    "openInForm": "Being edited in the form",
+    "phoneLine": "Phone number: {{phone}}",
+    "rejectedByServer": "The details were rejected. Check the fields and try again.",
+    "save": "Save contact person",
+    "saveChanges": "Save changes",
+    "saveError": "The contact person could not be saved. Try again later or contact support.",
+    "unsavedDialog": {
+      "discard": "Discard changes",
+      "save": "Save",
+      "text": "{{contact}} has unsaved changes.",
+      "title": "Save the changes?"
+    },
+    "updated": "The changes to {{name}} have been saved."
   },
   "dialogs": {
     "deleteConfirmation": {
@@ -337,6 +399,16 @@
       "loadError": "Actors could not be loaded. Retry in step 4.",
       "loading": "Loading actors…"
     },
+    "contact": {
+      "actor": "Company",
+      "availability": "Availability",
+      "email": "Email",
+      "loadError": "The contact persons could not be loaded.",
+      "loading": "Loading contact persons…",
+      "name": "Name",
+      "phone": "Phone number",
+      "retry": "Try again"
+    },
     "draft": {
       "backToApplications": "Back to applications",
       "conflictError": "This draft can no longer be edited. Go to the application overview to check its status.",
@@ -358,6 +430,8 @@
     "errors": {
       "city": "Enter a city.",
       "confirmation": "Confirm the information before submitting the application.",
+      "contactRequired": "Add at least one contact person.",
+      "contactUnsaved": "Save or cancel the open contact person.",
       "dateOrder": "The end date cannot be before the start date.",
       "endDate": "Select an end date.",
       "heading": "Fix the following before continuing",
@@ -624,5 +698,15 @@
   "urlPreview": {
     "close": "Close preview",
     "openInNewTab": "Open in a new tab"
+  },
+  "wizard": {
+    "enums": {
+      "Availability": {
+        "AllDay": "24 hours",
+        "Day": "Day",
+        "Evening": "Evening",
+        "Night": "Night"
+      }
+    }
   }
 }

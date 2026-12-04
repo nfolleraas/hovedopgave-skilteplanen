@@ -1,6 +1,5 @@
 import { Type } from 'class-transformer';
 import {
-  Allow,
   IsEmail,
   IsObject,
   IsString,
@@ -9,7 +8,6 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { CreateAddressDto } from '../../address/dto/create-address.dto.js';
-import { UpdateContactPersonDto } from '../../contact-person/dto/update-contact-person.dto.js';
 
 export class UpdateActorDto {
   @ValidateIf((_dto, value: unknown) => value !== undefined)
@@ -38,7 +36,4 @@ export class UpdateActorDto {
   @ValidateNested()
   @Type(() => CreateAddressDto)
   address?: CreateAddressDto;
-
-  @Allow()
-  contactPerson?: UpdateContactPersonDto;
 }

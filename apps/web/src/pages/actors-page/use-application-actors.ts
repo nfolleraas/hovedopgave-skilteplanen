@@ -116,16 +116,24 @@ export function useApplicationActors(
    * Keeps the existing editor contract without issuing a load request.
    * @returns Nothing because draft actors have already been restored
    */
-  function retry(): void {}
 
   return {
     actors,
     setActors,
-    isLoading: false,
-    loadFailed: false,
-    retry,
-    createActor,
-    updateActor: save,
     deleteActor,
+    isLoading,
+    loadFailed,
+    retry: () => setAttempt((current) => current + 1),
+    createActor: async (values) => {
+      const saved = await createActor(caseNumber, values);
+      setActors((current) => [...current, saved]);
+      return saved;
+    },
+    updateActor: async (uuid, values) => {
+      const saved = await updateActor(uuid, values);
+      setActors((current) =>
+        current.map((actor) => (actor.uuid === uuid ? saved : actor)),
+      );
+    },
   };
 }

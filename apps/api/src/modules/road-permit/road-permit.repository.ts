@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -30,7 +31,7 @@ export class RoadPermitRepository {
    * Creates an application before its permit, applicant, or location details exist.
    * @returns The operation result
    */
-  create() {
+  async create() {
     return this.prisma.application.create({
       data: {
         title: '',

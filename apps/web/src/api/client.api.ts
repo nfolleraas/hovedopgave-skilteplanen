@@ -1,6 +1,7 @@
 import axios, { type AxiosRequestConfig, isAxiosError } from 'axios';
 
-const axiosClient = axios.create({
+/** Shared Axios instance; tests replace its adapter to fake the API. */
+export const axiosClient = axios.create({
   baseURL: '/api',
   timeout: 10000,
   headers: {

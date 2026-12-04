@@ -55,6 +55,7 @@ const savedDraft = {
 describe('RoadPermitRepository', () => {
   const transaction = {
     application: { updateMany: vi.fn(), update: vi.fn() },
+    contactPerson: { count: vi.fn() },
     area: { count: vi.fn() },
     roadUsePermit: { create: vi.fn() },
   };
@@ -204,6 +205,7 @@ describe('RoadPermitRepository', () => {
       status: Status.InProgress,
     };
     transaction.application.updateMany.mockResolvedValue({ count: 1 });
+    transaction.contactPerson.count.mockResolvedValue(1);
     transaction.application.update.mockResolvedValue(application);
     transaction.area.count.mockResolvedValue(1);
 
@@ -252,6 +254,7 @@ describe('RoadPermitRepository', () => {
   it('rejects the transaction when the permit write fails', async () => {
     const error = new Error('Permit write failed');
     transaction.application.updateMany.mockResolvedValue({ count: 1 });
+    transaction.contactPerson.count.mockResolvedValue(1);
     transaction.application.update.mockResolvedValue({
       caseNumber: 'generated-case',
     });

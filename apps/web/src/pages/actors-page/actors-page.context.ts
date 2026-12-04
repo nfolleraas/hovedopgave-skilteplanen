@@ -8,6 +8,7 @@ export type ActorsPageContext = {
   isLoading: boolean;
   loadFailed: boolean;
   retry: () => void;
-  createActor: (actor: ActorSubmission) => Promise<void>;
+  /** Saves a new actor and returns it as saved. */
+  createActor: (actor: ActorSubmission) => Promise<SavedActor>;
   updateActor: (uuid: string, actor: ActorSubmission) => Promise<void>;
 };

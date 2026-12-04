@@ -41,18 +41,12 @@ describe('CreateActorDto', () => {
     }
   });
 
-  it('accepts the frontend payload through the global validation settings', async () => {
+  it('accepts the frontend payload and rejects contact persons through the global validation settings', async () => {
     await expect(pipe.transform(validActor, metadata)).resolves.toMatchObject(
       validActor,
     );
     await expect(
-      pipe.transform(
-        {
-          ...validActor,
-          contactPerson: { ...validActor.contactPerson, email: 'invalid' },
-        },
-        metadata,
-      ),
+      pipe.transform({ ...validActor, contactPerson: {} }, metadata),
     ).rejects.toThrow();
   });
 
@@ -94,8 +88,8 @@ describe('CreateActorDto', () => {
     },
   );
 
-  it('supports private actors without business fields or contact person', async () => {
-    const { cvrNumber, department, contactPerson, ...actor } = validActor;
+  it('supports private actors without business fields', async () => {
+    const { cvrNumber, department, ...actor } = validActor;
     const dto = Object.assign(new CreateActorDto(), {
       ...actor,
       role: ActorRole.Private,
