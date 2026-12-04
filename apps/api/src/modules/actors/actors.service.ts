@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Actor, Prisma } from '../../generated/prisma/client.js';
-import { ActorRole } from '../../generated/prisma/enums.js';
+import { ActorRole, Availability } from '../../generated/prisma/enums.js';
 import { AddressService } from '../address/address.service.js';
 import { ApplicationsRepository } from '../applications/applications.repository.js';
 import { ActorsRepository } from './actors.repository.js';
@@ -92,15 +92,7 @@ export class ActorsService {
           ? { ...dto, cvrNumber: null, department: null }
           : dto,
       );
-      const contact =
-        actor.contactPerson ??
-        (actor.role !== ActorRole.Private
-          ? {
-              name: 'PLACEHOLDER kontaktperson',
-              email: 'placeholder@example.com',
-              phoneNumber: '00000000',
-            }
-          : undefined);
+      const contact = actor.contactPerson;
       if (contact)
         data.contactPersons = {
           create: {

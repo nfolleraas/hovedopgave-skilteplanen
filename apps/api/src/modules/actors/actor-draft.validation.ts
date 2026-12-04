@@ -1,8 +1,12 @@
 import { BadRequestException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import type { ActorDraftDto } from './dto/actor-draft.dto.js';
-import { CreateActorDto } from './dto/create-actor.dto.js';
+import { ActorRole, ApplicationType } from '../../generated/prisma/enums.js';
+import { findInvalidContactPersonFields } from '../contact-persons/rules/contact-person-rules.js';
+import {
+  type ActorDraftDto,
+  ActorDraftFieldsDto,
+} from './dto/actor-draft.dto.js';
 
 /**
  * Validates incomplete draft structure or complete actor/contact data using actor-owned rules.
@@ -61,7 +65,7 @@ export function validateActorDrafts(
         );
     }
     if (!complete) continue;
-    const dto = plainToInstance(CreateActorDto, {
+    const dto = plainToInstance(ActorDraftFieldsDto, {
       ...actorFields,
       applicationCaseNumber: 'draft',
     });
@@ -69,11 +73,21 @@ export function validateActorDrafts(
       validateSync(dto, {
         whitelist: true,
         forbidNonWhitelisted: true,
-      }).length
+      }).length ||
+      (dto.contactPerson &&
+        findInvalidContactPersonFields(
+          ApplicationType.RoadUsePermit,
+          dto.contactPerson,
+        ).length)
     )
       throw new BadRequestException(
         'Actor or contact-person details are invalid.',
       );
+    if (dto.role !== ActorRole.Private && !dto.contactPerson) {
+      throw new BadRequestException(
+        'A contact person is required for non-private actors.',
+      );
+    }
     const identity =
       dto.role !== 'Private' && dto.cvrNumber?.trim()
         ? `cvr:${dto.cvrNumber.trim()}`

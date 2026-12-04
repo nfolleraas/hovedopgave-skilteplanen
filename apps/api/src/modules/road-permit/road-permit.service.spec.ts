@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { vi } from 'vitest';
 import { roadPermitSubmission as application } from '../../../test/fixtures/road-permit.js';
 import {
+  ActorRole,
   ApplicationType,
   MaterialType,
   TrafficChange,
@@ -65,6 +66,35 @@ describe('RoadPermitService', () => {
     repository.create.mockResolvedValue(draft);
     await expect(service.create()).resolves.toBe(draft);
     expect(repository.create).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it('rejects a business actor without a contact before submission writes', /**
+   * Checks that missing contacts fail before entering the submission transaction.
+   * @returns A promise that resolves after verifying no persistence was requested
+   */ async (): Promise<void> => {
+    await expect(
+      service.submit('permit-1', {
+        ...application,
+        actors: [
+          {
+            uuid: 'local-actor',
+            role: ActorRole.Contractor,
+            name: 'Contractor',
+            email: 'contractor@example.com',
+            phoneNumber: '12345678',
+            cvrNumber: '12345678',
+            address: {
+              street: 'Testvej',
+              houseNumber: '1',
+              postalCode: '5000',
+              city: 'Odense',
+            },
+          },
+        ],
+      }),
+    ).rejects.toThrow('A contact person is required for non-private actors.');
+    expect(repository.submit).not.toHaveBeenCalled();
+    expect(municipalities.exists).not.toHaveBeenCalled();
   });
 
   it('maps a completed road permit and submits the existing case number', async () => {

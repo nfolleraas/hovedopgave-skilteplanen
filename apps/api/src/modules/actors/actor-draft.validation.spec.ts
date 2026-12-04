@@ -62,3 +62,65 @@ it('continues to accept unfinished actor and contact drafts', /**
     ),
   ).not.toThrow();
 });
+
+it.each([
+  ActorRole.Supplier,
+  ActorRole.Contractor,
+  ActorRole.NetworkOperator,
+  ActorRole.ProjectCoordinator,
+])(
+  'requires a contact for submitted %s actors while allowing unfinished drafts',
+  /**
+   * Checks that business actors require real contacts only at submission.
+   * @param role - The business actor role requiring a submitted contact
+   * @returns Nothing after checking draft and submission validation
+   */
+  (role): void => {
+    const input = {
+      ...actor,
+      role,
+      cvrNumber: '12345678',
+      contactPerson: undefined,
+    };
+
+    expect(() => validateActorDrafts([input], false)).not.toThrow();
+    expect(() => validateActorDrafts([input], true)).toThrow(
+      'A contact person is required for non-private actors.',
+    );
+    expect(() =>
+      validateActorDrafts(
+        [{ ...input, contactPerson: actor.contactPerson }],
+        true,
+      ),
+    ).not.toThrow();
+  },
+);
+
+it.each([
+  { name: '' },
+  { name: '   ' },
+  { email: 'invalid' },
+  { phoneNumber: '123' },
+  { availability: 'Unknown' },
+])(
+  'rejects invalid submitted contact details: %j',
+  /**
+   * Checks that nested actor contacts follow the existing contact-person rules.
+   * @param fields - Invalid values overriding the valid contact fixture
+   * @returns Nothing after checking the validation failure
+   */
+  (fields): void => {
+    /**
+     * Validates an actor with malformed contact details.
+     * @returns Nothing when validation succeeds
+     */
+    function validate(): void {
+      validateActorDrafts(
+        [{ ...actor, contactPerson: { ...actor.contactPerson, ...fields } }],
+        true,
+      );
+    }
+
+    expect(validate).toThrow(BadRequestException);
+  },
+);

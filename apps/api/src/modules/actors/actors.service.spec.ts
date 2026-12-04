@@ -142,6 +142,25 @@ describe('ActorsService', () => {
     );
   });
 
+  it.each(Object.values(ActorRole))(
+    'does not invent a contact person when submitting a %s actor',
+    /**
+     * Checks that only explicitly supplied actor contacts reach persistence.
+     * @param role - The submitted actor role
+     * @returns A promise that resolves after checking the nested write
+     */
+    async (role): Promise<void> => {
+      const transaction = {} as Prisma.TransactionClient;
+
+      await service.createForSubmission(transaction, 'CASE-123', [
+        { ...dto, role, uuid: 'local-actor' },
+      ]);
+
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(create.mock.calls[0][0]).not.toHaveProperty('contactPersons');
+    },
+  );
+
   it.each([
     [ActorRole.Contractor, 'cvrNumber'],
     [ActorRole.Private, 'email'],

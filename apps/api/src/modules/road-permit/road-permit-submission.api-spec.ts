@@ -183,6 +183,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
             email: `${randomUUID()}@example.com`,
             cvrNumber: '12345678',
             department: 'Construction',
+            contactPerson: {
+              name: 'Anna Jensen',
+              email: 'anna@example.com',
+              phoneNumber: '87654321',
+              availability: Availability.Day,
+            },
             address: {
               street: `Atomic street ${caseNumber}`,
               houseNumber: '1',
@@ -498,8 +504,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
           where: { applicationId: caseNumber },
         }),
       ).toMatchObject({
-        name: 'PLACEHOLDER kontaktperson',
-        availability: Availability.AllDay,
+        name: 'Anna Jensen',
+        email: 'anna@example.com',
+        phoneNumber: '87654321',
+        availability: Availability.Day,
       });
       expect(
         await prisma.application.findUniqueOrThrow({ where: { caseNumber } }),
