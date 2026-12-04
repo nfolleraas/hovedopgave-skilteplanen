@@ -93,7 +93,13 @@ export default function CaseWorkerLayout({
       }
     >
       <title>{title}</title>
-      <Box sx={{ width: '100%', maxWidth: 850 }}>
+      <Box
+        sx={{
+          width: '100%',
+          maxWidth: { xs: 850, lg: listing ? 1120 : 850 },
+          mx: { lg: 'auto' },
+        }}
+      >
         <Typography
           component="h1"
           data-route-heading
