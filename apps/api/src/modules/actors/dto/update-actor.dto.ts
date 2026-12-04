@@ -31,7 +31,6 @@ export class UpdateActorDto {
 
   @ValidateIf((_dto, value: unknown) => value !== undefined)
   @IsString()
-  @Matches(/\S/)
   department?: string;
 
   @ValidateIf((_dto, value: unknown) => value !== undefined)

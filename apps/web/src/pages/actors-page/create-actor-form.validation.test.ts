@@ -23,6 +23,22 @@ const privateActor: CreateActorValues = {
 };
 
 describe('create actor form', () => {
+  it('allows business actors without a department', /**
+   * Checks that blank departments do not prevent actor submission.
+   * @returns Nothing after the assertions
+   */ () => {
+    for (const department of ['', '   ']) {
+      const values: CreateActorValues = {
+        ...privateActor,
+        role: 'Contractor',
+        cvrNumber: '12345678',
+        department,
+      };
+      expect(validateCreateActor(values)).toStrictEqual({});
+      expect(toActorSubmission(values).department).toBe('');
+    }
+  });
+
   it('trims private actors and excludes hidden business fields', () => {
     const values = {
       ...privateActor,

@@ -15,6 +15,15 @@ describe('UpdateActorDto', () => {
     city: 'Odense',
   };
 
+  it('allows clearing the department', /**
+   * Checks that an update can remove an existing department value.
+   * @returns A promise that resolves after the assertions
+   */ async () => {
+    await expect(
+      pipe.transform({ department: '' }, metadata),
+    ).resolves.toMatchObject({ department: '' });
+  });
+
   it('allows omitted fields in partial updates', async () => {
     await expect(pipe.transform({}, metadata)).resolves.toEqual({});
     await expect(
@@ -41,7 +50,7 @@ describe('UpdateActorDto', () => {
     ['phoneNumber', 12345678],
     ['email', 'invalid'],
     ['cvrNumber', 'abcdefgh'],
-    ['department', '   '],
+    ['department', 123],
     ['address', {}],
     ['address', []],
     ['address', { ...address, street: 123 }],

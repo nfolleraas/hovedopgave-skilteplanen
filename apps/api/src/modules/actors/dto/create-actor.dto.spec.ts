@@ -30,6 +30,17 @@ describe('CreateActorDto', () => {
     },
   };
 
+  it('allows omitted or blank departments', /**
+   * Checks optional departments under the global validation settings.
+   * @returns A promise that resolves after the assertions
+   */ async () => {
+    for (const department of [undefined, '', '   ']) {
+      await expect(
+        pipe.transform({ ...validActor, department }, metadata),
+      ).resolves.toMatchObject({ role: ActorRole.Contractor });
+    }
+  });
+
   it('accepts the frontend payload through the global validation settings', async () => {
     await expect(pipe.transform(validActor, metadata)).resolves.toMatchObject(
       validActor,
@@ -58,8 +69,8 @@ describe('CreateActorDto', () => {
     ['email', 'invalid'],
     ['cvrNumber', undefined],
     ['cvrNumber', 'abcdefgh'],
-    ['department', undefined],
-    ['department', '   '],
+    ['department', 123],
+    ['department', null],
     ['address', null],
     ['address', []],
   ])('rejects invalid %s: %j', async (field, value) => {
