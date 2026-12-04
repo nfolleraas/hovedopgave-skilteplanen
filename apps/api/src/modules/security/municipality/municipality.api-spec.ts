@@ -1,4 +1,8 @@
-import type { INestApplication } from '@nestjs/common';
+import {
+  type INestApplication,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -75,6 +79,66 @@ describe('Municipality authentication API', () => {
       .expect('Location', 'http://localhost:8080/realms/demo/authorize');
 
     expect(service.start).toHaveBeenCalledWith('/cases', '10025');
+  });
+
+  it('hands browser start errors to component state without query parameters', async () => {
+    service.start.mockRejectedValueOnce(
+      new ServiceUnavailableException(
+        'Municipality authentication is unavailable.',
+      ),
+    );
+    await request(app.getHttpServer())
+      .get('/api/auth/municipality/start?municipalityId=10001')
+      .accept('html')
+      .expect(302)
+      .expect('Location', '/login')
+      .expect(
+        'Set-Cookie',
+        /sk_login_result=provider-unavailable; Max-Age=60; Path=\/login;.*SameSite=Lax/,
+      );
+  });
+
+  it('preserves the unavailable JSON error without a notice cookie', async () => {
+    service.start.mockRejectedValueOnce(
+      new ServiceUnavailableException(
+        'Municipality authentication is unavailable.',
+      ),
+    );
+    const response = await request(app.getHttpServer())
+      .get('/api/auth/municipality/start?municipalityId=10001')
+      .accept('json')
+      .expect(503);
+    expect(response.body.message).toBe(
+      'Municipality authentication is unavailable.',
+    );
+    expect(response.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('hands callback cancellation to a temporary browser notice', async () => {
+    service.callback.mockRejectedValueOnce(new UnauthorizedException());
+    await request(app.getHttpServer())
+      .get('/api/auth/municipality/callback?state=state&error=access_denied')
+      .accept('html')
+      .expect(303)
+      .expect('Location', '/login')
+      .expect('Set-Cookie', /sk_login_result=cancelled;/);
+  });
+
+  it('retains the configured Secure attribute for browser notices', async () => {
+    config.cookies.secure = true;
+    service.start.mockRejectedValueOnce(new ServiceUnavailableException());
+    try {
+      await request(app.getHttpServer())
+        .get('/api/auth/municipality/start?municipalityId=10001')
+        .accept('html')
+        .expect(302)
+        .expect(
+          'Set-Cookie',
+          /sk_login_result=provider-unavailable;.*Secure; SameSite=Lax/,
+        );
+    } finally {
+      config.cookies.secure = false;
+    }
   });
 
   it('sets Skilteplanen cookies without returning Keycloak claims', async () => {

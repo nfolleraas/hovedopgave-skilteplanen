@@ -1,5 +1,6 @@
 import { type LoaderFunctionArgs, replace } from 'react-router';
 import { getSession } from '../api/auth.api.js';
+import { setLoginResult } from '../utils/login-result.js';
 import { applicantRegistrationPath, routes } from './router.js';
 
 /**
@@ -15,7 +16,8 @@ export async function requireSession({
     session = await getSession(request.signal);
   } catch (error) {
     if (request.signal.aborted) throw error;
-    throw replace(`${routes.login}?result=session-unavailable`);
+    setLoginResult('session-unavailable');
+    throw replace(routes.login);
   }
 
   const { pathname } = new URL(request.url);

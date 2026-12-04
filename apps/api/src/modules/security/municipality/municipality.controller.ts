@@ -29,6 +29,7 @@ export class MunicipalityController {
   /**
    * Starts corporate login with the selected municipality.
    * @param request - The incoming login-start request.
+   * @param response - The response receiving any temporary login notice.
    * @param municipalityId - The optional untrusted municipality selection.
    * @param returnPath - An optional untrusted local return path query value.
    * @returns The location to redirect the client to.
@@ -40,11 +41,15 @@ export class MunicipalityController {
   @Redirect(undefined, HttpStatus.FOUND)
   async start(
     @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
     @Query('returnPath') returnPath?: unknown,
     @Query('municipalityId') municipalityId?: unknown,
   ): Promise<{ url: string }> {
-    return startProviderLogin(request, () =>
-      this.municipalityService.start(returnPath, municipalityId),
+    return startProviderLogin(
+      request,
+      response,
+      () => this.municipalityService.start(returnPath, municipalityId),
+      this.config.cookies.secure,
     );
   }
 
@@ -76,6 +81,7 @@ export class MunicipalityController {
         setSessionCookies(response, this.config, result.session);
         return result;
       },
+      this.config.cookies.secure,
       error,
     );
   }

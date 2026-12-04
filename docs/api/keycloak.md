@@ -180,3 +180,20 @@ seeder links Jørgen Hansen's fixed subject to Aarhus; Bent remains unlinked.
 Run `bun run --cwd apps/api db:seed` to provision the application-side identity.
 Existing realms are not overwritten by startup imports: update the Aarhus
 mapper in Keycloak if it still contains Odense's `10017` value.
+
+## Browser login notices
+
+MitID and municipal browser outcomes redirect to `/login` without a result
+query parameter. The backend sets `sk_login_result`, a notice cookie scoped to
+`/login` with a 60-second lifetime, SameSite=Lax, and the configured Secure flag.
+The login page validates the notice, initializes React state, and clears the
+cookie after mounting. Refreshing therefore does not replay the message.
+Only the display status is JavaScript-readable; session cookies remain HttpOnly.
+Session-check routing failures use the same handoff to display their notice.
+JSON clients continue receiving the existing status responses and HTTP errors.
+
+Login actions also remember the public service name in `sk_login_service` for
+up to ten minutes, covering the external provider round trip. Municipal login
+uses the name selected from the municipality list; MitID identifies its private
+or business service. The login page reads that name into state, clears both
+notice cookies, and shows a dismissible alert naming the unavailable service.

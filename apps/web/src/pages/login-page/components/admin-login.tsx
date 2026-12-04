@@ -1,4 +1,4 @@
-import { Button, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, Stack, TextField } from '@mui/material';
 import { isAxiosError } from 'axios';
 import { type FormEvent, type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -45,7 +45,11 @@ export function AdminLogin({ onLogin }: AdminLoginProps): ReactElement {
       } else if (status === 429) {
         setError(t('login.tryLater'));
       } else {
-        setError(t('login.sessionUnavailable'));
+        setError(
+          t('login.providerUnavailable', {
+            service: t('login.administratorService'),
+          }),
+        );
       }
     } finally {
       setPending(false);
@@ -54,33 +58,42 @@ export function AdminLogin({ onLogin }: AdminLoginProps): ReactElement {
 
   return (
     <Stack
-      component="form"
-      onSubmit={submit}
-      spacing={2}
-      sx={{ maxWidth: 360, width: '100%', mx: 'auto' }}
+      spacing={3}
+      sx={{ alignItems: 'center', border: 1, borderColor: 'divider', p: 3 }}
     >
-      <TextField
-        autoComplete="username"
-        label={t('login.email')}
-        name="email"
-        required
-        type="email"
-      />
-      <TextField
-        autoComplete="current-password"
-        label={t('login.password')}
-        name="password"
-        required
-        type="password"
-      />
-      {error && (
-        <Typography role="alert" sx={{ color: '#C62828' }}>
-          {error}
-        </Typography>
-      )}
-      <Button disabled={pending} type="submit" variant="contained">
-        {pending ? t('login.signingIn') : t('login.title')}
-      </Button>
+      <Stack
+        component="form"
+        onSubmit={submit}
+        spacing={2}
+        sx={{ maxWidth: 360, width: '100%', mx: 'auto' }}
+      >
+        <TextField
+          autoComplete="username"
+          label={t('login.email')}
+          name="email"
+          required
+          type="email"
+        />
+        <TextField
+          autoComplete="current-password"
+          label={t('login.password')}
+          name="password"
+          required
+          type="password"
+        />
+        {error && (
+          <Alert
+            closeText={t('login.closeAlert')}
+            onClose={() => setError('')}
+            severity="error"
+          >
+            {error}
+          </Alert>
+        )}
+        <Button disabled={pending} type="submit" variant="contained">
+          {pending ? t('login.signingIn') : t('login.title')}
+        </Button>
+      </Stack>
     </Stack>
   );
 }

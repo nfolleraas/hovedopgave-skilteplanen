@@ -308,13 +308,17 @@
     "odense": "Sign in with Odense Municipality",
     "password": "Password",
     "private": "Sign in with MitID Private",
-    "providerUnavailable": "The sign-in provider is temporarily unavailable. Try again later.",
+    "providerUnavailable": "{{service}} is currently unreachable. Try again later.",
     "retryLogout": "Try again",
-    "sessionUnavailable": "Could not check your session. Try again.",
+    "sessionUnavailable": "Could not check your session with Skilteplanen. Try again.",
     "signingIn": "Signing in …",
     "signingOut": "Signing out …",
     "title": "Log in",
-    "tryLater": "Too many sign-in attempts. Try again later."
+    "tryLater": "Too many sign-in attempts. Try again later.",
+    "closeAlert": "Dismiss message",
+    "municipalityService": "{{municipality}} Municipality",
+    "administratorService": "The Skilteplanen administrator sign-in service",
+    "authenticationService": "The sign-in service"
   },
   "mapStep": {
     "cannotFindRoad": "Can't find the road?",

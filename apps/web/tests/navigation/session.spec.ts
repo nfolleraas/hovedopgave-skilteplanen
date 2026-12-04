@@ -51,11 +51,7 @@ for (const { applicantType, path, heading } of [
       }),
     );
 
-    for (const entryPath of [
-      path,
-      '/login?result=registration-required',
-      '/beskeder',
-    ]) {
+    for (const entryPath of [path, '/login', '/beskeder']) {
       await page.goto(entryPath);
       await expect(page).toHaveURL(path);
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();
@@ -76,7 +72,7 @@ for (const { applicantType, path, heading } of [
 async function checkUnavailable({ page }: { page: Page }): Promise<void> {
   await page.route('**/api/auth/me', (route) => route.fulfill({ status: 503 }));
   await page.goto('/kontaktpersoner');
-  await expect(page).toHaveURL('/login?result=session-unavailable');
+  await expect(page).toHaveURL('/login');
   await expect(page.getByRole('alert')).toContainText(
     'Kunne ikke kontrollere din session',
   );
@@ -118,7 +114,7 @@ async function checkProviderLogin({ page }: { page: Page }): Promise<void> {
     route.fulfill({ json: accessSession }),
   );
 
-  await page.goto('/login?result=authenticated');
+  await page.goto('/login');
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('banner')).toBeVisible();
 }

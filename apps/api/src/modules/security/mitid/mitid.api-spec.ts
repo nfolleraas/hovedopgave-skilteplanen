@@ -139,11 +139,12 @@ describe('MitID authentication API', () => {
       .get('/api/auth/mitid/callback?state=state&code=code')
       .accept('html')
       .expect(303)
-      .expect('Location', '/login?result=authenticated');
+      .expect('Location', '/login');
 
     expect(response.headers['set-cookie']).toEqual(
       expect.arrayContaining([
         expect.stringContaining('sk_access=access-token'),
+        expect.stringContaining('sk_login_result=authenticated;'),
       ]),
     );
     expect(response.text).not.toContain('provider-subject');
@@ -180,7 +181,7 @@ describe('MitID authentication API', () => {
   ])('redirects unknown %s logins to %s', expectBrowserRegistration);
 
   /**
-   * Verifies that browser error redirects carry only a login status.
+   * Verifies that browser error redirects carry the result in a temporary cookie.
    * @returns A promise that resolves after checking the start and callback errors.
    */
   async function expectBrowserErrors(): Promise<void> {
@@ -191,21 +192,24 @@ describe('MitID authentication API', () => {
       .get('/api/auth/mitid/private/start')
       .accept('html')
       .expect(302)
-      .expect('Location', '/login?result=provider-unavailable');
+      .expect('Location', '/login')
+      .expect('Set-Cookie', /sk_login_result=provider-unavailable;/);
 
     service.callback.mockRejectedValueOnce(new UnauthorizedException());
     await request(app.getHttpServer())
       .get('/api/auth/mitid/callback?state=state&error=access_denied')
       .accept('html')
       .expect(303)
-      .expect('Location', '/login?result=cancelled');
+      .expect('Location', '/login')
+      .expect('Set-Cookie', /sk_login_result=cancelled;/);
 
     service.callback.mockRejectedValueOnce(new ForbiddenException());
     await request(app.getHttpServer())
       .get('/api/auth/mitid/callback?state=state&code=code')
       .accept('html')
       .expect(303)
-      .expect('Location', '/login?result=forbidden');
+      .expect('Location', '/login')
+      .expect('Set-Cookie', /sk_login_result=forbidden;/);
   }
 
   it(

@@ -37,6 +37,7 @@ export class MitidController {
   /**
    * Starts a private-person MitID flow and redirects to Signicat.
    * @param request - The incoming login-start request.
+   * @param response - The response receiving any temporary login notice.
    * @param returnPath - An optional untrusted local return path query value.
    * @returns The server-created Signicat authorization URL.
    */
@@ -47,16 +48,21 @@ export class MitidController {
   @Redirect(undefined, HttpStatus.FOUND)
   async startPrivate(
     @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
     @Query('returnPath') returnPath?: unknown,
   ): Promise<{ url: string }> {
-    return startProviderLogin(request, () =>
-      this.mitidService.startPrivate(returnPath),
+    return startProviderLogin(
+      request,
+      response,
+      () => this.mitidService.startPrivate(returnPath),
+      this.config.cookies.secure,
     );
   }
 
   /**
    * Starts a MitID Business flow and redirects to Signicat.
    * @param request - The incoming login-start request.
+   * @param response - The response receiving any temporary login notice.
    * @param returnPath - An optional untrusted local return path query value.
    * @returns The server-created Signicat authorization URL.
    */
@@ -67,10 +73,14 @@ export class MitidController {
   @Redirect(undefined, HttpStatus.FOUND)
   async startBusiness(
     @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
     @Query('returnPath') returnPath?: unknown,
   ): Promise<{ url: string }> {
-    return startProviderLogin(request, () =>
-      this.mitidService.startBusiness(returnPath),
+    return startProviderLogin(
+      request,
+      response,
+      () => this.mitidService.startBusiness(returnPath),
+      this.config.cookies.secure,
     );
   }
 
@@ -110,6 +120,7 @@ export class MitidController {
               : '/opret-erhverv',
         };
       },
+      this.config.cookies.secure,
       error,
     );
   }

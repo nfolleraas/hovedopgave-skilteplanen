@@ -1,4 +1,12 @@
-import { Box, Container, Stack, Tab, Tabs, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Container,
+  Stack,
+  Tab,
+  Tabs,
+  Typography,
+} from '@mui/material';
 import {
   type ReactElement,
   type SyntheticEvent,
@@ -6,10 +14,16 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useSearchParams } from 'react-router';
+import { Navigate } from 'react-router';
 import { applicantRegistrationPath, routes } from '../../app/router.js';
 import { useAuth } from '../../hooks/use-auth.js';
 import type { AuthSession } from '../../types/auth.types.js';
+import {
+  clearLoginResult,
+  type LoginResult,
+  readLoginResult,
+  readLoginService,
+} from '../../utils/login-result.js';
 import { AdminLogin } from './components/admin-login.js';
 import { MitidLogin } from './components/mitid-login.js';
 import { MunicipalityLogin } from './components/municipality-login.js';
@@ -22,10 +36,15 @@ type LoginMethod = 'mitid' | 'municipality' | 'admin';
  */
 export default function LoginPage(): ReactElement {
   const { t } = useTranslation();
-  const [search] = useSearchParams();
   const { auth, setAuth } = useAuth();
   const [activeTab, setActiveTab] = useState<LoginMethod>('mitid');
-  const result = search.get('result');
+  const [result] = useState(readLoginResult);
+  const [loginService] = useState(readLoginService);
+  const [dismissedNotice, setDismissedNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    clearLoginResult();
+  }, []);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -63,6 +82,25 @@ export default function LoginPage(): ReactElement {
     return <Navigate replace to={destination} />;
   }
 
+  const noticeType =
+    auth.status === 'unavailable'
+      ? 'session-unavailable'
+      : auth.status === 'expired' ||
+          (result === 'authenticated' && auth.status === 'signed-out')
+        ? 'expired'
+        : result;
+  const noticeMessages: Partial<Record<LoginResult | 'expired', string>> = {
+    'session-unavailable': t('login.sessionUnavailable'),
+    expired: t('login.expired'),
+    cancelled: t('login.cancelled'),
+    'provider-unavailable': t('login.providerUnavailable', {
+      service: loginService ?? t('login.authenticationService'),
+    }),
+    forbidden: t('login.forbidden'),
+    failed: t('login.failed'),
+  };
+  const noticeMessage = noticeType ? noticeMessages[noticeType] : undefined;
+
   const loginTabs = [
     { method: 'mitid', label: 'MitID', content: <MitidLogin /> },
     {
@@ -87,31 +125,15 @@ export default function LoginPage(): ReactElement {
           {auth.status === 'loading' && (
             <Typography role="status">{t('login.checkingSession')}</Typography>
           )}
-          {(auth.status === 'unavailable' ||
-            result === 'session-unavailable') && (
-            <Typography role="alert">
-              {t('login.sessionUnavailable')}
-            </Typography>
-          )}
-          {auth.status === 'expired' && (
-            <Typography role="alert">{t('login.expired')}</Typography>
-          )}
-          {result === 'cancelled' && (
-            <Typography role="status">{t('login.cancelled')}</Typography>
-          )}
-          {result === 'provider-unavailable' && (
-            <Typography role="alert">
-              {t('login.providerUnavailable')}
-            </Typography>
-          )}
-          {result === 'forbidden' && (
-            <Typography role="alert">{t('login.forbidden')}</Typography>
-          )}
-          {result === 'failed' && (
-            <Typography role="alert">{t('login.failed')}</Typography>
-          )}
-          {result === 'authenticated' && auth.status === 'signed-out' && (
-            <Typography role="alert">{t('login.expired')}</Typography>
+          {noticeMessage && noticeType !== dismissedNotice && (
+            <Alert
+              closeText={t('login.closeAlert')}
+              onClose={() => setDismissedNotice(noticeType)}
+              role={noticeType === 'cancelled' ? 'status' : 'alert'}
+              severity={noticeType === 'cancelled' ? 'info' : 'error'}
+            >
+              {noticeMessage}
+            </Alert>
           )}
           {auth.status !== 'loading' && (
             <Box>
