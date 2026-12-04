@@ -7,7 +7,6 @@ import {
   ActorRole,
   ApplicantType,
   ApplicationType,
-  Availability,
   TrafficChange,
 } from '../src/generated/prisma/enums.js';
 import { ActorsModule } from '../src/modules/actors/actors.module.js';
@@ -58,21 +57,9 @@ describe('ActorsService database write', () => {
       postalCode: '5000',
       city: 'Odense',
     },
-    contactPerson: {
-      name: 'Jane Doe',
-      email: `contact-${marker}@example.com`,
-      phoneNumber: '87654321',
-    },
   };
   const actorIds: string[] = [];
   const addressIds: string[] = [];
-  const placeholderContact = {
-    name: 'PLACEHOLDER kontaktperson',
-    email: 'placeholder@example.com',
-    phoneNumber: '00000000',
-    availability: Availability.AllDay,
-    applicationId: caseNumber,
-  };
   let applicantId: string | undefined;
   let applicantAddressId: string | undefined;
   let applicationCreated = false;
@@ -161,13 +148,8 @@ describe('ActorsService database write', () => {
     addressIds.push(saved.address.uuid);
 
     expect(saved.address.street).toBe(dto.address.street);
-    expect(saved.contactPersons).toEqual([
-      {
-        ...placeholderContact,
-        uuid: expect.any(String),
-        actorId: saved.uuid,
-      },
-    ]);
+    // Contact persons are created through /api/contact-persons.
+    expect(saved.contactPersons).toEqual([]);
     expect(
       await prisma.actor.findUnique({
         where: { uuid: saved.uuid },
@@ -180,19 +162,9 @@ describe('ActorsService database write', () => {
       cvrNumber: '10000001',
       email: `second-${marker}@example.com`,
       address: { ...dto.address, street: `Second street ${marker}` },
-      contactPerson: {
-        name: 'Second Contact',
-        phoneNumber: '87654321',
-        email: `second-contact-${marker}@example.com`,
-      },
     });
     actorIds.push(second.uuid);
     addressIds.push(second.address.uuid);
-    expect(
-      await prisma.contactPerson.count({
-        where: { applicationId: caseNumber },
-      }),
-    ).toBe(2);
     const failedStreet = `Failed street ${marker}`;
     const duplicateIdMapper = Object.assign(new ActorMapper(), {
       toCreateInput: (...args: Parameters<ActorMapper['toCreateInput']>) => ({
@@ -201,6 +173,7 @@ describe('ActorsService database write', () => {
       }),
     });
     const duplicateIdService = new ActorsService(
+      authorization,
       applicationsRepository,
       repository,
       duplicateIdMapper,
@@ -221,17 +194,12 @@ describe('ActorsService database write', () => {
     ).toBe(0);
   });
 
-  it('creates an actor through the HTTP endpoint and rejects invalid contact details', async () => {
+  it('creates an actor through the HTTP endpoint and rejects contact details', async () => {
     const validPayload = {
       ...dto,
       cvrNumber: '10000003',
       email: `http-${marker}@example.com`,
       address: { ...dto.address, street: `HTTP street ${marker}` },
-      contactPerson: {
-        name: 'HTTP Contact',
-        email: `http-contact-${marker}@example.com`,
-        phoneNumber: '11223344',
-      },
     };
     const response = await request(app.getHttpServer())
       .post('/api/actors')
@@ -239,13 +207,7 @@ describe('ActorsService database write', () => {
       .expect(201);
     actorIds.push(response.body.uuid);
     addressIds.push(response.body.address.uuid);
-    expect(response.body.contactPersons).toEqual([
-      {
-        ...placeholderContact,
-        uuid: expect.any(String),
-        actorId: response.body.uuid,
-      },
-    ]);
+    expect(response.body.contactPersons).toEqual([]);
 
     const listing = await request(app.getHttpServer())
       .get('/api/actors')
@@ -259,7 +221,11 @@ describe('ActorsService database write', () => {
       .send({
         ...validPayload,
         email: `invalid-${marker}@example.com`,
-        contactPerson: { ...validPayload.contactPerson, phoneNumber: 'bad' },
+        contactPerson: {
+          name: 'HTTP Contact',
+          email: `http-contact-${marker}@example.com`,
+          phoneNumber: '11223344',
+        },
       })
       .expect(400);
     expect(

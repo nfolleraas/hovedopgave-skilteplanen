@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { createAuthenticatedApplicant } from '../../../test/fixtures/authenticated-applicant.js';
+import { addContactPerson } from '../../../test/fixtures/contact-person.js';
 import { roadPermitSubmission } from '../../../test/fixtures/road-permit.js';
 import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
@@ -59,6 +60,7 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
       .expect(201);
     const { caseNumber } = draft;
     const path = `/api/road-permit/${caseNumber}`;
+    await addContactPerson(prisma, caseNumber);
     const accessWays = 'Access from the south via the service road.';
     const dto = {
       ...roadPermitSubmission,
@@ -81,6 +83,7 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
     // Submission uses the areas already saved on the draft.
     await request(app.getHttpServer())
       .post('/api/areas')
+      .set('Cookie', authenticated.cookie)
       .send({
         applicationId: caseNumber,
         roadName: 'Adamsgade',

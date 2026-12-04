@@ -135,7 +135,7 @@ describe('ActorsRepository', () => {
       name: 'Updated Actor',
       contactPersons: {
         update: {
-          where: { actorId: 'actor-id' },
+          where: { uuid: 'contact-id' },
           data: { email: 'new@example.com' },
         },
       },

@@ -148,6 +148,12 @@ NODE_ENV=development DEV_PROFILE_APPLICANT_ID=DIT_TEST_UUID bun run dev
 kan redigere den valgte testansøger, så brug kun syntetiske testdata. API'et
 kræver begge miljøvariabler for at gøre testprofilen tilgængelig.
 
+Nye vejbrugsansøgninger knyttes til den indloggede ansøger. Kør
+`bun run --cwd apps/api db:seed` for at oprette den private testansøger
+Philip Poulsen og testorganisationen. Log ind med den tilsvarende
+Signicat-sandkasseidentitet som beskrevet i [ansøgerseedning](docs/api/seeders.md#applicant-login-test-data).
+`DEV_PROFILE_APPLICANT_ID` bruges kun til profilredigering i udviklingsmiljøet.
+
 ### Per-app scripts
 
 Kør altid kommandoerne fra repo-roden

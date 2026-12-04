@@ -8,13 +8,8 @@
     "addressPlaceholder": "Vejnavn, nr., postnr. og by",
     "addressSearchHint": "Skriv mindst 3 tegn for at søge.",
     "addressSearching": "Søger efter adresser…",
-    "contactEmail": "E-mail: {{email}}",
-    "contactPhone": "Telefonnummer: {{phoneNumber}}",
     "contacts": "Kontaktpersoner",
     "create": "Opret aktør",
-    "createContact": "Opret kontakt",
-    "createContactHint": "Kontaktoprettelse kommer senere.",
-    "createContactLabel": "Opret kontakt for {{name}}",
     "cvrLookupHint": "Bekræft CVR-nummeret for at hente virksomhedens oplysninger.",
     "cvrLookupSearch": "Søg",
     "cvrNumber": "CVR-nummer",
@@ -102,6 +97,9 @@
     },
     "title": "Vælg ansøgningstype",
     "unavailable": "Kommer senere"
+  },
+  "applicationWizard": {
+    "caseNotFound": "Ansøgningen blev ikke fundet."
   },
   "areas": {
     "addManually": "+ Indtast vej manuelt",
@@ -212,6 +210,70 @@
   "common": {
     "brandName": "Skilteplanen",
     "skipToContent": "Spring til indhold"
+  },
+  "contacts": {
+    "actorNotFound": "Aktøren findes ikke længere på ansøgningen. Genindlæs siden.",
+    "addContact": "Opret kontakt",
+    "addContactFor": "Opret kontakt hos {{name}}",
+    "alreadyDeleted": "Kontaktpersonen {{name}} var allerede slettet.",
+    "cancel": "Annuller",
+    "cannotSaveYet": "Kontaktpersonen kan ikke gemmes endnu. Ret felterne markeret med rødt.",
+    "created": "Kontaktpersonen {{name}} er oprettet.",
+    "delete": "Slet",
+    "deleteContactFor": "Slet {{name}}",
+    "deleteDialog": {
+      "confirm": "Slet",
+      "title": "Slet kontaktperson?",
+      "warning": "Kontaktpersonen slettes fra ansøgningen og kan ikke gendannes."
+    },
+    "deleteError": "Kontaktpersonen kunne ikke slettes. Prøv igen senere eller kontakt supporten.",
+    "deleted": "Kontaktpersonen {{name}} er slettet.",
+    "duplicate": "Telefonnummeret eller e-mailen bruges allerede af en anden kontaktperson på ansøgningen.",
+    "edit": "Redigér",
+    "editContactFor": "Redigér {{name}}",
+    "editTitle": "Rediger kontaktperson",
+    "emailLine": "E-mail: {{email}}",
+    "errors": {
+      "availability": {
+        "required": "Vælg en tilgængelighed"
+      },
+      "email": {
+        "email": "Indtast en gyldig e-mailadresse, fx navn@firma.dk",
+        "required": "E-mail skal udfyldes"
+      },
+      "name": {
+        "name": "Navn må kun indeholde bogstaver, mellemrum, bindestreg og apostrof",
+        "required": "Navn skal udfyldes"
+      },
+      "phoneNumber": {
+        "phoneNumber": "Telefonnummer skal være 8 cifre",
+        "required": "Telefonnummer skal udfyldes"
+      }
+    },
+    "fields": {
+      "availability": "Tilgængelighed",
+      "email": "E-mail",
+      "name": "Navn",
+      "phoneNumber": "Telefonnummer"
+    },
+    "intro": "Tilføj de personer, kommunen kan kontakte om ansøgningen. Der skal være mindst én kontaktperson.",
+    "lastContactError": "Der skal være mindst én kontaktperson på ansøgningen. Opret en ny kontaktperson, før du sletter denne.",
+    "newContact": "Ny kontaktperson",
+    "notEditable": "Kontaktpersoner kan kun ændres, mens ansøgningen er en kladde eller kræver rettelser.",
+    "notFound": "Kontaktpersonen findes ikke længere. Den kan være slettet i en anden fane. Genindlæs siden.",
+    "openInForm": "Redigeres i formularen",
+    "phoneLine": "Telefonnummer: {{phone}}",
+    "rejectedByServer": "Oplysningerne blev afvist. Kontrollér felterne, og prøv igen.",
+    "save": "Gem kontaktperson",
+    "saveChanges": "Gem ændringer",
+    "saveError": "Kontaktpersonen kunne ikke gemmes. Prøv igen senere eller kontakt supporten.",
+    "unsavedDialog": {
+      "discard": "Kassér ændringer",
+      "save": "Gem",
+      "text": "{{contact}} har ændringer, der ikke er gemt.",
+      "title": "Gem ændringerne?"
+    },
+    "updated": "Ændringerne til {{name}} er gemt."
   },
   "dialogs": {
     "deleteConfirmation": {
@@ -327,7 +389,6 @@
     "with": "Log ind med"
   },
   "mapStep": {
-    "cannotFindRoad": "Kan du ikke finde vejen?",
     "noResults": "Ingen veje fundet",
     "ownershipRequired": "Vælg om vejen er en kommunevej eller privat fællesvej.",
     "resultCount_one": "{{count}} vej fundet. Brug pil op og ned og tryk Enter for at vælge en vej.",
@@ -369,6 +430,16 @@
       "loadError": "Aktørerne kunne ikke hentes. Prøv igen i trin 4.",
       "loading": "Henter aktører…"
     },
+    "contact": {
+      "actor": "Aktør",
+      "availability": "Tilgængelighed",
+      "email": "E-mail",
+      "loadError": "Kontaktpersonerne kunne ikke hentes.",
+      "loading": "Henter kontaktpersoner…",
+      "name": "Navn",
+      "phone": "Telefonnummer",
+      "retry": "Prøv igen"
+    },
     "draft": {
       "backToApplications": "Tilbage til ansøgninger",
       "conflictError": "Kladden kan ikke længere redigeres. Gå til ansøgningsoversigten for at se dens status.",
@@ -390,6 +461,8 @@
     "errors": {
       "city": "Angiv en by.",
       "confirmation": "Bekræft oplysningerne, før du indsender ansøgningen.",
+      "contactRequired": "Tilføj mindst én kontaktperson.",
+      "contactUnsaved": "Gem eller annullér den åbne kontaktperson.",
       "dateOrder": "Slutdatoen må ikke ligge før startdatoen.",
       "endDate": "Vælg en slutdato.",
       "heading": "Ret følgende, før du fortsætter",
@@ -657,5 +730,15 @@
   "urlPreview": {
     "close": "Luk forhåndsvisning",
     "openInNewTab": "Åbn i en ny fane"
+  },
+  "wizard": {
+    "enums": {
+      "Availability": {
+        "AllDay": "Døgn",
+        "Day": "Dag",
+        "Evening": "Aften",
+        "Night": "Nat"
+      }
+    }
   }
 }

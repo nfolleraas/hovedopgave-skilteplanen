@@ -17,11 +17,7 @@ const applicationData = {
   applicantReference: 'ref-1',
   type: ApplicationType.RoadUsePermit,
   trafficChanges: [TrafficChange.SpeedLimitWorkZone],
-  roadPermitApplicant: {
-    name: 'Test applicant',
-    phoneNumber: '87654321',
-    email: 'applicant@example.com',
-  },
+  applicant: { connect: { uuid: 'applicant-1', isActive: true } },
 } satisfies Omit<CreateRoadPermitData, 'roadUsePermit'>;
 
 const permitData = {
@@ -60,6 +56,7 @@ const savedDraft = {
 describe('RoadPermitRepository', () => {
   const transaction = {
     application: { updateMany: vi.fn(), update: vi.fn() },
+    contactPerson: { count: vi.fn() },
     area: { count: vi.fn() },
     roadUsePermit: { create: vi.fn() },
   };
@@ -220,6 +217,7 @@ describe('RoadPermitRepository', () => {
       status: Status.InProgress,
     };
     transaction.application.updateMany.mockResolvedValue({ count: 1 });
+    transaction.contactPerson.count.mockResolvedValue(1);
     transaction.application.update.mockResolvedValue(application);
     transaction.area.count.mockResolvedValue(1);
 
@@ -275,7 +273,7 @@ describe('RoadPermitRepository', () => {
     transaction.area.count.mockResolvedValue(0);
 
     await expect(
-      repository.submit('generated-case', data),
+      repository.submit('generated-case', data, applicationScope),
     ).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'AREAS_REQUIRED' }),
     });
@@ -286,9 +284,26 @@ describe('RoadPermitRepository', () => {
     expect(transaction.roadUsePermit.create).not.toHaveBeenCalled();
   });
 
+  it('rejects a submission without a contact person', async () => {
+    transaction.application.updateMany.mockResolvedValue({ count: 1 });
+    transaction.area.count.mockResolvedValue(1);
+    transaction.contactPerson.count.mockResolvedValue(0);
+    await expect(
+      repository.submit('generated-case', data, applicationScope),
+    ).rejects.toMatchObject({
+      response: { code: 'CONTACT_PERSON_REQUIRED' },
+    });
+    expect(transaction.contactPerson.count).toHaveBeenCalledExactlyOnceWith({
+      where: { applicationId: 'generated-case' },
+    });
+    expect(transaction.application.update).not.toHaveBeenCalled();
+    expect(transaction.roadUsePermit.create).not.toHaveBeenCalled();
+  });
+
   it('rejects the transaction when the permit write fails', async () => {
     const error = new Error('Permit write failed');
     transaction.application.updateMany.mockResolvedValue({ count: 1 });
+    transaction.contactPerson.count.mockResolvedValue(1);
     transaction.application.update.mockResolvedValue({
       caseNumber: 'generated-case',
     });

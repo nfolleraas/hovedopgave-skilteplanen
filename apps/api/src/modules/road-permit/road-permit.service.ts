@@ -115,7 +115,11 @@ export class RoadPermitService {
     );
   }
 
-  /** Passes the numeric permit ID to the repository for removal. */
+  /**
+   * Passes the numeric permit ID to the repository for removal.
+   * @param id - The permit identifier.
+   * @returns The repository removal result.
+   */
   remove(id: number) {
     return this.roadPermitRepository.remove(id);
   }

@@ -104,8 +104,8 @@ describe('ActorsController', () => {
   });
 
   it('passes the uuid and partial update to the service and returns the actor', async () => {
-    const dto = { contactPerson: { email: 'new@example.com' } };
-    const actor = { uuid: 'actor-id', contactPersons: [dto.contactPerson] };
+    const dto = { email: 'new@example.com' };
+    const actor = { uuid: 'actor-id', email: dto.email };
     update.mockResolvedValue(actor);
 
     await expect(controller.update('actor-id', dto)).resolves.toBe(actor);
@@ -121,7 +121,7 @@ describe('ActorsController', () => {
     const metadata = { type: 'body' as const, metatype: UpdateActorDto };
     const dto = {
       name: 'Updated Actor',
-      contactPerson: { email: 'new@example.com' },
+      email: 'new@example.com',
     };
 
     await expect(pipe.transform(dto, metadata)).resolves.toMatchObject(dto);

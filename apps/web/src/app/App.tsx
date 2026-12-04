@@ -76,7 +76,8 @@ export default function App(): ReactElement {
     pathname === routes.application ||
     pathname === routes.login ||
     pathname === routes.profile ||
-    pathname === routes.createRoadPermit;
+    pathname === routes.createRoadPermit ||
+    isCreateApplicantPage;
 
   useEffect(() => {
     if (previousPath.current !== pathname && hasSkipTarget) {
@@ -112,7 +113,7 @@ export default function App(): ReactElement {
           {t('navigation.skipToMain')}
         </a>
       )}
-      {!isCreateApplicantPage && <Navbar />}
+      <Navbar />
       <Outlet />
       {!isCreateApplicantPage && <Footer />}
     </>

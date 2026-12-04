@@ -24,7 +24,7 @@ export type CreateRoadPermitData = Omit<
 };
 
 /**
- * Maps a permit submission to persistence data with authenticated ownership and a snapshot of the submitted applicant details.
+ * Maps a permit submission to persistence data with authenticated ownership.
  * @param dto - The validated submitted form values.
  * @param applicantId - The authenticated applicant identifier.
  * @param municipalityId - The selected supported municipality identifier.
@@ -39,8 +39,6 @@ export function mapCreateRoadPermit(
   const startDate = new Date(usageDetails.startDate);
   const endDate = new Date(usageDetails.endDate);
   const isEvent = usageDetails.usage === 'Arrangement';
-  const applicantAddress = dto.applicant.address1?.trim();
-  const addressParts = applicantAddress?.match(/^(.*?)\s+(\d+\S*)$/);
   const selectedTrafficChanges = dto.roadMarking.trafficChanges.flatMap(
     (selection) => trafficChanges[selection],
   );
@@ -55,22 +53,9 @@ export function mapCreateRoadPermit(
     accessWays: dto.roadMarking.accessWays.trim() || null,
     applicant: { connect: { uuid: applicantId } },
     municipality: { connect: { id: municipalityId } },
-    roadPermitApplicant: {
-      name: dto.applicant.name,
-      phoneNumber: dto.applicant.companyPhone,
-      email: dto.applicant.email,
-      cvrNumber: dto.applicant.cvr,
-      address: applicantAddress
-        ? {
-            street: addressParts?.[1] ?? applicantAddress,
-            houseNumber: addressParts?.[2] ?? '',
-            postalCode: dto.applicant.postalCode,
-            city: dto.applicant.city,
-          }
-        : null,
-    },
     // The areas are already saved on the draft through the areas API.
-    // Contact-person placeholders are created when actors are saved.
+    // Contact persons belong to an actor and are saved through
+    // /api/contact-persons, so contactInformation is not stored here.
     trafficCalmingMeasures: {
       create: dto.roadMarking.trafficPrecautions.map((measure) => ({
         type: measure.type as TrafficCalmingMeasureType,

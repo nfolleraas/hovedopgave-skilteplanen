@@ -47,7 +47,8 @@ apps/api/src/modules/<feature>/
 
 Use `mappers/` when the API response has a different shape from the Prisma
 model, and `rules/` when business rules are large enough to test on their own.
-The [areas module](../../apps/api/src/modules/areas/) uses both.
+The [areas module](../../apps/api/src/modules/areas/) and the
+[contact persons module](../../apps/api/src/modules/contact-persons/) use both.
 
 The generated resource may include additional files, such as a spec file or an
 `entities/` folder. Keep the spec file when tests are needed, but remove

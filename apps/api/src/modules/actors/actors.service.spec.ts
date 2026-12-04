@@ -7,11 +7,7 @@ import {
   applicationScope,
   createAuthorizationMock,
 } from '../../../test/fixtures/authorization.js';
-import {
-  ActorRole,
-  ApplicationType,
-  Availability,
-} from '../../generated/prisma/enums.js';
+import { ActorRole, ApplicationType } from '../../generated/prisma/enums.js';
 import { AddressService } from '../address/address.service.js';
 import { ApplicationsRepository } from '../applications/applications.repository.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
@@ -44,11 +40,6 @@ describe('ActorsService', () => {
       houseNumber: ' 12 ',
       postalCode: ' 5000 ',
       city: ' Odense ',
-    },
-    contactPerson: {
-      name: ' Jane Doe ',
-      email: ' jane@example.com ',
-      phoneNumber: '87654321',
     },
   } satisfies CreateActorDto;
 
@@ -107,15 +98,6 @@ describe('ActorsService', () => {
       cvrNumber: '12345678',
       department: 'Byggeri',
       applications: { connect: { caseNumber: 'CASE-123' } },
-      contactPersons: {
-        create: {
-          name: 'PLACEHOLDER kontaktperson',
-          email: 'placeholder@example.com',
-          phoneNumber: '00000000',
-          availability: Availability.AllDay,
-          application: { connect: { caseNumber: 'CASE-123' } },
-        },
-      },
       address: {
         create: {
           street: 'Testvej',
@@ -300,7 +282,6 @@ describe('ActorsService', () => {
     await service.create({
       ...dto,
       role: ActorRole.Private,
-      contactPerson: undefined,
     });
 
     expect(create).toHaveBeenCalledWith(
@@ -313,37 +294,15 @@ describe('ActorsService', () => {
     expect(create.mock.calls[0][0]).not.toHaveProperty('contactPersons');
   });
 
-  describe.each(Object.values(ApplicationType))(
-    '%s actors with temporary contact-person handling',
-    (type) => {
-      it.each(Object.values(ActorRole))(
-        'creates a %s actor with a placeholder only for non-private roles',
-        async (role) => {
-          findApplication.mockResolvedValue({ type });
-          const saved = { uuid: 'actor-id', role, contactPersons: [] };
-          create.mockResolvedValue(saved);
+  // Contact persons are created through /api/contact-persons.
+  it.each(Object.values(ActorRole))(
+    'creates a %s actor without contact persons',
+    async (role) => {
+      const saved = { uuid: 'actor-id', role, contactPersons: [] };
+      create.mockResolvedValue(saved);
 
-          await expect(
-            service.create({ ...dto, role, contactPerson: undefined }),
-          ).resolves.toBe(saved);
-          expect(create).toHaveBeenCalledTimes(1);
-          if (role === ActorRole.Private) {
-            expect(create.mock.calls[0][0]).not.toHaveProperty(
-              'contactPersons',
-            );
-          } else {
-            expect(create.mock.calls[0][0].contactPersons).toEqual({
-              create: {
-                name: 'PLACEHOLDER kontaktperson',
-                email: 'placeholder@example.com',
-                phoneNumber: '00000000',
-                availability: Availability.AllDay,
-                application: { connect: { caseNumber: 'CASE-123' } },
-              },
-            });
-          }
-        },
-      );
+      await expect(service.create({ ...dto, role })).resolves.toBe(saved);
+      expect(create.mock.calls[0][0]).not.toHaveProperty('contactPersons');
     },
   );
 
@@ -358,7 +317,6 @@ describe('ActorsService', () => {
       service.create({
         ...dto,
         role: ActorRole.Private,
-        contactPerson: undefined,
       }),
     ).resolves.toBe(actor);
     expect(create.mock.calls[0][0]).not.toHaveProperty('contactPersons');
@@ -451,17 +409,6 @@ describe('ActorsService', () => {
     await expect(service.update('actor-id', { name: 'Updated' })).rejects.toBe(
       error,
     );
-  });
-
-  it('rejects contact details when changing an actor to private', async () => {
-    const input = {
-      role: ActorRole.Private,
-      contactPerson: { email: 'new@example.com' },
-    };
-    await expect(service.update('actor-id', input)).rejects.toThrow(
-      new BadRequestException('Actor role can only be set during creation'),
-    );
-    expect(update).not.toHaveBeenCalled();
   });
 
   it.each(Object.values(ActorRole))(

@@ -4,7 +4,7 @@ import { AddressModule } from './modules/address/address.module.js';
 import { ApplicantsModule } from './modules/applicants/applicants.module.js';
 import { ApplicationsModule } from './modules/applications/applications.module.js';
 import { AreasModule } from './modules/areas/areas.module.js';
-import { ContactPersonModule } from './modules/contact-person/contact-person.module.js';
+import { ContactPersonsModule } from './modules/contact-persons/contact-persons.module.js';
 import { DocumentsModule } from './modules/documents/documents.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { MunicipalityModule } from './modules/municipality/municipality.module.js';
@@ -18,7 +18,6 @@ import { SignPlansModule } from './modules/sign-plans/sign-plans.module.js';
   imports: [
     ActorsModule,
     AddressModule,
-    ContactPersonModule,
     HealthModule,
     PrismaModule,
     SecurityModule,
@@ -27,6 +26,7 @@ import { SignPlansModule } from './modules/sign-plans/sign-plans.module.js';
     MunicipalityModule,
     ActorsModule,
     ApplicantsModule,
+    ContactPersonsModule,
     RoadPermitModule,
     R2Module,
     DocumentsModule,

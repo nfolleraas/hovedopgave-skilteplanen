@@ -45,7 +45,9 @@ can continue accessing records already linked to their account.
 The road-permit routes are applicant operations. Municipal employees can use
 implemented actor/document/sign-plan operations within their municipality;
 application-processing operations must add explicit policies when implemented.
-Generated application and contact-person placeholder routes remain denied.
+Contact-person routes require applicant or case-worker access to the owning
+application, and contact creation also checks the actor's resource scope.
+Generated application placeholder routes remain denied.
 The existing development-only draft overview remains development-only.
 
 ## Onboarding integration

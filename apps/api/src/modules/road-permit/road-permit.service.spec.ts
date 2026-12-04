@@ -63,14 +63,6 @@ describe('RoadPermitService', () => {
         type: ApplicationType.RoadUsePermit,
         trafficChanges: [],
         accessWays: null,
-        roadPermitApplicant: expect.objectContaining({
-          address: {
-            street: 'Testvej',
-            houseNumber: '12B',
-            postalCode: '8000',
-            city: 'Aarhus C',
-          },
-        }),
         applicant: { connect: { uuid: 'test-applicant' } },
         municipality: { connect: { id: 10017 } },
         roadUsePermit: {
@@ -164,11 +156,10 @@ describe('RoadPermitService', () => {
     },
   );
 
-  it('maps an event permit and omits a blank applicant address', async () => {
+  it('maps an event permit using the authenticated applicant', async () => {
     const eventApplication = {
       ...application,
       usageDetails: { ...application.usageDetails, usage: 'Arrangement' },
-      applicant: { ...application.applicant, address1: ' ' },
     };
     await service.submit('permit-1', eventApplication);
 
@@ -177,7 +168,6 @@ describe('RoadPermitService', () => {
       expect.objectContaining({
         type: ApplicationType.RoadUsePermitEvent,
         applicant: { connect: { uuid: 'test-applicant' } },
-        roadPermitApplicant: expect.objectContaining({ address: null }),
         roadUsePermit: {
           create: expect.objectContaining({
             isEvent: true,
