@@ -119,7 +119,9 @@ export class ActorsService {
       if (contact)
         data.contactPersons = {
           create: {
-            ...contact,
+            name: contact.name,
+            email: contact.email,
+            phoneNumber: contact.phoneNumber,
             availability: contact.availability ?? Availability.AllDay,
             application: { connect: { caseNumber: applicationCaseNumber } },
           },

@@ -28,7 +28,8 @@ export function validateActorDrafts(
       keys.has(actor.uuid)
     )
       throw new BadRequestException('Each actor must have a unique draft ID.');
-    keys.add(actor.uuid);
+    const { uuid, ...actorFields } = actor;
+    keys.add(uuid);
     for (const field of [
       'role',
       'name',
@@ -61,10 +62,15 @@ export function validateActorDrafts(
     }
     if (!complete) continue;
     const dto = plainToInstance(CreateActorDto, {
-      ...actor,
+      ...actorFields,
       applicationCaseNumber: 'draft',
     });
-    if (validateSync(dto).length)
+    if (
+      validateSync(dto, {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      }).length
+    )
       throw new BadRequestException(
         'Actor or contact-person details are invalid.',
       );

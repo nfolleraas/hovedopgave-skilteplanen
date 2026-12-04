@@ -3,6 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import type { Prisma } from '../../generated/prisma/client.js';
 import {
   ActorRole,
   ApplicationType,
@@ -119,6 +120,40 @@ describe('ActorsService', () => {
         },
       },
     });
+  });
+
+  it('maps only allowed contact fields into the submission transaction', /**
+   * Checks that persistence receives contact details and server-owned relations only.
+   * @returns A promise that resolves after checking the nested write
+   */ async (): Promise<void> => {
+    const transaction = {} as Prisma.TransactionClient;
+    const contactPerson = {
+      name: 'Jane Doe',
+      email: 'jane@example.com',
+      phoneNumber: '87654321',
+      availability: Availability.Day,
+      uuid: 'caller-supplied-id',
+      unexpectedProperty: true,
+    };
+
+    await service.createForSubmission(transaction, 'CASE-123', [
+      { ...dto, uuid: 'local-actor', contactPerson },
+    ]);
+
+    expect(create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        contactPersons: {
+          create: {
+            name: 'Jane Doe',
+            email: 'jane@example.com',
+            phoneNumber: '87654321',
+            availability: Availability.Day,
+            application: { connect: { caseNumber: 'CASE-123' } },
+          },
+        },
+      }),
+      transaction,
+    );
   });
 
   it.each([
