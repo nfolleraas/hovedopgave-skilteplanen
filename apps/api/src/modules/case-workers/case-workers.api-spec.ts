@@ -259,6 +259,7 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       .patch(actorPath)
       .send({ ...actorUpdate, isSuperUser: false })
       .expect(409);
+    expect(lastSuperUserError.code).toBe('lastSuperUser');
     expect(lastSuperUserError.message).toBe(
       'The municipality must retain a superuser',
     );
@@ -348,9 +349,9 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       })
     ).map(
       /**
-       * Extracts the application identifiers for the persistence checks.
-       * @param options - The application record
-       * @returns The application identifier
+       * Extracts the notification identifiers for test cleanup.
+       * @param options - The notification record
+       * @returns The notification identifier
        */
       ({ uuid }) => uuid,
     );

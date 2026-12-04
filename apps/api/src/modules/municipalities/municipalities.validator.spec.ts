@@ -129,24 +129,20 @@ function describeMunicipalityValidation(): void {
   it('afviser telefonnummer med 7 cifre', verifyShortPhoneNumber);
 
   /**
-   * Checks that the validator requires an address.
+   * Checks that a contact-only update can omit the address.
    * @returns Nothing
    */
-  function verifyMissingAddress(): void {
+  function verifyContactOnlyUpdate(): void {
     expect(
       /**
-       * Runs validation without an address.
+       * Validates an update containing only the email address.
        * @returns The validated update if validation succeeds
        */
-      () =>
-        validateUpdateMunicipality({
-          ...validMunicipality,
-          address: undefined,
-        }),
-    ).toThrow(BadRequestException);
+      () => validateUpdateMunicipality({ email: validMunicipality.email }),
+    ).not.toThrow();
   }
 
-  it('afviser manglende adresse', verifyMissingAddress);
+  it('accepterer kontaktændringer uden adresse', verifyContactOnlyUpdate);
 }
 
 describe('validateUpdateMunicipality', describeMunicipalityValidation);

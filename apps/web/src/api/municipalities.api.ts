@@ -111,8 +111,7 @@ export async function getMunicipality(
 }
 
 /**
- * Sends the address, phone number, and email address to the municipality
- * update endpoint.
+ * Sends changed contact and address fields to the municipality update endpoint.
  *
  * @param id - The municipality identifier
  * @param data - The updated contact details and address
@@ -120,7 +119,7 @@ export async function getMunicipality(
  */
 export async function updateMunicipality(
   id: number,
-  data: UpdateMunicipality,
+  data: Partial<UpdateMunicipality>,
 ): Promise<MunicipalityDetails> {
   const response = await fetch(`${API_URL}/${id}`, {
     method: 'PATCH',

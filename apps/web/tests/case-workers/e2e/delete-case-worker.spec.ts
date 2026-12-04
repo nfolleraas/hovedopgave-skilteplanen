@@ -172,3 +172,36 @@ test(
   'keeps the caseworker when the API rejects deletion',
   verifyRejectedDeletion,
 );
+
+/**
+ * Checks that a temporary server error allows another deletion attempt.
+ * @param props - The Playwright fixtures containing the page
+ * @returns A promise that resolves when the deletion succeeds
+ */
+async function verifyDeletionRetry({ page }: { page: Page }): Promise<void> {
+  let attempts = 0;
+  await page.route(
+    workerEndpoint,
+    /**
+     * Fails the first request and accepts the retry.
+     * @param route - The intercepted deletion request
+     * @returns A promise that resolves after sending the response
+     */
+    async (route) => {
+      attempts += 1;
+      await route.fulfill({ status: attempts === 1 ? 500 : 204 });
+    },
+  );
+
+  await page.getByRole('button', { name: 'Slet Anne Müller' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Slet sagsbehandler' });
+  const confirm = dialog.getByRole('button', { name: 'Slet', exact: true });
+  await confirm.click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+  expect(attempts).toBe(2);
+}
+
+test('retries deletion after a temporary server error', verifyDeletionRetry);

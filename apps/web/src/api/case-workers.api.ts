@@ -6,16 +6,14 @@ import type {
 
 const apiUrl = '/api/case-workers';
 
-const saveErrorsByMessage = {
-  'Employee number already exists': 'duplicateEmployeeNumber',
-  'A caseworker with this email already exists in this municipality':
-    'duplicateEmail',
-  'Email already belongs to another caseworker': 'duplicateEmail',
-  'The municipality must retain a superuser': 'lastSuperUser',
-} as const;
+const knownSaveErrors = [
+  'duplicateEmployeeNumber',
+  'duplicateEmail',
+  'lastSuperUser',
+] as const;
 
 type SaveErrorCode =
-  | (typeof saveErrorsByMessage)[keyof typeof saveErrorsByMessage]
+  | (typeof knownSaveErrors)[number]
   | 'saveForbidden'
   | 'saveNotFound'
   | 'saveUnavailable'
@@ -87,9 +85,9 @@ async function readSavedCaseWorker(
      */
     () => null,
   );
-  if (typeof body === 'object' && body !== null && 'message' in body) {
-    for (const [message, code] of Object.entries(saveErrorsByMessage)) {
-      if (body.message === message) throw new CaseWorkerSaveError(code);
+  if (typeof body === 'object' && body !== null && 'code' in body) {
+    for (const code of knownSaveErrors) {
+      if (body.code === code) throw new CaseWorkerSaveError(code);
     }
   }
 

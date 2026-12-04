@@ -97,7 +97,12 @@ export default function UpdateMunicipality({
   }
 
   if (editing) {
-    return <MunicipalityUpdateForm municipality={municipality} />;
+    return (
+      <MunicipalityUpdateForm
+        municipality={municipality}
+        onSaved={setMunicipality}
+      />
+    );
   }
 
   const { address, email, name, phoneNumber } = municipality;
@@ -173,13 +178,15 @@ function getFieldValidation(
 /**
  * Lets the caseworker edit the municipality’s email address, phone number, and
  * address.
- * @param props - The municipality whose contact details are being edited
+ * @param props - The municipality and callback for updating the shared view
  * @returns The municipality update form
  */
 function MunicipalityUpdateForm({
   municipality,
+  onSaved,
 }: {
   municipality: Municipality;
+  onSaved: (municipality: Municipality) => void;
 }): ReactElement {
   const { t } = useTranslation();
   const [saved, setSaved] = useState(
@@ -245,7 +252,7 @@ function MunicipalityUpdateForm({
   }
 
   /**
-   * Checks the selected address and sends the three editable fields to the
+   * Checks the selected address and sends only changed fields to the
    * API. Shows the saved response on success and keeps the draft on failure.
    * @param event - The form submission event
    * @returns Nothing
@@ -263,11 +270,15 @@ function MunicipalityUpdateForm({
 
     try {
       const updated = await updateMunicipality(municipality.id, {
-        address,
-        email,
-        phoneNumber,
+        address: hasAddressChanged(address, saved.address)
+          ? address
+          : undefined,
+        email: email === saved.email ? undefined : email,
+        phoneNumber:
+          phoneNumber === saved.phoneNumber ? undefined : phoneNumber,
       });
       const values = mapMunicipalityToForm(updated);
+      onSaved(updated);
       setSaved(values);
       resetForm(values);
       setStatus('success');

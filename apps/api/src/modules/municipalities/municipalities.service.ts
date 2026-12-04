@@ -52,7 +52,7 @@ export class MunicipalitiesService {
     validateUpdateMunicipality(data);
 
     const { municipality, changedFields } =
-      await this.municipalitiesRepository.update(id, data);
+      await this.municipalitiesRepository.update(id, data, employeeNumber);
 
     if (changedFields.length > 0) {
       this.logger.log({

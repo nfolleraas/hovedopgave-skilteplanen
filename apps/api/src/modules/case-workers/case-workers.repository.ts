@@ -60,16 +60,28 @@ async function lockActorMunicipality(
 }
 
 /**
- * Coordinates email checks across creates and updates.
- * @param tx - The active database transaction
- * @param email - The normalized email address to lock
- * @returns Nothing
+ * Checks whether a different caseworker uses the email in the municipality.
+ * @param tx - The active database transaction holding the municipality lock
+ * @param municipalityId - The municipality that owns the caseworkers
+ * @param email - The normalized email address to check
+ * @param employeeNumber - The caseworker to exclude during an update
+ * @returns Whether the email is already used in the municipality
  */
-async function lockEmail(
+async function isEmailInUse(
   tx: Prisma.TransactionClient,
+  municipalityId: number,
   email: string,
-): Promise<void> {
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${email}, 0))`;
+  employeeNumber?: string,
+): Promise<boolean> {
+  const existing = await tx.caseWorker.findFirst({
+    where: {
+      municipalityId,
+      email: { equals: email, mode: 'insensitive' },
+      employeeNumber: employeeNumber ? { not: employeeNumber } : undefined,
+    },
+    select: { employeeNumber: true },
+  });
+  return existing !== null;
 }
 
 @Injectable()
@@ -156,17 +168,7 @@ export class CaseWorkersRepository {
             return { conflict: 'forbidden' };
           }
 
-          await lockEmail(tx, data.email);
-
-          const existing = await tx.caseWorker.findFirst({
-            where: {
-              municipalityId: data.municipalityId,
-              email: { equals: data.email, mode: 'insensitive' },
-            },
-            select: { employeeNumber: true },
-          });
-
-          if (existing) {
+          if (await isEmailInUse(tx, municipalityId, data.email)) {
             return { conflict: 'email' };
           }
 
@@ -240,18 +242,11 @@ export class CaseWorkersRepository {
           }
         }
 
-        if (current.email.toLowerCase() !== data.email) {
-          await lockEmail(tx, data.email);
-          const duplicate = await tx.caseWorker.findFirst({
-            where: {
-              employeeNumber: { not: employeeNumber },
-              email: { equals: data.email, mode: 'insensitive' },
-            },
-            select: { employeeNumber: true },
-          });
-          if (duplicate) {
-            return { conflict: 'email' };
-          }
+        if (
+          current.email.toLowerCase() !== data.email &&
+          (await isEmailInUse(tx, municipalityId, data.email, employeeNumber))
+        ) {
+          return { conflict: 'email' };
         }
 
         if (

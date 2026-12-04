@@ -1,15 +1,22 @@
 import { Type } from 'class-transformer';
-import { IsDefined, IsObject, IsString, ValidateNested } from 'class-validator';
+import {
+  IsObject,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from 'class-validator';
 import { MunicipalityAddressDto } from './municipality-address.dto.js';
 
 export class UpdateMunicipalityDto {
+  @IsOptional()
   @IsString()
-  email!: string;
+  email?: string;
 
+  @IsOptional()
   @IsString()
-  phoneNumber!: string;
+  phoneNumber?: string;
 
-  @IsDefined()
+  @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(
@@ -19,5 +26,5 @@ export class UpdateMunicipalityDto {
      */
     () => MunicipalityAddressDto,
   )
-  address!: MunicipalityAddressDto;
+  address?: MunicipalityAddressDto;
 }

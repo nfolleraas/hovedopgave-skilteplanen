@@ -49,6 +49,7 @@ export default function DeleteCaseWorkerDialog({
   async function confirmDelete(): Promise<void> {
     if (deletePending) return;
 
+    setDeleteError(undefined);
     setDeletePending(true);
     try {
       await deleteCaseWorker(worker.employeeNumber);
@@ -66,6 +67,8 @@ export default function DeleteCaseWorkerDialog({
     }
     onDeleted(worker);
   }
+
+  const canRetry = deleteError !== 'forbidden' && deleteError !== 'conflict';
 
   /**
    * Closes the dialog when there is no deletion request in progress.
@@ -107,12 +110,12 @@ export default function DeleteCaseWorkerDialog({
         <Button
           disabled={deletePending}
           onClick={closeDeleteDialog}
-          ref={deleteError ? focusDeleteCancel : undefined}
+          ref={canRetry ? undefined : focusDeleteCancel}
           variant="outlined"
         >
           {t('caseworker.management.cancel')}
         </Button>
-        {!deleteError && (
+        {canRetry && (
           <Button
             color="error"
             disabled={deletePending}

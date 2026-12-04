@@ -97,9 +97,10 @@ function describeMunicipalitiesService(): void {
       changedFields: ['email'],
     });
 
-    const result = await service.update(1, municipality, 'DEMO-001');
+    const patch = { email: municipality.email };
+    const result = await service.update(1, patch, 'DEMO-001');
 
-    expect(repository.update).toHaveBeenCalledWith(1, municipality);
+    expect(repository.update).toHaveBeenCalledWith(1, patch, 'DEMO-001');
     expect(result).toEqual(municipality);
     expect(log).toHaveBeenCalledExactlyOnceWith({
       municipalityId: municipality.id,
@@ -151,11 +152,7 @@ function describeMunicipalitiesService(): void {
     const { service, repository } = createTestService();
 
     await expect(
-      service.update(
-        1,
-        { ...municipality, phoneNumber: '1234567' },
-        'DEMO-001',
-      ),
+      service.update(1, { phoneNumber: '1234567' }, 'DEMO-001'),
     ).rejects.toThrow(BadRequestException);
 
     expect(repository.update).not.toHaveBeenCalled();

@@ -35,7 +35,7 @@ function validationError(
  * @returns Whether the input is a non-null object
  */
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -54,13 +54,16 @@ function hasText(value: unknown): value is string {
  * @throws BadRequestException if either contact field is invalid.
  */
 function validateContact(data: Record<string, unknown>): void {
-  if (typeof data.email !== 'string' || !emailPattern.test(data.email)) {
+  if (
+    data.email !== undefined &&
+    (typeof data.email !== 'string' || !emailPattern.test(data.email))
+  ) {
     throw validationError('invalidEmail', 'Ugyldig e-mailadresse');
   }
 
   if (
-    typeof data.phoneNumber !== 'string' ||
-    !/^\d{8}$/.test(data.phoneNumber)
+    data.phoneNumber !== undefined &&
+    (typeof data.phoneNumber !== 'string' || !/^\d{8}$/.test(data.phoneNumber))
   ) {
     throw validationError(
       'invalidPhoneNumber',
@@ -100,7 +103,7 @@ function validateAddress(
 }
 
 /**
- * Validates the email address, phone number, and address before an update.
+ * Validates the contact and address fields supplied in an update.
  * Successful validation narrows the input type to UpdateMunicipalityDto.
  * @param data - The submitted contact details and address
  * @returns Nothing
@@ -114,5 +117,6 @@ export function validateUpdateMunicipality(
   }
 
   validateContact(data);
-  validateAddress(data.address, 'Ugyldig adresse');
+  if (data.address !== undefined)
+    validateAddress(data.address, 'Ugyldig adresse');
 }

@@ -106,17 +106,12 @@ async function verifyMunicipalityUpdate({
   await save.click();
   expect((await requestPromise).postDataJSON()).toEqual({
     email: 'ny-kontakt@example.test',
-    phoneNumber: '12345678',
-    address: {
-      street: 'Vestergade',
-      houseNumber: '2',
-      postalCode: '5000',
-      city: 'Odense C',
-    },
   });
   await expect(page.getByText('Kommuneoplysningerne er gemt.')).toBeVisible();
   await expect(email).toHaveValue('ny-kontakt@example.test');
   await expect(save).toBeDisabled();
+  await cancel.click();
+  await expect(page.getByText('ny-kontakt@example.test')).toBeVisible();
 }
 
 test(

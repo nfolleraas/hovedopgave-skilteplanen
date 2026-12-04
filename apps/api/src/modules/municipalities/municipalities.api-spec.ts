@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
+import { ForbiddenException, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { MunicipalitiesRepository } from './municipalities.repository.js';
 
 /**
  * Groups the municipality HTTP integration tests.
@@ -221,7 +222,18 @@ function describeMunicipalitiesApi(): void {
          */
         ({ body }) => expect(body).toMatchObject({ code: 'phoneNumberInUse' }),
       );
-    await client.patch(path).send(updated).expect(200);
+    await client.patch(path).send({ email: updated.email }).expect(200);
+    const partial = await client
+      .patch(path)
+      .send({ phoneNumber: updated.phoneNumber })
+      .expect(200);
+    expect(partial.body).toMatchObject({
+      email: updated.email,
+      phoneNumber: updated.phoneNumber,
+      address: initial.address,
+    });
+
+    await client.patch(path).send({ address: updated.address }).expect(200);
 
     const result = await client.get(path).expect(200);
     expect(result.body).toMatchObject({
@@ -229,6 +241,22 @@ function describeMunicipalitiesApi(): void {
       name: initial.name,
       region: initial.region,
       addressId: created.addressId,
+    });
+
+    await prisma.caseWorker.update({
+      where: { employeeNumber: actorEmployeeNumber },
+      data: { isSuperUser: false },
+    });
+    const repository = new MunicipalitiesRepository(prisma);
+    await expect(
+      repository.update(
+        created.id,
+        { email: initial.email },
+        actorEmployeeNumber,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(repository.findById(created.id)).resolves.toMatchObject({
+      email: updated.email,
     });
   }
 

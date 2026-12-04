@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -43,12 +44,14 @@ export class MunicipalitiesRepository {
    * Compares and saves the editable fields in the same transaction so the
    * returned field names describe the saved update.
    * @param id - The municipality identifier
-   * @param data - The submitted contact details and address
+   * @param data - The submitted changes
+   * @param employeeNumber - The acting caseworker’s employee number
    * @returns The updated municipality and the changed field names
    */
   update(
     id: number,
     data: UpdateMunicipalityDto,
+    employeeNumber: string,
   ): Promise<MunicipalityUpdateResult> {
     return this.prisma.$transaction(
       /**
@@ -57,6 +60,20 @@ export class MunicipalitiesRepository {
        * @returns The saved municipality and changed field names
        */
       async (tx) => {
+        // Match the lock order used when changing caseworker roles.
+        await tx.$executeRaw`SELECT id FROM "Municipality"
+          WHERE id = ${id} FOR NO KEY UPDATE`;
+        const [actor] = await tx.$queryRaw<
+          { isSuperUser: boolean; municipalityId: number }[]
+        >`SELECT "isSuperUser", "municipalityId" FROM "CaseWorker"
+          WHERE "employeeNumber" = ${employeeNumber} FOR SHARE`;
+        if (!actor?.isSuperUser) {
+          throw new ForbiddenException('Superuser access is required');
+        }
+        if (actor.municipalityId !== id) {
+          throw new NotFoundException('Kommunen blev ikke fundet');
+        }
+
         const current = await tx.municipality.findUnique({
           where: { id },
           include: { address: true },
@@ -65,46 +82,51 @@ export class MunicipalitiesRepository {
           throw new NotFoundException('Kommunen blev ikke fundet');
         }
 
-        const emailChanged = current.email !== data.email;
-        const phoneChanged = current.phoneNumber !== data.phoneNumber;
+        const email = data.email !== current.email ? data.email : undefined;
+        const phoneNumber =
+          data.phoneNumber !== current.phoneNumber
+            ? data.phoneNumber
+            : undefined;
+        const { address } = data;
         const addressChanged =
-          current.address.street !== data.address.street ||
-          current.address.houseNumber !== data.address.houseNumber ||
-          current.address.postalCode !== data.address.postalCode ||
-          current.address.city !== data.address.city;
+          address !== undefined &&
+          (current.address.street !== address.street ||
+            current.address.houseNumber !== address.houseNumber ||
+            current.address.postalCode !== address.postalCode ||
+            current.address.city !== address.city);
 
         const changedFields: ChangedMunicipalityField[] = [];
-        if (emailChanged) changedFields.push('email');
-        if (phoneChanged) changedFields.push('phoneNumber');
+        if (email !== undefined) changedFields.push('email');
+        if (phoneNumber !== undefined) changedFields.push('phoneNumber');
         if (addressChanged) changedFields.push('address');
         if (changedFields.length === 0) {
           return { municipality: current, changedFields };
         }
 
-        if (emailChanged || phoneChanged) {
+        if (email !== undefined || phoneNumber !== undefined) {
           const duplicate = await tx.municipality.findFirst({
             where: {
               id: { not: id },
               OR: [
-                ...(emailChanged
+                ...(email !== undefined
                   ? [
                       {
                         email: {
-                          equals: data.email,
+                          equals: email,
                           mode: 'insensitive' as const,
                         },
                       },
                     ]
                   : []),
-                ...(phoneChanged ? [{ phoneNumber: data.phoneNumber }] : []),
+                ...(phoneNumber !== undefined ? [{ phoneNumber }] : []),
               ],
             },
             select: { email: true, phoneNumber: true },
           });
           if (duplicate) {
             const emailInUse =
-              emailChanged &&
-              duplicate.email.toLowerCase() === data.email.toLowerCase();
+              email !== undefined &&
+              duplicate.email.toLowerCase() === email.toLowerCase();
             throw new ConflictException({
               code: emailInUse ? 'emailInUse' : 'phoneNumberInUse',
               message: emailInUse
@@ -117,18 +139,9 @@ export class MunicipalitiesRepository {
         const municipality = await tx.municipality.update({
           where: { id },
           data: {
-            email: emailChanged ? data.email : undefined,
-            phoneNumber: phoneChanged ? data.phoneNumber : undefined,
-            address: addressChanged
-              ? {
-                  update: {
-                    street: data.address.street,
-                    houseNumber: data.address.houseNumber,
-                    postalCode: data.address.postalCode,
-                    city: data.address.city,
-                  },
-                }
-              : undefined,
+            email,
+            phoneNumber,
+            address: addressChanged ? { update: address } : undefined,
           },
           include: { address: true },
         });

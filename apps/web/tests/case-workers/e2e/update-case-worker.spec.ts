@@ -43,7 +43,7 @@ async function verifyCaseWorkerUpdate({ page }: { page: Page }): Promise<void> {
         rejectUpdate = false;
         await route.fulfill({
           status: 409,
-          json: { message: 'Email already belongs to another caseworker' },
+          json: { code: 'duplicateEmail', message: 'Email is in use' },
         });
         return;
       }

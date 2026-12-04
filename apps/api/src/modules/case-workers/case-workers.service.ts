@@ -154,12 +154,17 @@ export class CaseWorkersService {
     }
 
     if (result.conflict === 'employeeNumber') {
-      throw new ConflictException('Employee number already exists');
+      throw new ConflictException({
+        code: 'duplicateEmployeeNumber',
+        message: 'Employee number already exists',
+      });
     }
 
-    throw new ConflictException(
-      'A caseworker with this email already exists in this municipality',
-    );
+    throw new ConflictException({
+      code: 'duplicateEmail',
+      message:
+        'A caseworker with this email already exists in this municipality',
+    });
   }
 
   /**
@@ -204,11 +209,16 @@ export class CaseWorkersService {
           'Caseworker not found in this municipality',
         );
       case 'lastSuperUser':
-        throw new ConflictException('The municipality must retain a superuser');
+        throw new ConflictException({
+          code: 'lastSuperUser',
+          message: 'The municipality must retain a superuser',
+        });
       case 'email':
-        throw new ConflictException(
-          'Email already belongs to another caseworker',
-        );
+        throw new ConflictException({
+          code: 'duplicateEmail',
+          message:
+            'A caseworker with this email already exists in this municipality',
+        });
     }
   }
 
