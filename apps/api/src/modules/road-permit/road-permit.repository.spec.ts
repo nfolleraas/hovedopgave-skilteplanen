@@ -16,11 +16,7 @@ const applicationData = {
   applicantReference: 'ref-1',
   type: ApplicationType.RoadUsePermit,
   trafficChanges: [TrafficChange.SpeedLimitWorkZone],
-  roadPermitApplicant: {
-    name: 'Test applicant',
-    phoneNumber: '87654321',
-    email: 'applicant@example.com',
-  },
+  applicant: { connect: { uuid: 'applicant-1', isActive: true } },
 } satisfies Omit<CreateRoadPermitData, 'roadUsePermit'>;
 
 const permitData = {

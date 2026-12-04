@@ -1,5 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { ApplicantType } from '../src/generated/prisma/enums.js';
+import { developmentApplicantId } from '../src/modules/road-permit/development-applicant.js';
 import { seedDemoSuperUser } from './seeders/case-worker.seeder.js';
 import {
   seedMunicipalities,
@@ -18,11 +20,23 @@ const prisma = new PrismaClient({
 
 /**
  * Seeds the demo data and prints the municipality URL and superuser number.
- * @returns Nothing
+ * @returns A promise that resolves when all seeders have completed
  */
 export async function seed(): Promise<void> {
   const municipalities = await seedMunicipalities(prisma);
   console.log('Seeded municipalities:', municipalities.length);
+
+  await prisma.applicant.upsert({
+    where: { uuid: developmentApplicantId },
+    update: {},
+    create: {
+      uuid: developmentApplicantId,
+      type: ApplicantType.Private,
+      name: 'Testansøger',
+      phoneNumber: '00000000',
+      email: 'road-permit-applicant@example.test',
+    },
+  });
 
   const municipality = await seedMunicipality(prisma);
   console.log(

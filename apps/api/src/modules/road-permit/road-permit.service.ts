@@ -5,6 +5,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { MunicipalityService } from '../municipality/municipality.service.js';
+import { developmentApplicantId } from './development-applicant.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
 import {
@@ -24,7 +25,12 @@ export class RoadPermitService {
     return this.roadPermitRepository.create();
   }
 
-  /** Checks the required submission fields and sends the existing draft for processing. */
+  /**
+   * Validates and submits an existing road permit draft.
+   * @param id - Case number of the draft
+   * @param input - Submitted road permit form
+   * @returns The submitted case number and status
+   */
   async submit(id: string, input: unknown) {
     const dto = parseRoadPermitSubmission(input);
     const data = mapCreateRoadPermit(dto);
@@ -35,6 +41,12 @@ export class RoadPermitService {
         message: 'municipalityName must be a supported municipality.',
         code: 'MUNICIPALITY_UNAVAILABLE',
       });
+    }
+    // Use the signed-in applicant here once login is available.
+    if (process.env.NODE_ENV === 'development') {
+      const uuid =
+        process.env.DEV_PROFILE_APPLICANT_ID?.trim() || developmentApplicantId;
+      data.applicant = { connect: { uuid, isActive: true } };
     }
     return this.roadPermitRepository.submit(id, data);
   }
