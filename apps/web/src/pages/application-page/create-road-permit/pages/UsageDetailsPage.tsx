@@ -27,7 +27,7 @@ export function UsageDetailsPage({
   onChange,
 }: UsageDetailsPageProps) {
   const { t } = useTranslation();
-  const setFocusId = usePendingFocus(false);
+  const setFocusId = usePendingFocus(false, { smoothScroll: true });
 
   if (load.status === 'loading') {
     return (
@@ -47,7 +47,7 @@ export function UsageDetailsPage({
         application={load.application}
         createArea={createArea}
         onAddManually={() => {
-          // Focusing the new area's heading scrolls the empty form into view.
+          // Focusing the new area's heading glides the empty form into view.
           setFocusId(areaCardIds.title(nextManualKey(state)));
           dispatch({ type: 'addManual' });
         }}

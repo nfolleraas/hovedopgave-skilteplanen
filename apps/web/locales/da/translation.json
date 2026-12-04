@@ -296,7 +296,6 @@
     "title": "Log ind"
   },
   "mapStep": {
-    "cannotFindRoad": "Kan du ikke finde vejen?",
     "noResults": "Ingen veje fundet",
     "ownershipRequired": "Vælg om vejen er en kommunevej eller privat fællesvej.",
     "resultCount_one": "{{count}} vej fundet. Brug pil op og ned og tryk Enter for at vælge en vej.",
