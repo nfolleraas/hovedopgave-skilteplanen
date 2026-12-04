@@ -318,7 +318,9 @@
     "closeAlert": "Luk besked",
     "municipalityService": "{{municipality}} Kommune",
     "administratorService": "Skilteplanens administratorlogin",
-    "authenticationService": "Loginservicen"
+    "authenticationService": "Loginservicen",
+    "continueMunicipalityLogin": "Fortsæt til kommunens login",
+    "municipalityHelp": "Vælg din kommune for at fortsætte til kommunens login."
   },
   "mapStep": {
     "cannotFindRoad": "Kan du ikke finde vejen?",

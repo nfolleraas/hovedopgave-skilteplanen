@@ -1,15 +1,18 @@
 import { Controller, Get } from '@nestjs/common';
-import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
+import { Public } from '../security/decorators/public.decorator.js';
 import { MunicipalityService } from './municipality.service.js';
 
-@RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
-@Controller('municipalities')
+@Controller(['municipality', 'municipalities'])
 export class MunicipalityController {
   constructor(private readonly municipalities: MunicipalityService) {}
 
-  /** Returns the municipality choices for the application form. */
+  /**
+   * Returns public municipality choices for login and application forms.
+   * @returns The municipality IDs and names ordered by name.
+   */
+  @Public()
   @Get()
-  findAll() {
+  findAll(): Promise<{ id: number; name: string }[]> {
     return this.municipalities.findAll();
   }
 }

@@ -318,7 +318,9 @@
     "closeAlert": "Dismiss message",
     "municipalityService": "{{municipality}} Municipality",
     "administratorService": "The Skilteplanen administrator sign-in service",
-    "authenticationService": "The sign-in service"
+    "authenticationService": "The sign-in service",
+    "continueMunicipalityLogin": "Continue to municipality login",
+    "municipalityHelp": "Select your municipality to continue to its login."
   },
   "mapStep": {
     "cannotFindRoad": "Can't find the road?",
