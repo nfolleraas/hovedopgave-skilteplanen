@@ -1,4 +1,102 @@
 import { Injectable } from '@nestjs/common';
+import type { Applicant, Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type { ApplicantProfile } from './dto/applicant-profile.dto.js';
+
+const profileFields = {
+  name: true,
+  type: true,
+  email: true,
+  phoneNumber: true,
+  cvrNumber: true,
+} satisfies Prisma.ApplicantSelect;
 
 @Injectable()
-export class ApplicantsRepository {}
+export class ApplicantsRepository {
+  /**
+   * Creates a repository for applicant persistence.
+   *
+   * @param prisma - Database client used for queries and transactions.
+   */
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Selects editable profile fields for an active applicant.
+   *
+   * @param uuid - Identifier of the applicant to look up.
+   * @returns The selected fields, or null if the applicant is unavailable.
+   */
+  findActiveProfile(uuid: string): Promise<ApplicantProfile | null> {
+    return this.prisma.applicant.findUnique({
+      where: { uuid, isActive: true },
+      select: profileFields,
+    });
+  }
+
+  /**
+   * Updates the profile and writes its audit entry in one transaction.
+   *
+   * @param uuid - Identifier of the active applicant.
+   * @param type - Existing applicant type required for the update.
+   * @param data - Validated profile fields to persist.
+   * @returns The saved profile fields.
+   */
+  updateActiveProfile(
+    uuid: string,
+    type: Applicant['type'],
+    data: Pick<Applicant, 'name' | 'email' | 'phoneNumber'>,
+  ): Promise<ApplicantProfile> {
+    return this.prisma.$transaction(async (tx) => {
+      const profile = await tx.applicant.update({
+        where: { uuid, type, isActive: true },
+        data,
+        select: profileFields,
+      });
+      await tx.auditLog.create({
+        data: {
+          action: 'applicant.updated',
+          actorApplicantId: uuid,
+          targetApplicantId: uuid,
+          details: {
+            actorSource: 'developmentProfile',
+            applicantName: profile.name,
+            type: profile.type,
+          },
+        },
+      });
+      return profile;
+    });
+  }
+
+  /**
+   * Opens a transaction shared by address matching and registration writes.
+   * @param run - Operations that use the same transaction client
+   * @returns The result of the committed registration transaction
+   */
+  withRegistrationTransaction<T>(
+    run: (transaction: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction(run, { isolationLevel: 'ReadCommitted' });
+  }
+
+  /**
+   * Saves a new applicant and its audit entry.
+   * @param data - Prepared applicant and address persistence input
+   * @param transaction - Open registration transaction
+   * @returns The created applicant
+   */
+  async createApplicant(
+    data: Prisma.ApplicantCreateInput,
+    transaction: Prisma.TransactionClient,
+  ): Promise<Applicant> {
+    const applicant = await transaction.applicant.create({ data });
+    await transaction.auditLog.create({
+      data: {
+        action: 'applicant.created',
+        targetApplicantId: applicant.uuid,
+        details: { applicantName: applicant.name, type: applicant.type },
+      },
+    });
+    return applicant;
+  }
+}

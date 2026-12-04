@@ -25,14 +25,19 @@ containerne.
 
 ## ENV
 
-Når du har klonet projektet, skal du oprette en lokal `.env`-fil i `.devcontainer/`. Filen indeholder de indstillinger og hemmelige værdier, projektet skal bruge for at køre, og den bliver ikke delt via Git.
+Når du har klonet projektet, skal du oprette tre lokale `.env`-filer. De indeholder de indstillinger og hemmelige værdier, projektet skal bruge for at køre, og de bliver ikke delt via Git.
+
+| Fil                  | Bruges af                                                         |
+| -------------------- | ----------------------------------------------------------------- |
+| `.devcontainer/.env` | Dev containeren og databasen (`POSTGRES_*` og `DATABASE_URL`)     |
+| `apps/api/.env`      | API'et, når det startes med `bun run dev` og i Playwright-testene |
+| `apps/web/.env`      | Webappen (Vite), fx `VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN`      |
 
 ### Opsætning
 
-1. Gå til mappen `.devcontainer/`.
-2. Kopiér `.env.example`, og omdøb kopien til `.env`.
-3. Åbn `.env`, og erstat alle værdier med `<>` omkring (inkl. `<` og `>`) med de rigtige værdier fra Discord.
-4. Åbn projektet i dev containeren: tryk `Ctrl+Shift+P` og vælg `Dev Containers: Open Folder in Dev Container`.
+1. Kopiér `.env.example` i hver af mapperne `.devcontainer/`, `apps/api/` og `apps/web/`, og omdøb kopien til `.env`.
+2. Åbn hver `.env`, og erstat alle værdier med `<>` omkring (inkl. `<` og `>`) med de rigtige værdier fra Discord.
+3. Åbn projektet i dev containeren: tryk `Ctrl+Shift+P` og vælg `Dev Containers: Open Folder in Dev Container`.
 
 ## Brug af dev containeren
 
@@ -129,6 +134,18 @@ bun run --filter web dev
 bun run --filter api dev
 ```
 
+For at afprøve profilredigering lokalt, opret en testansøger, og find dens
+`uuid` i tabellen `Applicant` via pgweb. Start derefter udviklingsserverne fra
+roden med testansøgerens ID:
+
+```sh
+NODE_ENV=development DEV_PROFILE_APPLICANT_ID=DIT_TEST_UUID bun run dev
+```
+
+Åbn **Profil** i brugermenuen. Alle, der kan tilgå denne udviklingsinstans,
+kan redigere den valgte testansøger, så brug kun syntetiske testdata. API'et
+kræver begge miljøvariabler for at gøre testprofilen tilgængelig.
+
 ### Per-app scripts
 
 Kør dem fra roden med et workspace-filter, eller med almindelig `bun run` inde
@@ -139,17 +156,18 @@ bun run --filter web lint     # fra roden
 bun run lint                  # inde i apps/web
 ```
 
-| Script       | `web`                     | `api`                    |
-| ------------ | ------------------------- | ------------------------ |
-| `dev`        | Vite dev server med HMR   | `nest start --watch`     |
-| `build`      | `tsc -b && vite build`    | `nest build` til `dist/` |
-| `lint`       | `biome lint .`            | `biome lint .`           |
-| `test`       | Vitest og Playwright      | Vitest unit tests        |
-| `test:unit`  | Enhedstests med Vitest    | –                        |
-| `test:e2e`   | E2E-tests med Playwright  | Vitest e2e tests         |
-| `test:ui`    | Playwright UI             | –                        |
-| `preview`    | serverer produktionsbuild | –                        |
-| `start:prod` | –                         | `node dist/main`         |
+| Script       | `web`                     | `api`                                                  |
+| ------------ | ------------------------- | ------------------------------------------------------ |
+| `dev`        | Vite dev server med HMR   | Genererer Prisma Client og starter NestJS i watch mode |
+| `build`      | `tsc -b && vite build`    | `nest build` til `dist/`                               |
+| `lint`       | `biome lint .`            | `biome lint .`                                         |
+| `test`       | Vitest og Playwright      | Vitest unit tests                                      |
+| `test:unit`  | Enhedstests med Vitest    | –                                                      |
+| `test:e2e`   | E2E-tests med Playwright  | Vitest e2e tests                                       |
+| `test:ui`    | Playwright UI             | –                                                      |
+| `test:api`   | –                         | Vitest API tests                                       |
+| `preview`    | serverer produktionsbuild | –                                                      |
+| `start:prod` | –                         | `node dist/main`                                       |
 
 Se [frontendens testdokumentation](docs/web/README.md#tests) for opsætning af Playwright.
 

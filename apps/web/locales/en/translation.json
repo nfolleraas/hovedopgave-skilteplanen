@@ -19,9 +19,9 @@
     "cvrLookupSearch": "Search",
     "cvrNumber": "CVR number",
     "delete": "Delete",
-    "deleted": "{{name}} has been deleted.",
     "deleteDescription": "Are you sure you want to delete {{name}}? The actor's contact persons will also be deleted.",
     "deleteLabel": "Delete {{name}}",
+    "deleted": "{{name}} has been deleted.",
     "department": "Department",
     "email": "Email",
     "empty": "There are no actors on the application yet.",
@@ -48,6 +48,47 @@
     "update": "Update",
     "updateLabel": "Update {{name}}"
   },
+  "applicantRegistration": {
+    "businessTitle": "Register as a business applicant",
+    "privateTitle": "Register as a private applicant",
+    "type": "Applicant type",
+    "business": "Business",
+    "private": "Private",
+    "name": "Name",
+    "businessName": "Company name",
+    "fullName": "Full name",
+    "businessNameHint": "For example, Example Ltd.",
+    "privateNameHint": "Use letters and spaces between words.",
+    "phoneNumber": "Phone number",
+    "eightDigits": "8 digits",
+    "email": "Email",
+    "emailPlaceholder": "Email address",
+    "cvrLookup": "Looking up the CVR number…",
+    "cvrNumber": "CVR number",
+    "addressPlaceholder": "Search for an address with a house number",
+    "addressSearching": "Searching for addresses…",
+    "addressHint": "Enter a street and house number, for example Vestergade 1.",
+    "received": "You have been registered in the system",
+    "backHome": "Back to the home page",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "save": "Save applicant",
+    "errors": {
+      "businessNameRequired": "Enter the company name.",
+      "privateNameRequired": "Enter your full name.",
+      "businessNameInvalid": "Enter a valid company name, for example Example Ltd.",
+      "privateNameInvalid": "Use only letters and spaces in your name.",
+      "phoneInvalid": "Enter a phone number with exactly 8 digits.",
+      "emailInvalid": "Enter a valid email address, for example name@example.com.",
+      "addressRequired": "Select an address with a house number from the list.",
+      "addressSearch": "The address search failed. Try again in a moment.",
+      "addressNoMatches": "No addresses found. Check the street, house number, or postcode.",
+      "cvrInvalid": "Enter a CVR number with exactly 8 digits.",
+      "cvrUnconfirmed": "The CVR number must be verified. Check the number and try again.",
+      "cvrLookup": "The CVR number could not be verified. Try again.",
+      "save": "Could not save the applicant. Try again later or contact support."
+    }
+  },
   "application": {
     "createDraftError": "The application draft could not be created. Try again.",
     "creatingDraft": "Creating draft…",
@@ -62,8 +103,115 @@
     "title": "Choose an application type",
     "unavailable": "Coming later"
   },
+  "areas": {
+    "addManually": "+ Add road manually",
+    "areaCalculated": "Calculated from length × width",
+    "areaNumber": "Area {{number}}",
+    "cancel": "Cancel",
+    "cardTitle": "Area {{number}} · {{road}}",
+    "characterCount": "{{length}} of {{max}} characters",
+    "delete": "Delete area",
+    "deleteAreaFor": "Delete {{area}}",
+    "deleteDialog": {
+      "confirm": "Delete",
+      "description": "Description: {{value}}",
+      "houseNumbers": "House no.: {{value}}",
+      "none": "No description",
+      "title": "Delete area?",
+      "warning": "The area and its details will be deleted permanently."
+    },
+    "deleteError": "The area could not be deleted. Try again later or contact support.",
+    "deleted": "The area on {{road}} was deleted.",
+    "edit": "Edit",
+    "editArea": "Edit {{area}}",
+    "errors": {
+      "houseNumberOrDescription": "Fill in house number from and to or an alternative description",
+      "positiveNumber": "Must be a number greater than 0. Use a comma for decimals, e.g. 0,6",
+      "postalCode": "Must be 4 digits",
+      "required": "Required"
+    },
+    "fields": {
+      "alternativeDescription": "Alternative description",
+      "areaInSquareMeters": "Area (m²)",
+      "depthInMeters": "Depth (m)",
+      "direction": "Direction",
+      "houseNumberFrom": "House no. from",
+      "houseNumberTo": "House no. to",
+      "lengthInMeters": "Length (m)",
+      "postalCode": "Postal code",
+      "roadName": "Street name",
+      "roadOwnership": "Road status",
+      "roadSection": "Road element",
+      "roadSectionDescription": "Describe road element",
+      "roadSide": "Road side",
+      "widthInMeters": "Width (m)"
+    },
+    "houseNumberOrDescriptionHint": "Fill in house number from and to or an alternative description.",
+    "labels": {
+      "applicationType": {
+        "ExcavationPermit": "Excavation permit",
+        "RoadUsePermit": "Road use permit"
+      },
+      "direction": {
+        "Across": "Across",
+        "Along": "Along"
+      },
+      "roadOwnership": {
+        "Municipality": "Municipal road",
+        "Private": "Private common road"
+      },
+      "roadSection": {
+        "BikeLane": "Bike lane",
+        "EmergencyLane": "Emergency lane",
+        "Lane": "Lane",
+        "Other": "Other",
+        "Pavement": "Pavement",
+        "RoadVerge": "Road verge",
+        "Roundabout": "Roundabout"
+      },
+      "roadSide": {
+        "Both": "Both",
+        "Left": "Left",
+        "Middle": "Middle",
+        "Right": "Right"
+      },
+      "source": {
+        "manual": "Entered manually",
+        "search": "Found on the map"
+      }
+    },
+    "lastAreaError": "The application must have at least one area.",
+    "loadError": "The areas could not be loaded. Try again later or contact support.",
+    "loading": "Loading the areas",
+    "mapExcerpt": {
+      "caption": "Map: © Klimadatastyrelsen and Vejdirektoratet",
+      "failed": "The map excerpt could not be loaded right now. Try again later.",
+      "loading": "Loading map excerpt…",
+      "unavailable": "The map excerpt cannot be shown for this road."
+    },
+    "missingInfo": "missing information",
+    "newRoad": "New road",
+    "notEditable": "Areas can only be changed while the application is a draft or requires changes.",
+    "or": "or",
+    "save": "Save area",
+    "saveError": "The area could not be saved. Try again later or contact support.",
+    "saved": "{{area}} was saved.",
+    "summary": {
+      "missingFields": "{{area}} is missing: {{fields}}",
+      "noAreas": "The application must have at least one area.",
+      "unsaved": "{{area}} has unsaved changes."
+    },
+    "title": "Areas",
+    "unsavedDialog": {
+      "discard": "Discard changes",
+      "save": "Save",
+      "text": "{{area}} has unsaved changes.",
+      "title": "Save changes?"
+    }
+  },
   "common": {
-    "brandName": "Skilteplanen"
+    "brandName": "Skilteplanen",
+    "skipToContent": "Skip to main content"
   },
   "dialogs": {
     "deleteConfirmation": {
@@ -93,9 +241,9 @@
     "empty": "No documents have been uploaded yet.",
     "listTitle": "Uploaded documents",
     "loadError": "The documents could not be loaded.",
-    "loading": "Loading documents",
     "loadSuccess_one": "The document list loaded with 1 document.",
     "loadSuccess_other": "The document list loaded with {{count}} documents.",
+    "loading": "Loading documents",
     "openPreview": "Preview {{name}}",
     "previewTitle": "Preview of {{name}}",
     "signPlanDropPrompt": "Drag and drop a sign plan here, or choose a file",
@@ -114,11 +262,11 @@
     "uploadExistingSignplanTitle": "Upload an existing sign plan",
     "uploadFailure_one": "Failed to upload 1 file: {{reason}}",
     "uploadFailure_other": "Failed to upload {{count}} files: {{reason}}",
-    "uploading": "Uploading...",
-    "uploadingSignPlan": "Uploading sign plan...",
     "uploadSignPlan": "Upload sign plan",
     "uploadSuccess_one": "Upload complete. 1 file was uploaded.",
-    "uploadSuccess_other": "Upload complete. {{count}} files were uploaded."
+    "uploadSuccess_other": "Upload complete. {{count}} files were uploaded.",
+    "uploading": "Uploading...",
+    "uploadingSignPlan": "Uploading sign plan..."
   },
   "footer": {
     "aboutUs": "About us",
@@ -147,6 +295,20 @@
     "formPlaceholder": "The login form will appear here.",
     "title": "Log in"
   },
+  "mapStep": {
+    "cannotFindRoad": "Can't find the road?",
+    "noResults": "No roads found",
+    "ownershipRequired": "Choose whether the road is a municipal road or a private road.",
+    "resultCount_one": "{{count}} road found. Use the up and down arrows and press Enter to choose a road.",
+    "resultCount_other": "{{count}} roads found. Use the up and down arrows and press Enter to choose a road.",
+    "roadDialogTitle": "Add road as an area",
+    "searchError": "The road search is not working right now. Try again later, or add the road manually.",
+    "searchLabel": "Search road",
+    "searchPlaceholder": "E.g. Strandvej or Strandvej 5000",
+    "searchResults": "Search results",
+    "showPostalDistricts": "Select to see postal districts",
+    "title": "Map"
+  },
   "navigation": {
     "application": "Application",
     "danish": "Danish",
@@ -155,6 +317,7 @@
     "logOut": "Log out",
     "main": "Main navigation",
     "openUserMenu": "Open user menu",
+    "profile": "Profile",
     "settings": "Settings",
     "skipToMain": "Skip to main content"
   },
@@ -186,9 +349,9 @@
       "notFound": "The draft was not found. Go to the application overview to open another draft.",
       "retryLoad": "Retry loading draft",
       "saveAndLeave": "Save and leave",
-      "saved": "Draft saved.",
       "saveError": "The draft could not be saved. Try again.",
       "saveNetworkError": "We could not confirm that the draft was saved. Check your connection and try saving again.",
+      "saved": "Draft saved.",
       "saving": "Saving draft…",
       "unsavedDescription": "Do you want to save your changes before leaving this application?",
       "unsavedTitle": "Unsaved changes"
@@ -205,9 +368,9 @@
       "houseNumberTo": "Enter a valid house number in the To field, for example 12 or 12A.",
       "materialDraft": "Add the material, save your changes, or cancel the draft.",
       "materialQuantity": "Enter a whole number of at least 1.",
-      "materialsRequired": "Add at least one material to the list.",
       "materialType": "Select a material type.",
       "materialUnavailable": "The selected material is no longer available. Remove it from the list or select another.",
+      "materialsRequired": "Add at least one material to the list.",
       "municipality": "Select a municipality from the list.",
       "municipalityUnavailable": "The selected municipality is no longer available. Select another municipality.",
       "postalCode": "Enter a four-digit postal code.",
@@ -246,8 +409,8 @@
         "confirmRange": "Confirm road and house numbers",
         "drawEnd": "Choose the end point on the road.",
         "drawHelp": "Choose a start and end on the same road. Click each point, or move the crosshair with the arrow keys and press Enter at each point. Press Escape to exit.",
-        "drawn": "Road stretch confirmed. The location fields have been updated.",
         "drawRoad": "Draw road stretch",
+        "drawn": "Road stretch confirmed. The location fields have been updated.",
         "enterName": "No road name was found. Enter it here.",
         "error": "Could not load road data. Try again.",
         "loading": "Finding a road…",
@@ -267,6 +430,12 @@
         "searching": "Searching for addresses…",
         "submit": "Search",
         "title": "Search the map"
+      },
+      "searchedRoad": {
+        "error": "Could not show the road on the map. Try again.",
+        "found": "{{road}} is shown on the map. Draw the stretch on the road.",
+        "locating": "Finding the road on the map…",
+        "notFound": "The road could not be found on the map. Find it with the map's address search, or add it manually."
       },
       "streetNamesLayer": "Street names",
       "title": "Map of the area of use",
@@ -290,17 +459,17 @@
       "intro": "Add the materials that will be placed on the road.",
       "lift": "Lift",
       "list": "Materials list",
+      "loadTypesError": "The material types could not be loaded.",
       "loadingTower": "Loading tower",
       "loadingTypes": "Loading material types…",
-      "loadTypesError": "The material types could not be loaded.",
       "notes": "Notes (optional)",
       "officeCabin": "Office cabin",
       "other": "Other",
       "permanentSign": "Permanent sign",
       "quantity": "Quantity",
       "reliningUnit": "Relining unit",
-      "removed": "{{material}} was removed.",
       "removeItem": "Remove {{material}}, material {{number}}",
+      "removed": "{{material}} was removed.",
       "retryTypes": "Try again",
       "save": "Save changes",
       "scaffolding": "Scaffolding",
@@ -360,9 +529,9 @@
       "scopeBoth": "Both",
       "scopeColumn": "Scope",
       "scopePassing": "Passing traffic",
+      "selectedChangesLabel": "Selected traffic changes",
       "selectedChanges_one": "{{count}} change selected",
       "selectedChanges_other": "{{count}} changes selected",
-      "selectedChangesLabel": "Selected traffic changes",
       "selectedMeasures": "Selected traffic measures",
       "speedRoadUsers": "Speed limit to protect road users",
       "speedWorkers": "Speed limit to protect road workers"
@@ -427,6 +596,28 @@
       "roadSearching": "Searching for roads…",
       "startDate": "Start date"
     }
+  },
+  "profile": {
+    "cancel": "Cancel",
+    "connectionError": "The changes could not be saved because of a connection problem. Try again in a moment.",
+    "cvrNumber": "CVR number",
+    "duplicateEmail": "This email address cannot be used. Enter a different email address.",
+    "edit": "Edit profile",
+    "email": "Email",
+    "invalidField": "Enter a valid value for {{field}}.",
+    "loadError": "Could not load the profile. Try again later.",
+    "loading": "Loading profile…",
+    "name": "Name",
+    "phoneNumber": "Phone number",
+    "save": "Save",
+    "saved": "Your profile has been updated.",
+    "saveError": "Could not save the changes. Try again.",
+    "unavailable": "No active test profile is available."
+  },
+  "routeError": {
+    "description": "The page could not be shown. Go to the front page and try again.",
+    "home": "Go to the front page",
+    "title": "Something went wrong"
   },
   "signPlan": {
     "createSignPlan": "Create sign plan"

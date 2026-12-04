@@ -10,16 +10,12 @@ import { mapCreateRoadPermit } from '../src/modules/road-permit/mappers/road-per
 import { RoadPermitRepository } from '../src/modules/road-permit/road-permit.repository.js';
 import { roadPermitSubmission } from './fixtures/road-permit.js';
 
-// This suite writes to PostgreSQL. Use a disposable database with migrations applied.
-const databaseUrl = process.env.DATABASE_URL;
-
-describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
+describe('Road permit transactions (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let permits: RoadPermitRepository;
 
   beforeAll(async () => {
-    vi.stubEnv('DATABASE_URL', databaseUrl);
     const fixture = await Test.createTestingModule({
       imports: [AppModule],
     })
@@ -35,13 +31,24 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
 
   afterAll(async () => {
     await app?.close();
-    vi.unstubAllEnvs();
   });
+
+  /**
+   * Saves an area on the draft, which submission requires (UC-034).
+   * @param applicationId - The case number of the draft
+   * @returns A promise that resolves when the area is saved
+   */
+  async function saveArea(applicationId: string): Promise<void> {
+    await prisma.area.create({
+      data: { applicationId, roadName: 'Adamsgade', postalCode: '5000' },
+    });
+  }
 
   it('rolls back the application update when the linked permit write fails', async () => {
     const { caseNumber } = await permits.create();
     const original = { title: 'Draft before submission' };
     await permits.update(caseNumber, original);
+    await saveArea(caseNumber);
     const data = mapCreateRoadPermit(roadPermitSubmission);
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
 
@@ -56,6 +63,7 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
           title: true,
           roadPermitDraft: true,
           applicantId: true,
+          roadPermitApplicant: true,
         },
       }),
     ).resolves.toEqual({
@@ -63,6 +71,7 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
       title: original.title,
       roadPermitDraft: original,
       applicantId: null,
+      roadPermitApplicant: null,
     });
     expect(
       await prisma.roadUsePermit.count({
@@ -77,6 +86,7 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
 
   it('preserves documents linked to a draft when it is submitted', async () => {
     const { caseNumber } = await permits.create();
+    await saveArea(caseNumber);
     const document = await prisma.document.create({
       data: {
         applicationId: caseNumber,
@@ -98,5 +108,38 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
         select: { status: true },
       }),
     ).resolves.toEqual({ status: Status.InProgress });
+  });
+  it('accepts two permits with the same submitted applicant details', async () => {
+    const where = { email: roadPermitSubmission.applicant.email };
+    const applicantCount = await prisma.applicant.count({ where });
+    const first = await permits.create();
+    const second = await permits.create();
+    const caseNumbers = [first.caseNumber, second.caseNumber];
+    await Promise.all(caseNumbers.map(saveArea));
+
+    await Promise.all(
+      caseNumbers.map((caseNumber) =>
+        permits.submit(caseNumber, mapCreateRoadPermit(roadPermitSubmission)),
+      ),
+    );
+
+    const applications = await prisma.application.findMany({
+      where: { caseNumber: { in: caseNumbers } },
+      select: { status: true, applicantId: true, roadPermitApplicant: true },
+    });
+    expect(applications).toHaveLength(2);
+    for (const application of applications) {
+      expect(application).toMatchObject({
+        status: Status.InProgress,
+        applicantId: null,
+        roadPermitApplicant: {
+          email: roadPermitSubmission.applicant.email,
+          cvrNumber: roadPermitSubmission.applicant.cvr,
+        },
+      });
+    }
+    await expect(prisma.applicant.count({ where })).resolves.toBe(
+      applicantCount,
+    );
   });
 });

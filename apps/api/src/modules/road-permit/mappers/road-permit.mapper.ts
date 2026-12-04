@@ -1,6 +1,5 @@
 import type { Prisma } from '../../../generated/prisma/client.js';
 import {
-  ApplicantType,
   ApplicationType,
   TrafficCalmingMeasureType,
 } from '../../../generated/prisma/enums.js';
@@ -111,6 +110,7 @@ export function mapCreateRoadPermit(
         },
       },
     },
-    // Municipality, confirmation and extra company details have no matching columns.
+    // Municipality, confirmation and extra company details have no matching
+    // columns.
   };
 }

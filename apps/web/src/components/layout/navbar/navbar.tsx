@@ -11,13 +11,16 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { useState } from 'react';
+import { type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, matchPath, useLocation } from 'react-router';
 import { routes } from '../../../app/router.js';
 
-/** Renders translated navigation and marks the section that contains the active route. */
-export default function Navbar() {
+/**
+ * Renders translated navigation and marks the active section.
+ * @returns The main navigation and user menu
+ */
+export default function Navbar(): ReactElement {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const theme = useTheme();
@@ -61,6 +64,13 @@ export default function Navbar() {
         onClose={() => setMenuAnchor(null)}
         open={menuOpen}
       >
+        <MenuItem
+          component={Link}
+          onClick={() => setMenuAnchor(null)}
+          to={routes.profile}
+        >
+          {t('navigation.profile')}
+        </MenuItem>
         <MenuItem onClick={() => setMenuAnchor(null)}>
           {t('navigation.settings')}
         </MenuItem>
