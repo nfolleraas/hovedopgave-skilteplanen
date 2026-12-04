@@ -21,11 +21,51 @@ type KeycloakDiscovery = {
 export class KeycloakProvider {
   private discoveryPromise?: Promise<KeycloakDiscovery>;
   private jwks?: JWTVerifyGetKey;
+  private readonly municipalityProviders = new Map<number, KeycloakProvider>();
 
   constructor(
     @Inject(KEYCLOAK_CONFIG) private readonly config: KeycloakConfig,
   ) {}
 
+  /**
+   * Resolves a supported realm using only server-controlled municipality mappings.
+   * @param municipalityId - The stable seeded municipality ID.
+   * @returns A cached provider with isolated discovery and signing keys.
+   */
+  forMunicipality(municipalityId: number): KeycloakProvider {
+    const realm = new Map([
+      [10_017, 'odense-municipality'],
+      [10_025, 'aarhus-municipality'],
+    ]).get(municipalityId);
+    if (!realm) throw new Error('Unsupported municipality.');
+
+    const config = this.enabledConfig();
+    let provider = this.municipalityProviders.get(municipalityId);
+    if (!provider) {
+      const issuerUrl = new URL(
+        `/realms/${realm}`,
+        config.issuerUrl,
+      ).toString();
+      const backchannelRealmUrl = new URL(
+        `/realms/${realm}`,
+        config.backchannelRealmUrl,
+      ).toString();
+      provider = new KeycloakProvider({
+        ...config,
+        issuerUrl,
+        backchannelRealmUrl,
+        discoveryUrl: `${backchannelRealmUrl}/.well-known/openid-configuration`,
+      });
+      this.municipalityProviders.set(municipalityId, provider);
+    }
+    return provider;
+  }
+
+  /**
+   * Creates an authorization URL for this provider realm.
+   * @param request - The state, nonce, and PKCE challenge.
+   * @returns The browser authorization URL.
+   */
   async createAuthorizationUrl(
     request: MunicipalityAuthorizationRequest,
   ): Promise<string> {
@@ -47,6 +87,13 @@ export class KeycloakProvider {
     return authorizationUrl.toString();
   }
 
+  /**
+   * Exchanges the code and verifies the municipal identity.
+   * @param code - The returned authorization code.
+   * @param pkceVerifier - The stored PKCE verifier.
+   * @param expectedNonceHash - The stored nonce hash.
+   * @returns The verified identity claims.
+   */
   async completeAuthorization(
     code: string,
     pkceVerifier: string,
@@ -119,6 +166,13 @@ export class KeycloakProvider {
     };
   }
 
+  /**
+   * Fetches claims for the verified token subject.
+   * @param endpoint - The configured UserInfo endpoint.
+   * @param accessToken - The provider access token.
+   * @param expectedSubject - The verified ID token subject.
+   * @returns The validated UserInfo claims.
+   */
   private async fetchUserInfo(
     endpoint: string,
     accessToken: string,
@@ -140,6 +194,10 @@ export class KeycloakProvider {
     return userInfo;
   }
 
+  /**
+   * Requires enabled Keycloak configuration.
+   * @returns The enabled provider configuration.
+   */
   private enabledConfig(): Extract<KeycloakConfig, { enabled: true }> {
     if (!this.config.enabled) {
       throw new Error('Keycloak authentication is disabled.');
@@ -148,6 +206,10 @@ export class KeycloakProvider {
     return this.config;
   }
 
+  /**
+   * Caches discovery while allowing retries after failures.
+   * @returns The validated realm endpoints.
+   */
   private async getDiscovery(): Promise<KeycloakDiscovery> {
     if (!this.discoveryPromise) {
       this.discoveryPromise = this.fetchDiscovery();
@@ -161,6 +223,10 @@ export class KeycloakProvider {
     }
   }
 
+  /**
+   * Loads and validates this realm's discovery document.
+   * @returns The validated provider endpoints.
+   */
   private async fetchDiscovery(): Promise<KeycloakDiscovery> {
     const config = this.enabledConfig();
     const response = await fetch(config.discoveryUrl, {
@@ -197,6 +263,11 @@ export class KeycloakProvider {
     };
   }
 
+  /**
+   * Caches the signing keys for this provider realm.
+   * @param discovery - The validated discovery endpoints.
+   * @returns The remote signing key resolver.
+   */
   private getJwks(discovery: KeycloakDiscovery): JWTVerifyGetKey {
     if (!this.jwks) {
       this.jwks = createRemoteJWKSet(new URL(discovery.jwksUri));
@@ -206,6 +277,11 @@ export class KeycloakProvider {
   }
 }
 
+/**
+ * Reads a provider JSON object.
+ * @param response - The provider HTTP response.
+ * @returns The parsed JSON object.
+ */
 async function readJsonObject(
   response: Response,
 ): Promise<Record<string, unknown>> {
@@ -224,10 +300,22 @@ async function readJsonObject(
   return value as Record<string, unknown>;
 }
 
+/**
+ * Normalizes a provider issuer claim.
+ * @param value - The untrusted issuer value.
+ * @returns The normalized issuer when it is a string.
+ */
 function normalizeIssuer(value: unknown): string | undefined {
   return typeof value === 'string' ? value.replace(/\/$/, '') : undefined;
 }
 
+/**
+ * Validates a browser endpoint against the configured issuer.
+ * @param value - The untrusted endpoint.
+ * @param label - The endpoint description.
+ * @param config - The enabled realm configuration.
+ * @returns The validated endpoint URL.
+ */
 function requireFrontendEndpoint(
   value: unknown,
   label: string,
@@ -248,6 +336,13 @@ function requireFrontendEndpoint(
   return endpoint.toString();
 }
 
+/**
+ * Maps a realm endpoint to its configured backchannel host.
+ * @param value - The untrusted endpoint.
+ * @param label - The endpoint description.
+ * @param config - The enabled realm configuration.
+ * @returns The backchannel endpoint URL.
+ */
 function toBackchannelEndpoint(
   value: unknown,
   label: string,
@@ -272,6 +367,12 @@ function toBackchannelEndpoint(
   return backchannel.toString();
 }
 
+/**
+ * Validates a provider endpoint URL.
+ * @param value - The untrusted endpoint.
+ * @param label - The endpoint description.
+ * @returns The parsed endpoint URL.
+ */
 function requiredEndpoint(value: unknown, label: string): URL {
   if (typeof value !== 'string') {
     throw new Error(`Keycloak ${label} is missing.`);
@@ -297,6 +398,12 @@ function requiredEndpoint(value: unknown, label: string): URL {
   return endpoint;
 }
 
+/**
+ * Requires a nonempty string claim.
+ * @param value - The untrusted claim.
+ * @param name - The claim name.
+ * @returns The trimmed claim value.
+ */
 function requiredStringClaim(value: unknown, name: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
     throw new Error(`Keycloak ${name} claim is invalid.`);
@@ -305,6 +412,11 @@ function requiredStringClaim(value: unknown, name: string): string {
   return value.trim();
 }
 
+/**
+ * Reads verified realm roles from provider claims.
+ * @param value - The realm access claim.
+ * @returns The distinct role names.
+ */
 function readRealmRoles(value: unknown): readonly string[] {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return [];
@@ -322,10 +434,21 @@ function readRealmRoles(value: unknown): readonly string[] {
   return [...new Set(roles)];
 }
 
+/**
+ * Hashes a value with SHA-256.
+ * @param value - The value to hash.
+ * @returns The hexadecimal hash.
+ */
 function hashValue(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
+/**
+ * Compares two hashes without leaking their content through timing.
+ * @param actual - The actual hash.
+ * @param expected - The expected hash.
+ * @returns Whether the hashes match.
+ */
 function hashesMatch(actual: string, expected: string): boolean {
   const actualBuffer = Buffer.from(actual, 'hex');
   const expectedBuffer = Buffer.from(expected, 'hex');

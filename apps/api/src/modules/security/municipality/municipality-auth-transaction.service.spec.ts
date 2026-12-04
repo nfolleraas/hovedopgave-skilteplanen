@@ -45,6 +45,20 @@ describe('MunicipalityAuthTransactionService', () => {
     );
   });
 
+  it('binds municipality selection into the persisted state hash', async () => {
+    const result = await service.create('/cases', 10_025);
+    expect(result.state).toMatch(/^10025\.[A-Za-z0-9_-]+$/);
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ stateHash: sha256Hex(result.state) }),
+    );
+    repository.consume.mockResolvedValue(null);
+    const tampered = result.state.replace('10025.', '10017.');
+    await expect(service.consume(tampered)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(repository.consume).toHaveBeenCalledWith(sha256Hex(tampered), NOW);
+  });
+
   it('consumes state once and rejects invalid state generically', async () => {
     const transaction = { uuid: 'transaction-1' } as AuthTransaction;
     repository.consume
@@ -65,6 +79,11 @@ describe('MunicipalityAuthTransactionService', () => {
   });
 });
 
+/**
+ * Hashes an authentication fixture value.
+ * @param value - The value to hash.
+ * @returns The hexadecimal hash.
+ */
 function sha256Hex(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }

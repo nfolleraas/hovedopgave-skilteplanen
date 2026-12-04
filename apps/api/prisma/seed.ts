@@ -34,7 +34,9 @@ export async function seed(): Promise<void> {
     await seedMunicipalityAuthentication(prisma);
   console.log(
     'Seeded municipality authentication:',
-    municipalityAuthentication.caseWorker.employeeNumber,
+    municipalityAuthentication.map(
+      (record) => record.caseWorker.employeeNumber,
+    ),
   );
 }
 

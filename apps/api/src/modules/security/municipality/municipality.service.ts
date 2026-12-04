@@ -32,12 +32,26 @@ export class MunicipalityService {
     @Inject(KEYCLOAK_CONFIG) private readonly config: KeycloakConfig,
   ) {}
 
-  async start(returnPath?: unknown): Promise<string> {
+  /**
+   * Starts login for a supported municipality and validated return path.
+   * @param returnPath - The optional untrusted local return path.
+   * @param municipalityId - The optional untrusted municipality ID.
+   * @returns The selected realm's authorization URL.
+   */
+  async start(returnPath?: unknown, municipalityId?: unknown): Promise<string> {
     const safeReturnPath = validateReturnPath(returnPath);
-    const transaction = await this.transactions.create(safeReturnPath);
+    const selectedId =
+      municipalityId === undefined
+        ? 10_017
+        : parseMunicipalityId(municipalityId);
 
     try {
-      return await this.keycloak.createAuthorizationUrl(transaction);
+      const provider = this.keycloak.forMunicipality(selectedId);
+      const transaction = await this.transactions.create(
+        safeReturnPath,
+        selectedId,
+      );
+      return await provider.createAuthorizationUrl(transaction);
     } catch {
       throw new ServiceUnavailableException(
         'Municipality authentication is unavailable.',
@@ -45,10 +59,21 @@ export class MunicipalityService {
     }
   }
 
+  /**
+   * Completes the state-bound municipal authentication flow.
+   * @param input - The untrusted provider callback.
+   * @returns The verified municipal session.
+   */
   async callback(
     input: MunicipalityOidcCallbackInput,
   ): Promise<CompletedMunicipalityAuthentication> {
     const transaction = await this.transactions.consume(input.state);
+    // The full state hash is consumed before trusting its municipality prefix.
+    // Transactions started before municipality selection used an unprefixed state.
+    const selectedId =
+      typeof input.state === 'string' && input.state.includes('.')
+        ? parseMunicipalityId(input.state.split('.')[0])
+        : 10_017;
 
     if (typeof input.error === 'string' && input.error.length > 0) {
       throw new UnauthorizedException('Identity provider rejected the login.');
@@ -61,18 +86,23 @@ export class MunicipalityService {
     let identity: VerifiedKeycloakIdentity;
 
     try {
-      identity = await this.keycloak.completeAuthorization(
-        input.code,
-        transaction.pkceVerifier,
-        transaction.nonceHash,
-      );
+      identity = await this.keycloak
+        .forMunicipality(selectedId)
+        .completeAuthorization(
+          input.code,
+          transaction.pkceVerifier,
+          transaction.nonceHash,
+        );
     } catch {
       throw new UnauthorizedException('Invalid identity provider response.');
     }
 
     const requiredRole = this.enabledConfig().requiredRole;
 
-    if (!identity.roles.includes(requiredRole)) {
+    if (
+      identity.municipalityClaim !== String(selectedId) ||
+      !identity.roles.includes(requiredRole)
+    ) {
       throw unavailableCaseWorker();
     }
 
@@ -101,6 +131,10 @@ export class MunicipalityService {
     };
   }
 
+  /**
+   * Requires enabled municipal authentication configuration.
+   * @returns The enabled Keycloak configuration.
+   */
   private enabledConfig(): Extract<KeycloakConfig, { enabled: true }> {
     if (!this.config.enabled) {
       throw new ServiceUnavailableException(
@@ -112,6 +146,11 @@ export class MunicipalityService {
   }
 }
 
+/**
+ * Validates an optional same-origin return path.
+ * @param value - The untrusted return path.
+ * @returns The validated path or null.
+ */
 function validateReturnPath(value: unknown): string | null {
   if (value === undefined) {
     return null;
@@ -131,8 +170,28 @@ function validateReturnPath(value: unknown): string | null {
   return value;
 }
 
+/**
+ * Creates the public error for an inaccessible case-worker account.
+ * @returns The forbidden account error.
+ */
 function unavailableCaseWorker(): ForbiddenException {
   return new ForbiddenException(
     'Case-worker account is unavailable. Contact the municipality superuser.',
   );
+}
+
+/**
+ * Validates an explicitly selected municipality ID before creating a transaction.
+ * @param value - The untrusted municipality query value or validated state prefix.
+ * @returns The numeric municipality ID.
+ */
+function parseMunicipalityId(value: unknown): number {
+  if (
+    typeof value !== 'string' ||
+    !/^\d+$/.test(value) ||
+    !Number.isSafeInteger(Number(value))
+  ) {
+    throw new BadRequestException('Invalid municipality ID.');
+  }
+  return Number(value);
 }

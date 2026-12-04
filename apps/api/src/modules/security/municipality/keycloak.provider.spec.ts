@@ -72,6 +72,37 @@ describe('KeycloakProvider', () => {
     });
   });
 
+  it('isolates Aarhus discovery and rejects unsupported municipalities', async () => {
+    const issuer = ISSUER.replace('odense', 'aarhus');
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        issuer,
+        authorization_endpoint: `${issuer}/protocol/openid-connect/auth`,
+        token_endpoint: `${issuer}/protocol/openid-connect/token`,
+        jwks_uri: `${issuer}/protocol/openid-connect/certs`,
+        userinfo_endpoint: `${issuer}/protocol/openid-connect/userinfo`,
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const provider = new KeycloakProvider(config);
+    const aarhus = provider.forMunicipality(10_025);
+    expect(aarhus).toBe(provider.forMunicipality(10_025));
+    expect(aarhus).not.toBe(provider.forMunicipality(10_017));
+    const url = await aarhus.createAuthorizationUrl({
+      state: 'state',
+      nonce: 'nonce',
+      codeChallenge: 'challenge',
+    });
+    expect(url).toContain(`${issuer}/protocol/openid-connect/auth?`);
+    expect(fetchMock).toHaveBeenCalledWith(
+      DISCOVERY_URL.replace('odense', 'aarhus'),
+      expect.any(Object),
+    );
+    expect(() => provider.forMunicipality(10_001)).toThrow(
+      'Unsupported municipality.',
+    );
+  });
+
   it('uses backchannel endpoints and returns normalized verified claims', async () => {
     const nonce = 'expected-nonce';
     const fetchMock = providerFetch(await signedIdToken(nonce));
@@ -143,10 +174,20 @@ describe('KeycloakProvider', () => {
     ).rejects.toThrow('Keycloak UserInfo response is invalid.');
   });
 
+  /**
+   * Creates a discovery response fixture.
+   * @returns The fetch mock.
+   */
   function discoveryFetch(): ReturnType<typeof vi.fn> {
     return vi.fn(async () => jsonResponse(discoveryDocument()));
   }
 
+  /**
+   * Creates provider HTTP response fixtures.
+   * @param idToken - The signed ID token.
+   * @param userInfoSubject - The UserInfo subject.
+   * @returns The fetch mock.
+   */
   function providerFetch(
     idToken: string,
     userInfoSubject = 'keycloak-user-id',
@@ -180,6 +221,10 @@ describe('KeycloakProvider', () => {
     });
   }
 
+  /**
+   * Creates a trusted discovery document fixture.
+   * @returns The provider discovery document.
+   */
   function discoveryDocument(): Record<string, string> {
     return {
       issuer: ISSUER,
@@ -190,6 +235,11 @@ describe('KeycloakProvider', () => {
     };
   }
 
+  /**
+   * Signs an ID token fixture.
+   * @param nonce - The nonce claim.
+   * @returns The signed ID token.
+   */
   function signedIdToken(nonce: string): Promise<string> {
     return new SignJWT({ nonce })
       .setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
@@ -202,6 +252,11 @@ describe('KeycloakProvider', () => {
   }
 });
 
+/**
+ * Creates a JSON response fixture.
+ * @param value - The response body.
+ * @returns The HTTP response.
+ */
 function jsonResponse(value: unknown): Response {
   return new Response(JSON.stringify(value), {
     status: 200,
@@ -209,10 +264,20 @@ function jsonResponse(value: unknown): Response {
   });
 }
 
+/**
+ * Reads a fixture request URL.
+ * @param input - The HTTP request input.
+ * @returns The requested URL.
+ */
 function requestUrl(input: RequestInfo | URL): string {
   return input instanceof Request ? input.url : input.toString();
 }
 
+/**
+ * Hashes an authentication fixture value.
+ * @param value - The value to hash.
+ * @returns The hexadecimal hash.
+ */
 function sha256Hex(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }

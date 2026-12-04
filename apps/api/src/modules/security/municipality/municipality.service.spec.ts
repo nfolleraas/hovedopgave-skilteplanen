@@ -32,6 +32,7 @@ describe('MunicipalityService', () => {
     consume: ReturnType<typeof vi.fn>;
   };
   let keycloak: {
+    forMunicipality: ReturnType<typeof vi.fn>;
     createAuthorizationUrl: ReturnType<typeof vi.fn>;
     completeAuthorization: ReturnType<typeof vi.fn>;
   };
@@ -50,6 +51,7 @@ describe('MunicipalityService', () => {
       consume: vi.fn().mockResolvedValue(storedTransaction()),
     };
     keycloak = {
+      forMunicipality: vi.fn().mockReturnThis(),
       createAuthorizationUrl: vi
         .fn()
         .mockResolvedValue('http://localhost:8080/authorize'),
@@ -88,7 +90,7 @@ describe('MunicipalityService', () => {
     await expect(service.start('/cases/123')).resolves.toBe(
       'http://localhost:8080/authorize',
     );
-    expect(transactions.create).toHaveBeenCalledWith('/cases/123');
+    expect(transactions.create).toHaveBeenCalledWith('/cases/123', 10_017);
     expect(keycloak.createAuthorizationUrl).toHaveBeenCalledWith({
       state: 'raw-state',
       nonce: 'raw-nonce',
@@ -104,6 +106,59 @@ describe('MunicipalityService', () => {
     await expect(service.start()).rejects.toBeInstanceOf(
       ServiceUnavailableException,
     );
+  });
+
+  it('routes Aarhus login to its provider and binds the selection to state', async () => {
+    await service.start('/cases', '10025');
+    expect(keycloak.forMunicipality).toHaveBeenCalledWith(10_025);
+    expect(transactions.create).toHaveBeenCalledWith('/cases', 10_025);
+  });
+
+  it('rejects unsupported municipalities before creating a transaction', async () => {
+    keycloak.forMunicipality.mockImplementation(() => {
+      throw new Error('Unsupported municipality.');
+    });
+    await expect(service.start(undefined, '10001')).rejects.toThrow(
+      'Municipality authentication is unavailable.',
+    );
+    expect(transactions.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects malformed municipality selections', async () => {
+    for (const value of ['', '10025x', ['10025'], 'https://attacker.example']) {
+      await expect(service.start(undefined, value)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    }
+    expect(transactions.create).not.toHaveBeenCalled();
+  });
+
+  it('uses the state-bound Aarhus provider on callback', async () => {
+    keycloak.completeAuthorization.mockResolvedValue({
+      issuer: 'http://localhost:8080/realms/aarhus-municipality',
+      subject: 'aarhus-user',
+      municipalityClaim: '10025',
+      roles: ['caseworker'],
+    });
+    await service.callback({
+      state: '10025.random-state',
+      code: 'code',
+      error: undefined,
+    });
+    expect(transactions.consume).toHaveBeenCalledWith('10025.random-state');
+    expect(keycloak.forMunicipality).toHaveBeenCalledWith(10_025);
+    expect(refreshTokens.issue).toHaveBeenCalled();
+  });
+
+  it('rejects a claim belonging to a different selected municipality', async () => {
+    await expect(
+      service.callback({
+        state: '10025.random-state',
+        code: 'code',
+        error: undefined,
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(refreshTokens.issue).not.toHaveBeenCalled();
   });
 
   it('issues and audits a session for a linked case worker', async () => {
@@ -198,6 +253,10 @@ describe('MunicipalityService', () => {
   });
 });
 
+/**
+ * Creates a stored authentication transaction fixture.
+ * @returns The authentication transaction.
+ */
 function storedTransaction(): AuthTransaction {
   return {
     uuid: 'transaction-1',

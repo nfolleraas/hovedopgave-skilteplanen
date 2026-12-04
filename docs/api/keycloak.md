@@ -1,7 +1,7 @@
 # Keycloak municipal SSO
 
 Skilteplanen uses a local Keycloak realm to simulate corporate login for
-Odense Kommune. The municipality record is development data, and the employees
+Odense and Aarhus Kommune. Municipality records are development data, and the employees
 are fictional. Keycloak replaces the planned Microsoft Entra integration, but
 it does not replace Skilteplanen sessions.
 
@@ -155,3 +155,28 @@ must all agree before the API issues a session.
 Unknown or mismatched employees receive `403`. Invalid, expired, replayed, or
 provider-rejected callbacks receive `401`. Provider unavailability during login
 start receives `503`.
+
+## Municipality selection
+
+The login dropdown reads public `GET /api/municipality` (the existing
+`/api/municipalities` route remains available). Selection enables the continue button, which navigates to
+`/api/auth/municipality/start?municipalityId=<id>`.
+
+The API supports Odense (`10017`, realm `odense-municipality`) and Aarhus
+(`10025`, realm `aarhus-municipality`). Both realms use the configured Keycloak
+hosts, client credentials, scopes, role, and callback. An omitted selection
+keeps the existing Odense default. Other IDs return `503` with
+`Municipality authentication is unavailable.`; browser requests return to the
+login page with the existing provider-unavailable message.
+
+The municipality ID is included in the random authorization state before its
+hash is stored. The callback consumes that full hash before selecting a realm,
+so changing the municipality prefix invalidates the transaction. Each realm has
+separate discovery and JWKS caches. The verified municipality claim must match
+the selection before the stored case-worker identity is used.
+
+The Aarhus `municipality_id` mapper must contain `10025`. The development
+seeder links Jørgen Hansen's fixed subject to Aarhus; Bent remains unlinked.
+Run `bun run --cwd apps/api db:seed` to provision the application-side identity.
+Existing realms are not overwritten by startup imports: update the Aarhus
+mapper in Keycloak if it still contains Odense's `10017` value.

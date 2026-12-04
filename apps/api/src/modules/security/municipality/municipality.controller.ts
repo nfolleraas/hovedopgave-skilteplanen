@@ -27,8 +27,9 @@ export class MunicipalityController {
   ) {}
 
   /**
-   * Starts the corporate login with the configured municipality.
+   * Starts corporate login with the selected municipality.
    * @param request - The incoming login-start request.
+   * @param municipalityId - The optional untrusted municipality selection.
    * @param returnPath - An optional untrusted local return path query value.
    * @returns The location to redirect the client to.
    */
@@ -40,9 +41,10 @@ export class MunicipalityController {
   async start(
     @Req() request: Request,
     @Query('returnPath') returnPath?: unknown,
+    @Query('municipalityId') municipalityId?: unknown,
   ): Promise<{ url: string }> {
     return startProviderLogin(request, () =>
-      this.municipalityService.start(returnPath),
+      this.municipalityService.start(returnPath, municipalityId),
     );
   }
 

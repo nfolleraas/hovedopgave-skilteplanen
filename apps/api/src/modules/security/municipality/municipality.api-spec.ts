@@ -68,11 +68,13 @@ describe('Municipality authentication API', () => {
 
   it('redirects login through the backend-created authorization URL', async () => {
     await request(app.getHttpServer())
-      .get('/api/auth/municipality/start?returnPath=%2Fcases')
+      .get(
+        '/api/auth/municipality/start?returnPath=%2Fcases&municipalityId=10025',
+      )
       .expect(302)
       .expect('Location', 'http://localhost:8080/realms/demo/authorize');
 
-    expect(service.start).toHaveBeenCalledWith('/cases');
+    expect(service.start).toHaveBeenCalledWith('/cases', '10025');
   });
 
   it('sets Skilteplanen cookies without returning Keycloak claims', async () => {
