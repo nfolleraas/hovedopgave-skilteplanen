@@ -35,8 +35,6 @@ export function mapCreateRoadPermit(
   const startDate = new Date(usageDetails.startDate);
   const endDate = new Date(usageDetails.endDate);
   const isEvent = usageDetails.usage === 'Arrangement';
-  const applicantAddress = dto.applicant.address1?.trim();
-  const addressParts = applicantAddress?.match(/^(.*?)\s+(\d+\S*)$/);
   const selectedTrafficChanges = dto.roadMarking.trafficChanges.flatMap(
     (selection) => trafficChanges[selection],
   );

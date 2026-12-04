@@ -9,6 +9,7 @@ import { ActorsService } from '../actors/actors.service.js';
 import { AreasService } from '../areas/areas.service.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { MunicipalityService } from '../municipality/municipality.service.js';
+import { developmentApplicantId } from './development-applicant.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
 import {

@@ -11,6 +11,7 @@ import { ActorsService } from '../actors/actors.service.js';
 import { AreasService } from '../areas/areas.service.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { MunicipalityService } from '../municipality/municipality.service.js';
+import { developmentApplicantId } from './development-applicant.js';
 import { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
 import { RoadPermitService } from './road-permit.service.js';
@@ -29,6 +30,8 @@ describe('RoadPermitService', () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('DEV_PROFILE_APPLICANT_ID', undefined);
     municipalities.exists.mockResolvedValue(true);
     const module = await Test.createTestingModule({
       providers: [
@@ -53,6 +56,10 @@ describe('RoadPermitService', () => {
     service = module.get(RoadPermitService);
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('creates a blank draft without mapping form fields', async () => {
     const draft = { caseNumber: 'permit-1', status: 'Draft' };
     repository.create.mockResolvedValue(draft);
@@ -72,14 +79,9 @@ describe('RoadPermitService', () => {
         type: ApplicationType.RoadUsePermit,
         trafficChanges: [],
         accessWays: null,
-        roadPermitApplicant: expect.objectContaining({
-          address: {
-            street: 'Testvej',
-            houseNumber: '12B',
-            postalCode: '8000',
-            city: 'Aarhus C',
-          },
-        }),
+        applicant: {
+          connect: { uuid: developmentApplicantId, isActive: true },
+        },
         roadUsePermit: {
           create: expect.objectContaining({
             isEvent: false,
@@ -171,11 +173,12 @@ describe('RoadPermitService', () => {
     },
   );
 
-  it('maps an event permit and omits a blank applicant address', async () => {
+  it('maps an event permit using the configured development applicant', async () => {
+    const uuid = 'fb2e0cd3-a79b-45ed-a6fa-19f82ad03dcf';
+    vi.stubEnv('DEV_PROFILE_APPLICANT_ID', uuid);
     const eventApplication = {
       ...application,
       usageDetails: { ...application.usageDetails, usage: 'Arrangement' },
-      applicant: { ...application.applicant, address1: ' ' },
     };
     await service.submit('permit-1', eventApplication);
 
@@ -183,7 +186,7 @@ describe('RoadPermitService', () => {
       'permit-1',
       expect.objectContaining({
         type: ApplicationType.RoadUsePermitEvent,
-        roadPermitApplicant: expect.objectContaining({ address: null }),
+        applicant: { connect: { uuid, isActive: true } },
         roadUsePermit: {
           create: expect.objectContaining({
             isEvent: true,
