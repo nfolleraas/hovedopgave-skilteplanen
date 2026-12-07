@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { municipality } from './municipality.fixture';
+import { mockAddressSearch, municipality } from './municipality.fixture';
 
 test('persists a new municipality through the API' /**
  * Creates a municipality through the browser and verifies the API response.
@@ -29,26 +29,7 @@ test('persists a new municipality through the API' /**
   const addressLabel = 'Vestergade 2, 5000 Odense C';
 
   try {
-    await page.route(
-      'https://adressevaelger.dk/husnumre/soeg?*' /**
-       * Supplies the selectable address fixture.
-       * @param route - The intercepted address request
-       * @returns A promise that resolves after sending the suggestion
-       */,
-      (route) =>
-        route.fulfill({
-          json: {
-            status: 'ok',
-            fund: [
-              {
-                id: municipality.addressId,
-                titel: addressLabel,
-                type: 'husnummer',
-              },
-            ],
-          },
-        }),
-    );
+    await mockAddressSearch(page);
 
     await page.goto('/admin/kommuner/opret');
     await page.getByRole('textbox', { name: 'Kommunens navn' }).fill(name);
@@ -61,6 +42,9 @@ test('persists a new municipality through the API' /**
     await email.fill(initialEmail);
     await page.getByRole('combobox', { name: 'Adresse' }).fill('Vestergade 2');
     await page.getByRole('option', { name: addressLabel }).click();
+    await expect(
+      page.getByRole('combobox', { name: 'Adresse' }),
+    ).toHaveAccessibleDescription('Skriv mindst 3 tegn for at søge.');
 
     const createdResponse = page.waitForResponse(
       /**

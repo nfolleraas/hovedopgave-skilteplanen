@@ -10,16 +10,15 @@ import {
 import type { ChangeEvent, FormEvent, ReactElement } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { VerifiedAddress } from '../../api/addresses.api.js';
 import {
   createMunicipality,
   MunicipalityRequestError,
   MunicipalityValidationError,
 } from '../../api/municipalities.api.js';
-import type { AddressSuggestion } from '../../api/municipality-addresses.api.js';
-import AddressAutocomplete from '../../components/address/address-autocomplete.js';
-import { parseAddress } from '../../components/address/address-parser.js';
 import AdminLayout from '../../components/layout/app-shell/admin-layout.js';
 import MunicipalityContactFields from '../../components/municipality/municipality-contact-fields.js';
+import { AddressSearch } from '../../components/ui/address-search/address-search.js';
 import type { CreateMunicipality } from '../../types/municipality.types.js';
 
 const initialValues: CreateMunicipality = {
@@ -111,21 +110,13 @@ export default function CreateMunicipalityPage(): ReactElement {
   }
 
   /**
-   * Stores the selected address or clears it if it cannot be parsed.
-   * @param suggestion - The active address suggestion, if any
+   * Stores the verified address or clears the draft address.
+   * @param address - The resolved address, if a house number is selected
    * @returns Nothing
    */
-  function handleAddressChange(suggestion: AddressSuggestion | null): void {
+  function handleAddressChange(address: VerifiedAddress | null): void {
     setAddressError(false);
-    try {
-      updateField(
-        'address',
-        suggestion ? parseAddress(suggestion) : initialValues.address,
-      );
-    } catch {
-      setAddressError(true);
-      updateField('address', initialValues.address);
-    }
+    updateField('address', address ?? initialValues.address);
   }
 
   /**
@@ -279,8 +270,9 @@ export default function CreateMunicipalityPage(): ReactElement {
             </Box>
 
             <Box>
-              <AddressAutocomplete
-                errorMessage={
+              <AddressSearch
+                disabled={saving}
+                error={
                   addressError || validation === 'invalidAddress'
                     ? t('municipality.create.addressError')
                     : validation === 'invalidPostalCode'

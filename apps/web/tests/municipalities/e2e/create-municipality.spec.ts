@@ -1,31 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { municipality } from './municipality.fixture';
+import { mockAddressSearch, municipality } from './municipality.fixture';
 
 test('creates a municipality from the administrator form' /**
  * Checks validation, save errors, and successful submission in the administrator form.
  * @param options - The Playwright fixtures
  * @returns A promise that resolves after the browser assertions
  */, async ({ page }) => {
-  await page.route(
-    'https://adressevaelger.dk/husnumre/soeg?*' /**
-     * Supplies the selectable address fixture.
-     * @param route - The intercepted address request
-     * @returns A promise that resolves after sending the suggestion
-     */,
-    (route) =>
-      route.fulfill({
-        json: {
-          status: 'ok',
-          fund: [
-            {
-              id: municipality.addressId,
-              titel: 'Vestergade 2, 5000 Odense C',
-              type: 'husnummer',
-            },
-          ],
-        },
-      }),
-  );
+  await mockAddressSearch(page);
 
   await page.route(
     '**/api/municipalities' /**
@@ -108,6 +89,9 @@ test('creates a municipality from the administrator form' /**
   await page
     .getByRole('option', { name: 'Vestergade 2, 5000 Odense C' })
     .click();
+  await expect(address).toHaveAccessibleDescription(
+    'Skriv mindst 3 tegn for at søge.',
+  );
 
   const save = page.getByRole('button', { name: 'Gem kommune' });
   await save.click();
