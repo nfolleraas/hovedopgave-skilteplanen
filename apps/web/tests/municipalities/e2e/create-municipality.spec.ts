@@ -140,7 +140,7 @@ test('creates a municipality from the administrator form' /**
   );
   await save.click();
   await expect(email).toHaveAccessibleDescription(
-    'Den angivne e-mailadresse kan ikke bruges. Indtast en anden e-mailadresse.',
+    'E-mailadressen bruges allerede af en anden kommune.',
   );
   await expect(name).toHaveValue(municipality.name);
 
