@@ -1,24 +1,39 @@
 import { expect, test } from '@playwright/test';
 import { municipality } from './municipality.fixture';
 
-test('creates a municipality from the administrator form', async ({ page }) => {
-  await page.route('https://adressevaelger.dk/husnumre/soeg?*', (route) =>
-    route.fulfill({
-      json: {
-        status: 'ok',
-        fund: [
-          {
-            id: municipality.addressId,
-            titel: 'Vestergade 2, 5000 Odense C',
-            type: 'husnummer',
-          },
-        ],
-      },
-    }),
+test('creates a municipality from the administrator form' /**
+ * Checks validation, save errors, and successful submission in the administrator form.
+ * @param options - The Playwright fixtures
+ * @returns A promise that resolves after the browser assertions
+ */, async ({ page }) => {
+  await page.route(
+    'https://adressevaelger.dk/husnumre/soeg?*' /**
+     * Supplies the selectable address fixture.
+     * @param route - The intercepted address request
+     * @returns A promise that resolves after sending the suggestion
+     */,
+    (route) =>
+      route.fulfill({
+        json: {
+          status: 'ok',
+          fund: [
+            {
+              id: municipality.addressId,
+              titel: 'Vestergade 2, 5000 Odense C',
+              type: 'husnummer',
+            },
+          ],
+        },
+      }),
   );
 
-  await page.route('**/api/municipalities', (route) =>
-    route.fulfill({ status: 503 }),
+  await page.route(
+    '**/api/municipalities' /**
+     * Simulates a temporary API outage.
+     * @param route - The intercepted save request
+     * @returns A promise that resolves after sending the error
+     */,
+    (route) => route.fulfill({ status: 503 }),
   );
 
   await page.goto('/admin/kommuner/opret');
@@ -37,13 +52,25 @@ test('creates a municipality from the administrator form', async ({ page }) => {
     await name.fill(invalidName);
     expect(
       await name.evaluate(
+        /**
+         * Checks whether the name violates the input pattern.
+         * @param input - The municipality name input
+         * @returns Whether the input pattern rejects the value
+         */
         (input: HTMLInputElement) => input.validity.patternMismatch,
       ),
     ).toBe(true);
   }
   await name.fill('Ærø Kommune');
   expect(
-    await name.evaluate((input: HTMLInputElement) => input.validity.valid),
+    await name.evaluate(
+      /**
+       * Reads the browser validation state for the field.
+       * @param input - The form input
+       * @returns Whether the current field value is valid
+       */
+      (input: HTMLInputElement) => input.validity.valid,
+    ),
   ).toBe(true);
   await name.fill(municipality.name);
   await region.click();
@@ -55,12 +82,26 @@ test('creates a municipality from the administrator form', async ({ page }) => {
   for (const invalidEmail of ['kontakt😊@example.dk', 'kontakt@example']) {
     await email.fill(invalidEmail);
     expect(
-      await email.evaluate((input: HTMLInputElement) => input.validity.valid),
+      await email.evaluate(
+        /**
+         * Reads the browser validation state for the field.
+         * @param input - The form input
+         * @returns Whether the current field value is valid
+         */
+        (input: HTMLInputElement) => input.validity.valid,
+      ),
     ).toBe(false);
   }
   await email.fill('kontakt+test@post.example.dk');
   expect(
-    await email.evaluate((input: HTMLInputElement) => input.validity.valid),
+    await email.evaluate(
+      /**
+       * Reads the browser validation state for the field.
+       * @param input - The form input
+       * @returns Whether the current field value is valid
+       */
+      (input: HTMLInputElement) => input.validity.valid,
+    ),
   ).toBe(true);
   await email.fill(municipality.email);
   await address.fill('Vestergade 2');
@@ -75,8 +116,13 @@ test('creates a municipality from the administrator form', async ({ page }) => {
   );
   await expect(email).toHaveValue(municipality.email);
 
-  await page.route('**/api/municipalities', (route) =>
-    route.fulfill({ status: 409, json: { code: 'nameInUse' } }),
+  await page.route(
+    '**/api/municipalities' /**
+     * Simulates a duplicate municipality name.
+     * @param route - The intercepted save request
+     * @returns A promise that resolves after sending the conflict
+     */,
+    (route) => route.fulfill({ status: 409, json: { code: 'nameInUse' } }),
   );
   await save.click();
   await expect(name).toHaveAccessibleDescription(
@@ -84,8 +130,13 @@ test('creates a municipality from the administrator form', async ({ page }) => {
   );
   await expect(address).toHaveValue('Vestergade 2, 5000 Odense C');
 
-  await page.route('**/api/municipalities', (route) =>
-    route.fulfill({ status: 409, json: { code: 'emailInUse' } }),
+  await page.route(
+    '**/api/municipalities' /**
+     * Simulates a duplicate email address.
+     * @param route - The intercepted save request
+     * @returns A promise that resolves after sending the conflict
+     */,
+    (route) => route.fulfill({ status: 409, json: { code: 'emailInUse' } }),
   );
   await save.click();
   await expect(email).toHaveAccessibleDescription(
@@ -93,10 +144,20 @@ test('creates a municipality from the administrator form', async ({ page }) => {
   );
   await expect(name).toHaveValue(municipality.name);
 
-  await page.route('**/api/municipalities', (route) =>
-    route.fulfill({ status: 201, json: municipality }),
+  await page.route(
+    '**/api/municipalities' /**
+     * Returns the saved municipality fixture.
+     * @param route - The intercepted save request
+     * @returns A promise that resolves after sending the saved record
+     */,
+    (route) => route.fulfill({ status: 201, json: municipality }),
   );
   const requestPromise = page.waitForRequest(
+    /**
+     * Matches the outgoing municipality creation request.
+     * @param request - A browser request
+     * @returns Whether this is the create request
+     */
     (request) =>
       request.method() === 'POST' &&
       request.url().endsWith('/api/municipalities'),
