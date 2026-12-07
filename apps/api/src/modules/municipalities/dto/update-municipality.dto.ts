@@ -1,15 +1,30 @@
-import { Allow } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsObject,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from 'class-validator';
+import { MunicipalityAddressDto } from './municipality-address.dto.js';
 
 export class UpdateMunicipalityDto {
-  @Allow()
-  email!: string;
-  @Allow()
-  phoneNumber!: string;
-  @Allow()
-  address!: {
-    street: string;
-    houseNumber: string;
-    postalCode: string;
-    city: string;
-  };
+  @IsOptional()
+  @IsString()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  phoneNumber?: string;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(
+    /**
+     * Supplies the class for transforming and validating the nested address.
+     * @returns The municipality address DTO class
+     */
+    () => MunicipalityAddressDto,
+  )
+  address?: MunicipalityAddressDto;
 }

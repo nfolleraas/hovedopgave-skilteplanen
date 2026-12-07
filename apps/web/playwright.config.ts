@@ -3,8 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = 'http://127.0.0.1:4173';
 const apiURL = 'http://127.0.0.1:4300';
-const e2eDatabaseURL = process.env.E2E_DATABASE_URL;
-const databaseURL = e2eDatabaseURL ?? process.env.DATABASE_URL;
+const databaseURL = process.env.DATABASE_URL;
 const applicantApiPort = Number(process.env.PLAYWRIGHT_API_PORT ?? '3190');
 const applicantWebPort = Number(process.env.PLAYWRIGHT_WEB_PORT ?? '5190');
 const applicantApiURL = `http://127.0.0.1:${applicantApiPort}`;
@@ -22,9 +21,12 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   projects: [
     {
-      name: 'municipalities',
-      testDir: './tests/municipalities/e2e',
-      fullyParallel: false,
+      name: 'chromium-da',
+      testDir: '.',
+      testMatch: [
+        'tests/municipalities/e2e/*.spec.ts',
+        'tests/case-workers/e2e/*.spec.ts',
+      ],
       use: { ...devices['Desktop Chrome'], locale: 'da-DK' },
     },
     {
@@ -64,8 +66,9 @@ export default defineConfig({
       testIgnore: [
         '**/actors/**',
         '**/applicants/e2e/**',
-        '**/municipalities/**',
         '**/navigation/**',
+        '**/case-workers/**',
+        '**/municipalities/**',
       ],
       use: {
         ...devices['Desktop Chrome'],
@@ -81,10 +84,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: e2eDatabaseURL
-        ? 'bun run build && bun run db:deploy && bun run db:seed && bun run start:prod'
-        : 'bun run start',
-      cwd: fileURLToPath(new URL('../api/', import.meta.url)),
+      command: 'bun run --cwd ../api start',
       env: { DATABASE_URL: databaseURL, NODE_ENV: 'development', PORT: '4300' },
       timeout: 120_000,
       url: `${apiURL}/api/health`,

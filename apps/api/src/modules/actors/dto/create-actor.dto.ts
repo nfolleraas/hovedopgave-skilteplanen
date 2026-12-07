@@ -4,7 +4,6 @@ import {
   IsEmail,
   IsEnum,
   IsObject,
-  IsOptional,
   IsString,
   Matches,
   ValidateIf,
@@ -12,7 +11,6 @@ import {
 } from 'class-validator';
 import { ActorRole } from '../../../generated/prisma/enums.js';
 import { CreateAddressDto } from '../../address/dto/create-address.dto.js';
-import { CreateContactPersonDto } from '../../contact-person/dto/create-contact-person.dto.js';
 
 export class CreateActorDto {
   @IsString()
@@ -52,9 +50,4 @@ export class CreateActorDto {
   @ValidateNested()
   @Type(() => CreateAddressDto)
   address!: CreateAddressDto;
-
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => CreateContactPersonDto)
-  contactPerson?: CreateContactPersonDto;
 }

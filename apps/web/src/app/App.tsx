@@ -1,7 +1,7 @@
 import { Button, Container, Typography } from '@mui/material';
 import { type ReactElement, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet, useLocation, useRouteError } from 'react-router';
+import { matchPath, Outlet, useLocation, useRouteError } from 'react-router';
 import Footer from '../components/layout/footer/footer.js';
 import Navbar from '../components/layout/navbar/navbar.js';
 import { reportError } from '../lib/report-error.js';
@@ -60,11 +60,17 @@ export default function App(): ReactElement {
     pathname === routes.createPrivateApplicant ||
     pathname === routes.createBusinessApplicant;
   const previousPath = useRef(pathname);
+  const isCaseWorkerPage =
+    matchPath(routes.caseworkerMunicipality, pathname) !== null ||
+    matchPath(routes.caseWorkerList, pathname) !== null ||
+    matchPath(routes.updateMunicipality, pathname) !== null;
   const hasSkipTarget =
+    isCaseWorkerPage ||
     pathname === routes.home ||
     pathname === routes.application ||
     pathname === routes.profile ||
-    pathname === routes.createRoadPermit;
+    pathname === routes.createRoadPermit ||
+    isCreateApplicantPage;
 
   useEffect(() => {
     if (previousPath.current !== pathname && hasSkipTarget) {
@@ -83,7 +89,7 @@ export default function App(): ReactElement {
           {t('navigation.skipToMain')}
         </a>
       )}
-      {!isCreateApplicantPage && <Navbar />}
+      <Navbar />
       <Outlet />
       {!isCreateApplicantPage && <Footer />}
     </>

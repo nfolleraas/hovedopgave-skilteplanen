@@ -6,31 +6,41 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
+import { CaseWorkersService } from '../case-workers/case-workers.service.js';
+import { LocalDemoGuard } from '../case-workers/local-demo.guard.js';
 import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
 import type { MunicipalityWithAddress } from './municipalities.repository.js';
 import { MunicipalitiesService } from './municipalities.service.js';
 
+@UseGuards(LocalDemoGuard)
 @Controller('municipalities')
 export class MunicipalitiesController {
   /**
    * Connects the HTTP routes to the service that validates and saves
    * municipality details.
-   * @param municipalitiesService - Service for municipality reads and writes.
+   * @param municipalitiesService - The municipality use-case service
+   * @param caseWorkersService - The service that checks municipality access
+   * @returns Nothing
    */
-  constructor(private readonly municipalitiesService: MunicipalitiesService) {}
+  constructor(
+    private readonly municipalitiesService: MunicipalitiesService,
+    private readonly caseWorkersService: CaseWorkersService,
+  ) {}
 
   /**
-   * Returns the municipality and its address for the ID in the route. Returns
-   * HTTP 404 when the municipality cannot be found.
-   * @param id - Municipality identifier from the route.
-   * @returns The municipality and its address.
+   * Returns the superuser’s municipality and address for the ID in the route.
+   * Returns HTTP 404 for municipality IDs outside the superuser’s scope.
+   * @param id - The municipality identifier
+   * @returns The authorized municipality with its address
    */
   @Get(':id')
-  findById(
+  async findById(
     @Param('id', ParseIntPipe) id: number,
   ): Promise<MunicipalityWithAddress> {
+    await this.caseWorkersService.requireOwnMunicipality(id);
     return this.municipalitiesService.findById(id);
   }
 
@@ -48,16 +58,19 @@ export class MunicipalitiesController {
   }
 
   /**
-   * Updates the municipality’s email address, phone number, and address.
-   * @param id - Municipality identifier from the route.
-   * @param data - Editable fields from the request body.
-   * @returns The saved municipality and its address.
+   * Updates the contact details and address of the superuser’s municipality.
+   * Returns the saved municipality details.
+   * @param id - The municipality identifier
+   * @param data - The submitted contact details and address
+   * @returns The saved municipality with its address
    */
   @Patch(':id')
-  update(
+  async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() data: UpdateMunicipalityDto,
   ): Promise<MunicipalityWithAddress> {
-    return this.municipalitiesService.update(id, data);
+    const employeeNumber =
+      await this.caseWorkersService.requireOwnMunicipality(id);
+    return this.municipalitiesService.update(id, data, employeeNumber);
   }
 }

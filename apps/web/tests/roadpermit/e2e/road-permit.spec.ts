@@ -267,6 +267,16 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await expect(
     page.getByRole('button', { name: 'Test Contact', exact: true }),
   ).toBeVisible();
+  // A contact person belongs to an actor; the actor's card starts collapsed.
+  await page.getByRole('button', { name: 'Test Contact', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Create contact at Test Contact' })
+    .click();
+  await page.getByLabel(/^name\b/i).fill('Site Contact');
+  await page.getByLabel('Phone number').fill('87654321');
+  await page.getByLabel(/^email\b/i).fill('site@example.com');
+  await page.getByRole('button', { name: 'Save contact person' }).click();
+  await expect(page.getByText('Site Contact').first()).toBeVisible();
   await next.click();
 
   await page.getByRole('combobox', { name: 'Traffic changes' }).click();
@@ -314,7 +324,9 @@ test('validates, reviews and submits a road permit against its existing draft', 
   ).toBeVisible();
   await expect(page.getByText('Nov 16, 2030')).toBeVisible();
   await expect(page.getByText('Road work on Parkvej')).toBeVisible();
-  await expect(page.getByText('Test Contact')).toBeVisible();
+  // The actor, and its contact person in the contact persons table.
+  await expect(page.getByText('Test Contact').first()).toBeVisible();
+  await expect(page.getByText('Site Contact')).toBeVisible();
   await expect(page.getByText('Stopping and parking')).toBeVisible();
   await expect(
     page

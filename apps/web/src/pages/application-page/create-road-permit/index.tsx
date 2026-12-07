@@ -37,8 +37,8 @@ import {
   type RoadMarkingDetails,
   type UsageDetails,
 } from './formTypes';
-import { ActorsSection } from './pages/ActorsSection';
 import { ChooseMunicipalityAndTitlePage } from './pages/ChooseMunicipalityAndTitlePage';
+import { ContactPersonsPage } from './pages/ContactPersonsPage';
 import { MaterialsPage } from './pages/MaterialsPage';
 import { RoadMarkingPage } from './pages/RoadMarkingPage';
 import { SummaryAndSubmissionPage } from './pages/SummaryAndSubmissionPage';
@@ -48,6 +48,7 @@ import type {
   RoadPermitDraft,
   RoadPermitDraftSnapshot,
 } from './RoadPermitApplication.types';
+import { useContactPersons } from './useContactPersons';
 import { exampleApplicant, useRoadPermitWrites } from './useRoadPermitWrites';
 import { useUnsavedDraftNavigation } from './useUnsavedDraftNavigation';
 import {
@@ -212,6 +213,8 @@ function RoadPermitForm({
     ...draft.usageDetails,
   });
   const actorContext = useApplicationActors(caseNumber);
+  // Contact persons are saved one by one through their own API.
+  const contacts = useContactPersons(caseNumber, actorContext);
   const [roadMarking, setRoadMarking] = useState<RoadMarkingDetails>({
     trafficChanges: [],
     accessWays: '',
@@ -310,6 +313,7 @@ function RoadPermitForm({
     : actorContext.loadFailed
       ? t('permit.actors.loadError')
       : undefined;
+  const contactErrors = actorError ? [actorError] : contacts.errors;
   const materialErrors = getValidationErrors({
     materials: materials.length
       ? undefined
@@ -384,11 +388,12 @@ function RoadPermitForm({
     {
       id: 'actors',
       label: t('actors.title'),
-      validationErrors: actorError ? [actorError] : [],
+      validationErrors: contactErrors,
       content: (
-        <ActorsSection
+        <ContactPersonsPage
+          actorContext={actorContext}
           applicationType={applicationType}
-          context={actorContext}
+          contacts={contacts}
         />
       ),
     },
@@ -435,6 +440,7 @@ function RoadPermitForm({
           }}
           confirmationError={showErrors ? confirmationError : undefined}
           confirmed={confirmed}
+          contactPersons={contacts.rows}
           documentsState={documentsState}
           materials={materials}
           municipalityName={municipalityName}
@@ -451,6 +457,7 @@ function RoadPermitForm({
                   municipality: municipalityErrors,
                   usage: usageErrors,
                   actors: actorError,
+                  contact: contacts.errors,
                   materials: materialErrors,
                   trafficChange: trafficChangeError,
                   trafficMeasure: trafficMeasureError,

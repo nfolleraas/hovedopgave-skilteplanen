@@ -57,8 +57,7 @@ export default function MunicipalityContactFields({
     <>
       <PhoneNumberField
         disabled={disabled}
-        error={phoneError !== undefined}
-        helperText={phoneError}
+        errorMessage={phoneError}
         onChange={onPhoneNumberChange}
         value={phoneNumber}
       />

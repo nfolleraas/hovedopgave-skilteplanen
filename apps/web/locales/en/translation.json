@@ -8,13 +8,8 @@
     "addressPlaceholder": "Street, number, postal code and city",
     "addressSearchHint": "Enter at least 3 characters to search.",
     "addressSearching": "Searching for addresses…",
-    "contactEmail": "Email: {{email}}",
-    "contactPhone": "Phone number: {{phoneNumber}}",
     "contacts": "Contact persons",
     "create": "Create actor",
-    "createContact": "Create contact",
-    "createContactHint": "Contact creation is coming later.",
-    "createContactLabel": "Create contact for {{name}}",
     "cvrLookupHint": "Confirm the CVR number to retrieve the company details.",
     "cvrLookupSearch": "Search",
     "cvrNumber": "CVR number",
@@ -47,6 +42,9 @@
     "title": "Actor",
     "update": "Update",
     "updateLabel": "Update {{name}}"
+  },
+  "address": {
+    "label": "Address"
   },
   "applicantRegistration": {
     "businessTitle": "Register as a business applicant",
@@ -102,6 +100,9 @@
     },
     "title": "Choose an application type",
     "unavailable": "Coming later"
+  },
+  "applicationWizard": {
+    "caseNotFound": "The application was not found."
   },
   "areas": {
     "addManually": "+ Add road manually",
@@ -209,9 +210,125 @@
       "title": "Save changes?"
     }
   },
+  "caseworker": {
+    "management": {
+      "actions": "Actions",
+      "cancel": "Cancel",
+      "create": "Create caseworker",
+      "created": "Caseworker {{name}} has been created.",
+      "delete": "Delete",
+      "deleteNamed": "Delete {{name}}",
+      "deleted": "Caseworker {{name}} has been deleted.",
+      "deleting": "Deleting…",
+      "deleteConfirmation": "Are you sure you want to delete {{name}}?",
+      "deleteConflict": "The caseworker cannot be deleted because it would violate a rule.",
+      "deleteForbidden": "You are not allowed to delete this caseworker.",
+      "deleteSave": "Could not delete the caseworker. Try again.",
+      "deleteTitle": "Delete caseworker",
+      "duplicateEmail": "The email address is already in use.",
+      "duplicateEmployeeNumber": "The employee number is already in use.",
+      "email": "Email",
+      "employeeNumber": "Employee number",
+      "employeeNumberHelp": "Use 1–10 letters (A–Z) or digits.",
+      "empty": "There are no caseworkers in this municipality.",
+      "grantSuperUser": "Grant superuser permissions",
+      "invalidEmail": "Enter a valid email address.",
+      "invalidName": "Enter a name using letters, spaces, hyphens or apostrophes.",
+      "invalidPassword": "Enter a password. It must not be too long.",
+      "invalidPhoneNumber": "Enter exactly 8 digits.",
+      "lastSuperUser": "The municipality must have at least one superuser.",
+      "loadError": "Could not load the caseworkers for this municipality.",
+      "loading": "Loading caseworkers…",
+      "name": "Name",
+      "no": "No",
+      "password": "Temporary password",
+      "phoneNumber": "Phone number",
+      "retry": "Try again",
+      "save": "Save changes",
+      "saveError": "Could not create the caseworker. Try again.",
+      "saveForbidden": "You must be a superuser to save caseworkers.",
+      "saveNotFound": "The caseworker no longer exists. Close the form and reload the list.",
+      "saveUnavailable": "The API could not identify the active caseworker. Check the development configuration.",
+      "saving": "Creating…",
+      "submit": "Create",
+      "superUser": "Superuser",
+      "title": "Caseworkers",
+      "update": "Update caseworker",
+      "updateAction": "Update",
+      "updateNamed": "Update {{name}}",
+      "updated": "{{name}} has been updated.",
+      "updateSaveError": "Could not update the caseworker. Try again.",
+      "yes": "Yes"
+    },
+    "openMenu": "Open caseworker menu",
+    "title": "Caseworker area"
+  },
   "common": {
-    "brandName": "Skilteplanen",
-    "skipToContent": "Skip to main content"
+    "brandName": "Skilteplanen"
+  },
+  "contacts": {
+    "actorNotFound": "The actor is no longer on the application. Reload the page.",
+    "addContact": "Create contact",
+    "addContactFor": "Create contact at {{name}}",
+    "alreadyDeleted": "The contact person {{name}} had already been deleted.",
+    "cancel": "Cancel",
+    "cannotSaveYet": "The contact person cannot be saved yet. Correct the fields marked in red.",
+    "created": "The contact person {{name}} has been created.",
+    "delete": "Delete",
+    "deleteContactFor": "Delete {{name}}",
+    "deleteDialog": {
+      "confirm": "Delete",
+      "title": "Delete contact person?",
+      "warning": "The contact person is deleted from the application and cannot be restored."
+    },
+    "deleteError": "The contact person could not be deleted. Try again later or contact support.",
+    "deleted": "The contact person {{name}} has been deleted.",
+    "duplicate": "The phone number or email is already used by another contact person on the application.",
+    "edit": "Edit",
+    "editContactFor": "Edit {{name}}",
+    "editTitle": "Edit contact person",
+    "emailLine": "Email: {{email}}",
+    "errors": {
+      "availability": {
+        "required": "Choose an availability"
+      },
+      "email": {
+        "email": "Enter a valid email address, e.g. name@company.dk",
+        "required": "Enter an email address"
+      },
+      "name": {
+        "name": "The name may only contain letters, spaces, hyphens and apostrophes",
+        "required": "Enter a name"
+      },
+      "phoneNumber": {
+        "phoneNumber": "The phone number must be 8 digits",
+        "required": "Enter a phone number"
+      }
+    },
+    "fields": {
+      "availability": "Availability",
+      "email": "Email",
+      "name": "Name",
+      "phoneNumber": "Phone number"
+    },
+    "intro": "Add the people the municipality can contact about the application. There must be at least one contact person.",
+    "lastContactError": "The application must have at least one contact person. Create a new contact person before you delete this one.",
+    "newContact": "New contact person",
+    "notEditable": "Contact persons can only be changed while the application is a draft or requires changes.",
+    "notFound": "The contact person no longer exists. It may have been deleted in another tab. Reload the page.",
+    "openInForm": "Being edited in the form",
+    "phoneLine": "Phone number: {{phone}}",
+    "rejectedByServer": "The details were rejected. Check the fields and try again.",
+    "save": "Save contact person",
+    "saveChanges": "Save changes",
+    "saveError": "The contact person could not be saved. Try again later or contact support.",
+    "unsavedDialog": {
+      "discard": "Discard changes",
+      "save": "Save",
+      "text": "{{contact}} has unsaved changes.",
+      "title": "Save the changes?"
+    },
+    "updated": "The changes to {{name}} have been saved."
   },
   "dialogs": {
     "deleteConfirmation": {
@@ -296,7 +413,6 @@
     "title": "Log in"
   },
   "mapStep": {
-    "cannotFindRoad": "Can't find the road?",
     "noResults": "No roads found",
     "ownershipRequired": "Choose whether the road is a municipal road or a private road.",
     "resultCount_one": "{{count}} road found. Use the up and down arrows and press Enter to choose a road.",
@@ -309,6 +425,51 @@
     "showPostalDistricts": "Select to see postal districts",
     "title": "Map"
   },
+  "municipality": {
+    "update": {
+      "title": "Update municipality details",
+      "loadError": "Could not load the municipality. Check the URL or try again.",
+      "notFound": "The municipality could not be found. Go back and select it again.",
+      "loadConnectionError": "This page could not connect to the system. Reload in a moment to retrieve the municipality details.",
+      "loadResponseError": "The system returned incomplete municipality details. Reload the page. Contact support if the problem persists.",
+      "loading": "Loading municipality details…",
+      "connectionError": "Could not save your changes because of a connection problem. Try again in a moment.",
+      "saveResponseError": "The system returned an incomplete response. Check the saved municipality details in a new tab before trying again.",
+      "invalidEmail": "Enter a valid email address.",
+      "emailInUse": "The email address is already used by another municipality.",
+      "phoneNumberInUse": "The phone number is already used by another municipality.",
+      "invalidPhoneNumber": "The phone number must contain 8 digits.",
+      "invalidPostalCode": "Select an address with a 4-digit postal code.",
+      "success": "Municipality details have been saved.",
+      "saveError": "Could not save the changes. Try again.",
+      "noChanges": "There are no changes to save.",
+      "saving": "Saving…",
+      "save": "Save changes",
+      "addressError": "Select a valid address with a house number.",
+      "cancel": "Cancel",
+      "email": "Email",
+      "phoneNumber": "Phone number"
+    },
+    "create": {
+      "title": "Create municipality",
+      "phoneNumber": "Phone number",
+      "email": "Email",
+      "invalidName": "Enter the municipality name using letters and spaces.",
+      "nameInUse": "A municipality with this name already exists. Open the existing municipality to edit its details.",
+      "invalidRegion": "Select the municipality’s region from the list.",
+      "addressError": "Search for the street and house number, then select the full address from the list.",
+      "cancel": "Cancel",
+      "connectionError": "Could not create the municipality because of a connection problem. Try again in a moment.",
+      "saveResponseError": "The system returned an incomplete response. Check whether the municipality already exists before trying again.",
+      "saveUnavailable": "The system could not find the municipality creation function. Reload the page. Contact support if the problem persists.",
+      "error": "The system could not confirm creation. Your entries are still in the form. Contact support if the problem persists.",
+      "success": "Municipality created successfully",
+      "name": "Municipality name",
+      "nameFormat": "Use only letters and spaces between words.",
+      "region": "Region",
+      "save": "Save municipality"
+    }
+  },
   "navigation": {
     "application": "Application",
     "danish": "Danish",
@@ -319,8 +480,7 @@
     "openUserMenu": "Open user menu",
     "profile": "Profile",
     "settings": "Settings",
-    "skipToMain": "Skip to main content",
-    "skipToContent": "Skip to main content"
+    "skipToMain": "Skip to main content"
   },
   "notFound": {
     "title": "Page not found"
@@ -338,6 +498,16 @@
     "actors": {
       "loadError": "Actors could not be loaded. Retry in step 4.",
       "loading": "Loading actors…"
+    },
+    "contact": {
+      "actor": "Company",
+      "availability": "Availability",
+      "email": "Email",
+      "loadError": "The contact persons could not be loaded.",
+      "loading": "Loading contact persons…",
+      "name": "Name",
+      "phone": "Phone number",
+      "retry": "Try again"
     },
     "draft": {
       "backToApplications": "Back to applications",
@@ -360,6 +530,8 @@
     "errors": {
       "city": "Enter a city.",
       "confirmation": "Confirm the information before submitting the application.",
+      "contactRequired": "Add at least one contact person.",
+      "contactUnsaved": "Save or cancel the open contact person.",
       "dateOrder": "The end date cannot be before the start date.",
       "endDate": "Select an end date.",
       "heading": "Fix the following before continuing",
@@ -628,12 +800,15 @@
     "close": "Close preview",
     "openInNewTab": "Open in a new tab"
   },
-  "address": {
-    "lookupError": "The address search is not responding. Try searching again in a moment.",
-    "noOptions": "No suggestions. Try a street, house number and postal code.",
-    "help": "Select an address or a street suggestion.",
-    "label": "Address",
-    "placeholder": "Search for an address…"
+  "wizard": {
+    "enums": {
+      "Availability": {
+        "AllDay": "24 hours",
+        "Day": "Day",
+        "Evening": "Evening",
+        "Night": "Night"
+      }
+    }
   },
   "admin": {
     "openMenu": "Open administration menu",
@@ -641,50 +816,5 @@
     "users": "Users",
     "caseworkers": "Caseworkers",
     "title": "Administration"
-  },
-  "caseworker": {
-    "title": "Caseworker area",
-    "openMenu": "Open caseworker menu"
-  },
-  "municipality": {
-    "create": {
-      "title": "Create municipality",
-      "phoneNumber": "Phone number",
-      "email": "Email",
-      "invalidName": "Enter the municipality name using letters and spaces.",
-      "nameInUse": "A municipality with this name already exists. Open the existing municipality to edit its details.",
-      "invalidRegion": "Select the municipality’s region from the list.",
-      "addressError": "Search for the street and house number, then select the full address from the list.",
-      "cancel": "Cancel",
-      "connectionError": "Could not create the municipality because of a connection problem. Try again in a moment.",
-      "saveResponseError": "The system returned an incomplete response. Check whether the municipality already exists before trying again.",
-      "saveUnavailable": "The system could not find the municipality creation function. Reload the page. Contact support if the problem persists.",
-      "error": "The system could not confirm creation. Your entries are still in the form. Contact support if the problem persists.",
-      "success": "Municipality created successfully",
-      "name": "Municipality name",
-      "nameFormat": "Use only letters and spaces between words.",
-      "region": "Region",
-      "save": "Save municipality"
-    },
-    "update": {
-      "title": "Update municipality details",
-      "loadError": "The system could not display the municipality details. Reload the page. Contact support if the problem persists.",
-      "notFound": "The municipality could not be found. Go back and select it again.",
-      "loadConnectionError": "This page could not connect to the system. Reload in a moment to retrieve the municipality details.",
-      "loadResponseError": "The system returned incomplete municipality details. Reload the page. Contact support if the problem persists.",
-      "loading": "Loading municipality details…",
-      "connectionError": "Could not save your changes because of a connection problem. Try again in a moment.",
-      "saveResponseError": "The system returned an incomplete response. Check the saved municipality details in a new tab before trying again.",
-      "invalidEmail": "Enter an email address such as contact@municipality.dk.",
-      "emailInUse": "This email address cannot be used. Enter a different email address.",
-      "phoneNumberInUse": "Another municipality already uses this phone number. Enter a different phone number.",
-      "invalidPhoneNumber": "Enter the municipality’s phone number using exactly 8 digits.",
-      "invalidPostalCode": "Select an address with a 4-digit postal code.",
-      "success": "Municipality details have been saved.",
-      "saveError": "The system could not confirm that your changes were saved. Your entries are still in the form. Contact support if the problem persists.",
-      "noChanges": "There are no changes to save.",
-      "saving": "Saving…",
-      "save": "Save changes"
-    }
   }
 }

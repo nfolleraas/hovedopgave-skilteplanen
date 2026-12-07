@@ -17,7 +17,8 @@ export class MunicipalitiesService {
   /**
    * Receives the repository that performs database operations for
    * municipalities.
-   * @param municipalitiesRepository - Persistence for municipalities.
+   * @param municipalitiesRepository - The municipality data repository
+   * @returns Nothing
    */
   constructor(
     private readonly municipalitiesRepository: MunicipalitiesRepository,
@@ -25,9 +26,8 @@ export class MunicipalitiesService {
 
   /**
    * Looks up the municipality and includes its address.
-   * @param id - Identifier of the requested municipality.
-   * @returns The municipality and its address.
-   *
+   * @param id - The municipality identifier
+   * @returns The municipality with its address
    * @throws NotFoundException if the ID does not match a municipality.
    */
   async findById(id: number): Promise<MunicipalityWithAddress> {
@@ -64,30 +64,27 @@ export class MunicipalitiesService {
 
   /**
    * Validates the contact details and address and checks that the municipality
-   * exists before updating it.
-   * @param id - Identifier of the municipality to update.
-   * @param data - Editable fields to save.
-   * @returns The saved municipality and its address.
+   * exists before updating it. Returns the saved record.
+   * @param id - The municipality identifier
+   * @param data - The submitted contact details and address
+   * @param employeeNumber - The employee number authorized for this update
+   * @returns The saved municipality with its address
    */
   async update(
     id: number,
     data: UpdateMunicipalityDto,
+    employeeNumber: string,
   ): Promise<MunicipalityWithAddress> {
     validateUpdateMunicipality(data);
 
     const { municipality, changedFields } =
-      await this.municipalitiesRepository.update(id, data);
+      await this.municipalitiesRepository.update(id, data, employeeNumber);
 
     if (changedFields.length > 0) {
-      const employeeNumber =
-        process.env.NODE_ENV === 'production'
-          ? null
-          : process.env.MUNICIPALITY_DEMO_EMPLOYEE_NUMBER?.trim() || null;
-
       this.logger.log({
         municipalityId: municipality.id,
         employeeNumber,
-        employeeNumberSource: employeeNumber ? 'mock' : 'unavailable',
+        employeeNumberSource: 'mock',
         timestamp: new Date().toISOString(),
         type: 'municipality',
         change: 'updated',

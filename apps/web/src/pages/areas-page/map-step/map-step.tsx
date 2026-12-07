@@ -113,38 +113,34 @@ export function MapStep({
         </Alert>
       )}
 
-      <Box
-        sx={{
-          display: 'grid',
-          gap: 3,
-          gridTemplateColumns: { xs: '1fr', md: '3fr 2fr' },
-        }}
-      >
-        <Box sx={{ display: 'grid', gap: 2, minWidth: 0 }}>
-          {canEdit && <RoadSearch onSelect={setSearchedRoad} />}
-          <DataforsyningenMap
-            renderRoadDialog={renderRoadDialog}
-            searchedRoad={searchedRoad}
-          />
-        </Box>
-
+      <Box sx={{ display: 'grid', gap: 2 }}>
         {canEdit && (
-          <Box sx={{ alignContent: 'start', display: 'grid', gap: 1 }}>
-            <Typography sx={{ fontWeight: 600 }} variant="body2">
-              {t('mapStep.cannotFindRoad')}
-            </Typography>
-            <Box>
-              <Button
-                disabled={addManuallyDisabled}
-                id={areaCardIds.addManual}
-                onClick={onAddManually}
-                variant="outlined"
-              >
-                {t('areas.addManually')}
-              </Button>
+          <Box
+            sx={{
+              alignItems: 'flex-start',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 2,
+            }}
+          >
+            <Box sx={{ flex: '1 1 280px', minWidth: 0 }}>
+              <RoadSearch onSelect={setSearchedRoad} />
             </Box>
+            <Button
+              disabled={addManuallyDisabled}
+              id={areaCardIds.addManual}
+              onClick={onAddManually}
+              sx={{ minHeight: 56 }}
+              variant="outlined"
+            >
+              {t('areas.addManually')}
+            </Button>
           </Box>
         )}
+        <DataforsyningenMap
+          renderRoadDialog={renderRoadDialog}
+          searchedRoad={searchedRoad}
+        />
       </Box>
     </section>
   );

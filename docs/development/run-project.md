@@ -61,26 +61,46 @@ create or apply database migrations.
 
 ### Manuel test af opdateringsloggen for UC-024
 
-Start API'et fra repoets rod med et mock-medarbejdernummer:
+Start API'et fra repoets rod med en eksisterende demosuperbruger fra den
+kommune, du vil opdatere. Loggen bruger den superbruger, som API’et godkender:
 
 ```bash
-MUNICIPALITY_DEMO_EMPLOYEE_NUMBER=DEMO-001 bun run --filter api dev
+CASE_WORKER_DEMO_EMPLOYEE_NUMBER=DEMO001 bun run --cwd apps/api dev
 ```
 
 Gem en ændring på sagsbehandlerens kommuneformular, og se opdateringshændelsen
-i API-terminalen. Hændelsen viser `employeeNumber: 'DEMO-001'` og
+i API-terminalen. Hændelsen viser `employeeNumber: 'DEMO001'` og
 `employeeNumberSource: 'mock'` sammen med tidspunktet og de ændrede felter.
 Ved `NODE_ENV=production` ignorerer API'et demoindstillingen.
 
-### Playwright med PostgreSQL
+### Sagsbehandlernes HTTP-ruter i udvikling
 
-Sæt `E2E_DATABASE_URL` til en separat PostgreSQL-testdatabase og kør
-`bun run --filter web test:e2e`. Playwright starter NestJS og anvender
-migrationer og de eksisterende demo-seeders. Kommuneflowet opretter sin egen
-kommune i browseren og fjerner kommunen og dens adresse bagefter.
-Adressesøgningen bruger et fast testsvar.
+Start API'et med medarbejdernummeret på en eksisterende superbruger i
+udviklingsdatabasen. API'et henter superbrugerens kommune fra databasen.
 
-Uden `E2E_DATABASE_URL` køres browser-testene med mockede API-svar.
+```bash
+NODE_ENV=development CASE_WORKER_DEMO_EMPLOYEE_NUMBER=DEMO001 bun run --cwd apps/api dev
+```
+
+Brug `GET /api/case-workers` til at hente kommunens sagsbehandlere og
+`GET /api/case-workers/:employeeNumber` til at hente én sagsbehandler.
+
+Brug `POST /api/case-workers` til oprettelse og
+`PATCH /api/case-workers/:employeeNumber` eller
+`DELETE /api/case-workers/:employeeNumber` til opdatering eller sletning.
+Udskift `DEMO001` med superbrugerens medarbejdernummer. Ruterne svarer
+med HTTP 503 uden den konfigurerede udviklingsidentitet. Demoidentiteten
+kan kun bruges ved `NODE_ENV=development` eller `NODE_ENV=test`.
+Brug `localhost` eller `127.0.0.1` til demoen. API'et kræver både en
+loopback-forbindelse og et lokalt værtsnavn for sagsbehandlerruterne og
+kommunevisning og -redigering. Brug en lokal portvideresendelse, hvis appen
+kører i en container, og eksponér ikke demoflowet via en offentlig proxy.
+
+
+### Test af kommune og sagsbehandlere
+
+Playwright tester kommuneopdatering og sagsbehandlerflows med mockede API-svar.
+API-integrationstestene opretter deres egne fixtures i PostgreSQL.
 
 ## Prisma commands
 

@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { ActorsModule } from './modules/actors/actors.module.js';
 import { ApplicantsModule } from './modules/applicants/applicants.module.js';
 import { AreasModule } from './modules/areas/areas.module.js';
+import { CaseWorkersModule } from './modules/case-workers/case-workers.module.js';
+import { ContactPersonsModule } from './modules/contact-persons/contact-persons.module.js';
 import { DocumentsModule } from './modules/documents/documents.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { MunicipalitiesModule } from './modules/municipalities/municipalities.module.js';
@@ -17,9 +19,11 @@ import { SignPlansModule } from './modules/sign-plans/sign-plans.module.js';
     PrismaModule,
     AreasModule,
     MunicipalityModule,
-    MunicipalitiesModule,
     ActorsModule,
+    CaseWorkersModule,
+    MunicipalitiesModule,
     ApplicantsModule,
+    ContactPersonsModule,
     RoadPermitModule,
     R2Module,
     DocumentsModule,

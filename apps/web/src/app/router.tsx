@@ -1,11 +1,8 @@
 import type { ComponentType } from 'react';
 import ApplicationPage from '../pages/application-page';
 import CreateRoadPermitPage from '../pages/application-page/create-road-permit';
-import CaseworkerMunicipalityPage, {
-  caseworkerMunicipalityPath,
-  updateMunicipalityPath,
-} from '../pages/caseworker-municipality-page';
-import ContactsPage from '../pages/contacts-page';
+import CaseWorkersPage from '../pages/case-workers-page';
+import CaseworkerMunicipalityPage from '../pages/caseworker-municipality-page';
 import BusinessApplicantPage from '../pages/create-applicant-page/business.js';
 import PrivateApplicantPage from '../pages/create-applicant-page/private.js';
 import CreateMunicipalityPage from '../pages/create-municipality-page';
@@ -14,30 +11,34 @@ import LoginPage from '../pages/login-page';
 import MessagesPage from '../pages/messages-page';
 import ProfilePage from '../pages/profile-page/index.js';
 
+const caseworkerMunicipality = '/sagsbehandler/kommuner/:municipalityId';
+
 export const routes = {
   home: '/',
   application: '/ansoegning',
   createRoadPermit: '/ansoegning/opret-vejtilladelse',
-  contacts: '/kontaktpersoner',
   messages: '/beskeder',
   profile: '/profil',
   login: '/login',
-  createMunicipality: '/admin/kommuner/opret',
   createBusinessApplicant: '/opret-erhverv',
   createPrivateApplicant: '/opret-privat',
+  createMunicipality: '/admin/kommuner/opret',
+  caseworkerMunicipality,
+  caseWorkerList: `${caseworkerMunicipality}/sagsbehandlere`,
+  updateMunicipality: `${caseworkerMunicipality}/opdater`,
 } as const;
 
 export const pages: Record<string, ComponentType> = {
   [routes.home]: HomePage,
   [routes.application]: ApplicationPage,
   [routes.createRoadPermit]: CreateRoadPermitPage,
-  [routes.contacts]: ContactsPage,
   [routes.messages]: MessagesPage,
   [routes.profile]: ProfilePage,
   [routes.login]: LoginPage,
   [routes.createMunicipality]: CreateMunicipalityPage,
-  [caseworkerMunicipalityPath]: CaseworkerMunicipalityPage,
-  [updateMunicipalityPath]: CaseworkerMunicipalityPage,
+  [routes.caseWorkerList]: CaseWorkersPage,
+  [routes.caseworkerMunicipality]: CaseworkerMunicipalityPage,
+  [routes.updateMunicipality]: CaseworkerMunicipalityPage,
   [routes.createBusinessApplicant]: BusinessApplicantPage,
   [routes.createPrivateApplicant]: PrivateApplicantPage,
 } as const;

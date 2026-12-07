@@ -4,11 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { municipality } from './municipality.fixture';
 
-test('persists a new municipality and caseworker edits through the API', async ({
-  page,
-}) => {
+test('persists a new municipality through the API', async ({ page }) => {
   test.skip(
-    !process.env.E2E_DATABASE_URL,
+    !process.env.E2E_DATABASE_URL ||
+      process.env.E2E_DATABASE_URL !== process.env.DATABASE_URL,
     'Requires a PostgreSQL test database',
   );
 
@@ -18,7 +17,6 @@ test('persists a new municipality and caseworker edits through the API', async (
     .replace(/\d/g, (digit) => 'ghijklmnop'.charAt(Number(digit)));
   const name = `Testkommune ${nameSuffix}`;
   const initialEmail = `initial-${marker}@example.test`;
-  const updatedEmail = `updated-${marker}@example.test`;
   const addressLabel = 'Vestergade 2, 5000 Odense C';
 
   try {
@@ -68,22 +66,7 @@ test('persists a new municipality and caseworker edits through the API', async (
     ) {
       throw new Error('Municipality creation did not return a valid ID.');
     }
-    const { id } = municipalityResponse;
     await expect(page.getByRole('alert')).toHaveText('Kommunen er oprettet');
-
-    await page.goto(`/sagsbehandler/kommuner/${id}`);
-    await page
-      .getByRole('navigation', { name: 'Sagsbehandling' })
-      .getByRole('link', { name: 'Opdater kommuneoplysninger' })
-      .click();
-    await expect(page.getByRole('heading', { name })).toBeVisible();
-    await expect(email).toHaveValue(initialEmail);
-    await email.fill(updatedEmail);
-    await page.getByRole('button', { name: 'Gem ændringer' }).click();
-    await expect(page.getByText('Kommuneoplysningerne er gemt.')).toBeVisible();
-
-    await page.reload();
-    await expect(email).toHaveValue(updatedEmail);
   } finally {
     const cleanupScript = fileURLToPath(
       new URL(

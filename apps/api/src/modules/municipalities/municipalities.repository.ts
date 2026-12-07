@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -22,6 +23,7 @@ interface MunicipalityUpdateResult {
 /**
  * Serializes municipality writes so subsequent reads see prior commits.
  * @param tx - Active read-committed transaction.
+ * @returns A promise that resolves after acquiring the lock
  */
 async function lockMunicipalityWrites(
   tx: Prisma.TransactionClient,
@@ -29,44 +31,19 @@ async function lockMunicipalityWrites(
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('municipality:write'))`;
 }
 
-/**
- * Rejects an email address already used by another municipality.
- * @param tx - Transaction holding the municipality write lock.
- * @param email - Address to check, regardless of letter case.
- * @param municipalityId - Municipality to exclude when updating an address.
- */
-async function ensureEmailAvailable(
-  tx: Prisma.TransactionClient,
-  email: string,
-  municipalityId?: number,
-): Promise<void> {
-  const duplicate = await tx.municipality.findFirst({
-    where: {
-      ...(municipalityId === undefined ? {} : { id: { not: municipalityId } }),
-      email: { equals: email, mode: 'insensitive' },
-    },
-    select: { id: true },
-  });
-  if (duplicate) {
-    throw new ConflictException({
-      code: 'emailInUse',
-      message:
-        'Den angivne e-mailadresse kan ikke bruges. Indtast en anden e-mailadresse.',
-    });
-  }
-}
-
 @Injectable()
 export class MunicipalitiesRepository {
   /**
    * Uses the shared Prisma service that manages the database connection.
+   * @param prisma - The shared database client
+   * @returns Nothing
    */
   constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Looks up a municipality and includes its address.
-   *
    * @returns The municipality, or null when the ID does not exist.
+   * @param id - The municipality identifier
    */
   findById(id: number): Promise<MunicipalityWithAddress | null> {
     return this.prisma.municipality.findUnique({
@@ -82,6 +59,11 @@ export class MunicipalitiesRepository {
    */
   create(data: CreateMunicipalityDto): Promise<MunicipalityWithAddress> {
     return this.prisma.$transaction(
+      /**
+       * Checks existing municipalities before writing the new record.
+       * @param tx - The active database transaction
+       * @returns The new municipality with its address
+       */
       async (tx) => {
         await lockMunicipalityWrites(tx);
 
@@ -104,7 +86,16 @@ export class MunicipalitiesRepository {
           });
         }
 
-        await ensureEmailAvailable(tx, data.email);
+        const duplicateEmail = await tx.municipality.findFirst({
+          where: { email: { equals: data.email, mode: 'insensitive' } },
+          select: { id: true },
+        });
+        if (duplicateEmail) {
+          throw new ConflictException({
+            code: 'emailInUse',
+            message: 'E-mailadressen er allerede i brug',
+          });
+        }
 
         return tx.municipality.create({
           data: {
@@ -131,14 +122,38 @@ export class MunicipalitiesRepository {
   /**
    * Compares and saves the editable fields in the same transaction so the
    * returned field names describe the saved update.
+   * @param id - The municipality identifier
+   * @param data - The submitted changes
+   * @param employeeNumber - The acting caseworker’s employee number
+   * @returns The updated municipality and the changed field names
    */
   update(
     id: number,
     data: UpdateMunicipalityDto,
+    employeeNumber: string,
   ): Promise<MunicipalityUpdateResult> {
     return this.prisma.$transaction(
+      /**
+       * Saves contact and address changes and detects conflicting contact details.
+       * @param tx - The active database transaction
+       * @returns The saved municipality and changed field names
+       */
       async (tx) => {
         await lockMunicipalityWrites(tx);
+        // Match the lock order used when changing caseworker roles.
+        await tx.$executeRaw`SELECT id FROM "Municipality"
+          WHERE id = ${id} FOR NO KEY UPDATE`;
+        const [actor] = await tx.$queryRaw<
+          { isSuperUser: boolean; municipalityId: number }[]
+        >`SELECT "isSuperUser", "municipalityId" FROM "CaseWorker"
+          WHERE "employeeNumber" = ${employeeNumber} FOR SHARE`;
+        if (!actor?.isSuperUser) {
+          throw new ForbiddenException('Superuser access is required');
+        }
+        if (actor.municipalityId !== id) {
+          throw new NotFoundException('Kommunen blev ikke fundet');
+        }
+
         const current = await tx.municipality.findUnique({
           where: { id },
           include: { address: true },
@@ -147,32 +162,56 @@ export class MunicipalitiesRepository {
           throw new NotFoundException('Kommunen blev ikke fundet');
         }
 
-        const emailChanged = current.email !== data.email;
-        const phoneChanged = current.phoneNumber !== data.phoneNumber;
+        const email = data.email !== current.email ? data.email : undefined;
+        const phoneNumber =
+          data.phoneNumber !== current.phoneNumber
+            ? data.phoneNumber
+            : undefined;
+        const { address } = data;
         const addressChanged =
-          current.address.street !== data.address.street ||
-          current.address.houseNumber !== data.address.houseNumber ||
-          current.address.postalCode !== data.address.postalCode ||
-          current.address.city !== data.address.city;
+          address !== undefined &&
+          (current.address.street !== address.street ||
+            current.address.houseNumber !== address.houseNumber ||
+            current.address.postalCode !== address.postalCode ||
+            current.address.city !== address.city);
 
         const changedFields: ChangedMunicipalityField[] = [];
-        if (emailChanged) changedFields.push('email');
-        if (phoneChanged) changedFields.push('phoneNumber');
+        if (email !== undefined) changedFields.push('email');
+        if (phoneNumber !== undefined) changedFields.push('phoneNumber');
         if (addressChanged) changedFields.push('address');
         if (changedFields.length === 0) {
           return { municipality: current, changedFields };
         }
 
-        if (emailChanged) await ensureEmailAvailable(tx, data.email, id);
-        if (phoneChanged) {
+        if (email !== undefined || phoneNumber !== undefined) {
           const duplicate = await tx.municipality.findFirst({
-            where: { id: { not: id }, phoneNumber: data.phoneNumber },
-            select: { id: true },
+            where: {
+              id: { not: id },
+              OR: [
+                ...(email !== undefined
+                  ? [
+                      {
+                        email: {
+                          equals: email,
+                          mode: 'insensitive' as const,
+                        },
+                      },
+                    ]
+                  : []),
+                ...(phoneNumber !== undefined ? [{ phoneNumber }] : []),
+              ],
+            },
+            select: { email: true, phoneNumber: true },
           });
           if (duplicate) {
+            const emailInUse =
+              email !== undefined &&
+              duplicate.email.toLowerCase() === email.toLowerCase();
             throw new ConflictException({
-              code: 'phoneNumberInUse',
-              message: 'Telefonnummeret bruges allerede af en anden kommune',
+              code: emailInUse ? 'emailInUse' : 'phoneNumberInUse',
+              message: emailInUse
+                ? 'E-mailadressen bruges allerede af en anden kommune'
+                : 'Telefonnummeret bruges allerede af en anden kommune',
             });
           }
         }
@@ -180,24 +219,15 @@ export class MunicipalitiesRepository {
         const municipality = await tx.municipality.update({
           where: { id },
           data: {
-            email: emailChanged ? data.email : undefined,
-            phoneNumber: phoneChanged ? data.phoneNumber : undefined,
-            address: addressChanged
-              ? {
-                  update: {
-                    street: data.address.street,
-                    houseNumber: data.address.houseNumber,
-                    postalCode: data.address.postalCode,
-                    city: data.address.city,
-                  },
-                }
-              : undefined,
+            email,
+            phoneNumber,
+            address: addressChanged ? { update: address } : undefined,
           },
           include: { address: true },
         });
         return { municipality, changedFields };
       },
-      { isolationLevel: 'ReadCommitted' },
+      { isolationLevel: 'Serializable' },
     );
   }
 }

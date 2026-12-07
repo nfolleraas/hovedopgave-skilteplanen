@@ -1,9 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import {
-  validateCreateMunicipality,
-  validateUpdateMunicipality,
-} from './municipalities.validator.js';
+import { validateUpdateMunicipality } from './municipalities.validator.js';
 
 const validMunicipality = {
   id: 1,
@@ -19,121 +16,133 @@ const validMunicipality = {
   },
 };
 
-describe('validateCreateMunicipality', () => {
-  it('accepterer gyldige oplysninger', () => {
-    expect(() => validateCreateMunicipality(validMunicipality)).not.toThrow(
-      BadRequestException,
-    );
-  });
+/**
+ * Groups the municipality update validation tests.
+ * @returns Nothing
+ */
+function describeMunicipalityValidation(): void {
+  /**
+   * Checks that an update can omit the municipality name.
+   * @returns Nothing
+   */
+  function verifyAddressAndContactWithoutName(): void {
+    const { email, phoneNumber, address } = validMunicipality;
 
-  it.each(['Ærø Kommune', 'Høje Taastrup', 'A\u030Arhus Kommune'])(
-    'accepterer kommunenavnet %s',
-    (name) => {
-      expect(() =>
-        validateCreateMunicipality({ ...validMunicipality, name }),
-      ).not.toThrow();
-    },
-  );
-
-  it.each(['Odense 2', 'Odense 😊', 'Odense-Kommune', 'Odense!'])(
-    'afviser kommunenavnet %s',
-    (name) => {
-      expect(() =>
-        validateCreateMunicipality({ ...validMunicipality, name }),
-      ).toThrow(BadRequestException);
-    },
-  );
-
-  it('afviser felter med en forkert type', () => {
-    expect(() =>
-      validateCreateMunicipality({ ...validMunicipality, region: 123 }),
-    ).toThrow(BadRequestException);
-  });
-
-  it('afviser ugyldig email', () => {
-    expect(() =>
-      validateCreateMunicipality({
-        ...validMunicipality,
-        email: 'ugyldig-email',
-      }),
-    ).toThrow(BadRequestException);
-  });
-
-  it('accepterer en e-mail med plus og et underdomæne', () => {
-    expect(() =>
-      validateCreateMunicipality({
-        ...validMunicipality,
-        email: 'kontakt+test@post.example.dk',
-      }),
+    expect(
+      /**
+       * Validates the required contact and address fields.
+       * @returns The validated update
+       */
+      () => validateUpdateMunicipality({ email, phoneNumber, address }),
     ).not.toThrow();
-  });
+  }
+
+  it(
+    'accepterer adresse og kontaktoplysninger uden navn',
+    verifyAddressAndContactWithoutName,
+  );
+
+  /**
+   * Checks that supported email syntax includes plus signs and subdomains.
+   * @returns Nothing
+   */
+  function verifyPlusAddressAndSubdomain(): void {
+    expect(
+      /**
+       * Validates an email address with a plus sign and a subdomain.
+       * @returns The validated update
+       */
+      () =>
+        validateUpdateMunicipality({
+          ...validMunicipality,
+          email: 'kontakt+test@post.example.dk',
+        }),
+    ).not.toThrow();
+  }
+
+  it(
+    'accepterer en e-mail med plus og et underdomæne',
+    verifyPlusAddressAndSubdomain,
+  );
 
   it.each([
     'kontakt😊@example.dk',
     'kontakt@example',
     'kontakt@-example.dk',
     'kontakt@example..dk',
-  ])('afviser e-mailadressen %s', (email) => {
-    expect(() =>
-      validateCreateMunicipality({ ...validMunicipality, email }),
-    ).toThrow(BadRequestException);
-    expect(() =>
-      validateUpdateMunicipality({ ...validMunicipality, email }),
-    ).toThrow(BadRequestException);
-  });
+  ])(
+    'afviser e-mailadressen %s',
+    /**
+     * Checks that the validator rejects the supplied email address.
+     * @param email - The email address under test
+     * @returns Nothing
+     */
+    (email) => {
+      expect(
+        /**
+         * Runs validation with the invalid email address.
+         * @returns The validated update if validation succeeds
+         */
+        () => validateUpdateMunicipality({ ...validMunicipality, email }),
+      ).toThrow(BadRequestException);
+    },
+  );
 
-  it('afviser telefonnummer med 7 cifre', () => {
-    expect(() =>
-      validateCreateMunicipality({
-        ...validMunicipality,
-        phoneNumber: '1234567',
-      }),
+  /**
+   * Checks that the validator rejects malformed email input.
+   * @returns Nothing
+   */
+  function verifyInvalidEmail(): void {
+    expect(
+      /**
+       * Runs validation with a malformed email address.
+       * @returns The validated update if validation succeeds
+       */
+      () =>
+        validateUpdateMunicipality({
+          ...validMunicipality,
+          email: 'ugyldig-email',
+        }),
     ).toThrow(BadRequestException);
-  });
+  }
 
-  it('afviser manglende adresse', () => {
-    expect(() =>
-      validateCreateMunicipality({
-        ...validMunicipality,
-        address: undefined,
-      }),
+  it('afviser ugyldig email', verifyInvalidEmail);
+
+  /**
+   * Checks that the validator rejects a seven-digit phone number.
+   * @returns Nothing
+   */
+  function verifyShortPhoneNumber(): void {
+    expect(
+      /**
+       * Runs validation with a short phone number.
+       * @returns The validated update if validation succeeds
+       */
+      () =>
+        validateUpdateMunicipality({
+          ...validMunicipality,
+          phoneNumber: '1234567',
+        }),
     ).toThrow(BadRequestException);
-  });
-});
+  }
 
-describe('validateUpdateMunicipality', () => {
-  it('accepterer adresse og kontaktoplysninger uden navn', () => {
-    const { email, phoneNumber, address } = validMunicipality;
+  it('afviser telefonnummer med 7 cifre', verifyShortPhoneNumber);
 
-    expect(() =>
-      validateUpdateMunicipality({ email, phoneNumber, address }),
+  /**
+   * Checks that a contact-only update can omit the address.
+   * @returns Nothing
+   */
+  function verifyContactOnlyUpdate(): void {
+    expect(
+      /**
+       * Validates an update containing only the email address.
+       * @returns The validated update if validation succeeds
+       */
+      () => validateUpdateMunicipality({ email: validMunicipality.email }),
     ).not.toThrow();
-  });
+  }
 
-  it('afviser ugyldig email', () => {
-    expect(() =>
-      validateUpdateMunicipality({
-        ...validMunicipality,
-        email: 'ugyldig-email',
-      }),
-    ).toThrow(BadRequestException);
-  });
+  it('accepterer kontaktændringer uden adresse', verifyContactOnlyUpdate);
+}
 
-  it('afviser telefonnummer med 7 cifre', () => {
-    expect(() =>
-      validateUpdateMunicipality({
-        ...validMunicipality,
-        phoneNumber: '1234567',
-      }),
-    ).toThrow(BadRequestException);
-  });
-
-  it('afviser manglende adresse', () => {
-    expect(() =>
-      validateUpdateMunicipality({
-        ...validMunicipality,
-        address: undefined,
-      }),
-    ).toThrow(BadRequestException);
-  });
-});
+describe('validateUpdateMunicipality', describeMunicipalityValidation);

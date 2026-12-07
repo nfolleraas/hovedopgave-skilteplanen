@@ -72,7 +72,9 @@ apps/api/
 │   │   ├── applicants/        Applicant controller, service, repository, DTOs
 │   │   ├── areas/             Areas (UC-034–036): controller, service,
 │   │   │                      repository, DTOs, mapper, and rules
-│   │   └── auth/              Authentication controller, service, DTOs
+│   │   ├── auth/              Authentication controller, service, DTOs
+│   │   └── contact-persons/   Contact persons (UC-031–033): controller,
+│   │                          service, repository, DTOs, mapper, and rules
 │   ├── prisma/                Prisma NestJS module and service
 │   ├── common/                 Shared HTTP validation pipe
 │   ├── app.controller.ts      Root API controller
@@ -102,9 +104,12 @@ apps/web/
 │   ├── config/                Frontend environment configuration
 │   ├── constants/             Enum values mirrored from the Prisma schema
 │   ├── context/               React context providers
+│   ├── features/              Feature logic shared by pages, such as
+│   │                          contact persons
 │   ├── hooks/                 Reusable React hooks
 │   ├── lib/                   Shared library integrations
 │   ├── pages/                 Route-level page components and unit tests
+│   ├── test/                  Test helpers and fakes
 │   ├── types/                 Shared frontend and API types
 │   ├── utils/                 Small shared utilities
 │   ├── index.css              Global styles
@@ -126,8 +131,8 @@ docs/
 ├── agents/                    Agent setup documentation
 ├── api/                       API documentation
 ├── development/               How to run and validate the project
-├── features/                  Feature documentation, such as areas, and
-│                              which code is a placeholder
+├── features/                  Feature documentation, such as areas and
+│                              contact persons, and which code is a placeholder
 ├── technical/                 Cross-cutting engineering documentation
 │   ├── coding-convention.md   Coding and formatting conventions
 │   ├── file-structure.md      This file

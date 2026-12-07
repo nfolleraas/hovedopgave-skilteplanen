@@ -20,11 +20,11 @@ const municipality = {
 /**
  * Creates a municipality service with a mock repository so tests can verify
  * service calls without connecting to the database.
+ * @returns The service and its repository mocks
  */
 function createTestService() {
   const repository = {
     findById: vi.fn(),
-    create: vi.fn(),
     update: vi.fn(),
   };
 
@@ -35,13 +35,26 @@ function createTestService() {
   return { service, repository };
 }
 
-describe('MunicipalitiesService', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllEnvs();
-  });
+/**
+ * Groups the municipality service tests.
+ * @returns Nothing
+ */
+function describeMunicipalitiesService(): void {
+  afterEach(
+    /**
+     * Restores logger spies and other mocks after each test.
+     * @returns Nothing
+     */
+    () => {
+      vi.restoreAllMocks();
+    },
+  );
 
-  it('henter en kommune, der findes', async () => {
+  /**
+   * Checks that an existing municipality can be retrieved.
+   * @returns A promise that resolves when the operation completes
+   */
+  async function verifyExistingMunicipality(): Promise<void> {
     const { service, repository } = createTestService();
     repository.findById.mockResolvedValue(municipality);
 
@@ -49,57 +62,45 @@ describe('MunicipalitiesService', () => {
 
     expect(result).toEqual(municipality);
     expect(repository.findById).toHaveBeenCalledWith(1);
-  });
+  }
 
-  it('giver 404, hvis kommunen ikke findes', async () => {
+  it('henter en kommune, der findes', verifyExistingMunicipality);
+
+  /**
+   * Checks that a missing municipality is reported as not found.
+   * @returns A promise that resolves when the operation completes
+   */
+  async function verifyMissingMunicipality(): Promise<void> {
     const { service, repository } = createTestService();
     repository.findById.mockResolvedValue(null);
 
     await expect(service.findById(999)).rejects.toThrow(NotFoundException);
-  });
+  }
 
-  it('opretter og logger en kommune med gyldige oplysninger', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+  it('giver 404, hvis kommunen ikke findes', verifyMissingMunicipality);
+
+  /**
+   * Checks that the update log identifies the authorized actor.
+   * @returns A promise that resolves when the operation completes
+   */
+  async function verifyUpdateAuditLog(): Promise<void> {
     const { service, repository } = createTestService();
-    repository.create.mockResolvedValue(municipality);
-
-    const result = await service.create(municipality);
-
-    expect(repository.create).toHaveBeenCalledWith(municipality);
-    expect(result).toEqual(municipality);
-    expect(log).toHaveBeenCalledExactlyOnceWith({
-      municipalityName: municipality.name,
-      timestamp: expect.stringMatching(
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
-      ),
-      type: 'municipality',
-      change: 'created',
-      municipalityId: municipality.id,
-    });
-  });
-
-  it('logger kun en oprettelse, når kommunen er gemt', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
-    const { service, repository } = createTestService();
-    const error = new Error('Databasen kunne ikke gemme kommunen');
-    repository.create.mockRejectedValue(error);
-
-    await expect(service.create(municipality)).rejects.toThrow(error);
-    expect(log).not.toHaveBeenCalled();
-  });
-
-  it('logger opdateringen med det konfigurerede mock-medarbejdernummer', async () => {
-    vi.stubEnv('MUNICIPALITY_DEMO_EMPLOYEE_NUMBER', 'DEMO-001');
-    const { service, repository } = createTestService();
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(
+      /**
+       * Suppresses logger output while the test inspects the spy.
+       * @returns Nothing
+       */
+      () => {},
+    );
     repository.update.mockResolvedValue({
       municipality,
       changedFields: ['email'],
     });
 
-    const result = await service.update(1, municipality);
+    const patch = { email: municipality.email };
+    const result = await service.update(1, patch, 'DEMO-001');
 
-    expect(repository.update).toHaveBeenCalledWith(1, municipality);
+    expect(repository.update).toHaveBeenCalledWith(1, patch, 'DEMO-001');
     expect(result).toEqual(municipality);
     expect(log).toHaveBeenCalledExactlyOnceWith({
       municipalityId: municipality.id,
@@ -110,72 +111,73 @@ describe('MunicipalitiesService', () => {
       change: 'updated',
       changedFields: ['email'],
     });
-  });
+  }
 
-  it('bruger ikke mock-medarbejdernummeret i produktion', async () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('MUNICIPALITY_DEMO_EMPLOYEE_NUMBER', 'DEMO-001');
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
-    const { service, repository } = createTestService();
-    repository.update.mockResolvedValue({
-      municipality,
-      changedFields: ['email'],
-    });
+  it(
+    'logger opdateringen med den godkendte medarbejders nummer',
+    verifyUpdateAuditLog,
+  );
 
-    await service.update(1, municipality);
-
-    expect(log).toHaveBeenCalledWith(
-      expect.objectContaining({
-        employeeNumber: null,
-        employeeNumberSource: 'unavailable',
-      }),
+  /**
+   * Checks that a no-op update produces no log event.
+   * @returns A promise that resolves when the operation completes
+   */
+  async function verifyUnchangedMunicipalityIsNotLogged(): Promise<void> {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(
+      /**
+       * Suppresses logger output while the test inspects the spy.
+       * @returns Nothing
+       */
+      () => {},
     );
-  });
-
-  it('logger ikke en opdatering uden ændringer', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     const { service, repository } = createTestService();
     repository.update.mockResolvedValue({ municipality, changedFields: [] });
 
-    await expect(service.update(1, municipality)).resolves.toEqual(
+    await expect(service.update(1, municipality, 'DEMO-001')).resolves.toEqual(
       municipality,
     );
     expect(log).not.toHaveBeenCalled();
-  });
+  }
 
-  it('afviser ugyldig email ved oprettelse', async () => {
+  it(
+    'logger ikke en opdatering uden ændringer',
+    verifyUnchangedMunicipalityIsNotLogged,
+  );
+
+  /**
+   * Checks that an invalid phone number prevents an update.
+   * @returns A promise that resolves when the operation completes
+   */
+  async function verifyInvalidPhoneNumber(): Promise<void> {
     const { service, repository } = createTestService();
 
     await expect(
-      service.create({
-        ...municipality,
-        email: 'ugyldig-email',
-      }),
-    ).rejects.toThrow(BadRequestException);
-
-    expect(repository.create).not.toHaveBeenCalled();
-  });
-
-  it('afviser ugyldigt telefonnummer ved opdatering', async () => {
-    const { service, repository } = createTestService();
-
-    await expect(
-      service.update(1, {
-        ...municipality,
-        phoneNumber: '1234567',
-      }),
+      service.update(1, { phoneNumber: '1234567' }, 'DEMO-001'),
     ).rejects.toThrow(BadRequestException);
 
     expect(repository.update).not.toHaveBeenCalled();
-  });
+  }
 
-  it('afviser opdatering af en kommune, der ikke findes', async () => {
+  it('afviser ugyldigt telefonnummer ved opdatering', verifyInvalidPhoneNumber);
+
+  /**
+   * Checks that updating a missing municipality fails.
+   * @returns A promise that resolves when the operation completes
+   */
+  async function verifyMissingMunicipalityUpdate(): Promise<void> {
     const { service, repository } = createTestService();
 
     repository.update.mockRejectedValue(new NotFoundException());
 
-    await expect(service.update(999, municipality)).rejects.toThrow(
+    await expect(service.update(999, municipality, 'DEMO-001')).rejects.toThrow(
       NotFoundException,
     );
-  });
-});
+  }
+
+  it(
+    'afviser opdatering af en kommune, der ikke findes',
+    verifyMissingMunicipalityUpdate,
+  );
+}
+
+describe('MunicipalitiesService', describeMunicipalitiesService);

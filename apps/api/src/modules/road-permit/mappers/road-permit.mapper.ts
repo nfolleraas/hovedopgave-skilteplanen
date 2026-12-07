@@ -24,8 +24,7 @@ export type CreateRoadPermitData = Omit<
 };
 
 /**
- * Converts the submitted form into Prisma create data for the application,
- * submitted applicant details, traffic calming measures, and road use permit.
+ * Maps the submitted form to application, traffic calming, and permit data.
  * The areas are saved on the draft through the areas API.
  * @param dto - The submitted road permit form
  * @returns The application data and the nested road use permit
@@ -37,8 +36,6 @@ export function mapCreateRoadPermit(
   const startDate = new Date(usageDetails.startDate);
   const endDate = new Date(usageDetails.endDate);
   const isEvent = usageDetails.usage === 'Arrangement';
-  const applicantAddress = dto.applicant.address1?.trim();
-  const addressParts = applicantAddress?.match(/^(.*?)\s+(\d+\S*)$/);
   const selectedTrafficChanges = dto.roadMarking.trafficChanges.flatMap(
     (selection) => trafficChanges[selection],
   );
@@ -51,24 +48,9 @@ export function mapCreateRoadPermit(
       : ApplicationType.RoadUsePermit,
     trafficChanges: [...new Set(selectedTrafficChanges)],
     accessWays: dto.roadMarking.accessWays.trim() || null,
-    // Until login provides a verified applicant ID, retain the submitted
-    // details on the case without creating or linking an applicant profile.
-    roadPermitApplicant: {
-      name: dto.applicant.name,
-      phoneNumber: dto.applicant.companyPhone,
-      email: dto.applicant.email,
-      cvrNumber: dto.applicant.cvr,
-      address: applicantAddress
-        ? {
-            street: addressParts?.[1] ?? applicantAddress,
-            houseNumber: addressParts?.[2] ?? '',
-            postalCode: dto.applicant.postalCode,
-            city: dto.applicant.city,
-          }
-        : null,
-    },
     // The areas are already saved on the draft through the areas API.
-    // Contact-person placeholders are created when actors are saved.
+    // Contact persons belong to an actor and are saved through
+    // /api/contact-persons, so contactInformation is not stored here.
     trafficCalmingMeasures: {
       create: dto.roadMarking.trafficPrecautions.map((measure) => ({
         type: measure.type as TrafficCalmingMeasureType,
