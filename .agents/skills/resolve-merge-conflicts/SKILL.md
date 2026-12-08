@@ -1,9 +1,10 @@
 ---
+
 name: resolve-merge-conflicts
 description: >-
-  Resolves in-progress git merge conflicts so this branch keeps its
-  functionality and the incoming branch (usually Staging) is not regressed.
-  Use only when the user invokes /resolveMergeConflicts or resolve-merge-conflicts.
+Resolves in-progress git merge conflicts so this branch keeps its
+functionality and the incoming branch (usually Staging) is not regressed.
+Use only when the user invokes /resolveMergeConflicts or resolve-merge-conflicts.
 disable-model-invocation: true
 ---
 
@@ -50,16 +51,16 @@ Do not run Playwright, Prisma, builds, or billing-system writes while resolving 
 
 For every hunk, decide what each side was trying to do (feature, fix, rename, delete, formatting).
 
-| Situation | Action |
-|---|---|
-| Only this branch changed behavior here | Keep this branch |
-| Only incoming changed behavior here | Keep incoming |
-| Both changed different concerns in the same file | Keep both; weave them together |
-| Both changed the same behavior | Keep this branch's user-visible/functional outcome **and** incoming's fix/guard/API if they can coexist |
-| Incoming would undo this branch's feature | Do not take that incoming hunk |
-| This branch would drop an incoming bugfix, test, schema, or API contract | Keep the incoming fix; re-apply this branch's feature on top of it |
-| File added on both sides | Merge contents; do not pick one file blindly |
-| Deleted incoming / modified this branch (or reverse) | Keep the side that still has the needed behavior; if unsure, ask |
+| Situation                                                                | Action                                                                                                  |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Only this branch changed behavior here                                   | Keep this branch                                                                                        |
+| Only incoming changed behavior here                                      | Keep incoming                                                                                           |
+| Both changed different concerns in the same file                         | Keep both; weave them together                                                                          |
+| Both changed the same behavior                                           | Keep this branch's user-visible/functional outcome **and** incoming's fix/guard/API if they can coexist |
+| Incoming would undo this branch's feature                                | Do not take that incoming hunk                                                                          |
+| This branch would drop an incoming bugfix, test, schema, or API contract | Keep the incoming fix; re-apply this branch's feature on top of it                                      |
+| File added on both sides                                                 | Merge contents; do not pick one file blindly                                                            |
+| Deleted incoming / modified this branch (or reverse)                     | Keep the side that still has the needed behavior; if unsure, ask                                        |
 
 Hard rules:
 
