@@ -1,5 +1,5 @@
 model Municipality {
-  id          Int          @id
+  id          Int         @id @default(autoincrement())
   name        String
   region      String
   email       String
@@ -7,4 +7,5 @@ model Municipality {
   addressId   String       @unique
   address     Address      @relation(fields: [addressId], references: [uuid])
   caseWorkers CaseWorker[]
+  applications Application[]
 }

@@ -1,0 +1,153 @@
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type { Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
+
+export type MunicipalityWithAddress = Prisma.MunicipalityGetPayload<{
+  include: { address: true };
+}>;
+
+type ChangedMunicipalityField = 'email' | 'phoneNumber' | 'address';
+
+interface MunicipalityUpdateResult {
+  municipality: MunicipalityWithAddress;
+  changedFields: ChangedMunicipalityField[];
+}
+
+@Injectable()
+export class MunicipalitiesRepository {
+  /**
+   * Uses the shared Prisma service that manages the database connection.
+   * @param prisma - The shared database client
+   * @returns Nothing
+   */
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Looks up a municipality and includes its address.
+   * @returns The municipality, or null when the ID does not exist.
+   * @param id - The municipality identifier
+   */
+  findById(id: number): Promise<MunicipalityWithAddress | null> {
+    return this.prisma.municipality.findUnique({
+      where: { id },
+      include: { address: true },
+    });
+  }
+
+  /**
+   * Compares and saves the editable fields in the same transaction so the
+   * returned field names describe the saved update.
+   * @param id - The municipality identifier
+   * @param data - The submitted changes
+   * @param employeeNumber - The acting caseworker’s employee number
+   * @returns The updated municipality and the changed field names
+   */
+  update(
+    id: number,
+    data: UpdateMunicipalityDto,
+    employeeNumber: string,
+  ): Promise<MunicipalityUpdateResult> {
+    return this.prisma.$transaction(
+      /**
+       * Saves contact and address changes and detects conflicting contact details.
+       * @param tx - The active database transaction
+       * @returns The saved municipality and changed field names
+       */
+      async (tx) => {
+        // Match the lock order used when changing caseworker roles.
+        await tx.$executeRaw`SELECT id FROM "Municipality"
+          WHERE id = ${id} FOR NO KEY UPDATE`;
+        const [actor] = await tx.$queryRaw<
+          { isSuperUser: boolean; municipalityId: number }[]
+        >`SELECT "isSuperUser", "municipalityId" FROM "CaseWorker"
+          WHERE "employeeNumber" = ${employeeNumber} FOR SHARE`;
+        if (!actor?.isSuperUser) {
+          throw new ForbiddenException('Superuser access is required');
+        }
+        if (actor.municipalityId !== id) {
+          throw new NotFoundException('Kommunen blev ikke fundet');
+        }
+
+        const current = await tx.municipality.findUnique({
+          where: { id },
+          include: { address: true },
+        });
+        if (!current) {
+          throw new NotFoundException('Kommunen blev ikke fundet');
+        }
+
+        const email = data.email !== current.email ? data.email : undefined;
+        const phoneNumber =
+          data.phoneNumber !== current.phoneNumber
+            ? data.phoneNumber
+            : undefined;
+        const { address } = data;
+        const addressChanged =
+          address !== undefined &&
+          (current.address.street !== address.street ||
+            current.address.houseNumber !== address.houseNumber ||
+            current.address.postalCode !== address.postalCode ||
+            current.address.city !== address.city);
+
+        const changedFields: ChangedMunicipalityField[] = [];
+        if (email !== undefined) changedFields.push('email');
+        if (phoneNumber !== undefined) changedFields.push('phoneNumber');
+        if (addressChanged) changedFields.push('address');
+        if (changedFields.length === 0) {
+          return { municipality: current, changedFields };
+        }
+
+        if (email !== undefined || phoneNumber !== undefined) {
+          const duplicate = await tx.municipality.findFirst({
+            where: {
+              id: { not: id },
+              OR: [
+                ...(email !== undefined
+                  ? [
+                      {
+                        email: {
+                          equals: email,
+                          mode: 'insensitive' as const,
+                        },
+                      },
+                    ]
+                  : []),
+                ...(phoneNumber !== undefined ? [{ phoneNumber }] : []),
+              ],
+            },
+            select: { email: true, phoneNumber: true },
+          });
+          if (duplicate) {
+            const emailInUse =
+              email !== undefined &&
+              duplicate.email.toLowerCase() === email.toLowerCase();
+            throw new ConflictException({
+              code: emailInUse ? 'emailInUse' : 'phoneNumberInUse',
+              message: emailInUse
+                ? 'E-mailadressen bruges allerede af en anden kommune'
+                : 'Telefonnummeret bruges allerede af en anden kommune',
+            });
+          }
+        }
+
+        const municipality = await tx.municipality.update({
+          where: { id },
+          data: {
+            email,
+            phoneNumber,
+            address: addressChanged ? { update: address } : undefined,
+          },
+          include: { address: true },
+        });
+        return { municipality, changedFields };
+      },
+      { isolationLevel: 'Serializable' },
+    );
+  }
+}
