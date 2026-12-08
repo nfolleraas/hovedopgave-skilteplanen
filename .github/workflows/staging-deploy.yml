@@ -1,16 +1,14 @@
 name: Deploy staging
 
 on:
-  pull_request:
+  push:
     branches: [Staging]
-    types: [closed]
 
 permissions:
   contents: read
 
 jobs:
   deploy:
-    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     concurrency:
       group: staging-deployment
