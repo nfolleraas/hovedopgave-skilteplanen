@@ -37,6 +37,10 @@ class AuthorizationProbeController {
 }
 
 // Fixtures are private to this suite and are deleted after verification.
+/**
+ * Defines the security test scenarios.
+ * @returns Nothing after registering the tests.
+ */
 describe.skipIf(!process.env.DATABASE_URL)(
   'Authorization API (PostgreSQL)',
   () => {
@@ -68,6 +72,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
       return `sk_access=${jwt.createAccessToken({ subject, actor })}`;
     }
 
+    /**
+     * Initializes isolated fixtures before the security tests.
+     * @returns A promise resolving after fixture setup.
+     */
     beforeAll(async () => {
       const fixture = await Test.createTestingModule({
         imports: [AppModule],
@@ -115,7 +123,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
             uuid,
             name: prefix,
             type: 'Private',
-            email: 'test@example.com',
+            email: `${uuid}@example.test`,
             phoneNumber: '12345678',
             mitIdKey: uuid,
           },
@@ -168,7 +176,6 @@ describe.skipIf(!process.env.DATABASE_URL)(
           name: prefix,
           email: 'test@example.com',
           phoneNumber: '12345678',
-          passwordHash: 'unused-sso-fixture',
           municipalityId: municipalityIds[0],
         },
       });
@@ -182,6 +189,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
       });
     }, 30000);
 
+    /**
+     * Restores test state and releases security test fixtures.
+     * @returns A promise resolving after fixture cleanup.
+     */
     afterAll(async () => {
       if (prisma) {
         await prisma.actor.deleteMany({ where: { uuid: actorId } });
@@ -207,186 +218,329 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await app?.close();
     }, 30000);
 
-    it('requires authentication and denies routes without an explicit policy', async () => {
-      await request(app.getHttpServer())
-        .get(`/api/documents/${documents[0]}`)
-        .expect(401);
-      await request(app.getHttpServer())
-        .get('/api/applications')
-        .set('Cookie', cookie(applicants[0]))
-        .expect(403);
-    });
+    /**
+     * Requires authentication and an explicit policy (the selected value).
+     * @param options - The values for this parameterized scenario.
+     * @returns A promise resolving after the assertions complete.
+     */
+    it.each([
+      {
+        path: `/api/documents/${documents[0]}`,
+        authenticated: false,
+        status: 401,
+      },
+      { path: '/api/applications', authenticated: true, status: 403 },
+    ])(
+      'requires authentication and an explicit policy ($path)',
+      async ({ path, authenticated, status }) => {
+        // Arrange
+        const operation = request(app.getHttpServer()).get(path);
+        if (authenticated) operation.set('Cookie', cookie(applicants[0]));
 
-    it('keeps document reads, lists, uploads, and deletes inside applicant ownership', async () => {
+        // Act
+        const response = await operation;
+
+        // Assert
+        expect(response.status).toBe(status);
+      },
+    );
+
+    /**
+     * Keeps applicant document access within ownership (the selected value the selected value).
+     * @param options - The values for this parameterized scenario.
+     * @returns A promise resolving after the assertions complete.
+     */
+    it.each([
+      { method: 'get', path: `/api/documents/${documents[0]}`, status: 200 },
+      { method: 'get', path: `/api/documents/${documents[1]}`, status: 404 },
+      {
+        method: 'get',
+        path: `/api/documents?applicationId=${cases[1]}`,
+        status: 404,
+      },
+      { method: 'delete', path: `/api/documents/${documents[1]}`, status: 404 },
+      { method: 'post', path: '/api/documents', status: 404 },
+    ] as const)(
+      'keeps applicant document access within ownership ($method $path)',
+      async ({ method, path, status }) => {
+        // Arrange
+        storage.upload.mockClear();
+        storage.delete.mockClear();
+        const operation = request(app.getHttpServer())
+          [method](path)
+          .set('Cookie', cookie(applicants[0]));
+        if (method === 'post') {
+          operation
+            .field('applicationId', cases[1])
+            .field('name', 'Forbidden')
+            .field('documentType', 'Other')
+            .attach('file', Buffer.from('PDF'), {
+              filename: 'test.pdf',
+              contentType: 'application/pdf',
+            });
+        }
+
+        // Act
+        const response = await operation;
+
+        // Assert
+        expect(response.status).toBe(status);
+        expect(storage.upload).not.toHaveBeenCalled();
+        expect(storage.delete).not.toHaveBeenCalled();
+      },
+    );
+
+    /**
+     * Uses the case worker current municipality (the selected value, document: the selected value).
+     * @param options - The values for this parameterized scenario.
+     * @returns A promise resolving after the assertions complete.
+     */
+    it.each([
+      { municipalityIndex: 0, documentIndex: 0, status: 200 },
+      { municipalityIndex: 0, documentIndex: 1, status: 404 },
+      { municipalityIndex: 1, documentIndex: 0, status: 404 },
+      { municipalityIndex: 1, documentIndex: 1, status: 200 },
+    ])(
+      'uses the case worker current municipality ($municipalityIndex, document: $documentIndex)',
+      async ({ municipalityIndex, documentIndex, status }) => {
+        // Arrange
+        const worker = cookie(employee, 'CASE_WORKER');
+        await prisma.caseWorker.update({
+          where: { employeeNumber: employee },
+          data: { municipalityId: municipalityIds[municipalityIndex] },
+        });
+
+        // Act
+        const response = await request(app.getHttpServer())
+          .get(`/api/documents/${documents[documentIndex]}`)
+          .set('Cookie', worker);
+
+        // Assert
+        expect(response.status).toBe(status);
+      },
+    );
+
+    /**
+     * Checks every application linked to an actor (the selected value the selected value, shared: the selected value).
+     * @param options - The values for this parameterized scenario.
+     * @returns A promise resolving after the assertions complete.
+     */
+    it.each([
+      {
+        shared: false,
+        method: 'get',
+        path: `/api/actors/${actorId}`,
+        status: 200,
+      },
+      {
+        shared: true,
+        method: 'get',
+        path: `/api/actors/${actorId}`,
+        status: 404,
+      },
+      {
+        shared: true,
+        method: 'patch',
+        path: `/api/actors/${actorId}`,
+        status: 404,
+      },
+      {
+        shared: true,
+        method: 'delete',
+        path: `/api/actors/${actorId}`,
+        status: 404,
+      },
+      { shared: true, method: 'get', path: '/api/actors', status: 200 },
+    ] as const)(
+      'checks every application linked to an actor ($method $path, shared: $shared)',
+      async ({ shared, method, path, status }) => {
+        // Arrange
+        await prisma.actor.update({
+          where: { uuid: actorId },
+          data: {
+            applications: {
+              /**
+               * Maps a fixture value to its expected representation.
+               * @param caseNumber - The fixture value used by this operation.
+               * @returns The mapped fixture value.
+               */
+              set: (shared ? cases : [cases[0]]).map((caseNumber) => ({
+                caseNumber,
+              })),
+            },
+          },
+        });
+        const operation = request(app.getHttpServer())
+          [method](path)
+          .set('Cookie', cookie(applicants[0]));
+        if (method === 'patch') operation.send({ name: 'Forbidden' });
+
+        // Act
+        const response = await operation;
+
+        // Assert
+        expect(response.status).toBe(status);
+        if (path === '/api/actors') {
+          expect(response.body).not.toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({ uuid: actorId }),
+            ]),
+          );
+        }
+      },
+    );
+
+    /**
+     * Binds draft ownership to the authenticated applicant.
+     * @returns A promise resolving after the assertions complete.
+     */
+    it('binds draft ownership to the authenticated applicant', async () => {
+      // Arrange
       const owner = cookie(applicants[0]);
-      await request(app.getHttpServer())
-        .get(`/api/documents/${documents[0]}`)
-        .set('Cookie', owner)
-        .expect(200);
-      await request(app.getHttpServer())
-        .get(`/api/documents/${documents[1]}`)
-        .set('Cookie', owner)
-        .expect(404);
-      await request(app.getHttpServer())
-        .get(`/api/documents?applicationId=${cases[1]}`)
-        .set('Cookie', owner)
-        .expect(404);
-      await request(app.getHttpServer())
-        .delete(`/api/documents/${documents[1]}`)
-        .set('Cookie', owner)
-        .expect(404);
-      await request(app.getHttpServer())
-        .post('/api/documents')
-        .set('Cookie', owner)
-        .field('applicationId', cases[1])
-        .field('name', 'Forbidden')
-        .field('documentType', 'Other')
-        .attach('file', Buffer.from('PDF'), {
-          filename: 'test.pdf',
-          contentType: 'application/pdf',
-        })
-        .expect(404);
-      expect(storage.upload).not.toHaveBeenCalled();
-      expect(storage.delete).not.toHaveBeenCalled();
-    });
 
-    it('uses the case worker current municipality for resource access', async () => {
-      const worker = cookie(employee, 'CASE_WORKER');
-      await request(app.getHttpServer())
-        .get(`/api/documents/${documents[0]}`)
-        .set('Cookie', worker)
-        .expect(200);
-      await request(app.getHttpServer())
-        .get(`/api/documents/${documents[1]}`)
-        .set('Cookie', worker)
-        .expect(404);
-      await prisma.caseWorker.update({
-        where: { employeeNumber: employee },
-        data: { municipalityId: municipalityIds[1] },
-      });
-      await request(app.getHttpServer())
-        .get(`/api/documents/${documents[0]}`)
-        .set('Cookie', worker)
-        .expect(404);
-      await request(app.getHttpServer())
-        .get(`/api/documents/${documents[1]}`)
-        .set('Cookie', worker)
-        .expect(200);
-      await prisma.caseWorker.update({
-        where: { employeeNumber: employee },
-        data: { municipalityId: municipalityIds[0] },
-      });
-    });
-
-    it('rejects shared actors when another linked application is outside scope', async () => {
-      const owner = cookie(applicants[0]);
-      await request(app.getHttpServer())
-        .get(`/api/actors/${actorId}`)
-        .set('Cookie', owner)
-        .expect(200);
-      await prisma.actor.update({
-        where: { uuid: actorId },
-        data: { applications: { connect: { caseNumber: cases[1] } } },
-      });
-      await request(app.getHttpServer())
-        .get(`/api/actors/${actorId}`)
-        .set('Cookie', owner)
-        .expect(404);
-      await request(app.getHttpServer())
-        .patch(`/api/actors/${actorId}`)
-        .set('Cookie', owner)
-        .send({ name: 'Forbidden' })
-        .expect(404);
-      await request(app.getHttpServer())
-        .delete(`/api/actors/${actorId}`)
-        .set('Cookie', owner)
-        .expect(404);
-      const response = await request(app.getHttpServer())
-        .get('/api/actors')
-        .set('Cookie', owner)
-        .expect(200);
-      expect(response.body).not.toEqual(
-        expect.arrayContaining([expect.objectContaining({ uuid: actorId })]),
-      );
-    });
-
-    it('binds draft ownership and rejects another applicant read or write', async () => {
+      // Act
       const response = await request(app.getHttpServer())
         .post('/api/road-permit')
-        .set('Cookie', cookie(applicants[0]))
-        .send({})
-        .expect(201);
+        .set('Cookie', owner)
+        .send({});
       createdDrafts.push(response.body.caseNumber);
+
+      // Assert
+      expect(response.status).toBe(201);
       const draft = await prisma.application.findUniqueOrThrow({
         where: { caseNumber: response.body.caseNumber },
       });
       expect(draft.applicantId).toBe(applicants[0]);
-      await request(app.getHttpServer())
-        .get(`/api/road-permit/${draft.caseNumber}`)
-        .set('Cookie', cookie(applicants[1]))
-        .expect(404);
-      await request(app.getHttpServer())
-        .patch(`/api/road-permit/${draft.caseNumber}`)
-        .set('Cookie', cookie(applicants[1]))
-        .send({ title: 'Forbidden' })
-        .expect(409);
-      expect(
-        (
-          await prisma.application.findUniqueOrThrow({
-            where: { caseNumber: draft.caseNumber },
-          })
-        ).title,
-      ).toBe('');
     });
 
-    it('requires administrator actor and the current database superuser flag', async () => {
-      const worker = cookie(employee, 'CASE_WORKER');
-      await request(app.getHttpServer())
-        .get('/api/authorization-probe/administrator')
-        .set('Cookie', cookie(applicants[0]))
-        .expect(403);
-      await request(app.getHttpServer())
-        .get('/api/authorization-probe/administrator')
-        .set('Cookie', cookie(administrator, 'ADMINISTRATOR'))
-        .expect(200);
-      await request(app.getHttpServer())
-        .get('/api/authorization-probe/superuser')
-        .set('Cookie', worker)
-        .expect(403);
-      await prisma.caseWorker.update({
-        where: { employeeNumber: employee },
-        data: { isSuperUser: true },
-      });
-      await request(app.getHttpServer())
-        .get('/api/authorization-probe/superuser')
-        .set('Cookie', worker)
-        .expect(200);
-      await prisma.caseWorker.update({
-        where: { employeeNumber: employee },
-        data: { isSuperUser: false },
-      });
-      await request(app.getHttpServer())
-        .get('/api/authorization-probe/superuser')
-        .set('Cookie', worker)
-        .expect(403);
-    });
+    /**
+     * Rejects another applicant draft the selected value.
+     * @param options - The values for this parameterized scenario.
+     * @returns A promise resolving after the assertions complete.
+     */
+    it.each([
+      { method: 'get', status: 404 },
+      { method: 'patch', status: 409 },
+    ] as const)(
+      'rejects another applicant draft $method',
+      async ({ method, status }) => {
+        // Arrange
+        const caseNumber = `${prefix}-draft-${method}`;
+        await prisma.application.create({
+          data: {
+            caseNumber,
+            title: '',
+            applicantReference: '',
+            type: 'RoadUsePermit',
+            applicantId: applicants[0],
+            roadPermitDraft: {},
+          },
+        });
+        createdDrafts.push(caseNumber);
+        const operation = request(app.getHttpServer())
+          [method](`/api/road-permit/${caseNumber}`)
+          .set('Cookie', cookie(applicants[1]));
+        if (method === 'patch') operation.send({ title: 'Forbidden' });
 
-    it('rejects a still-signed token after applicant deactivation or principal deletion', async () => {
+        // Act
+        const response = await operation;
+
+        // Assert
+        expect(response.status).toBe(status);
+        const draft = await prisma.application.findUniqueOrThrow({
+          where: { caseNumber },
+        });
+        expect(draft.title).toBe('');
+      },
+    );
+
+    /**
+     * Requires the administrator actor (the selected value).
+     * @param options - The values for this parameterized scenario.
+     * @returns A promise resolving after the assertions complete.
+     */
+    it.each([
+      { actor: 'APPLICANT', status: 403 },
+      { actor: 'ADMINISTRATOR', status: 200 },
+    ] as const)(
+      'requires the administrator actor ($actor)',
+      async ({ actor, status }) => {
+        // Arrange
+        const principal = actor === 'APPLICANT' ? applicants[0] : administrator;
+        const accessCookie = cookie(principal, actor);
+
+        // Act
+        const response = await request(app.getHttpServer())
+          .get('/api/authorization-probe/administrator')
+          .set('Cookie', accessCookie);
+
+        // Assert
+        expect(response.status).toBe(status);
+      },
+    );
+
+    /**
+     * Uses the current database superuser flag.
+     * @param isSuperUser - The fixture value used by this operation.
+     * @returns A promise resolving after the assertions complete.
+     */
+    it.each([false, true, false])(
+      'uses the current database superuser flag (%s)',
+      async (isSuperUser) => {
+        // Arrange
+        const worker = cookie(employee, 'CASE_WORKER');
+        await prisma.caseWorker.update({
+          where: { employeeNumber: employee },
+          data: { isSuperUser },
+        });
+
+        // Act
+        const response = await request(app.getHttpServer())
+          .get('/api/authorization-probe/superuser')
+          .set('Cookie', worker);
+
+        // Assert
+        expect(response.status).toBe(isSuperUser ? 200 : 403);
+      },
+    );
+
+    /**
+     * Rejects a still-signed token after applicant deactivation.
+     * @returns A promise resolving after the assertions complete.
+     */
+    it('rejects a still-signed token after applicant deactivation', async () => {
+      // Arrange
       const applicant = cookie(applicants[1]);
       await prisma.applicant.update({
         where: { uuid: applicants[1] },
         data: { isActive: false },
       });
-      await request(app.getHttpServer())
+
+      // Act
+      const response = await request(app.getHttpServer())
         .get('/api/auth/me')
-        .set('Cookie', applicant)
-        .expect(401);
+        .set('Cookie', applicant);
+
+      // Assert
+      expect(response.status).toBe(401);
+    });
+
+    /**
+     * Rejects a still-signed token after principal deletion.
+     * @returns A promise resolving after the assertions complete.
+     */
+    it('rejects a still-signed token after principal deletion', async () => {
+      // Arrange
       const admin = cookie(administrator, 'ADMINISTRATOR');
       await prisma.administrator.delete({ where: { uuid: administrator } });
-      await request(app.getHttpServer())
+
+      // Act
+      const response = await request(app.getHttpServer())
         .get('/api/auth/me')
-        .set('Cookie', admin)
-        .expect(401);
+        .set('Cookie', admin);
+
+      // Assert
+      expect(response.status).toBe(401);
     });
   },
 );

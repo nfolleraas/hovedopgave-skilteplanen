@@ -14,6 +14,10 @@ import type { MitidApplicantRepository } from './mitid-applicant.repository.js';
 import type { MitidAuditRepository } from './mitid-audit.repository.js';
 import type { SignicatProvider } from './signicat.provider.js';
 
+/**
+ * Defines the security test scenarios.
+ * @returns Nothing after registering the tests.
+ */
 describe('MitidService', () => {
   let transactions: {
     create: ReturnType<typeof vi.fn>;
@@ -32,6 +36,10 @@ describe('MitidService', () => {
   let refreshTokens: { issue: ReturnType<typeof vi.fn> };
   let service: MitidService;
 
+  /**
+   * Initializes isolated fixtures before the security tests.
+   * @returns Nothing after fixture setup.
+   */
   beforeEach(() => {
     transactions = {
       create: vi.fn().mockResolvedValue({
@@ -81,11 +89,19 @@ describe('MitidService', () => {
     );
   });
 
+  /**
+   * Starts private login with a validated local return path.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('starts private login with a validated local return path', async () => {
-    await expect(service.startPrivate('/applications/123')).resolves.toBe(
-      'https://signicat.example/authorize',
-    );
+    // Arrange
+    // Use the test fixtures provided by this suite.
 
+    // Act
+    const result = await service.startPrivate('/applications/123');
+
+    // Assert
+    expect(result).toBe('https://signicat.example/authorize');
     expect(transactions.create).toHaveBeenCalledWith(
       'PRIVATE_APPLICANT',
       '/applications/123',
@@ -98,41 +114,62 @@ describe('MitidService', () => {
     });
   });
 
+  /**
+   * Uses the business login context and rejects external return URLs.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('uses the business login context and rejects external return URLs', async () => {
+    // Arrange
+    // Use the test fixtures provided by this suite.
+
+    // Act
     await service.startBusiness();
+    const result = service.startBusiness('https://attacker.example');
+    const result1 = service.startBusiness('//attacker.example');
+
+    // Assert
     expect(transactions.create).toHaveBeenCalledWith(
       'BUSINESS_APPLICANT',
       null,
     );
-
-    await expect(
-      service.startBusiness('https://attacker.example'),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    await expect(
-      service.startBusiness('//attacker.example'),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(result).rejects.toBeInstanceOf(BadRequestException);
+    await expect(result1).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  /**
+   * Returns a generic unavailable response when Signicat cannot start.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('returns a generic unavailable response when Signicat cannot start', async () => {
+    // Arrange
     signicat.createAuthorizationUrl.mockRejectedValue(new Error('network'));
 
-    await expect(service.startPrivate()).rejects.toBeInstanceOf(
-      ServiceUnavailableException,
-    );
+    // Act
+    const result = service.startPrivate();
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
+  /**
+   * Consumes the transaction and validates the authorization code.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('consumes the transaction and validates the authorization code', async () => {
+    // Arrange
     transactions.consume.mockResolvedValue(
       storedTransaction({ returnPath: '/applications' }),
     );
 
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: 'authorization-code',
-        error: undefined,
-      }),
-    ).resolves.toMatchObject({
+    // Act
+    const result = await service.callback({
+      state: 'returned-state',
+      code: 'authorization-code',
+      error: undefined,
+    });
+
+    // Assert
+    expect(result).toMatchObject({
       loginType: 'PRIVATE_APPLICANT',
       returnPath: '/applications',
       identity: { subject: 'provider-subject' },
@@ -156,20 +193,27 @@ describe('MitidService', () => {
     );
   });
 
+  /**
+   * Issues an applicant session for an active private applicant.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('issues an applicant session for an active private applicant', async () => {
+    // Arrange
     transactions.consume.mockResolvedValue(storedTransaction());
     applicants.findPrivateByMitidKey.mockResolvedValue({
       uuid: 'applicant-123',
       isActive: true,
     });
 
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: 'authorization-code',
-        error: undefined,
-      }),
-    ).resolves.toMatchObject({
+    // Act
+    const result = await service.callback({
+      state: 'returned-state',
+      code: 'authorization-code',
+      error: undefined,
+    });
+
+    // Assert
+    expect(result).toMatchObject({
       status: 'authenticated',
       session: {
         accessToken: 'access-token',
@@ -183,41 +227,60 @@ describe('MitidService', () => {
     expect(audit.recordBusinessLoginSuccess).not.toHaveBeenCalled();
   });
 
+  /**
+   * Denies an inactive private applicant without issuing a session.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('denies an inactive private applicant without issuing a session', async () => {
+    // Arrange
     transactions.consume.mockResolvedValue(storedTransaction());
     applicants.findPrivateByMitidKey.mockResolvedValue({
       uuid: 'applicant-123',
       isActive: false,
     });
 
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: 'authorization-code',
-        error: undefined,
-      }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    // Act
+    const result = service.callback({
+      state: 'returned-state',
+      code: 'authorization-code',
+      error: undefined,
+    });
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(ForbiddenException);
     expect(refreshTokens.issue).not.toHaveBeenCalled();
   });
 
+  /**
+   * Rejects private login without the stable MitID UUID claim.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects private login without the stable MitID UUID claim', async () => {
+    // Arrange
     transactions.consume.mockResolvedValue(storedTransaction());
     signicat.completeAuthorization.mockResolvedValue({
       issuer: 'https://signicat.example',
       subject: 'provider-subject',
     });
 
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: 'authorization-code',
-        error: undefined,
-      }),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    // Act
+    const result = service.callback({
+      state: 'returned-state',
+      code: 'authorization-code',
+      error: undefined,
+    });
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
     expect(applicants.findPrivateByMitidKey).not.toHaveBeenCalled();
   });
 
+  /**
+   * Returns registration-required for an unknown verified business.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('returns registration-required for an unknown verified business', async () => {
+    // Arrange
     transactions.consume.mockResolvedValue(
       storedTransaction({ loginType: 'BUSINESS_APPLICANT' }),
     );
@@ -228,13 +291,15 @@ describe('MitidService', () => {
       employeeUuid: 'eea6df96-c347-4cd3-ab08-7df0af052e83',
     });
 
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: 'authorization-code',
-        error: undefined,
-      }),
-    ).resolves.toMatchObject({
+    // Act
+    const result = await service.callback({
+      state: 'returned-state',
+      code: 'authorization-code',
+      error: undefined,
+    });
+
+    // Assert
+    expect(result).toMatchObject({
       loginType: 'BUSINESS_APPLICANT',
       status: 'registration-required',
       onboardingToken: 'onboarding-token',
@@ -252,7 +317,12 @@ describe('MitidService', () => {
     expect(audit.recordBusinessLoginSuccess).not.toHaveBeenCalled();
   });
 
+  /**
+   * Issues an applicant session for an active business applicant.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('issues an applicant session for an active business applicant', async () => {
+    // Arrange
     transactions.consume.mockResolvedValue(
       storedTransaction({ loginType: 'BUSINESS_APPLICANT' }),
     );
@@ -267,13 +337,15 @@ describe('MitidService', () => {
       isActive: true,
     });
 
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: 'authorization-code',
-        error: undefined,
-      }),
-    ).resolves.toMatchObject({
+    // Act
+    const result = await service.callback({
+      state: 'returned-state',
+      code: 'authorization-code',
+      error: undefined,
+    });
+
+    // Assert
+    expect(result).toMatchObject({
       loginType: 'BUSINESS_APPLICANT',
       status: 'authenticated',
       identity: {
@@ -296,7 +368,12 @@ describe('MitidService', () => {
     );
   });
 
+  /**
+   * Denies an inactive business applicant without issuing a session.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('denies an inactive business applicant without issuing a session', async () => {
+    // Arrange
     transactions.consume.mockResolvedValue(
       storedTransaction({ loginType: 'BUSINESS_APPLICANT' }),
     );
@@ -311,18 +388,25 @@ describe('MitidService', () => {
       isActive: false,
     });
 
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: 'authorization-code',
-        error: undefined,
-      }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    // Act
+    const result = service.callback({
+      state: 'returned-state',
+      code: 'authorization-code',
+      error: undefined,
+    });
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(ForbiddenException);
     expect(refreshTokens.issue).not.toHaveBeenCalled();
     expect(audit.recordBusinessLoginSuccess).not.toHaveBeenCalled();
   });
 
+  /**
+   * Rejects business login without employee relationship evidence.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects business login without employee relationship evidence', async () => {
+    // Arrange
     transactions.consume.mockResolvedValue(
       storedTransaction({ loginType: 'BUSINESS_APPLICANT' }),
     );
@@ -332,47 +416,68 @@ describe('MitidService', () => {
       organisationCvr: '95338926',
     });
 
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: 'authorization-code',
-        error: undefined,
-      }),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    // Act
+    const result = service.callback({
+      state: 'returned-state',
+      code: 'authorization-code',
+      error: undefined,
+    });
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
     expect(applicants.findBusinessByCvr).not.toHaveBeenCalled();
   });
 
+  /**
+   * Consumes provider errors without attempting a token exchange.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('consumes provider errors without attempting a token exchange', async () => {
+    // Arrange
     transactions.consume.mockResolvedValue(storedTransaction());
 
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: undefined,
-        error: 'access_denied',
-      }),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    // Act
+    const result = service.callback({
+      state: 'returned-state',
+      code: undefined,
+      error: 'access_denied',
+    });
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
     expect(signicat.completeAuthorization).not.toHaveBeenCalled();
   });
 
+  /**
+   * Returns a generic authentication error for invalid provider tokens.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('returns a generic authentication error for invalid provider tokens', async () => {
+    // Arrange
     transactions.consume.mockResolvedValue(storedTransaction());
     signicat.completeAuthorization.mockRejectedValue(
       new Error('nonce mismatch'),
     );
 
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: 'authorization-code',
-        error: undefined,
-      }),
-    ).rejects.toMatchObject({
+    // Act
+    const result = service.callback({
+      state: 'returned-state',
+      code: 'authorization-code',
+      error: undefined,
+    });
+
+    // Assert
+    await expect(result).rejects.toMatchObject({
       message: 'Invalid identity provider response.',
     });
   });
 });
 
+/**
+ * Creates the test fixture.
+ * @param overrides - The fixture value used by this operation.
+ * @returns The fixture result.
+ */
 function storedTransaction(
   overrides: Partial<AuthTransaction> = {},
 ): AuthTransaction {

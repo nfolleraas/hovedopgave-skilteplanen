@@ -26,6 +26,10 @@ const config: KeycloakConfig = {
   requiredRole: 'caseworker',
 };
 
+/**
+ * Defines the security test scenarios.
+ * @returns Nothing after registering the tests.
+ */
 describe('MunicipalityService', () => {
   let transactions: {
     create: ReturnType<typeof vi.fn>;
@@ -41,6 +45,10 @@ describe('MunicipalityService', () => {
   let refreshTokens: { issue: ReturnType<typeof vi.fn> };
   let service: MunicipalityService;
 
+  /**
+   * Initializes isolated fixtures before the security tests.
+   * @returns Nothing after fixture setup.
+   */
   beforeEach(() => {
     transactions = {
       create: vi.fn().mockResolvedValue({
@@ -86,10 +94,19 @@ describe('MunicipalityService', () => {
     );
   });
 
+  /**
+   * Starts login with a validated local return path.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('starts login with a validated local return path', async () => {
-    await expect(service.start('/cases/123')).resolves.toBe(
-      'http://localhost:8080/authorize',
-    );
+    // Arrange
+    // Use the test fixtures provided by this suite.
+
+    // Act
+    const result = await service.start('/cases/123');
+
+    // Assert
+    expect(result).toBe('http://localhost:8080/authorize');
     expect(transactions.create).toHaveBeenCalledWith('/cases/123', 10_017);
     expect(keycloak.createAuthorizationUrl).toHaveBeenCalledWith({
       state: 'raw-state',
@@ -98,77 +115,160 @@ describe('MunicipalityService', () => {
     });
   });
 
-  it('rejects external return paths and unavailable Keycloak', async () => {
-    await expect(
-      service.start('https://attacker.example'),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    keycloak.createAuthorizationUrl.mockRejectedValue(new Error('network'));
-    await expect(service.start()).rejects.toBeInstanceOf(
-      ServiceUnavailableException,
-    );
+  /**
+   * Rejects external return paths.
+   * @returns A promise resolving after the assertions complete.
+   */
+  it('rejects external return paths', async () => {
+    // Arrange
+    // Use the test fixtures provided by this suite.
+
+    // Act
+    const result = service.start('https://attacker.example');
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(BadRequestException);
+    expect(transactions.create).not.toHaveBeenCalled();
   });
 
+  /**
+   * Reports unavailable Keycloak.
+   * @returns A promise resolving after the assertions complete.
+   */
+  it('reports unavailable Keycloak', async () => {
+    // Arrange
+    keycloak.createAuthorizationUrl.mockRejectedValue(new Error('network'));
+
+    // Act
+    const result = service.start();
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  /**
+   * Routes Aarhus login to its provider and binds the selection to state.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('routes Aarhus login to its provider and binds the selection to state', async () => {
+    // Arrange
+    // Use the test fixtures provided by this suite.
+
+    // Act
     await service.start('/cases', '10025');
+
+    // Assert
     expect(keycloak.forMunicipality).toHaveBeenCalledWith(10_025);
     expect(transactions.create).toHaveBeenCalledWith('/cases', 10_025);
   });
 
+  /**
+   * Rejects unsupported municipalities before creating a transaction.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects unsupported municipalities before creating a transaction', async () => {
+    // Arrange
+    /**
+     * Implements the mocked dependency for this test.
+     * @returns The mock response.
+     */
     keycloak.forMunicipality.mockImplementation(() => {
       throw new Error('Unsupported municipality.');
     });
-    await expect(service.start(undefined, '10001')).rejects.toThrow(
+
+    // Act
+    const result = service.start(undefined, '10001');
+
+    // Assert
+    await expect(result).rejects.toThrow(
       'Municipality authentication is unavailable.',
     );
     expect(transactions.create).not.toHaveBeenCalled();
   });
 
-  it('rejects malformed municipality selections', async () => {
-    for (const value of ['', '10025x', ['10025'], 'https://attacker.example']) {
-      await expect(service.start(undefined, value)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-    }
-    expect(transactions.create).not.toHaveBeenCalled();
-  });
+  /**
+   * Rejects a malformed municipality selection.
+   * @param value - The fixture value used by this operation.
+   * @returns A promise resolving after the assertions complete.
+   */
+  it.each(['', '10025x', ['10025'], 'https://attacker.example'])(
+    'rejects a malformed municipality selection (%j)',
+    async (value) => {
+      // Arrange
+      // Use the test fixtures provided by this suite.
 
+      // Act
+      const result = service.start(undefined, value);
+
+      // Assert
+      await expect(result).rejects.toBeInstanceOf(BadRequestException);
+      expect(transactions.create).not.toHaveBeenCalled();
+    },
+  );
+
+  /**
+   * Uses the state-bound Aarhus provider on callback.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('uses the state-bound Aarhus provider on callback', async () => {
+    // Arrange
     keycloak.completeAuthorization.mockResolvedValue({
       issuer: 'http://localhost:8080/realms/aarhus-municipality',
       subject: 'aarhus-user',
       municipalityClaim: '10025',
       roles: ['caseworker'],
     });
+
+    // Act
     await service.callback({
       state: '10025.random-state',
       code: 'code',
       error: undefined,
     });
+
+    // Assert
     expect(transactions.consume).toHaveBeenCalledWith('10025.random-state');
     expect(keycloak.forMunicipality).toHaveBeenCalledWith(10_025);
     expect(refreshTokens.issue).toHaveBeenCalled();
   });
 
+  /**
+   * Rejects a claim belonging to a different selected municipality.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects a claim belonging to a different selected municipality', async () => {
-    await expect(
-      service.callback({
-        state: '10025.random-state',
-        code: 'code',
-        error: undefined,
-      }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    // Arrange
+    // Use the test fixtures provided by this suite.
+
+    // Act
+    const result = service.callback({
+      state: '10025.random-state',
+      code: 'code',
+      error: undefined,
+    });
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(ForbiddenException);
     expect(refreshTokens.issue).not.toHaveBeenCalled();
   });
 
+  /**
+   * Issues and audits a session for a linked case worker.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('issues and audits a session for a linked case worker', async () => {
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: 'authorization-code',
-        error: undefined,
-      }),
-    ).resolves.toMatchObject({
+    // Arrange
+    // Use the test fixtures provided by this suite.
+
+    // Act
+    const result = await service.callback({
+      state: 'returned-state',
+      code: 'authorization-code',
+      error: undefined,
+    });
+
+    // Assert
+    expect(result).toMatchObject({
       loginType: 'MUNICIPALITY',
       returnPath: '/cases',
       status: 'authenticated',
@@ -189,7 +289,12 @@ describe('MunicipalityService', () => {
     );
   });
 
+  /**
+   * Denies an employee without the required Keycloak role.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('denies an employee without the required Keycloak role', async () => {
+    // Arrange
     keycloak.completeAuthorization.mockResolvedValue({
       issuer: config.issuerUrl,
       subject: 'keycloak-user-id',
@@ -197,59 +302,87 @@ describe('MunicipalityService', () => {
       roles: ['municipal-employee'],
     });
 
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: 'authorization-code',
-        error: undefined,
-      }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    // Act
+    const result = service.callback({
+      state: 'returned-state',
+      code: 'authorization-code',
+      error: undefined,
+    });
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(ForbiddenException);
     expect(caseWorkers.findLinkedIdentity).not.toHaveBeenCalled();
     expect(refreshTokens.issue).not.toHaveBeenCalled();
   });
 
-  it('denies unknown and municipality-mismatched identities', async () => {
-    caseWorkers.findLinkedIdentity.mockResolvedValueOnce(null);
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: 'authorization-code',
-        error: undefined,
-      }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-
-    caseWorkers.findLinkedIdentity.mockResolvedValueOnce({
+  /**
+   * Denies an unknown or municipality-mismatched identity.
+   * @param identity - The fixture value used by this operation.
+   * @returns A promise resolving after the assertions complete.
+   */
+  it.each([
+    null,
+    {
       caseWorker: { employeeNumber: 'employee-1', municipalityId: 11 },
       municipalityProvider: { municipalityId: 10 },
-    });
-    await expect(
-      service.callback({
-        state: 'returned-state-2',
+    },
+  ])(
+    'denies an unknown or municipality-mismatched identity (%j)',
+    async (identity) => {
+      // Arrange
+      caseWorkers.findLinkedIdentity.mockResolvedValue(identity);
+
+      // Act
+      const result = service.callback({
+        state: 'returned-state',
         code: 'authorization-code',
         error: undefined,
-      }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(refreshTokens.issue).not.toHaveBeenCalled();
+      });
+
+      // Assert
+      await expect(result).rejects.toBeInstanceOf(ForbiddenException);
+      expect(refreshTokens.issue).not.toHaveBeenCalled();
+    },
+  );
+
+  /**
+   * Consumes provider errors without exchanging a code.
+   * @returns A promise resolving after the assertions complete.
+   */
+  it('consumes provider errors without exchanging a code', async () => {
+    // Arrange
+    // Use the test fixtures provided by this suite.
+
+    // Act
+    const result = service.callback({
+      state: 'returned-state',
+      code: undefined,
+      error: 'access_denied',
+    });
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(keycloak.completeAuthorization).not.toHaveBeenCalled();
+    expect(transactions.consume).toHaveBeenCalledWith('returned-state');
   });
 
-  it('consumes provider errors and hides token validation details', async () => {
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: undefined,
-        error: 'access_denied',
-      }),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(keycloak.completeAuthorization).not.toHaveBeenCalled();
-
+  /**
+   * Hides token validation details.
+   * @returns A promise resolving after the assertions complete.
+   */
+  it('hides token validation details', async () => {
+    // Arrange
     keycloak.completeAuthorization.mockRejectedValue(new Error('bad nonce'));
-    await expect(
-      service.callback({
-        state: 'returned-state',
-        code: 'authorization-code',
-        error: undefined,
-      }),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+
+    // Act
+    const result = service.callback({
+      state: 'returned-state',
+      code: 'authorization-code',
+      error: undefined,
+    });
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });
 

@@ -11,6 +11,10 @@ import { JwtService } from './jwt/jwt.service.js';
 import type { JwtClaims } from './jwt/jwt.types.js';
 import { RefreshTokenService } from './refresh-token/refresh-token.service.js';
 
+/**
+ * Sets the authentication environment before loading the module.
+ * @returns Nothing after setting the test environment.
+ */
 vi.hoisted(() => {
   process.env.AUTH_JWT_SECRET = 'test-secret-with-at-least-32-characters';
   process.env.AUTH_JWT_ISSUER = 'ansoegningsplatformen-api';
@@ -56,6 +60,10 @@ const accessClaims: JwtClaims = {
   expirationTime: 1_795_000_600,
 };
 
+/**
+ * Defines the security test scenarios.
+ * @returns Nothing after registering the tests.
+ */
 describe('Authentication API', () => {
   let app: INestApplication<App>;
   let jwtService: { verify: ReturnType<typeof vi.fn> };
@@ -65,6 +73,10 @@ describe('Authentication API', () => {
     revokeAll: ReturnType<typeof vi.fn>;
   };
 
+  /**
+   * Initializes isolated fixtures before the security tests.
+   * @returns A promise resolving after fixture setup.
+   */
   beforeEach(async () => {
     jwtService = { verify: vi.fn().mockReturnValue(accessClaims) };
     refreshTokenService = {
@@ -94,32 +106,66 @@ describe('Authentication API', () => {
     await app.init();
   });
 
+  /**
+   * Restores test state and releases security test fixtures.
+   * @returns A promise resolving after fixture cleanup.
+   */
   afterEach(async () => {
     await app.close();
   });
 
+  /**
+   * Returns 401 for a protected route without an access cookie.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('returns 401 for a protected route without an access cookie', async () => {
-    await request(app.getHttpServer()).get('/api/auth/me').expect(401);
+    // Arrange
+    // Use the test fixtures provided by this suite.
+
+    // Act
+    const response = await request(app.getHttpServer()).get('/api/auth/me');
+
+    // Assert
+    expect(response.status).toBe(401);
   });
 
+  /**
+   * Returns authentication state for a valid access cookie.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('returns authentication state for a valid access cookie', async () => {
-    await request(app.getHttpServer())
+    // Arrange
+    // Use the test fixtures provided by this suite.
+
+    // Act
+    const response = await request(app.getHttpServer())
       .get('/api/auth/me')
-      .set('Cookie', 'sk_access=access-token')
-      .expect(200)
-      .expect({
-        subject: 'applicant-123',
-        actor: 'APPLICANT',
-        tokenUse: 'ACCESS',
-      });
+      .set('Cookie', 'sk_access=access-token');
+
+    // Assert
+    expect(response.body).toEqual({
+      subject: 'applicant-123',
+      actor: 'APPLICANT',
+      tokenUse: 'ACCESS',
+    });
+    expect(response.status).toBe(200);
   });
 
+  /**
+   * Rotates the public refresh cookie and returns replacement cookies.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rotates the public refresh cookie and returns replacement cookies', async () => {
+    // Arrange
+    // Use the test fixtures provided by this suite.
+
+    // Act
     const response = await request(app.getHttpServer())
       .post('/api/auth/refresh')
-      .set('Cookie', 'sk_refresh=current-refresh-token')
-      .expect(204);
+      .set('Cookie', 'sk_refresh=current-refresh-token');
 
+    // Assert
+    expect(response.status).toBe(204);
     expect(refreshTokenService.rotate).toHaveBeenCalledWith(
       'current-refresh-token',
     );
@@ -129,13 +175,20 @@ describe('Authentication API', () => {
       : typeof rawCookies === 'string'
         ? [rawCookies]
         : [];
-    const accessCookie = cookies.find((cookie) =>
-      cookie.startsWith('sk_access='),
-    );
-    const refreshCookie = cookies.find((cookie) =>
-      cookie.startsWith('sk_refresh='),
-    );
-
+    const accessCookie =
+      /**
+       * Identifies the request or cookie used by the assertion.
+       * @param cookie - The fixture value used by this operation.
+       * @returns Whether the fixture entry matches.
+       */
+      cookies.find((cookie) => cookie.startsWith('sk_access='));
+    const refreshCookie =
+      /**
+       * Identifies the request or cookie used by the assertion.
+       * @param cookie - The fixture value used by this operation.
+       * @returns Whether the fixture entry matches.
+       */
+      cookies.find((cookie) => cookie.startsWith('sk_refresh='));
     expect(accessCookie).toContain('sk_access=replacement-access-token');
     expect(accessCookie).toContain('Max-Age=600');
     expect(accessCookie).toContain('Path=/api');
@@ -147,17 +200,42 @@ describe('Authentication API', () => {
     expect(refreshCookie).toContain('SameSite=Lax');
   });
 
+  /**
+   * Rejects refresh when the refresh cookie is missing.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects refresh when the refresh cookie is missing', async () => {
-    await request(app.getHttpServer()).post('/api/auth/refresh').expect(401);
+    // Arrange
+    // Use the test fixtures provided by this suite.
+
+    // Act
+    const response = await request(app.getHttpServer()).post(
+      '/api/auth/refresh',
+    );
+
+    // Assert
+    expect(response.status).toBe(401);
     expect(refreshTokenService.rotate).not.toHaveBeenCalled();
   });
 
+  /**
+   * Revokes the current refresh token and clears both cookies.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('revokes the current refresh token and clears both cookies', async () => {
+    // Arrange
+    // Use the test fixtures provided by this suite.
+
+    // Act
     const response = await request(app.getHttpServer())
       .post('/api/auth/logout')
-      .set('Cookie', 'sk_access=access-token; sk_refresh=current-refresh-token')
-      .expect(204);
+      .set(
+        'Cookie',
+        'sk_access=access-token; sk_refresh=current-refresh-token',
+      );
 
+    // Assert
+    expect(response.status).toBe(204);
     expect(refreshTokenService.revoke).toHaveBeenCalledWith(
       'current-refresh-token',
     );
@@ -169,12 +247,21 @@ describe('Authentication API', () => {
     );
   });
 
+  /**
+   * Revokes every refresh token for logout-all.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('revokes every refresh token for logout-all', async () => {
-    await request(app.getHttpServer())
-      .post('/api/auth/logout-all')
-      .set('Cookie', 'sk_access=access-token')
-      .expect(204);
+    // Arrange
+    // Use the test fixtures provided by this suite.
 
+    // Act
+    const response = await request(app.getHttpServer())
+      .post('/api/auth/logout-all')
+      .set('Cookie', 'sk_access=access-token');
+
+    // Assert
+    expect(response.status).toBe(204);
     expect(refreshTokenService.revokeAll).toHaveBeenCalledWith({
       subject: 'applicant-123',
       actor: 'APPLICANT',

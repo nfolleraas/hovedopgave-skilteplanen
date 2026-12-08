@@ -31,6 +31,10 @@ const config: AuthConfig = {
   },
 };
 
+/**
+ * Defines the security test scenarios.
+ * @returns Nothing after registering the tests.
+ */
 describe('MitID authentication API', () => {
   let app: INestApplication<App>;
   let service: {
@@ -39,6 +43,10 @@ describe('MitID authentication API', () => {
     callback: ReturnType<typeof vi.fn>;
   };
 
+  /**
+   * Initializes isolated fixtures before the security tests.
+   * @returns A promise resolving after fixture setup.
+   */
   beforeEach(async () => {
     service = {
       startPrivate: vi
@@ -72,32 +80,60 @@ describe('MitID authentication API', () => {
     await app.init();
   });
 
+  /**
+   * Restores test state and releases security test fixtures.
+   * @returns A promise resolving after fixture cleanup.
+   */
   afterEach(async () => {
     await app.close();
   });
 
+  /**
+   * Redirects private login to the server-created authorization URL.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('redirects private login to the server-created authorization URL', async () => {
-    await request(app.getHttpServer())
-      .get('/api/auth/mitid/private/start?returnPath=%2Fapplications')
-      .expect(302)
-      .expect('Location', 'https://signicat.example/authorize-private');
+    // Arrange
+    // Use the test fixtures provided by this suite.
 
+    // Act
+    const response = await request(app.getHttpServer()).get(
+      '/api/auth/mitid/private/start?returnPath=%2Fapplications',
+    );
+
+    // Assert
+    expect(response.headers.location).toBe(
+      'https://signicat.example/authorize-private',
+    );
+    expect(response.status).toBe(302);
     expect(service.startPrivate).toHaveBeenCalledWith('/applications');
   });
 
+  /**
+   * Sets session cookies without exposing provider claims.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('sets session cookies without exposing provider claims', async () => {
-    const response = await request(app.getHttpServer())
-      .get('/api/auth/mitid/callback?state=state&code=code')
-      .expect(200)
-      .expect({ status: 'authenticated', loginType: 'PRIVATE_APPLICANT' });
+    // Arrange
+    // Use the test fixtures provided by this suite.
 
+    // Act
+    const response = await request(app.getHttpServer()).get(
+      '/api/auth/mitid/callback?state=state&code=code',
+    );
+
+    // Assert
+    expect(response.body).toEqual({
+      status: 'authenticated',
+      loginType: 'PRIVATE_APPLICANT',
+    });
+    expect(response.status).toBe(200);
     expect(response.headers['set-cookie']).toEqual(
       expect.arrayContaining([
         expect.stringContaining('sk_access=access-token'),
         expect.stringContaining('sk_refresh=refresh-token'),
       ]),
     );
-
     expect(service.callback).toHaveBeenCalledWith({
       state: 'state',
       code: 'code',
@@ -105,7 +141,12 @@ describe('MitID authentication API', () => {
     });
   });
 
+  /**
+   * Returns registration-required with a restricted onboarding cookie.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('returns registration-required with a restricted onboarding cookie', async () => {
+    // Arrange
     service.callback.mockResolvedValueOnce({
       loginType: 'PRIVATE_APPLICANT',
       returnPath: null,
@@ -114,14 +155,17 @@ describe('MitID authentication API', () => {
       onboardingToken: 'onboarding-token',
     });
 
-    const response = await request(app.getHttpServer())
-      .get('/api/auth/mitid/callback?state=state&code=code')
-      .expect(200)
-      .expect({
-        status: 'registration-required',
-        loginType: 'PRIVATE_APPLICANT',
-      });
+    // Act
+    const response = await request(app.getHttpServer()).get(
+      '/api/auth/mitid/callback?state=state&code=code',
+    );
 
+    // Assert
+    expect(response.body).toEqual({
+      status: 'registration-required',
+      loginType: 'PRIVATE_APPLICANT',
+    });
+    expect(response.status).toBe(200);
     expect(response.headers['set-cookie']).toEqual([
       expect.stringMatching(
         /^sk_access=onboarding-token; Max-Age=900;.*HttpOnly/,
@@ -135,12 +179,17 @@ describe('MitID authentication API', () => {
    * @returns A promise that resolves after the redirect assertions.
    */
   async function expectBrowserSession(): Promise<void> {
+    // Arrange
+    // Use the test fixtures provided by this suite.
+
+    // Act
     const response = await request(app.getHttpServer())
       .get('/api/auth/mitid/callback?state=state&code=code')
-      .accept('html')
-      .expect(303)
-      .expect('Location', '/login');
+      .accept('html');
 
+    // Assert
+    expect(response.headers.location).toBe('/login');
+    expect(response.status).toBe(303);
     expect(response.headers['set-cookie']).toEqual(
       expect.arrayContaining([
         expect.stringContaining('sk_access=access-token'),
@@ -162,17 +211,21 @@ describe('MitID authentication API', () => {
     loginType: string,
     path: string,
   ): Promise<void> {
+    // Arrange
     service.callback.mockResolvedValueOnce({
       loginType,
       status: 'registration-required',
       onboardingToken: 'onboarding-token',
     });
 
-    await request(app.getHttpServer())
+    // Act
+    const response = await request(app.getHttpServer())
       .get('/api/auth/mitid/callback?state=state&code=code')
-      .accept('html')
-      .expect(303)
-      .expect('Location', path);
+      .accept('html');
+
+    // Assert
+    expect(response.headers.location).toBe(path);
+    expect(response.status).toBe(303);
   }
 
   it.each([
@@ -181,43 +234,60 @@ describe('MitID authentication API', () => {
   ])('redirects unknown %s logins to %s', expectBrowserRegistration);
 
   /**
-   * Verifies that browser error redirects carry the result in a temporary cookie.
-   * @returns A promise that resolves after checking the start and callback errors.
+   * Maps browser the selected value errors to a status notice.
+   * @param options - The values for this parameterized scenario.
+   * @returns A promise resolving after the assertions complete.
    */
-  async function expectBrowserErrors(): Promise<void> {
-    service.startPrivate.mockRejectedValueOnce(
-      new ServiceUnavailableException(),
-    );
-    await request(app.getHttpServer())
-      .get('/api/auth/mitid/private/start')
-      .accept('html')
-      .expect(302)
-      .expect('Location', '/login')
-      .expect('Set-Cookie', /sk_login_result=provider-unavailable;/);
+  it.each([
+    {
+      method: 'startPrivate',
+      path: '/api/auth/mitid/private/start',
+      error: new ServiceUnavailableException(),
+      status: 302,
+      notice: 'provider-unavailable',
+    },
+    {
+      method: 'callback',
+      path: '/api/auth/mitid/callback?state=state&error=access_denied',
+      error: new UnauthorizedException(),
+      status: 303,
+      notice: 'cancelled',
+    },
+    {
+      method: 'callback',
+      path: '/api/auth/mitid/callback?state=state&code=code',
+      error: new ForbiddenException(),
+      status: 303,
+      notice: 'forbidden',
+    },
+  ] as const)(
+    'maps browser $notice errors to a status notice',
+    async ({ method, path, error, status, notice }) => {
+      // Arrange
+      service[method].mockRejectedValueOnce(error);
 
-    service.callback.mockRejectedValueOnce(new UnauthorizedException());
-    await request(app.getHttpServer())
-      .get('/api/auth/mitid/callback?state=state&error=access_denied')
-      .accept('html')
-      .expect(303)
-      .expect('Location', '/login')
-      .expect('Set-Cookie', /sk_login_result=cancelled;/);
+      // Act
+      const response = await request(app.getHttpServer())
+        .get(path)
+        .accept('html');
 
-    service.callback.mockRejectedValueOnce(new ForbiddenException());
-    await request(app.getHttpServer())
-      .get('/api/auth/mitid/callback?state=state&code=code')
-      .accept('html')
-      .expect(303)
-      .expect('Location', '/login')
-      .expect('Set-Cookie', /sk_login_result=forbidden;/);
-  }
-
-  it(
-    'maps unavailable, cancelled, and forbidden browser logins to status notices',
-    expectBrowserErrors,
+      // Assert
+      expect(response.status).toBe(status);
+      expect(response.headers.location).toBe('/login');
+      expect(response.headers['set-cookie']).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining(`sk_login_result=${notice};`),
+        ]),
+      );
+    },
   );
 
+  /**
+   * Sets the same applicant session cookies for a resolved business.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('sets the same applicant session cookies for a resolved business', async () => {
+    // Arrange
     service.callback.mockResolvedValueOnce({
       loginType: 'BUSINESS_APPLICANT',
       returnPath: null,
@@ -234,14 +304,17 @@ describe('MitID authentication API', () => {
       },
     });
 
-    const response = await request(app.getHttpServer())
-      .get('/api/auth/mitid/callback?state=state&code=code')
-      .expect(200)
-      .expect({
-        status: 'authenticated',
-        loginType: 'BUSINESS_APPLICANT',
-      });
+    // Act
+    const response = await request(app.getHttpServer()).get(
+      '/api/auth/mitid/callback?state=state&code=code',
+    );
 
+    // Assert
+    expect(response.body).toEqual({
+      status: 'authenticated',
+      loginType: 'BUSINESS_APPLICANT',
+    });
+    expect(response.status).toBe(200);
     expect(response.headers['set-cookie']).toEqual(
       expect.arrayContaining([
         expect.stringContaining('sk_access=business-access-token'),

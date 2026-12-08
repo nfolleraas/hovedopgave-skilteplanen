@@ -28,10 +28,18 @@ const config: SignicatConfig = {
   acrValues: 'idp:mitid',
 };
 
+/**
+ * Defines the security test scenarios.
+ * @returns Nothing after registering the tests.
+ */
 describe('SignicatProvider', () => {
   let privateKey: CryptoKey | KeyObject;
   let publicJwk: JWK;
 
+  /**
+   * Initializes isolated fixtures before the security tests.
+   * @returns A promise resolving after fixture setup.
+   */
   beforeEach(async () => {
     const keyPair = await generateKeyPair('RS256', { extractable: true });
     privateKey = keyPair.privateKey;
@@ -43,15 +51,25 @@ describe('SignicatProvider', () => {
     };
   });
 
+  /**
+   * Restores test state and releases security test fixtures.
+   * @returns Nothing after fixture cleanup.
+   */
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
+  /**
+   * Builds server-controlled private and business authorization requests.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('builds server-controlled private and business authorization requests', async () => {
+    // Arrange
     const fetchMock = discoveryFetch();
     vi.stubGlobal('fetch', fetchMock);
     const provider = new SignicatProvider(config);
 
+    // Act
     const privateUrl = new URL(
       await provider.createAuthorizationUrl({
         loginType: 'PRIVATE_APPLICANT',
@@ -69,6 +87,7 @@ describe('SignicatProvider', () => {
       }),
     );
 
+    // Assert
     expect(privateUrl.origin + privateUrl.pathname).toBe(AUTHORIZATION_URL);
     expect(Object.fromEntries(privateUrl.searchParams)).toMatchObject({
       client_id: 'client-id',
@@ -87,56 +106,72 @@ describe('SignicatProvider', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  /**
+   * Exchanges the code and verifies signature, issuer, audience, expiry, and nonce.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('exchanges the code and verifies signature, issuer, audience, expiry, and nonce', async () => {
+    // Arrange
     const nonce = 'expected-nonce';
     const idToken = await signedIdToken(nonce);
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      const url = requestUrl(input);
+    const fetchMock =
+      /**
+       * Implements the mocked dependency for this test.
+       * @param input - The fixture value used by this operation.
+       * @returns A promise resolving to the mock response.
+       */
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = requestUrl(input);
 
-      if (url === DISCOVERY_URL) {
-        return jsonResponse(discoveryDocument());
-      }
-      if (url === TOKEN_URL) {
-        return jsonResponse({
-          access_token: 'provider-access-token',
-          token_type: 'Bearer',
-          id_token: idToken,
-        });
-      }
-      if (url === JWKS_URL) {
-        return jsonResponse({ keys: [publicJwk] });
-      }
-      if (url === USERINFO_URL) {
-        return jsonResponse({
-          sub: 'provider-subject',
-          mitid_uuid: 'f5276262-9145-4616-8faf-23e8e683d665',
-          mitid_organisation_cvr: '95338926',
-          mitid_employee_uuid: 'eea6df96-c347-4cd3-ab08-7df0af052e83',
-        });
-      }
+        if (url === DISCOVERY_URL) {
+          return jsonResponse(discoveryDocument());
+        }
+        if (url === TOKEN_URL) {
+          return jsonResponse({
+            access_token: 'provider-access-token',
+            token_type: 'Bearer',
+            id_token: idToken,
+          });
+        }
+        if (url === JWKS_URL) {
+          return jsonResponse({ keys: [publicJwk] });
+        }
+        if (url === USERINFO_URL) {
+          return jsonResponse({
+            sub: 'provider-subject',
+            mitid_uuid: 'f5276262-9145-4616-8faf-23e8e683d665',
+            mitid_organisation_cvr: '95338926',
+            mitid_employee_uuid: 'eea6df96-c347-4cd3-ab08-7df0af052e83',
+          });
+        }
 
-      throw new Error(`Unexpected request: ${url}`);
-    });
+        throw new Error(`Unexpected request: ${url}`);
+      });
     vi.stubGlobal('fetch', fetchMock);
     const provider = new SignicatProvider(config);
 
-    await expect(
-      provider.completeAuthorization(
-        'authorization-code',
-        'pkce-verifier',
-        sha256Hex(nonce),
-      ),
-    ).resolves.toMatchObject({
+    // Act
+    const result = await provider.completeAuthorization(
+      'authorization-code',
+      'pkce-verifier',
+      sha256Hex(nonce),
+    );
+
+    // Assert
+    expect(result).toMatchObject({
       issuer: ISSUER,
       subject: 'provider-subject',
       mitidUuid: 'f5276262-9145-4616-8faf-23e8e683d665',
       organisationCvr: '95338926',
       employeeUuid: 'eea6df96-c347-4cd3-ab08-7df0af052e83',
     });
-
-    const tokenRequest = fetchMock.mock.calls.find(
-      ([input]) => requestUrl(input) === TOKEN_URL,
-    );
+    const tokenRequest =
+      /**
+       * Identifies the request or cookie used by the assertion.
+       * @param options - The values for this parameterized scenario.
+       * @returns Whether the fixture entry matches.
+       */
+      fetchMock.mock.calls.find(([input]) => requestUrl(input) === TOKEN_URL);
     const tokenOptions = tokenRequest?.[1] as RequestInit;
     expect(tokenOptions.headers).toMatchObject({
       authorization: `Basic ${Buffer.from('client-id:client-secret').toString(
@@ -151,10 +186,20 @@ describe('SignicatProvider', () => {
     );
   });
 
+  /**
+   * Rejects a signed ID token with the wrong nonce.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects a signed ID token with the wrong nonce', async () => {
+    // Arrange
     const idToken = await signedIdToken('returned-nonce');
     vi.stubGlobal(
       'fetch',
+      /**
+       * Implements the mocked dependency for this test.
+       * @param input - The fixture value used by this operation.
+       * @returns A promise resolving to the mock response.
+       */
       vi.fn(async (input: RequestInfo | URL) => {
         const url = requestUrl(input);
 
@@ -176,20 +221,34 @@ describe('SignicatProvider', () => {
     );
     const provider = new SignicatProvider(config);
 
-    await expect(
-      provider.completeAuthorization(
-        'authorization-code',
-        'pkce-verifier',
-        sha256Hex('different-nonce'),
-      ),
-    ).rejects.toThrow('Signicat ID token claims are invalid.');
+    // Act
+    const result = provider.completeAuthorization(
+      'authorization-code',
+      'pkce-verifier',
+      sha256Hex('different-nonce'),
+    );
+
+    // Assert
+    await expect(result).rejects.toThrow(
+      'Signicat ID token claims are invalid.',
+    );
   });
 
+  /**
+   * Rejects UserInfo data for a different subject.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects UserInfo data for a different subject', async () => {
+    // Arrange
     const nonce = 'expected-nonce';
     const idToken = await signedIdToken(nonce);
     vi.stubGlobal(
       'fetch',
+      /**
+       * Implements the mocked dependency for this test.
+       * @param input - The fixture value used by this operation.
+       * @returns A promise resolving to the mock response.
+       */
       vi.fn(async (input: RequestInfo | URL) => {
         const url = requestUrl(input);
 
@@ -217,20 +276,34 @@ describe('SignicatProvider', () => {
     );
     const provider = new SignicatProvider(config);
 
-    await expect(
-      provider.completeAuthorization(
-        'authorization-code',
-        'pkce-verifier',
-        sha256Hex(nonce),
-      ),
-    ).rejects.toThrow('Signicat UserInfo response is invalid.');
+    // Act
+    const result = provider.completeAuthorization(
+      'authorization-code',
+      'pkce-verifier',
+      sha256Hex(nonce),
+    );
+
+    // Assert
+    await expect(result).rejects.toThrow(
+      'Signicat UserInfo response is invalid.',
+    );
   });
 
+  /**
+   * Rejects an invalid MitID UUID claim.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects an invalid MitID UUID claim', async () => {
+    // Arrange
     const nonce = 'expected-nonce';
     const idToken = await signedIdToken(nonce);
     vi.stubGlobal(
       'fetch',
+      /**
+       * Implements the mocked dependency for this test.
+       * @param input - The fixture value used by this operation.
+       * @returns A promise resolving to the mock response.
+       */
       vi.fn(async (input: RequestInfo | URL) => {
         const url = requestUrl(input);
 
@@ -258,20 +331,34 @@ describe('SignicatProvider', () => {
     );
     const provider = new SignicatProvider(config);
 
-    await expect(
-      provider.completeAuthorization(
-        'authorization-code',
-        'pkce-verifier',
-        sha256Hex(nonce),
-      ),
-    ).rejects.toThrow('Signicat mitid_uuid claim is invalid.');
+    // Act
+    const result = provider.completeAuthorization(
+      'authorization-code',
+      'pkce-verifier',
+      sha256Hex(nonce),
+    );
+
+    // Assert
+    await expect(result).rejects.toThrow(
+      'Signicat mitid_uuid claim is invalid.',
+    );
   });
 
+  /**
+   * Rejects an invalid organization CVR claim.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects an invalid organization CVR claim', async () => {
+    // Arrange
     const nonce = 'expected-nonce';
     const idToken = await signedIdToken(nonce);
     vi.stubGlobal(
       'fetch',
+      /**
+       * Implements the mocked dependency for this test.
+       * @param input - The fixture value used by this operation.
+       * @returns A promise resolving to the mock response.
+       */
       vi.fn(async (input: RequestInfo | URL) => {
         const url = requestUrl(input);
 
@@ -300,19 +387,35 @@ describe('SignicatProvider', () => {
     );
     const provider = new SignicatProvider(config);
 
-    await expect(
-      provider.completeAuthorization(
-        'authorization-code',
-        'pkce-verifier',
-        sha256Hex(nonce),
-      ),
-    ).rejects.toThrow('Signicat mitid_organisation_cvr claim is invalid.');
+    // Act
+    const result = provider.completeAuthorization(
+      'authorization-code',
+      'pkce-verifier',
+      sha256Hex(nonce),
+    );
+
+    // Assert
+    await expect(result).rejects.toThrow(
+      'Signicat mitid_organisation_cvr claim is invalid.',
+    );
   });
 
+  /**
+   * Creates a provider discovery fetch mock.
+   * @returns The fixture result.
+   */
   function discoveryFetch(): ReturnType<typeof vi.fn> {
+    /**
+     * Implements the mocked dependency for this test.
+     * @returns A promise resolving to the mock response.
+     */
     return vi.fn(async () => jsonResponse(discoveryDocument()));
   }
 
+  /**
+   * Creates the provider discovery document fixture.
+   * @returns The fixture result.
+   */
   function discoveryDocument(): Record<string, string> {
     return {
       issuer: ISSUER,
@@ -323,6 +426,11 @@ describe('SignicatProvider', () => {
     };
   }
 
+  /**
+   * Signs an ID token fixture for provider validation.
+   * @param nonce - The fixture value used by this operation.
+   * @returns The fixture result.
+   */
   async function signedIdToken(nonce: string): Promise<string> {
     return new SignJWT({ nonce })
       .setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
@@ -335,6 +443,11 @@ describe('SignicatProvider', () => {
   }
 });
 
+/**
+ * Creates a JSON response fixture.
+ * @param value - The fixture value used by this operation.
+ * @returns The fixture result.
+ */
 function jsonResponse(value: unknown): Response {
   return new Response(JSON.stringify(value), {
     status: 200,
@@ -342,10 +455,20 @@ function jsonResponse(value: unknown): Response {
   });
 }
 
+/**
+ * Reads the URL from a fixture request.
+ * @param input - The fixture value used by this operation.
+ * @returns The fixture result.
+ */
 function requestUrl(input: RequestInfo | URL): string {
   return input instanceof Request ? input.url : input.toString();
 }
 
+/**
+ * Hashes a fixture value with SHA-256.
+ * @param value - The fixture value used by this operation.
+ * @returns The fixture result.
+ */
 function sha256Hex(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }

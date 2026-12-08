@@ -6,6 +6,10 @@ import type { JwtService } from '../jwt/jwt.service.js';
 import { RefreshTokenRepository } from './refresh-token.repository.js';
 import { RefreshTokenService } from './refresh-token.service.js';
 
+/**
+ * Sets the authentication environment before loading the module.
+ * @returns Nothing after setting the test environment.
+ */
 vi.hoisted(() => {
   process.env.AUTH_JWT_SECRET = 'test-secret-with-at-least-32-characters';
   process.env.AUTH_JWT_ISSUER = 'ansoegningsplatformen-api';
@@ -96,12 +100,20 @@ function createStoredToken(
   };
 }
 
+/**
+ * Defines the security test scenarios.
+ * @returns Nothing after registering the tests.
+ */
 describe('RefreshTokenService', () => {
   let service: RefreshTokenService;
   let transaction: TransactionMock;
   let prisma: { $transaction: ReturnType<typeof vi.fn> };
   let jwtService: { createAccessToken: ReturnType<typeof vi.fn> };
 
+  /**
+   * Initializes isolated fixtures before the security tests.
+   * @returns Nothing after fixture setup.
+   */
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
@@ -119,6 +131,11 @@ describe('RefreshTokenService', () => {
       authAuditEvent: { create: vi.fn() },
     };
     prisma = {
+      /**
+       * Implements the mocked dependency for this test.
+       * @param callback - The fixture value used by this operation.
+       * @returns A promise resolving to the mock response.
+       */
       $transaction: vi.fn(
         async (callback: (client: TransactionMock) => Promise<unknown>) =>
           callback(transaction),
@@ -134,19 +151,30 @@ describe('RefreshTokenService', () => {
     );
   });
 
+  /**
+   * Restores test state and releases security test fixtures.
+   * @returns Nothing after fixture cleanup.
+   */
   afterEach(() => {
     vi.useRealTimers();
   });
 
+  /**
+   * Issues an opaque refresh token and stores only its hash.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('issues an opaque refresh token and stores only its hash', async () => {
+    // Arrange
     transaction.applicant.findUnique.mockResolvedValue({ isActive: true });
     transaction.refreshToken.create.mockResolvedValue(createStoredToken());
 
+    // Act
     const result = await service.issue({
       subject: 'applicant-123',
       actor: 'APPLICANT',
     });
 
+    // Assert
     expect(result.accessToken).toBe('access-token');
     expect(result.refreshToken).toHaveLength(43);
     expect(result.refreshTokenExpiresAt).toEqual(
@@ -165,17 +193,32 @@ describe('RefreshTokenService', () => {
     ).not.toContain(result.refreshToken);
   });
 
+  /**
+   * Does not issue tokens for an inactive applicant.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('does not issue tokens for an inactive applicant', async () => {
+    // Arrange
     transaction.applicant.findUnique.mockResolvedValue({ isActive: false });
 
-    await expect(
-      service.issue({ subject: 'applicant-123', actor: 'APPLICANT' }),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    // Act
+    const result = service.issue({
+      subject: 'applicant-123',
+      actor: 'APPLICANT',
+    });
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
     expect(transaction.refreshToken.create).not.toHaveBeenCalled();
     expect(jwtService.createAccessToken).not.toHaveBeenCalled();
   });
 
+  /**
+   * Rotates a valid token and retains the original session expiry.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rotates a valid token and retains the original session expiry', async () => {
+    // Arrange
     const storedToken = createStoredToken();
     transaction.refreshToken.findUnique.mockResolvedValue(storedToken);
     transaction.applicant.findUnique.mockResolvedValue({ isActive: true });
@@ -183,10 +226,12 @@ describe('RefreshTokenService', () => {
     transaction.refreshToken.updateMany.mockResolvedValue({ count: 1 });
     transaction.authAuditEvent.create.mockResolvedValue({});
 
+    // Act
     const result = await service.rotate('current-refresh-token');
     const replacementData =
       transaction.refreshToken.create.mock.calls[0][0].data;
 
+    // Assert
     expect(transaction.refreshToken.findUnique).toHaveBeenCalledWith({
       where: { tokenHash: hashToken('current-refresh-token') },
     });
@@ -219,7 +264,12 @@ describe('RefreshTokenService', () => {
     });
   });
 
+  /**
+   * Rejects and audits reuse of an already rotated token.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects and audits reuse of an already rotated token', async () => {
+    // Arrange
     transaction.refreshToken.findUnique.mockResolvedValue(
       createStoredToken({
         revokedAt: new Date('2026-11-17T11:00:00.000Z'),
@@ -228,9 +278,11 @@ describe('RefreshTokenService', () => {
     );
     transaction.authAuditEvent.create.mockResolvedValue({});
 
-    await expect(
-      service.rotate('current-refresh-token'),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    // Act
+    const result = service.rotate('current-refresh-token');
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
     expect(transaction.refreshToken.create).not.toHaveBeenCalled();
     expect(transaction.authAuditEvent.create).toHaveBeenCalledWith({
       data: {
@@ -242,7 +294,12 @@ describe('RefreshTokenService', () => {
     });
   });
 
+  /**
+   * Rejects and audits an expired refresh token.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects and audits an expired refresh token', async () => {
+    // Arrange
     transaction.refreshToken.findUnique.mockResolvedValue(
       createStoredToken({
         expiresAt: new Date('2026-11-17T11:59:59.000Z'),
@@ -250,9 +307,11 @@ describe('RefreshTokenService', () => {
     );
     transaction.authAuditEvent.create.mockResolvedValue({});
 
-    await expect(
-      service.rotate('current-refresh-token'),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    // Act
+    const result = service.rotate('current-refresh-token');
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
     expect(transaction.applicant.findUnique).not.toHaveBeenCalled();
     expect(transaction.authAuditEvent.create).toHaveBeenCalledWith({
       data: {
@@ -265,15 +324,22 @@ describe('RefreshTokenService', () => {
     });
   });
 
+  /**
+   * Rejects refresh when the principal no longer exists.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects refresh when the principal no longer exists', async () => {
+    // Arrange
     transaction.refreshToken.findUnique.mockResolvedValue(createStoredToken());
     transaction.applicant.findUnique.mockResolvedValue(null);
     transaction.refreshToken.updateMany.mockResolvedValue({ count: 1 });
     transaction.authAuditEvent.create.mockResolvedValue({});
 
-    await expect(
-      service.rotate('current-refresh-token'),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    // Act
+    const result = service.rotate('current-refresh-token');
+
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
     expect(transaction.refreshToken.create).not.toHaveBeenCalled();
     expect(transaction.refreshToken.updateMany).toHaveBeenCalledWith({
       where: { uuid: 'refresh-token-1', revokedAt: null },
@@ -290,7 +356,12 @@ describe('RefreshTokenService', () => {
     });
   });
 
+  /**
+   * Removes a losing replacement when concurrent rotation is detected.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('removes a losing replacement when concurrent rotation is detected', async () => {
+    // Arrange
     transaction.refreshToken.findUnique.mockResolvedValue(createStoredToken());
     transaction.applicant.findUnique.mockResolvedValue({ isActive: true });
     transaction.refreshToken.create.mockResolvedValue(createStoredToken());
@@ -298,10 +369,11 @@ describe('RefreshTokenService', () => {
     transaction.refreshToken.delete.mockResolvedValue(createStoredToken());
     transaction.authAuditEvent.create.mockResolvedValue({});
 
-    await expect(
-      service.rotate('current-refresh-token'),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    // Act
+    const result = service.rotate('current-refresh-token');
 
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
     const replacementId =
       transaction.refreshToken.create.mock.calls[0][0].data.uuid;
     expect(transaction.refreshToken.delete).toHaveBeenCalledWith({
@@ -317,13 +389,20 @@ describe('RefreshTokenService', () => {
     });
   });
 
+  /**
+   * Revokes one token and records logout.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('revokes one token and records logout', async () => {
+    // Arrange
     transaction.refreshToken.findUnique.mockResolvedValue(createStoredToken());
     transaction.refreshToken.updateMany.mockResolvedValue({ count: 1 });
     transaction.authAuditEvent.create.mockResolvedValue({});
 
+    // Act
     await service.revoke('current-refresh-token');
 
+    // Assert
     expect(transaction.refreshToken.findUnique).toHaveBeenCalledWith({
       where: { tokenHash: hashToken('current-refresh-token') },
     });
@@ -341,13 +420,23 @@ describe('RefreshTokenService', () => {
     });
   });
 
+  /**
+   * Revokes all active tokens for a principal.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('revokes all active tokens for a principal', async () => {
+    // Arrange
     transaction.refreshToken.updateMany.mockResolvedValue({ count: 2 });
     transaction.authAuditEvent.create.mockResolvedValue({});
 
-    await expect(
-      service.revokeAll({ subject: 'case-worker-7', actor: 'CASE_WORKER' }),
-    ).resolves.toBe(2);
+    // Act
+    const result = await service.revokeAll({
+      subject: 'case-worker-7',
+      actor: 'CASE_WORKER',
+    });
+
+    // Assert
+    expect(result).toBe(2);
     expect(transaction.refreshToken.updateMany).toHaveBeenCalledWith({
       where: {
         principalId: 'case-worker-7',

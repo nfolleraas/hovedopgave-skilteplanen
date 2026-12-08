@@ -29,10 +29,18 @@ const config: KeycloakConfig = {
   requiredRole: 'caseworker',
 };
 
+/**
+ * Defines the security test scenarios.
+ * @returns Nothing after registering the tests.
+ */
 describe('KeycloakProvider', () => {
   let privateKey: CryptoKey | KeyObject;
   let publicJwk: JWK;
 
+  /**
+   * Initializes isolated fixtures before the security tests.
+   * @returns A promise resolving after fixture setup.
+   */
   beforeEach(async () => {
     const keyPair = await generateKeyPair('RS256', { extractable: true });
     privateKey = keyPair.privateKey;
@@ -44,13 +52,24 @@ describe('KeycloakProvider', () => {
     };
   });
 
+  /**
+   * Restores test state and releases security test fixtures.
+   * @returns Nothing after fixture cleanup.
+   */
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
+  /**
+   * Builds a browser authorization URL from server-controlled settings.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('builds a browser authorization URL from server-controlled settings', async () => {
+    // Arrange
     vi.stubGlobal('fetch', discoveryFetch());
     const provider = new KeycloakProvider(config);
+
+    // Act
     const url = new URL(
       await provider.createAuthorizationUrl({
         state: 'state',
@@ -59,6 +78,7 @@ describe('KeycloakProvider', () => {
       }),
     );
 
+    // Assert
     expect(url.origin + url.pathname).toBe(AUTHORIZATION_URL);
     expect(Object.fromEntries(url.searchParams)).toEqual({
       client_id: 'municipal-api',
@@ -72,7 +92,12 @@ describe('KeycloakProvider', () => {
     });
   });
 
+  /**
+   * Isolates Aarhus discovery and rejects unsupported municipalities.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('isolates Aarhus discovery and rejects unsupported municipalities', async () => {
+    // Arrange
     const issuer = ISSUER.replace('odense', 'aarhus');
     const fetchMock = vi.fn().mockResolvedValue(
       jsonResponse({
@@ -85,46 +110,65 @@ describe('KeycloakProvider', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
     const provider = new KeycloakProvider(config);
+
+    // Act
     const aarhus = provider.forMunicipality(10_025);
-    expect(aarhus).toBe(provider.forMunicipality(10_025));
-    expect(aarhus).not.toBe(provider.forMunicipality(10_017));
+    const cachedAarhus = provider.forMunicipality(10_025);
+    const odense = provider.forMunicipality(10_017);
     const url = await aarhus.createAuthorizationUrl({
       state: 'state',
       nonce: 'nonce',
       codeChallenge: 'challenge',
     });
+    /**
+     * Invokes the operation expected to reject invalid authentication.
+     * @returns The operation result, if authentication succeeds.
+     */
+    const action = () => provider.forMunicipality(10_001);
+
+    // Assert
+    expect(aarhus).toBe(cachedAarhus);
+    expect(aarhus).not.toBe(odense);
     expect(url).toContain(`${issuer}/protocol/openid-connect/auth?`);
     expect(fetchMock).toHaveBeenCalledWith(
       DISCOVERY_URL.replace('odense', 'aarhus'),
       expect.any(Object),
     );
-    expect(() => provider.forMunicipality(10_001)).toThrow(
-      'Unsupported municipality.',
-    );
+    expect(action).toThrow('Unsupported municipality.');
   });
 
+  /**
+   * Uses backchannel endpoints and returns normalized verified claims.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('uses backchannel endpoints and returns normalized verified claims', async () => {
+    // Arrange
     const nonce = 'expected-nonce';
     const fetchMock = providerFetch(await signedIdToken(nonce));
     vi.stubGlobal('fetch', fetchMock);
     const provider = new KeycloakProvider(config);
 
-    await expect(
-      provider.completeAuthorization(
-        'authorization-code',
-        'pkce-verifier',
-        sha256Hex(nonce),
-      ),
-    ).resolves.toEqual({
+    // Act
+    const result = await provider.completeAuthorization(
+      'authorization-code',
+      'pkce-verifier',
+      sha256Hex(nonce),
+    );
+
+    // Assert
+    expect(result).toEqual({
       issuer: ISSUER,
       subject: 'keycloak-user-id',
       municipalityClaim: '10017',
       roles: ['municipal-employee', 'caseworker'],
     });
-
-    const requestedUrls = fetchMock.mock.calls.map(([input]) =>
-      requestUrl(input),
-    );
+    const requestedUrls =
+      /**
+       * Maps a fixture value to its expected representation.
+       * @param options - The values for this parameterized scenario.
+       * @returns The mapped fixture value.
+       */
+      fetchMock.mock.calls.map(([input]) => requestUrl(input));
     expect(requestedUrls).toEqual(
       expect.arrayContaining([
         DISCOVERY_URL,
@@ -133,9 +177,13 @@ describe('KeycloakProvider', () => {
         USERINFO_URL,
       ]),
     );
-    const tokenRequest = fetchMock.mock.calls.find(
-      ([input]) => requestUrl(input) === TOKEN_URL,
-    );
+    const tokenRequest =
+      /**
+       * Identifies the request or cookie used by the assertion.
+       * @param options - The values for this parameterized scenario.
+       * @returns Whether the fixture entry matches.
+       */
+      fetchMock.mock.calls.find(([input]) => requestUrl(input) === TOKEN_URL);
     expect(tokenRequest?.[1]?.headers).toMatchObject({
       authorization: `Basic ${Buffer.from(
         'municipal-api:client-secret',
@@ -146,32 +194,50 @@ describe('KeycloakProvider', () => {
     );
   });
 
+  /**
+   * Rejects a signed token with the wrong nonce.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects a signed token with the wrong nonce', async () => {
+    // Arrange
     vi.stubGlobal('fetch', providerFetch(await signedIdToken('wrong-nonce')));
     const provider = new KeycloakProvider(config);
 
-    await expect(
-      provider.completeAuthorization(
-        'authorization-code',
-        'pkce-verifier',
-        sha256Hex('expected-nonce'),
-      ),
-    ).rejects.toThrow('Keycloak ID token claims are invalid.');
+    // Act
+    const result = provider.completeAuthorization(
+      'authorization-code',
+      'pkce-verifier',
+      sha256Hex('expected-nonce'),
+    );
+
+    // Assert
+    await expect(result).rejects.toThrow(
+      'Keycloak ID token claims are invalid.',
+    );
   });
 
+  /**
+   * Rejects UserInfo belonging to another subject.
+   * @returns A promise resolving after the assertions complete.
+   */
   it('rejects UserInfo belonging to another subject', async () => {
+    // Arrange
     const nonce = 'expected-nonce';
     const fetchMock = providerFetch(await signedIdToken(nonce), 'other-user');
     vi.stubGlobal('fetch', fetchMock);
     const provider = new KeycloakProvider(config);
 
-    await expect(
-      provider.completeAuthorization(
-        'authorization-code',
-        'pkce-verifier',
-        sha256Hex(nonce),
-      ),
-    ).rejects.toThrow('Keycloak UserInfo response is invalid.');
+    // Act
+    const result = provider.completeAuthorization(
+      'authorization-code',
+      'pkce-verifier',
+      sha256Hex(nonce),
+    );
+
+    // Assert
+    await expect(result).rejects.toThrow(
+      'Keycloak UserInfo response is invalid.',
+    );
   });
 
   /**
@@ -179,6 +245,10 @@ describe('KeycloakProvider', () => {
    * @returns The fetch mock.
    */
   function discoveryFetch(): ReturnType<typeof vi.fn> {
+    /**
+     * Implements the mocked dependency for this test.
+     * @returns A promise resolving to the mock response.
+     */
     return vi.fn(async () => jsonResponse(discoveryDocument()));
   }
 
@@ -192,6 +262,11 @@ describe('KeycloakProvider', () => {
     idToken: string,
     userInfoSubject = 'keycloak-user-id',
   ): ReturnType<typeof vi.fn> {
+    /**
+     * Implements the mocked dependency for this test.
+     * @param input - The fixture value used by this operation.
+     * @returns A promise resolving to the mock response.
+     */
     return vi.fn(async (input: RequestInfo | URL) => {
       const url = requestUrl(input);
 
