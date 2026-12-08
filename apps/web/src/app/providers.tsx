@@ -68,7 +68,7 @@ const theme = createTheme({
       paper: '#FFFFFF',
       supporting: '#F7F9FC',
     },
-    error: { main: '#F44336' },
+    error: { main: '#C62828' },
     primary: { main: '#1562AD', contrastText: '#FFFFFF' },
     secondary: { main: '#424242', contrastText: '#FFFFFF' },
     success: { main: '#4CAF50' },

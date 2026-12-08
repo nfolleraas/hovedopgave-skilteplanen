@@ -75,6 +75,23 @@
   ],
   "users": [
     {
+      "id": "33333333-3333-5333-9333-333333333333",
+      "username": "superbruger",
+      "firstName": "Superbruger",
+      "lastName": "Aarhus",
+      "email": "superbruger@example.test",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["municipal-employee", "caseworker"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ]
+    },
+    {
       "id": "11111111-1111-5111-9111-111111111111",
       "username": "jørgen.hansen",
       "firstName": "Jørgen",

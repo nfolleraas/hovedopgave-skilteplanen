@@ -29,11 +29,11 @@ containerne.
 
 Når du har klonet projektet, skal du oprette tre lokale `.env`-filer. De indeholder de indstillinger og hemmelige værdier, projektet skal bruge for at køre, og de bliver ikke delt via Git.
 
-| Fil                  | Bruges af                                                         |
-| -------------------- | ----------------------------------------------------------------- |
-| `.devcontainer/.env` | Dev containeren og databasen (`POSTGRES_*` og `DATABASE_URL`)     |
-| `apps/api/.env`      | API'et, når det startes med `bun run dev` og i Playwright-testene |
-| `apps/web/.env`      | Webappen (Vite), fx `VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN`      |
+| Fil                  | Bruges af                                                                           |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| `.devcontainer/.env` | Dev containeren og PostgreSQL, inklusive `DATABASE_URL`.                            |
+| `apps/api/.env`      | API'ets indstillinger, fx Cloudflare R2, ved lokal opstart og i Playwright-testene. |
+| `apps/web/.env`      | Vite, inklusive frontendens API-sti og det offentlige Dataforsyningen-token.        |
 
 ### Opsætning
 

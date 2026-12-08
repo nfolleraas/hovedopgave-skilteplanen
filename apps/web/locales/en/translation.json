@@ -43,6 +43,9 @@
     "update": "Update",
     "updateLabel": "Update {{name}}"
   },
+  "address": {
+    "label": "Address"
+  },
   "applicantRegistration": {
     "businessTitle": "Register as a business applicant",
     "privateTitle": "Register as a private applicant",
@@ -207,9 +210,61 @@
       "title": "Save changes?"
     }
   },
+  "caseworker": {
+    "management": {
+      "actions": "Actions",
+      "cancel": "Cancel",
+      "create": "Create caseworker",
+      "created": "Caseworker {{name}} has been created.",
+      "delete": "Delete",
+      "deleteNamed": "Delete {{name}}",
+      "deleted": "Caseworker {{name}} has been deleted.",
+      "deleting": "Deleting…",
+      "deleteConfirmation": "Are you sure you want to delete {{name}}?",
+      "deleteConflict": "The caseworker cannot be deleted because it would violate a rule.",
+      "deleteForbidden": "You are not allowed to delete this caseworker.",
+      "deleteSave": "Could not delete the caseworker. Try again.",
+      "deleteTitle": "Delete caseworker",
+      "duplicateEmail": "The email address is already in use.",
+      "duplicateEmployeeNumber": "The employee number is already in use.",
+      "email": "Email",
+      "employeeNumber": "Employee number",
+      "employeeNumberHelp": "Use 1–10 letters (A–Z) or digits.",
+      "empty": "There are no caseworkers in this municipality.",
+      "grantSuperUser": "Grant superuser permissions",
+      "invalidEmail": "Enter a valid email address.",
+      "invalidName": "Enter a name using letters, spaces, hyphens or apostrophes.",
+      "invalidPassword": "Enter a password. It must not be too long.",
+      "invalidPhoneNumber": "Enter exactly 8 digits.",
+      "lastSuperUser": "The municipality must have at least one superuser.",
+      "loadError": "Could not load the caseworkers for this municipality.",
+      "loading": "Loading caseworkers…",
+      "name": "Name",
+      "no": "No",
+      "password": "Temporary password",
+      "phoneNumber": "Phone number",
+      "retry": "Try again",
+      "save": "Save changes",
+      "saveError": "Could not create the caseworker. Try again.",
+      "saveForbidden": "You must be a superuser to save caseworkers.",
+      "saveNotFound": "The caseworker no longer exists. Close the form and reload the list.",
+      "saveUnavailable": "The API could not identify the active caseworker. Check the development configuration.",
+      "saving": "Creating…",
+      "submit": "Create",
+      "superUser": "Superuser",
+      "title": "Caseworkers",
+      "update": "Update caseworker",
+      "updateAction": "Update",
+      "updateNamed": "Update {{name}}",
+      "updated": "{{name}} has been updated.",
+      "updateSaveError": "Could not update the caseworker. Try again.",
+      "yes": "Yes"
+    },
+    "openMenu": "Open caseworker menu",
+    "title": "Caseworker area"
+  },
   "common": {
-    "brandName": "Skilteplanen",
-    "skipToContent": "Skip to main content"
+    "brandName": "Skilteplanen"
   },
   "contacts": {
     "actorNotFound": "The actor is no longer on the application. Reload the page.",
@@ -400,6 +455,27 @@
     "searchResults": "Search results",
     "showPostalDistricts": "Select to see postal districts",
     "title": "Map"
+  },
+  "municipality": {
+    "update": {
+      "addressError": "Select a valid address with a house number.",
+      "cancel": "Cancel",
+      "email": "Email",
+      "emailInUse": "The email address is already used by another municipality.",
+      "invalidEmail": "Enter a valid email address.",
+      "invalidPhoneNumber": "The phone number must contain 8 digits.",
+      "invalidPostalCode": "Select an address with a 4-digit postal code.",
+      "loadError": "Could not load the municipality. Check the URL or try again.",
+      "loading": "Loading municipality details…",
+      "noChanges": "There are no changes to save.",
+      "phoneNumber": "Phone number",
+      "phoneNumberInUse": "The phone number is already used by another municipality.",
+      "save": "Save changes",
+      "saveError": "Could not save the changes. Try again.",
+      "saving": "Saving…",
+      "success": "Municipality details have been saved.",
+      "title": "Update municipality details"
+    }
   },
   "navigation": {
     "application": "Application",

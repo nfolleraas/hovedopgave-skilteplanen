@@ -71,7 +71,12 @@ export default function App(): ReactElement {
     pathname === routes.createPrivateApplicant ||
     pathname === routes.createBusinessApplicant;
   const previousPath = useRef(pathname);
+  const isCaseWorkerPage =
+    matchPath(routes.caseworkerMunicipality, pathname) !== null ||
+    matchPath(routes.caseWorkerList, pathname) !== null ||
+    matchPath(routes.updateMunicipality, pathname) !== null;
   const hasSkipTarget =
+    isCaseWorkerPage ||
     pathname === routes.home ||
     pathname === routes.application ||
     pathname === routes.login ||

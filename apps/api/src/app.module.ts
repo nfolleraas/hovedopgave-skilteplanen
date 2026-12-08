@@ -4,9 +4,11 @@ import { AddressModule } from './modules/address/address.module.js';
 import { ApplicantsModule } from './modules/applicants/applicants.module.js';
 import { ApplicationsModule } from './modules/applications/applications.module.js';
 import { AreasModule } from './modules/areas/areas.module.js';
+import { CaseWorkersModule } from './modules/case-workers/case-workers.module.js';
 import { ContactPersonsModule } from './modules/contact-persons/contact-persons.module.js';
 import { DocumentsModule } from './modules/documents/documents.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { MunicipalitiesModule } from './modules/municipalities/municipalities.module.js';
 import { MunicipalityModule } from './modules/municipality/municipality.module.js';
 import { PrismaModule } from './modules/prisma/prisma.module.js';
 import { R2Module } from './modules/r2/r2.module.js';
@@ -25,6 +27,8 @@ import { SignPlansModule } from './modules/sign-plans/sign-plans.module.js';
     AreasModule,
     MunicipalityModule,
     ActorsModule,
+    CaseWorkersModule,
+    MunicipalitiesModule,
     ApplicantsModule,
     ContactPersonsModule,
     RoadPermitModule,

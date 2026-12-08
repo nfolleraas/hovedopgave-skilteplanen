@@ -52,7 +52,7 @@ The imported OpenID Connect client has these settings:
 | Valid redirect URI    | `http://localhost:5173/api/auth/municipality/callback` |
 
 The client secret is substituted from `KEYCLOAK_CLIENT_SECRET` during import.
-Both fictional employees intentionally use the hardcoded password `password`.
+The fictional employees intentionally use the hardcoded password `password`.
 This known security weakness is accepted because these local simulation users
 will never be used as real accounts. Do not copy this credential setup to a
 deployed environment. The client is confidential because NestJS performs the
@@ -83,7 +83,7 @@ The imported fictional employees are:
 | `anna.jensen`  | `11111111-1111-4111-8111-111111111111` | `municipal-employee`, `caseworker` |
 | `lars.nielsen` | `22222222-2222-4222-8222-222222222222` | `municipal-employee`               |
 
-Both users have the intentionally insecure local password `password`. A user
+All users have the intentionally insecure local password `password`. A user
 must have `caseworker` to complete the current municipal login flow.
 
 ## API environment
@@ -116,9 +116,17 @@ Run the development seed from the repository root:
 bun run --cwd apps/api db:seed
 ```
 
-The municipality-auth seeder links Anna's fixed Keycloak subject to the seeded
-Odense municipality. It is idempotent and may be run repeatedly. Municipality
-seeding must run first so the stable municipality ID `10017` exists.
+The case-worker seeder links Anna, Jørgen, and each municipality's superuser
+to their fixed Keycloak subjects. It is idempotent and may be run repeatedly.
+Municipality seeding runs first so Odense (`10017`) and Aarhus (`10025`) exist.
+
+Both realms include username `superbruger` with password `password`, named
+`Superbruger Odense` and `Superbruger Aarhus`. Their employee numbers are
+`ODENSE001` and `AARHUS001`, respectively, and both use
+`superbruger@example.test`. Superuser permissions come from the seeded
+`isSuperUser` flag; case workers have no application password.
+Existing Keycloak realms skip JSON imports, so add these users with their fixed
+IDs through Keycloak administration or reimport the realms before testing login.
 Before login, the application database must contain:
 
 1. A `CaseWorker` assigned to the correct municipality.
