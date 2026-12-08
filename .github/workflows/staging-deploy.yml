@@ -5,22 +5,23 @@ on:
     branches: [Staging]
     types: [closed]
 
-permissions: {}
-
-concurrency:
-  group: staging-deployment
-  cancel-in-progress: false
+permissions:
+  contents: read
 
 jobs:
   deploy:
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    concurrency:
+      group: staging-deployment
+      cancel-in-progress: false
+    timeout-minutes: 110
     environment: staging
     steps:
       - name: Deploy API, verify health, then deploy web
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
           SSH_HOST: ${{ vars.SSH_HOST }}
           SSH_USER: ${{ vars.SSH_USER }}
           SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
@@ -62,6 +63,13 @@ jobs:
               jq -e '.git_branch == "Staging"' >/dev/null
           done
 
+          # Return the current branch SHA, independent of the triggering PR.
+          staging_sha() {
+            gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/Staging" |
+              jq -er '.object.sha | strings | select(test("^[0-9a-f]{40}$"))'
+          }
+
+          # Deploy the named resource and record the commit Coolify built.
           deploy() {
             local name=$1 resource=$2 response id status deadline
             echo "Deploying $name"
@@ -74,11 +82,8 @@ jobs:
               echo "$name deployment $id: $status"
               case "$status" in
                 finished)
-                  # Coolify builds the branch tip, which may advance during a rollout.
-                  if [[ $(jq -r '.commit' <<< "$response") != "$GITHUB_SHA" ]]; then
-                    echo "::error::$name deployed a different commit than the merged PR"
-                    exit 1
-                  fi
+                  deployed_sha=$(jq -er '.commit | strings | select(test("^[0-9a-f]{40}$"))' <<< "$response")
+                  echo "$name deployed $deployed_sha"
                   return 0
                   ;;
                 queued|in_progress|pending) sleep 10 ;;
@@ -89,15 +94,38 @@ jobs:
             exit 1
           }
 
-          deploy Backend "$BACKEND"
           site=https://hmdrrwko6xl2x4wpe71i4hca.157.180.76.21.sslip.io
-          for attempt in {1..12}; do
-            if [[ $(curl -fsS --max-time 5 "$site/api/health") == Healthy ]]; then
-              deploy Frontend "$FRONTEND"
-              curl -fsS --max-time 10 --retry 3 "$site/" -o /dev/null
+          for rollout in {1..3}; do
+            target=$(staging_sha)
+            echo "Rollout $rollout/3 for Staging $target"
+            deploy Backend "$BACKEND"
+            backend_sha=$deployed_sha
+            for attempt in {1..12}; do
+              if [[ $(curl -fsS --max-time 5 "$site/api/health") == Healthy ]]; then
+                break
+              fi
+              if (( attempt == 12 )); then
+                echo "::error::Backend health check failed"
+                exit 1
+              fi
+              sleep 5
+            done
+
+            # Avoid starting web against an already superseded backend.
+            latest=$(staging_sha)
+            if [[ $backend_sha != "$latest" ]]; then
+              echo "Staging advanced to $latest during backend deployment"
+              continue
+            fi
+            deploy Frontend "$FRONTEND"
+            frontend_sha=$deployed_sha
+            curl -fsS --max-time 10 --retry 3 "$site/" -o /dev/null
+            latest=$(staging_sha)
+            if [[ $backend_sha == "$latest" && $frontend_sha == "$latest" ]]; then
+              echo "Both applications match Staging $latest"
               exit 0
             fi
-            sleep 5
+            echo "Deployment mismatch: API=$backend_sha web=$frontend_sha Staging=$latest"
           done
-          echo "::error::Backend health check failed"
+          echo "::error::Staging did not converge after three attempts"
           exit 1
