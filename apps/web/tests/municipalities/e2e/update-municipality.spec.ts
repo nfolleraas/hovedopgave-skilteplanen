@@ -66,6 +66,11 @@ async function verifyMunicipalityUpdate({
     page.getByText('Der er ingen ændringer at gemme.'),
   ).toBeVisible();
 
+  await phone.fill('8765432');
+  await save.click();
+  await expect(phone).toHaveAccessibleDescription(
+    'Telefonnummeret skal bestå af 8 cifre.',
+  );
   await phone.fill('87654321');
   await expect(save).toBeEnabled();
   await phone.fill(municipality.phoneNumber);
@@ -106,6 +111,7 @@ async function verifyMunicipalityUpdate({
   await save.click();
   expect((await requestPromise).postDataJSON()).toEqual({
     email: 'ny-kontakt@example.test',
+    expected: { email: municipality.email },
   });
   await expect(page.getByText('Kommuneoplysningerne er gemt.')).toBeVisible();
   await expect(email).toHaveValue('ny-kontakt@example.test');
@@ -130,6 +136,7 @@ async function verifyKeyboardSubmissionValidation({
   page: Page;
 }): Promise<void> {
   let validationCode = 'invalidPostalCode';
+  let responseStatus = 400;
   await page.route(
     '**/api/municipalities/7',
     /**
@@ -139,7 +146,10 @@ async function verifyKeyboardSubmissionValidation({
      */
     async (route) => {
       if (route.request().method() === 'PATCH') {
-        await route.fulfill({ status: 400, json: { code: validationCode } });
+        await route.fulfill({
+          status: responseStatus,
+          json: { code: validationCode },
+        });
         return;
       }
 
@@ -195,6 +205,22 @@ async function verifyKeyboardSubmissionValidation({
   ).toHaveAccessibleDescription(
     'Telefonnummeret bruges allerede af en anden kommune.',
   );
+
+  responseStatus = 500;
+  await saveButton.click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Klik på Gem ændringer igen om lidt.',
+  );
+  await expect(email).toHaveValue('kladde@example.test');
+  await expect(saveButton).toBeEnabled();
+
+  responseStatus = 409;
+  validationCode = 'staleMunicipality';
+  await saveButton.click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Kopiér dine indtastninger, og genindlæs siden',
+  );
+  await expect(email).toHaveValue('kladde@example.test');
 }
 
 test(

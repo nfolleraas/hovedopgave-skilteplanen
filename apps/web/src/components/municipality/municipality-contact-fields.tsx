@@ -1,10 +1,6 @@
 import { TextField } from '@mui/material';
 import type { ChangeEvent, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import type {
-  MunicipalityRequestError,
-  MunicipalityValidationError,
-} from '../../api/municipalities.api.js';
 import PhoneNumberField from './phone-number-field.js';
 
 interface MunicipalityContactFieldsProps {
@@ -13,9 +9,8 @@ interface MunicipalityContactFieldsProps {
   onEmailChange: (value: string) => void;
   onPhoneNumberChange: (value: string) => void;
   phoneNumber: string;
-  validationCode?:
-    | MunicipalityRequestError['code']
-    | MunicipalityValidationError['code'];
+  emailCode?: 'invalidEmail' | 'emailInUse';
+  phoneCode?: 'invalidPhoneNumber' | 'phoneNumberInUse';
 }
 
 /**
@@ -26,21 +21,19 @@ interface MunicipalityContactFieldsProps {
 export default function MunicipalityContactFields({
   disabled,
   email,
+  emailCode,
   onEmailChange,
   onPhoneNumberChange,
   phoneNumber,
-  validationCode,
+  phoneCode,
 }: MunicipalityContactFieldsProps): ReactElement {
   const { t } = useTranslation();
-  const phoneError =
-    validationCode === 'invalidPhoneNumber' ||
-    validationCode === 'phoneNumberInUse'
-      ? t(`municipality.update.${validationCode}`)
-      : undefined;
-  const emailError =
-    validationCode === 'invalidEmail' || validationCode === 'emailInUse'
-      ? t(`municipality.update.${validationCode}`)
-      : undefined;
+  const phoneError = phoneCode
+    ? t(`municipality.update.${phoneCode}`)
+    : undefined;
+  const emailError = emailCode
+    ? t(`municipality.update.${emailCode}`)
+    : undefined;
 
   /**
    * Passes the current email input value to the form.

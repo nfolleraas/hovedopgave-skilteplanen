@@ -169,4 +169,18 @@ export function validateUpdateMunicipality(
   validateContact(data);
   if (data.address !== undefined)
     validateAddress(data.address, 'Ugyldig adresse');
+
+  const { expected } = data;
+  if (
+    expected !== undefined &&
+    (!isRecord(expected) ||
+      (data.email !== undefined && typeof expected.email !== 'string') ||
+      (data.phoneNumber !== undefined &&
+        typeof expected.phoneNumber !== 'string'))
+  ) {
+    throw new BadRequestException('De oprindelige kontaktoplysninger mangler');
+  }
+  if (isRecord(expected) && data.address !== undefined) {
+    validateAddress(expected.address, 'Den oprindelige adresse mangler');
+  }
 }

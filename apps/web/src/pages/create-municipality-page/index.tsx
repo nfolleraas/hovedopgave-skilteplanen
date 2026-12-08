@@ -48,8 +48,9 @@ export default function CreateMunicipalityPage(): ReactElement {
   const [error, setError] = useState<
     MunicipalityRequestError['code'] | 'unknown'
   >();
-  const [validation, setValidation] =
-    useState<MunicipalityValidationError['code']>();
+  const [validation, setValidation] = useState<
+    MunicipalityValidationError['code'][]
+  >([]);
   const [addressError, setAddressError] = useState(false);
   const [addressKey, setAddressKey] = useState(0);
 
@@ -143,7 +144,7 @@ export default function CreateMunicipalityPage(): ReactElement {
   function handleCancel(): void {
     resetForm();
     setError(undefined);
-    setValidation(undefined);
+    setValidation([]);
     setSuccess(false);
   }
 
@@ -160,37 +161,33 @@ export default function CreateMunicipalityPage(): ReactElement {
     event.preventDefault();
     setSuccess(false);
     setError(undefined);
-    setValidation(undefined);
 
     const fields = event.currentTarget.elements;
     const name = fields.namedItem('name');
     const email = fields.namedItem('email');
+    const codes: MunicipalityValidationError['code'][] = [];
     if (name instanceof HTMLInputElement && !name.validity.valid) {
-      setValidation('invalidName');
-      name.focus();
-      return;
+      codes.push('invalidName');
     }
-    if (!form.region) {
-      setValidation('invalidRegion');
-      return;
-    }
+    if (!form.region) codes.push('invalidRegion');
     if (!/^[0-9]{8}$/.test(form.phoneNumber)) {
-      setValidation('invalidPhoneNumber');
-      return;
+      codes.push('invalidPhoneNumber');
     }
     if (email instanceof HTMLInputElement && !email.validity.valid) {
-      setValidation('invalidEmail');
-      email.focus();
-      return;
+      codes.push('invalidEmail');
     }
 
-    if (
+    const missingAddress =
       !form.address.street ||
       !form.address.houseNumber ||
       !form.address.postalCode ||
-      !form.address.city
-    ) {
-      setAddressError(true);
+      !form.address.city;
+    setAddressError(missingAddress);
+    setValidation(codes);
+    if (codes.length || missingAddress) {
+      if (codes[0] === 'invalidName' && name instanceof HTMLInputElement) {
+        name.focus();
+      }
       return;
     }
 
@@ -202,7 +199,7 @@ export default function CreateMunicipalityPage(): ReactElement {
       setSuccess(true);
     } catch (error) {
       if (error instanceof MunicipalityValidationError) {
-        setValidation(error.code);
+        setValidation([error.code]);
       } else {
         setError(
           error instanceof MunicipalityRequestError ? error.code : 'unknown',
@@ -262,10 +259,21 @@ export default function CreateMunicipalityPage(): ReactElement {
               />
               <MunicipalityContactFields
                 email={form.email}
+                emailCode={
+                  validation.includes('invalidEmail')
+                    ? 'invalidEmail'
+                    : validation.includes('emailInUse')
+                      ? 'emailInUse'
+                      : undefined
+                }
                 onEmailChange={handleEmailChange}
                 onPhoneNumberChange={handlePhoneNumberChange}
+                phoneCode={
+                  validation.includes('invalidPhoneNumber')
+                    ? 'invalidPhoneNumber'
+                    : undefined
+                }
                 phoneNumber={form.phoneNumber}
-                validationCode={validation}
               />
             </Box>
 
@@ -273,14 +281,15 @@ export default function CreateMunicipalityPage(): ReactElement {
               <AddressSearch
                 disabled={saving}
                 error={
-                  addressError || validation === 'invalidAddress'
+                  addressError || validation.includes('invalidAddress')
                     ? t('municipality.create.addressError')
-                    : validation === 'invalidPostalCode'
+                    : validation.includes('invalidPostalCode')
                       ? t('municipality.update.invalidPostalCode')
                       : undefined
                 }
                 key={addressKey}
                 onChange={handleAddressChange}
+                size="medium"
               />
             </Box>
 
@@ -346,7 +355,7 @@ function MunicipalityIdentityFields({
   form: Pick<CreateMunicipality, 'name' | 'region'>;
   onNameChange: (value: string) => void;
   onRegionChange: (value: string) => void;
-  validation?: MunicipalityValidationError['code'];
+  validation: MunicipalityValidationError['code'][];
 }): ReactElement {
   const { t } = useTranslation();
 
@@ -375,13 +384,17 @@ function MunicipalityIdentityFields({
   return (
     <>
       <TextField
-        error={validation === 'invalidName' || validation === 'nameInUse'}
+        error={
+          validation.includes('invalidName') || validation.includes('nameInUse')
+        }
         fullWidth
         helperText={
-          validation === 'nameInUse'
+          validation.includes('nameInUse')
             ? t('municipality.create.nameInUse')
-            : validation === 'invalidName'
-              ? t('municipality.create.invalidName')
+            : validation.includes('invalidName')
+              ? form.name.trim()
+                ? t('municipality.create.invalidName')
+                : t('municipality.create.requiredName')
               : undefined
         }
         label={t('municipality.create.name')}
@@ -398,10 +411,10 @@ function MunicipalityIdentityFields({
       />
 
       <TextField
-        error={validation === 'invalidRegion'}
+        error={validation.includes('invalidRegion')}
         fullWidth
         helperText={
-          validation === 'invalidRegion' &&
+          validation.includes('invalidRegion') &&
           t('municipality.create.invalidRegion')
         }
         label={t('municipality.create.region')}

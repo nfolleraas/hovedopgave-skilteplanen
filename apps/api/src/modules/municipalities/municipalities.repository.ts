@@ -21,6 +21,25 @@ interface MunicipalityUpdateResult {
 }
 
 /**
+ * Compares the editable parts of two addresses.
+ * @param current - The persisted address
+ * @param submitted - The submitted address, if the caller changed it
+ * @returns Whether the submitted address differs
+ */
+function differsFromAddress(
+  current: MunicipalityWithAddress['address'],
+  submitted: UpdateMunicipalityDto['address'],
+): boolean {
+  return (
+    submitted !== undefined &&
+    (current.street !== submitted.street ||
+      current.houseNumber !== submitted.houseNumber ||
+      current.postalCode !== submitted.postalCode ||
+      current.city !== submitted.city)
+  );
+}
+
+/**
  * Serializes municipality writes so subsequent reads see prior commits.
  * @param tx - Active read-committed transaction.
  * @returns A promise that resolves after acquiring the lock
@@ -168,12 +187,21 @@ export class MunicipalitiesRepository {
             ? data.phoneNumber
             : undefined;
         const { address } = data;
-        const addressChanged =
-          address !== undefined &&
-          (current.address.street !== address.street ||
-            current.address.houseNumber !== address.houseNumber ||
-            current.address.postalCode !== address.postalCode ||
-            current.address.city !== address.city);
+        const addressChanged = differsFromAddress(current.address, address);
+        const { expected } = data;
+        if (
+          expected &&
+          ((email !== undefined && current.email !== expected.email) ||
+            (phoneNumber !== undefined &&
+              current.phoneNumber !== expected.phoneNumber) ||
+            (addressChanged &&
+              differsFromAddress(current.address, expected.address)))
+        ) {
+          throw new ConflictException({
+            code: 'staleMunicipality',
+            message: 'En anden har ændret de samme kommuneoplysninger.',
+          });
+        }
 
         const changedFields: ChangedMunicipalityField[] = [];
         if (email !== undefined) changedFields.push('email');
@@ -227,7 +255,7 @@ export class MunicipalitiesRepository {
         });
         return { municipality, changedFields };
       },
-      { isolationLevel: 'Serializable' },
+      { isolationLevel: 'ReadCommitted' },
     );
   }
 }

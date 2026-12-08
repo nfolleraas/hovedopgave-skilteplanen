@@ -9,6 +9,10 @@ import { MunicipalityAddressDto } from './municipality-address.dto.js';
 
 export class UpdateMunicipalityDto {
   @IsOptional()
+  @IsObject()
+  expected?: Pick<UpdateMunicipalityDto, 'email' | 'phoneNumber' | 'address'>;
+
+  @IsOptional()
   @IsString()
   email?: string;
 

@@ -222,16 +222,34 @@ function describeMunicipalitiesApi(): void {
          */
         ({ body }) => expect(body).toMatchObject({ code: 'phoneNumberInUse' }),
       );
-    await client.patch(path).send({ email: updated.email }).expect(200);
+    await client
+      .patch(path)
+      .send({
+        email: updated.email,
+        expected: { email: initial.email },
+      })
+      .expect(200);
     const partial = await client
       .patch(path)
-      .send({ phoneNumber: updated.phoneNumber })
+      .send({
+        phoneNumber: updated.phoneNumber,
+        expected: { phoneNumber: initial.phoneNumber },
+      })
       .expect(200);
     expect(partial.body).toMatchObject({
       email: updated.email,
       phoneNumber: updated.phoneNumber,
       address: initial.address,
     });
+    const stale = await client
+      .patch(path)
+      .send({
+        email: `stale-${marker}@example.test`,
+        phoneNumber: initial.phoneNumber,
+        expected: { email: updated.email, phoneNumber: initial.phoneNumber },
+      })
+      .expect(409);
+    expect(stale.body).toMatchObject({ code: 'staleMunicipality' });
 
     await client.patch(path).send({ address: updated.address }).expect(200);
 

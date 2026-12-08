@@ -25,9 +25,24 @@ test('creates a municipality from the administrator form' /**
   const name = page.getByRole('textbox', { name: 'Kommunens navn' });
   const region = page.getByRole('combobox', { name: 'Region' });
   const address = page.getByRole('combobox', { name: 'Adresse' });
+  const nameInput = name.locator('..');
+  const addressInput = address.locator('..');
+  expect((await addressInput.boundingBox())?.height).toBe(
+    (await nameInput.boundingBox())?.height,
+  );
   await page.getByRole('button', { name: 'Gem kommune' }).click();
-  await expect(name).toHaveAccessibleDescription(
-    'Indtast kommunens navn med bogstaver og mellemrum.',
+  await expect(name).toHaveAccessibleDescription('Indtast kommunens navn.');
+  await expect(region).toHaveAccessibleDescription(
+    'Vælg kommunens region fra listen.',
+  );
+  await expect(
+    page.getByRole('textbox', { name: 'Telefonnummer' }),
+  ).toHaveAccessibleDescription('Telefonnummeret skal bestå af 8 cifre.');
+  await expect(
+    page.getByRole('textbox', { name: 'E-mail' }),
+  ).toHaveAccessibleDescription('Indtast en gyldig e-mailadresse.');
+  await expect(address).toHaveAccessibleDescription(
+    'Søg efter vejnavn og husnummer, og vælg den fulde adresse fra listen.',
   );
   for (const invalidName of ['Ærø 2', 'Ærø 😊', 'Ærø-Kommune']) {
     await name.fill(invalidName);

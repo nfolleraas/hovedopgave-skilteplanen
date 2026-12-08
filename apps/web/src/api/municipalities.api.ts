@@ -16,6 +16,7 @@ const validationCodes = [
   'invalidPostalCode',
   'emailInUse',
   'phoneNumberInUse',
+  'staleMunicipality',
 ] as const;
 
 /** Identifies a municipality validation error the form can translate. */
@@ -140,46 +141,22 @@ export async function createMunicipality(
  * Sends changed contact and address fields to the municipality update endpoint.
  *
  * @param id - The municipality identifier
- * @param data - The updated contact details and address
+ * @param data - The changed fields and their original values, if supplied
  * @returns The saved municipality details for display in the form.
  */
 export async function updateMunicipality(
   id: number,
-  data: Partial<UpdateMunicipality>,
+  data: Partial<UpdateMunicipality> & {
+    expected?: Partial<UpdateMunicipality>;
+  },
 ): Promise<MunicipalityDetails> {
-  const response = await fetch(`${API_URL}/${id}`, {
+  const response = await requestMunicipality(`${API_URL}/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
 
-  if (!response.ok) {
-    if (response.status === 400 || response.status === 409) {
-      const body: unknown = await response.json().catch(
-        /**
-         * Treats an unreadable error response as a generic API failure.
-         * @returns The absence of a readable error response
-         */
-        () => null,
-      );
-
-      if (isRecord(body)) {
-        const code = validationCodes.find(
-          /**
-           * Matches the response code against the supported validation codes.
-           * @param candidate - A supported validation code
-           * @returns Whether the API returned this code
-           */
-          (candidate) => candidate === body.code,
-        );
-        if (code) throw new MunicipalityValidationError(code);
-      }
-    }
-
-    throw new Error('Kunne ikke opdatere kommunen');
-  }
-
-  return readMunicipality(response, id);
+  return readMunicipalitySave(response, id);
 }
 /** Identifies municipality request failures the UI can explain. */
 export class MunicipalityRequestError extends Error {
@@ -232,15 +209,17 @@ function checkMunicipalityAvailability(response: Response): void {
 /**
  * Translates known save failures while leaving unexpected failures generic.
  * @param response - Response from creating or updating a municipality.
+ * @param id - The requested municipality identifier for updates.
  * @returns The saved municipality.
  */
 async function readMunicipalitySave(
   response: Response,
+  id?: number,
 ): Promise<MunicipalityDetails> {
   if (response.ok) {
     try {
       const value: unknown = await response.json();
-      if (isMunicipalityDetails(value)) return value;
+      if (isMunicipalityDetails(value, id)) return value;
     } catch (error) {
       if (!(error instanceof SyntaxError)) throw error;
       throw new MunicipalityRequestError('invalidResponse', { cause: error });
