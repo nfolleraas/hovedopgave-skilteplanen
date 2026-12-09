@@ -471,7 +471,9 @@
       "loadingMunicipalities": "Henter kommuner…",
       "retryMunicipalityList": "Prøv igen",
       "selectMunicipality": "Kommune",
-      "noMunicipalitiesWithoutSuperUser": "Alle kommuner har allerede en superbruger.",
+      "noMunicipalities": "Der er endnu ingen kommuner.",
+      "hasSuperUser": "Har superbruger",
+      "missingSuperUser": "Mangler superbruger",
       "municipalityListFailed": "Kommunerne kunne ikke hentes. Prøv at åbne listen igen.",
       "createAnother": "Opret en anden kommune",
       "firstSuperUser": "Opret første superbruger",
@@ -822,7 +824,8 @@
     }
   },
   "admin": {
-    "municipalitiesWithoutSuperUser": "Kommuner uden superbruger",
+    "municipalities": "Kommuner",
+    "municipalityOverview": "Kommuneoversigt",
     "openMenu": "Åbn administrationsmenu",
     "overview": "Oversigt",
     "users": "Brugere",

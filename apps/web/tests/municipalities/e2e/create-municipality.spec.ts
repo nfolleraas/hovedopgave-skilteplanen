@@ -6,18 +6,75 @@ test('creates a municipality from the administrator form' /**
  * @param options - The Playwright fixtures
  * @returns A promise that resolves after the browser assertions
  */, async ({ page }) => {
+  let municipalityCreated = false;
+  let superUserCreated = false;
+  const eligibleMunicipality = { id: 8, name: 'Tidligere kommune' };
+  const existingMunicipality = { id: 9, name: 'Anden kommune' };
+
   await mockAddressSearch(page);
 
   await page.route(
     '**/api/municipalities' /**
-     * Simulates a temporary API outage.
+     * Serves the overview list and simulates a temporary save outage.
      * @param route - The intercepted save request
      * @returns A promise that resolves after sending the error
      */,
-    (route) => route.fulfill({ status: 503 }),
+    (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({
+            json: [
+              eligibleMunicipality,
+              existingMunicipality,
+              ...(municipalityCreated ? [municipality] : []),
+            ],
+          })
+        : route.fulfill({ status: 503 }),
   );
 
+  await page.route(
+    '**/api/municipalities/first-superuser/municipalities',
+    /**
+     * Serves an existing municipality alongside the creation form.
+     * @param route - The request for eligible municipalities
+     * @returns A promise that resolves after sending the choices
+     */
+    (route) =>
+      route.fulfill({
+        json: [
+          eligibleMunicipality,
+          ...(municipalityCreated && !superUserCreated ? [municipality] : []),
+        ],
+      }),
+  );
   await page.goto('/admin/kommuner/opret');
+  await expect(page).toHaveURL(/\/admin\/kommuner$/);
+  await expect(
+    page.getByRole('heading', { name: 'Kommuner', level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Kommuner', exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
+  const setup = page.getByRole('region', { name: 'Kommuneoversigt' });
+  const picker = setup.getByRole('combobox', { name: 'Kommune' });
+  await picker.fill('Anden');
+  const existingOption = page.getByRole('option', { name: /Anden kommune/ });
+  await expect(existingOption.getByText('Har superbruger')).toBeVisible();
+  await expect(existingOption.locator('svg')).toHaveCount(1);
+  await existingOption.click();
+  await expect(
+    setup.getByRole('button', { name: 'Opret første superbruger' }),
+  ).toBeDisabled();
+  await picker.fill('Tidligere');
+  const eligibleOption = page.getByRole('option', {
+    name: /Tidligere kommune/,
+  });
+  await expect(eligibleOption.getByText('Mangler superbruger')).toBeVisible();
+  await expect(eligibleOption.locator('svg')).toHaveCount(1);
+  await eligibleOption.click();
+  await expect(
+    setup.getByRole('button', { name: 'Opret første superbruger' }),
+  ).toBeEnabled();
+  const creation = page.getByRole('region', { name: 'Opret kommune' });
   await expect(
     page.getByRole('heading', { name: 'Opret kommune' }),
   ).toBeVisible();
@@ -118,7 +175,7 @@ test('creates a municipality from the administrator form' /**
 
   const save = page.getByRole('button', { name: 'Opret kommune' });
   await save.click();
-  await expect(page.getByRole('alert')).toHaveText(
+  await expect(creation.getByRole('alert')).toHaveText(
     'Kommunen kunne ikke oprettes på grund af et forbindelsesproblem. Prøv igen om lidt.',
   );
   await expect(email).toHaveValue(municipality.email);
@@ -129,7 +186,10 @@ test('creates a municipality from the administrator form' /**
      * @param route - The intercepted save request
      * @returns A promise that resolves after sending the conflict
      */,
-    (route) => route.fulfill({ status: 409, json: { code: 'nameInUse' } }),
+    (route) =>
+      route.request().method() === 'GET'
+        ? route.fallback()
+        : route.fulfill({ status: 409, json: { code: 'nameInUse' } }),
   );
   await save.click();
   await expect(name).toHaveAccessibleDescription(
@@ -143,7 +203,10 @@ test('creates a municipality from the administrator form' /**
      * @param route - The intercepted save request
      * @returns A promise that resolves after sending the conflict
      */,
-    (route) => route.fulfill({ status: 409, json: { code: 'emailInUse' } }),
+    (route) =>
+      route.request().method() === 'GET'
+        ? route.fallback()
+        : route.fulfill({ status: 409, json: { code: 'emailInUse' } }),
   );
   await save.click();
   await expect(email).toHaveAccessibleDescription(
@@ -158,7 +221,10 @@ test('creates a municipality from the administrator form' /**
      * @param route - The intercepted save request
      * @returns A promise that resolves after sending the conflict
      */
-    (route) => route.fulfill({ status: 409, json: { code: 'addressInUse' } }),
+    (route) =>
+      route.request().method() === 'GET'
+        ? route.fallback()
+        : route.fulfill({ status: 409, json: { code: 'addressInUse' } }),
   );
   await save.click();
   await expect(address).toHaveAccessibleDescription(
@@ -172,7 +238,11 @@ test('creates a municipality from the administrator form' /**
      * @param route - The intercepted save request
      * @returns A promise that resolves after sending the saved record
      */,
-    (route) => route.fulfill({ status: 201, json: municipality }),
+    (route) => {
+      if (route.request().method() === 'GET') return route.fallback();
+      municipalityCreated = true;
+      return route.fulfill({ status: 201, json: municipality });
+    },
   );
   const requestPromise = page.waitForRequest(
     /**
@@ -198,7 +268,7 @@ test('creates a municipality from the administrator form' /**
       city: 'Odense C',
     },
   });
-  await expect(page.getByRole('alert')).toHaveText('Kommunen er oprettet');
+  await expect(creation.getByRole('alert')).toHaveText('Kommunen er oprettet');
   await expect(
     page.getByRole('heading', { name: municipality.name }),
   ).toBeVisible();
@@ -231,6 +301,7 @@ test('creates a municipality from the administrator form' /**
         phoneNumber: '12345678',
         isSuperUser: true,
       });
+      superUserCreated = true;
       await route.fulfill({
         status: 201,
         json: {
@@ -245,7 +316,7 @@ test('creates a municipality from the administrator form' /**
     },
   );
 
-  const createSuperUser = page.getByRole('button', {
+  const createSuperUser = creation.getByRole('button', {
     name: 'Opret første superbruger',
   });
   await createSuperUser.click();
@@ -268,8 +339,30 @@ test('creates a municipality from the administrator form' /**
     .fill('superbruger@example.test');
   await dialog.getByRole('textbox', { name: 'Telefonnummer' }).fill('12345678');
   await expect(dialog.getByLabel(/adgangskode/i)).toHaveCount(0);
+  const refreshedChoices = page.waitForResponse(
+    /**
+     * Waits for the eligibility refresh triggered after saving a superuser.
+     * @param response - An incoming browser response
+     * @returns Whether it belongs to the eligibility request
+     */
+    (response) =>
+      response
+        .url()
+        .endsWith('/api/municipalities/first-superuser/municipalities'),
+  );
   await dialog.getByRole('button', { name: 'Opret', exact: true }).click();
   await expect(page.getByText('Superbrugeren er oprettet.')).toBeVisible();
+  await refreshedChoices;
+  await expect(dialog).toBeHidden();
+  await picker.fill(municipality.name);
+  const completedOption = page.getByRole('option', {
+    name: new RegExp(municipality.name),
+  });
+  await expect(completedOption.getByText('Har superbruger')).toBeVisible();
+  await completedOption.click();
+  await expect(
+    setup.getByRole('button', { name: 'Opret første superbruger' }),
+  ).toBeDisabled();
   await page.getByRole('button', { name: 'Opret en anden kommune' }).click();
   await expect(name).toHaveValue('');
   await expect(address).toHaveValue('');

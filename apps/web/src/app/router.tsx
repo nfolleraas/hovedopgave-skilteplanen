@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { LoaderFunction } from 'react-router';
+import { type LoaderFunction, replace } from 'react-router';
 import AdminMunicipalitiesPage from '../pages/admin-municipalities-page';
 import { loadAdminMunicipalities } from '../pages/admin-municipalities-page/admin-municipalities.loader.js';
 import ApplicationPage from '../pages/application-page';
@@ -8,7 +8,6 @@ import CaseWorkersPage from '../pages/case-workers-page';
 import CaseworkerMunicipalityPage from '../pages/caseworker-municipality-page';
 import BusinessApplicantPage from '../pages/create-applicant-page/business.js';
 import PrivateApplicantPage from '../pages/create-applicant-page/private.js';
-import CreateMunicipalityPage from '../pages/create-municipality-page';
 import HomePage from '../pages/home-page';
 import LoginPage from '../pages/login-page';
 import MessagesPage from '../pages/messages-page';
@@ -39,7 +38,7 @@ export const pages: Record<string, ComponentType> = {
   [routes.messages]: MessagesPage,
   [routes.profile]: ProfilePage,
   [routes.login]: LoginPage,
-  [routes.createMunicipality]: CreateMunicipalityPage,
+  [routes.createMunicipality]: AdminMunicipalitiesPage,
   [routes.adminMunicipalities]: AdminMunicipalitiesPage,
   [routes.caseWorkerList]: CaseWorkersPage,
   [routes.caseworkerMunicipality]: CaseworkerMunicipalityPage,
@@ -48,6 +47,15 @@ export const pages: Record<string, ComponentType> = {
   [routes.createPrivateApplicant]: PrivateApplicantPage,
 } as const;
 
+/**
+ * Redirects old municipality-creation links to the combined admin page.
+ * @returns The replacement navigation response
+ */
+function redirectToAdminMunicipalities(): Response {
+  return replace(routes.adminMunicipalities);
+}
+
 export const pageLoaders: Partial<Record<string, LoaderFunction>> = {
   [routes.adminMunicipalities]: loadAdminMunicipalities,
+  [routes.createMunicipality]: redirectToAdminMunicipalities,
 };

@@ -71,7 +71,10 @@ test('persists a new municipality through the API' /**
     ) {
       throw new Error('Municipality creation did not return a valid ID.');
     }
-    await expect(page.getByRole('alert')).toHaveText('Kommunen er oprettet');
+    const creation = page.getByRole('region', { name: 'Opret kommune' });
+    await expect(creation.getByRole('alert')).toHaveText(
+      'Kommunen er oprettet',
+    );
   } finally {
     const cleanupScript = fileURLToPath(
       new URL(
