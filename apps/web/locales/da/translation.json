@@ -470,7 +470,7 @@
       "region": "Region",
       "loadingMunicipalities": "Henter kommuner…",
       "retryMunicipalityList": "Prøv igen",
-      "existingMunicipality": "Eksisterende kommune",
+      "selectMunicipality": "Kommune",
       "noMunicipalitiesWithoutSuperUser": "Alle kommuner har allerede en superbruger.",
       "municipalityListFailed": "Kommunerne kunne ikke hentes. Prøv at åbne listen igen.",
       "createAnother": "Opret en anden kommune",
@@ -822,7 +822,7 @@
     }
   },
   "admin": {
-    "existingMunicipalities": "Eksisterende kommuner",
+    "municipalitiesWithoutSuperUser": "Kommuner uden superbruger",
     "openMenu": "Åbn administrationsmenu",
     "overview": "Oversigt",
     "users": "Brugere",

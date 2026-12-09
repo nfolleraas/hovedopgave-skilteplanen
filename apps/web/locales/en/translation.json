@@ -470,7 +470,7 @@
       "region": "Region",
       "loadingMunicipalities": "Loading municipalities…",
       "retryMunicipalityList": "Try again",
-      "existingMunicipality": "Existing municipality",
+      "selectMunicipality": "Municipality",
       "noMunicipalitiesWithoutSuperUser": "All municipalities already have a superuser.",
       "municipalityListFailed": "Could not load municipalities. Try opening the list again.",
       "createAnother": "Create another municipality",
@@ -822,7 +822,7 @@
     }
   },
   "admin": {
-    "existingMunicipalities": "Existing municipalities",
+    "municipalitiesWithoutSuperUser": "Municipalities without a superuser",
     "openMenu": "Open administration menu",
     "overview": "Overview",
     "users": "Users",

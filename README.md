@@ -156,8 +156,8 @@ er angivet, bruges i stedet den aktive ansøger med det ID.
 - **Første superbruger:** Start udviklingsserverne fra repo-roden med
   `ENABLE_LOCAL_FIRST_SUPERUSER=true bun run dev`. Åbn webappen via
   `http://localhost:5173`. Vælg **Opret første superbruger** efter oprettelse
-  af kommunen, eller vælg kommunen under **Eksisterende kommuner** i venstre
-  adminmenu. Formularen opretter brugeren direkte.
+  af kommunen, eller vælg kommunen under **Kommuner uden superbruger** i
+  venstre adminmenu. Formularen opretter brugeren direkte.
 - **Flere superbrugere:** En eksisterende superbruger kan oprette en
   sagsbehandler i sin egen kommune og slå **Giv sagsbehandleren
   superbrugerrettigheder** til. Det almindelige sagsbehandlerflow bruger sin

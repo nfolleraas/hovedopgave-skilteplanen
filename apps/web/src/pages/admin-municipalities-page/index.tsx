@@ -90,10 +90,10 @@ export default function AdminMunicipalitiesPage(): ReactElement {
 
   return (
     <AdminLayout>
-      <title>{t('admin.existingMunicipalities')}</title>
+      <title>{t('admin.municipalitiesWithoutSuperUser')}</title>
       <Box sx={{ width: '100%', maxWidth: 1040, mx: 'auto' }}>
         <Typography component="h1" sx={{ mb: 4, fontWeight: 600 }} variant="h4">
-          {t('admin.existingMunicipalities')}
+          {t('admin.municipalitiesWithoutSuperUser')}
         </Typography>
         <Stack spacing={2}>
           {superUserCreated && (
@@ -131,7 +131,7 @@ export default function AdminMunicipalitiesPage(): ReactElement {
                   (params) => (
                     <TextField
                       {...params}
-                      label={t('municipality.create.existingMunicipality')}
+                      label={t('municipality.create.selectMunicipality')}
                     />
                   )
                 }
