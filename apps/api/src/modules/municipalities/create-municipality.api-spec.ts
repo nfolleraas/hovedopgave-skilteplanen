@@ -252,8 +252,22 @@ describe('Municipality creation API' /**
     vi.stubEnv('ENABLE_LOCAL_FIRST_SUPERUSER', 'false');
     try {
       await client.post(path).send(superUser).expect(404);
+      const eligiblePath = '/api/municipalities/first-superuser/municipalities';
+      const localHeaders = {
+        Host: 'localhost:5173',
+        'Sec-Fetch-Site': 'same-origin',
+      };
+      await client.get(eligiblePath).set(localHeaders).expect(404);
       vi.stubEnv('ENABLE_LOCAL_FIRST_SUPERUSER', 'true');
       await client.post(path).send(superUser).expect(404);
+      const eligibleBefore = await client
+        .get(eligiblePath)
+        .set(localHeaders)
+        .expect(200);
+      expect(eligibleBefore.body).toContainEqual({
+        id: created.body.id,
+        name: initial.name,
+      });
       const results = await Promise.all([
         client
           .post(path)
@@ -293,6 +307,19 @@ describe('Municipality creation API' /**
       ]);
       expect(second.status).toBe(409);
       expect(second.body).toMatchObject({ code: 'superUserExists' });
+      const eligibleAfter = await client
+        .get(eligiblePath)
+        .set(localHeaders)
+        .expect(200);
+      expect(eligibleAfter.body).not.toContainEqual({
+        id: created.body.id,
+        name: initial.name,
+      });
+      const publicList = await client.get('/api/municipalities').expect(200);
+      expect(publicList.body).toContainEqual({
+        id: created.body.id,
+        name: initial.name,
+      });
     } finally {
       vi.unstubAllEnvs();
     }

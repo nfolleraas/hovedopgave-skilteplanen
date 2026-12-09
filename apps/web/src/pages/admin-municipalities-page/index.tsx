@@ -22,10 +22,20 @@ import type { loadAdminMunicipalities } from './admin-municipalities.loader.js';
  */
 export default function AdminMunicipalitiesPage(): ReactElement {
   const { t } = useTranslation();
-  const municipalityChoices = useLoaderData<typeof loadAdminMunicipalities>();
+  const result = useLoaderData<typeof loadAdminMunicipalities>();
+  const municipalityChoices = Array.isArray(result) ? result : undefined;
   const { revalidate, state } = useRevalidator();
-  const [selectedMunicipality, setSelectedMunicipality] =
-    useState<Municipality | null>(null);
+  const [selectedMunicipalityId, setSelectedMunicipalityId] =
+    useState<number>();
+  const selectedMunicipality =
+    municipalityChoices?.find(
+      /**
+       * Keeps the selection only while the municipality is eligible.
+       * @param municipality - An eligible municipality
+       * @returns Whether it matches the selected municipality
+       */
+      (municipality) => municipality.id === selectedMunicipalityId,
+    ) ?? null;
   const [showSuperUserForm, setShowSuperUserForm] = useState(false);
   const [superUserCreated, setSuperUserCreated] = useState(false);
 
@@ -47,7 +57,7 @@ export default function AdminMunicipalitiesPage(): ReactElement {
     _event: SyntheticEvent,
     municipality: Municipality | null,
   ): void {
-    setSelectedMunicipality(municipality);
+    setSelectedMunicipalityId(municipality?.id);
     setSuperUserCreated(false);
   }
 
@@ -73,7 +83,9 @@ export default function AdminMunicipalitiesPage(): ReactElement {
    */
   function confirmSuperUserCreation(): void {
     closeSuperUserForm();
+    setSelectedMunicipalityId(undefined);
     setSuperUserCreated(true);
+    void revalidate();
   }
 
   return (
@@ -84,7 +96,12 @@ export default function AdminMunicipalitiesPage(): ReactElement {
           {t('admin.existingMunicipalities')}
         </Typography>
         <Stack spacing={2}>
-          {municipalityChoices ? (
+          {superUserCreated && (
+            <Alert severity="success">
+              {t('municipality.create.superUserCreated')}
+            </Alert>
+          )}
+          {municipalityChoices?.length ? (
             <>
               <Autocomplete
                 getOptionKey={
@@ -120,29 +137,29 @@ export default function AdminMunicipalitiesPage(): ReactElement {
                 }
                 value={selectedMunicipality}
               />
-              {superUserCreated ? (
-                <Alert severity="success">
-                  {t('municipality.create.superUserCreated')}
-                </Alert>
-              ) : (
-                <Button
-                  disabled={!selectedMunicipality}
-                  onClick={openSuperUserForm}
-                  sx={{ alignSelf: 'flex-end' }}
-                  variant="contained"
-                >
-                  {t('municipality.create.firstSuperUser')}
-                </Button>
-              )}
+              <Button
+                disabled={!selectedMunicipality || state === 'loading'}
+                onClick={openSuperUserForm}
+                sx={{ alignSelf: 'flex-end' }}
+                variant="contained"
+              >
+                {t('municipality.create.firstSuperUser')}
+              </Button>
             </>
           ) : state === 'loading' ? (
             <Typography role="status">
               {t('municipality.create.loadingMunicipalities')}
             </Typography>
+          ) : municipalityChoices ? (
+            <Typography role="status">
+              {t('municipality.create.noMunicipalitiesWithoutSuperUser')}
+            </Typography>
           ) : (
             <>
               <Alert severity="error">
-                {t('municipality.create.municipalityListFailed')}
+                {result === 'unavailable'
+                  ? t('municipality.create.superUserUnavailable')
+                  : t('municipality.create.municipalityListFailed')}
               </Alert>
               <Button
                 onClick={retryMunicipalities}

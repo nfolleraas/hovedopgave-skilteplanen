@@ -471,6 +471,7 @@
       "loadingMunicipalities": "Henter kommuner…",
       "retryMunicipalityList": "Prøv igen",
       "existingMunicipality": "Eksisterende kommune",
+      "noMunicipalitiesWithoutSuperUser": "Alle kommuner har allerede en superbruger.",
       "municipalityListFailed": "Kommunerne kunne ikke hentes. Prøv at åbne listen igen.",
       "createAnother": "Opret en anden kommune",
       "firstSuperUser": "Opret første superbruger",

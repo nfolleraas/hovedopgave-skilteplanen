@@ -27,10 +27,12 @@ export class MunicipalitiesService {
 
   /**
    * Lists municipality choices in Danish alphabetical order.
+   * @param withoutSuperUser - Whether to include only municipalities without a superuser
    * @returns The identifiers and names of the configured municipalities
    */
-  async findAll(): Promise<MunicipalityChoice[]> {
-    const municipalities = await this.municipalitiesRepository.findAll();
+  async findAll(withoutSuperUser = false): Promise<MunicipalityChoice[]> {
+    const municipalities =
+      await this.municipalitiesRepository.findAll(withoutSuperUser);
     return municipalities.sort(
       /**
        * Compares two municipality names using Danish collation.

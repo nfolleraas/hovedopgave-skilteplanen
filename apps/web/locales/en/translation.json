@@ -471,6 +471,7 @@
       "loadingMunicipalities": "Loading municipalities…",
       "retryMunicipalityList": "Try again",
       "existingMunicipality": "Existing municipality",
+      "noMunicipalitiesWithoutSuperUser": "All municipalities already have a superuser.",
       "municipalityListFailed": "Could not load municipalities. Try opening the list again.",
       "createAnother": "Create another municipality",
       "firstSuperUser": "Create first superuser",
