@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { type INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -29,7 +29,6 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     name: 'Anne Müller',
     email: `anne+${marker}@example.test`,
     phoneNumber: '12345678',
-    password: 'Test+🔑',
     isSuperUser: false,
   };
   let fixture: { id: number; addressId: string } | undefined;
@@ -173,9 +172,7 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       where: { employeeNumber: input.employeeNumber },
     });
     expect(saved).toMatchObject(created);
-    const [algorithm, salt, hash] = saved.passwordHash.split(':');
-    expect(algorithm).toBe('scrypt');
-    expect(hash).toBe(scryptSync(input.password, salt, 64).toString('hex'));
+    expect(saved.passwordHash).toBe('unprovisioned');
 
     await expect(
       service.create(actorEmployeeNumber, {

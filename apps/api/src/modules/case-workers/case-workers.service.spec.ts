@@ -18,7 +18,6 @@ const details = {
 const input = {
   ...details,
   employeeNumber: 'SB001',
-  password: 'Example password',
 };
 
 /**
@@ -119,7 +118,6 @@ function describeCaseWorkerService(): void {
     ['name', { name: '123' }],
     ['email address', { email: 'invalid' }],
     ['phone number', { phoneNumber: '1234567' }],
-    ['password', { password: '   ' }],
   ])(
     'rejects creation with an invalid %s',
     /**

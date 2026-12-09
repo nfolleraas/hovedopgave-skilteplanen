@@ -9,13 +9,15 @@ import {
   Stack,
   Switch,
   TextField,
+  Typography,
 } from '@mui/material';
-import type { FormEvent, ReactElement } from 'react';
+import type { FormEvent, ReactElement, ReactNode, RefObject } from 'react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CaseWorkerSaveError,
   createCaseWorker,
+  createFirstSuperUser,
   updateCaseWorker,
 } from '../../../api/case-workers.api.js';
 import type {
@@ -23,12 +25,15 @@ import type {
   CaseWorkerInput,
 } from '../../../types/case-worker.types.js';
 
-type Field = 'name' | 'employeeNumber' | 'email' | 'phoneNumber' | 'password';
+type Field = 'name' | 'employeeNumber' | 'email' | 'phoneNumber';
 
 interface Props {
   onCancel: () => void;
   onSaved: (worker: CaseWorker) => void;
   worker?: CaseWorker;
+  firstSuperUserMunicipalityId?: number;
+  municipalityName?: string;
+  municipalityDetails?: ReactNode;
 }
 
 const employeeNumberPattern = /^[a-zA-Z0-9]{1,10}$/;
@@ -39,7 +44,7 @@ const emailPattern =
 /**
  * Validates caseworker details and returns invalid fields in focus order.
  * @param input - The submitted caseworker details
- * @param creating - Whether the form requires new credentials
+ * @param creating - Whether the form requires a new employee number
  * @returns The fields that failed validation
  */
 function validateCaseWorker(
@@ -53,13 +58,49 @@ function validateCaseWorker(
     errors.push('employeeNumber');
   if (!emailPattern.test(input.email)) errors.push('email');
   if (!/^\d{8}$/.test(input.phoneNumber)) errors.push('phoneNumber');
-  if (
-    creating &&
-    (!input.password.trim() ||
-      new TextEncoder().encode(input.password).length > 1024)
-  )
-    errors.push('password');
   return errors;
+}
+
+/**
+ * Saves a caseworker through the endpoint that matches the dialog mode.
+ * @param input - The validated caseworker fields
+ * @param worker - The existing worker when editing
+ * @param firstSuperUserMunicipalityId - The municipality receiving its first superuser
+ * @returns The saved caseworker
+ */
+async function saveCaseWorker(
+  input: CaseWorkerInput,
+  worker: CaseWorker | undefined,
+  firstSuperUserMunicipalityId: number | undefined,
+): Promise<CaseWorker> {
+  if (worker) {
+    return updateCaseWorker(worker.employeeNumber, {
+      name: input.name,
+      email: input.email,
+      phoneNumber: input.phoneNumber,
+      isSuperUser: input.isSuperUser,
+    });
+  }
+
+  if (firstSuperUserMunicipalityId !== undefined) {
+    return createFirstSuperUser(firstSuperUserMunicipalityId, input);
+  }
+
+  return createCaseWorker(input);
+}
+
+/**
+ * Selects the error message appropriate for a failed save.
+ * @param error - The rejected API request
+ * @param editing - Whether existing caseworker details were being updated
+ * @returns The message code to show in the dialog
+ */
+function saveErrorCode(
+  error: unknown,
+  editing: boolean,
+): CaseWorkerSaveError['code'] {
+  if (error instanceof CaseWorkerSaveError) return error.code;
+  return editing ? 'updateSaveError' : 'saveError';
 }
 
 /**
@@ -68,6 +109,9 @@ function validateCaseWorker(
  * @returns The caseworker form dialog
  */
 export default function CreateCaseWorkerForm({
+  firstSuperUserMunicipalityId,
+  municipalityName,
+  municipalityDetails,
   onCancel,
   onSaved,
   worker,
@@ -107,7 +151,6 @@ export default function CreateCaseWorkerForm({
         String(data.get('employeeNumber') ?? '').trim(),
       email: String(data.get('email') ?? '').trim(),
       phoneNumber: String(data.get('phoneNumber') ?? ''),
-      password: String(data.get('password') ?? ''),
       isSuperUser: data.has('isSuperUser'),
     };
 
@@ -123,25 +166,11 @@ export default function CreateCaseWorkerForm({
 
     setSaving(true);
     try {
-      if (worker) {
-        const updated = await updateCaseWorker(worker.employeeNumber, {
-          name: input.name,
-          email: input.email,
-          phoneNumber: input.phoneNumber,
-          isSuperUser: input.isSuperUser,
-        });
-        onSaved(updated);
-      } else {
-        onSaved(await createCaseWorker(input));
-      }
-    } catch (error) {
-      setFailure(
-        error instanceof CaseWorkerSaveError
-          ? error.code
-          : worker
-            ? 'updateSaveError'
-            : 'saveError',
+      onSaved(
+        await saveCaseWorker(input, worker, firstSuperUserMunicipalityId),
       );
+    } catch (error) {
+      setFailure(saveErrorCode(error, Boolean(worker)));
     } finally {
       setSaving(false);
     }
@@ -151,15 +180,22 @@ export default function CreateCaseWorkerForm({
     duplicateEmployeeNumber: t('caseworker.management.duplicateEmployeeNumber'),
     duplicateEmail: t('caseworker.management.duplicateEmail'),
     lastSuperUser: t('caseworker.management.lastSuperUser'),
+    superUserExists: t('municipality.create.superUserExists'),
     saveForbidden: t('caseworker.management.saveForbidden'),
     saveNotFound: t('caseworker.management.saveNotFound'),
-    saveUnavailable: t('caseworker.management.saveUnavailable'),
+    saveUnavailable:
+      firstSuperUserMunicipalityId === undefined
+        ? t('caseworker.management.saveUnavailable')
+        : t('municipality.create.superUserUnavailable'),
     updateSaveError: t('caseworker.management.updateSaveError'),
     saveError: t('caseworker.management.saveError'),
   };
 
   return (
     <Dialog
+      aria-describedby={
+        municipalityName ? 'create-caseworker-municipality' : undefined
+      }
       aria-labelledby="create-caseworker-title"
       fullWidth
       maxWidth="sm"
@@ -170,84 +206,27 @@ export default function CreateCaseWorkerForm({
       <DialogTitle id="create-caseworker-title">
         {worker
           ? t('caseworker.management.update')
-          : t('caseworker.management.create')}
+          : firstSuperUserMunicipalityId === undefined
+            ? t('caseworker.management.create')
+            : t('municipality.create.firstSuperUser')}
       </DialogTitle>
       <form noValidate onSubmit={handleSubmit}>
         <DialogContent dividers>
           <Stack spacing={2}>
+            {municipalityName && (
+              <Typography id="create-caseworker-municipality">
+                {municipalityName}
+              </Typography>
+            )}
+            {municipalityDetails}
             {failure && (
               <Alert severity="error">{failureMessages[failure]}</Alert>
             )}
-            <TextField
-              autoComplete="name"
-              defaultValue={worker?.name}
-              error={invalid.includes('name')}
-              helperText={
-                invalid.includes('name') &&
-                t('caseworker.management.invalidName')
-              }
-              inputRef={nameInput}
-              label={t('caseworker.management.name')}
-              name="name"
-              required
-            />
-            <TextField
-              defaultValue={worker?.employeeNumber}
-              disabled={Boolean(worker)}
-              error={invalid.includes('employeeNumber')}
-              helperText={t('caseworker.management.employeeNumberHelp')}
-              label={t('caseworker.management.employeeNumber')}
-              name="employeeNumber"
-              required
-            />
-            <TextField
-              autoComplete="email"
-              defaultValue={worker?.email}
-              error={invalid.includes('email')}
-              helperText={
-                invalid.includes('email') &&
-                t('caseworker.management.invalidEmail')
-              }
-              label={t('caseworker.management.email')}
-              name="email"
-              required
-              type="email"
-            />
-            <TextField
-              autoComplete="tel-national"
-              defaultValue={worker?.phoneNumber}
-              error={invalid.includes('phoneNumber')}
-              helperText={
-                invalid.includes('phoneNumber') &&
-                t('caseworker.management.invalidPhoneNumber')
-              }
-              label={t('caseworker.management.phoneNumber')}
-              name="phoneNumber"
-              required
-              type="tel"
-            />
-            {!worker && (
-              <TextField
-                autoComplete="new-password"
-                error={invalid.includes('password')}
-                helperText={
-                  invalid.includes('password') &&
-                  t('caseworker.management.invalidPassword')
-                }
-                label={t('caseworker.management.password')}
-                name="password"
-                required
-                type="password"
-              />
-            )}
-            <FormControlLabel
-              control={
-                <Switch
-                  defaultChecked={worker?.isSuperUser}
-                  name="isSuperUser"
-                />
-              }
-              label={t('caseworker.management.grantSuperUser')}
+            <CaseWorkerFields
+              canAssignSuperUser={firstSuperUserMunicipalityId === undefined}
+              invalid={invalid}
+              nameInput={nameInput}
+              worker={worker}
             />
           </Stack>
         </DialogContent>
@@ -265,5 +244,83 @@ export default function CreateCaseWorkerForm({
         </DialogActions>
       </form>
     </Dialog>
+  );
+}
+
+/**
+ * Renders the caseworker details and optional superuser control.
+ * @param props - The worker, validation state, and available form controls
+ * @returns The fields inside the caseworker dialog
+ */
+function CaseWorkerFields({
+  canAssignSuperUser,
+  invalid,
+  nameInput,
+  worker,
+}: {
+  canAssignSuperUser: boolean;
+  invalid: Field[];
+  nameInput: RefObject<HTMLInputElement | null>;
+  worker?: CaseWorker;
+}): ReactElement {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <TextField
+        autoComplete="name"
+        defaultValue={worker?.name}
+        error={invalid.includes('name')}
+        helperText={
+          invalid.includes('name') && t('caseworker.management.invalidName')
+        }
+        inputRef={nameInput}
+        label={t('caseworker.management.name')}
+        name="name"
+        required
+      />
+      <TextField
+        defaultValue={worker?.employeeNumber}
+        disabled={Boolean(worker)}
+        error={invalid.includes('employeeNumber')}
+        helperText={t('caseworker.management.employeeNumberHelp')}
+        label={t('caseworker.management.employeeNumber')}
+        name="employeeNumber"
+        required
+      />
+      <TextField
+        autoComplete="email"
+        defaultValue={worker?.email}
+        error={invalid.includes('email')}
+        helperText={
+          invalid.includes('email') && t('caseworker.management.invalidEmail')
+        }
+        label={t('caseworker.management.email')}
+        name="email"
+        required
+        type="email"
+      />
+      <TextField
+        autoComplete="tel-national"
+        defaultValue={worker?.phoneNumber}
+        error={invalid.includes('phoneNumber')}
+        helperText={
+          invalid.includes('phoneNumber') &&
+          t('caseworker.management.invalidPhoneNumber')
+        }
+        label={t('caseworker.management.phoneNumber')}
+        name="phoneNumber"
+        required
+        type="tel"
+      />
+      {canAssignSuperUser && (
+        <FormControlLabel
+          control={
+            <Switch defaultChecked={worker?.isSuperUser} name="isSuperUser" />
+          }
+          label={t('caseworker.management.grantSuperUser')}
+        />
+      )}
+    </>
   );
 }

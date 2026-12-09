@@ -70,6 +70,7 @@ export default function App(): ReactElement {
     pathname === routes.application ||
     pathname === routes.profile ||
     pathname === routes.createRoadPermit ||
+    pathname === routes.createMunicipality ||
     isCreateApplicantPage;
 
   useEffect(() => {
