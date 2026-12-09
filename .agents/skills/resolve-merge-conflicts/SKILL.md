@@ -1,11 +1,9 @@
 ---
-
 name: resolve-merge-conflicts
 description: >-
-Resolves in-progress git merge conflicts so this branch keeps its
-functionality and the incoming branch (usually Staging) is not regressed.
-Use only when the user invokes /resolveMergeConflicts or resolve-merge-conflicts.
-disable-model-invocation: true
+  Resolves in-progress Git merge conflicts so this branch keeps its
+  functionality and the incoming branch (usually Staging) is not regressed.
+  Use only when the user explicitly invokes $resolve-merge-conflicts.
 ---
 
 # Resolve PR Conflict
