@@ -21,6 +21,11 @@ export default defineConfig(() => {
         usePolling: true,
       },
       proxy: {
+        // Preserve the browser host for the local same-origin check.
+        '^/api/municipalities/[0-9]+/first-superuser$': {
+          target: apiTarget,
+          changeOrigin: false,
+        },
         '/api': apiTarget,
         '/swagger': apiTarget,
       },

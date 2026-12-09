@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import AdminMunicipalitiesPage from '../pages/admin-municipalities-page';
 import ApplicationPage from '../pages/application-page';
 import CreateRoadPermitPage from '../pages/application-page/create-road-permit';
 import CaseWorkersPage from '../pages/case-workers-page';
@@ -23,6 +24,7 @@ export const routes = {
   createBusinessApplicant: '/opret-erhverv',
   createPrivateApplicant: '/opret-privat',
   createMunicipality: '/admin/kommuner/opret',
+  adminMunicipalities: '/admin/kommuner',
   caseworkerMunicipality,
   caseWorkerList: `${caseworkerMunicipality}/sagsbehandlere`,
   updateMunicipality: `${caseworkerMunicipality}/opdater`,
@@ -36,6 +38,7 @@ export const pages: Record<string, ComponentType> = {
   [routes.profile]: ProfilePage,
   [routes.login]: LoginPage,
   [routes.createMunicipality]: CreateMunicipalityPage,
+  [routes.adminMunicipalities]: AdminMunicipalitiesPage,
   [routes.caseWorkerList]: CaseWorkersPage,
   [routes.caseworkerMunicipality]: CaseworkerMunicipalityPage,
   [routes.updateMunicipality]: CaseworkerMunicipalityPage,

@@ -151,6 +151,22 @@ udviklingsmiljøet til samme testansøger. Kør `bun run --cwd apps/api db:seed`
 for at oprette standardtestansøgeren. Hvis `DEV_PROFILE_APPLICANT_ID`
 er angivet, bruges i stedet den aktive ansøger med det ID.
 
+### Superbrugere for kommuner
+
+- **Første superbruger:** Start udviklingsserverne fra repo-roden med
+  `ENABLE_LOCAL_FIRST_SUPERUSER=true bun run dev`. Åbn webappen via
+  `http://localhost:5173`. Vælg **Opret første superbruger** efter oprettelse
+  af kommunen, eller vælg kommunen under **Eksisterende kommuner** i venstre
+  adminmenu. Formularen opretter brugeren direkte.
+- **Flere superbrugere:** En eksisterende superbruger kan oprette en
+  sagsbehandler i sin egen kommune og slå **Giv sagsbehandleren
+  superbrugerrettigheder** til. Det almindelige sagsbehandlerflow bruger sin
+  eksisterende adgangskontrol.
+
+`ENABLE_LOCAL_FIRST_SUPERUSER` aktiverer kun oprettelsen af kommunens første
+superbruger i lokal udvikling. Funktionen er slået fra som standard, indtil
+API'et kan kontrollere administratorrollen.
+
 ### Per-app scripts
 
 Kør dem fra roden med et workspace-filter, eller med almindelig `bun run` inde

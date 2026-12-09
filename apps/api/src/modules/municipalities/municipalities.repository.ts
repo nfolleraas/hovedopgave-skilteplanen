@@ -7,6 +7,7 @@ import {
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
+import type { MunicipalityAddressDto } from './dto/municipality-address.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
 
 export type MunicipalityWithAddress = Prisma.MunicipalityGetPayload<{
@@ -50,6 +51,42 @@ async function lockMunicipalityWrites(
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('municipality:write'))`;
 }
 
+/**
+ * Rejects addresses already used by another municipality within the write lock.
+ * @param tx - The active municipality transaction
+ * @param address - The submitted street address
+ * @param municipalityId - The municipality to exclude during an update
+ * @returns A promise that resolves if the address is available
+ */
+async function requireAvailableAddress(
+  tx: Prisma.TransactionClient,
+  address: MunicipalityAddressDto,
+  municipalityId?: number,
+): Promise<void> {
+  const [duplicate] = await tx.$queryRaw<{ id: number }[]>`
+    SELECT m.id
+    FROM "Municipality" m
+    JOIN "Address" a ON a.uuid = m."addressId"
+    WHERE m.id IS DISTINCT FROM ${municipalityId ?? null}::integer
+      AND lower(normalize(btrim(a.street))) =
+          lower(normalize(btrim(${address.street})))
+      AND lower(normalize(btrim(a."houseNumber"))) =
+          lower(normalize(btrim(${address.houseNumber})))
+      AND a."postalCode" = ${address.postalCode}
+      AND lower(normalize(btrim(a.city))) =
+          lower(normalize(btrim(${address.city})))
+    LIMIT 1
+  `;
+
+  if (duplicate) {
+    throw new ConflictException({
+      code: 'addressInUse',
+      message:
+        'Adressen bruges allerede af en anden kommune. Vælg en anden adresse.',
+    });
+  }
+}
+
 @Injectable()
 export class MunicipalitiesRepository {
   /**
@@ -72,7 +109,7 @@ export class MunicipalitiesRepository {
   }
 
   /**
-   * Rejects duplicate names and emails before saving the municipality and address.
+   * Rejects duplicate municipality names, emails and addresses before saving.
    * @param data - Validated values for the new municipality.
    * @returns The new municipality with its address.
    */
@@ -115,6 +152,8 @@ export class MunicipalitiesRepository {
             message: 'E-mailadressen er allerede i brug',
           });
         }
+
+        await requireAvailableAddress(tx, data.address);
 
         return tx.municipality.create({
           data: {
@@ -242,6 +281,10 @@ export class MunicipalitiesRepository {
                 : 'Telefonnummeret bruges allerede af en anden kommune',
             });
           }
+        }
+
+        if (addressChanged && address) {
+          await requireAvailableAddress(tx, address, id);
         }
 
         const municipality = await tx.municipality.update({

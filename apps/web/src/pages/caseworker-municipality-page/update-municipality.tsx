@@ -170,7 +170,9 @@ function getFieldValidation(
         ? messages[code]
         : undefined,
     addressValidationMessage:
-      code === 'invalidAddress' || code === 'invalidPostalCode'
+      code === 'invalidAddress' ||
+      code === 'invalidPostalCode' ||
+      code === 'addressInUse'
         ? messages[code]
         : undefined,
   };
@@ -224,6 +226,7 @@ function MunicipalityUpdateForm({
     phoneNumberInUse: t('municipality.update.phoneNumberInUse'),
     invalidPhoneNumber: t('municipality.update.invalidPhoneNumber'),
     invalidAddress: t('municipality.update.addressError'),
+    addressInUse: t('municipality.update.addressInUse'),
     invalidPostalCode: t('municipality.update.invalidPostalCode'),
     staleMunicipality: t('municipality.update.staleMunicipality'),
   };

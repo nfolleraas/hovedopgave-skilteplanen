@@ -2,13 +2,18 @@ import {
   Body,
   Controller,
   Get,
+  NotFoundException,
   Param,
   ParseIntPipe,
   Patch,
   Post,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import type { Request } from 'express';
+import type { CaseWorkerDetails } from '../case-workers/case-workers.repository.js';
 import { CaseWorkersService } from '../case-workers/case-workers.service.js';
+import { CreateCaseWorkerDto } from '../case-workers/dto/create-case-worker.dto.js';
 import { LocalDemoGuard } from '../case-workers/local-demo.guard.js';
 import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
@@ -55,6 +60,42 @@ export class MunicipalitiesController {
     @Body() data: CreateMunicipalityDto,
   ): Promise<MunicipalityWithAddress> {
     return this.municipalitiesService.create(data);
+  }
+
+  /**
+   * Creates the first superuser in explicitly enabled local development.
+   * @param id - The municipality receiving its first superuser
+   * @param data - The caseworker information and password
+   * @param request - The incoming development browser request
+   * @returns The created superuser without password data
+   */
+  @Post(':id/first-superuser')
+  createFirstSuperUser(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() data: CreateCaseWorkerDto,
+    @Req() request: Request,
+  ): Promise<CaseWorkerDetails> {
+    const host = request.get('host');
+    if (
+      process.env.NODE_ENV !== 'development' ||
+      process.env.ENABLE_LOCAL_FIRST_SUPERUSER !== 'true' ||
+      request.get('sec-fetch-site') !== 'same-origin' ||
+      !host ||
+      request.get('origin') !== `http://${host}` ||
+      request.get('forwarded') ||
+      Object.keys(request.headers).some(
+        /**
+         * Detects requests forwarded through an external proxy.
+         * @param header - The incoming HTTP header name
+         * @returns Whether the header identifies a forwarding proxy
+         */
+        (header) => header.startsWith('x-forwarded-'),
+      )
+    ) {
+      throw new NotFoundException('Local superuser creation is unavailable');
+    }
+
+    return this.caseWorkersService.createFirstSuperUser(id, data);
   }
 
   /**

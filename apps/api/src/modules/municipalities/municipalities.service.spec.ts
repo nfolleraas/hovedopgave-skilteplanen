@@ -97,7 +97,10 @@ function describeMunicipalitiesService(): void {
       changedFields: ['email'],
     });
 
-    const patch = { email: municipality.email };
+    const patch = {
+      email: municipality.email,
+      expected: { email: municipality.email },
+    };
     const result = await service.update(1, patch, 'DEMO-001');
 
     expect(repository.update).toHaveBeenCalledWith(1, patch, 'DEMO-001');
@@ -133,9 +136,13 @@ function describeMunicipalitiesService(): void {
     const { service, repository } = createTestService();
     repository.update.mockResolvedValue({ municipality, changedFields: [] });
 
-    await expect(service.update(1, municipality, 'DEMO-001')).resolves.toEqual(
-      municipality,
-    );
+    await expect(
+      service.update(
+        1,
+        { ...municipality, expected: municipality },
+        'DEMO-001',
+      ),
+    ).resolves.toEqual(municipality);
     expect(log).not.toHaveBeenCalled();
   }
 
@@ -169,9 +176,13 @@ function describeMunicipalitiesService(): void {
 
     repository.update.mockRejectedValue(new NotFoundException());
 
-    await expect(service.update(999, municipality, 'DEMO-001')).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(
+      service.update(
+        999,
+        { ...municipality, expected: municipality },
+        'DEMO-001',
+      ),
+    ).rejects.toThrow(NotFoundException);
   }
 
   it(

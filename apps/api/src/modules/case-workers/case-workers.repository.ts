@@ -18,7 +18,14 @@ export type CaseWorkerDetails = Prisma.CaseWorkerGetPayload<{
 
 type CreateResult =
   | { caseWorker: CaseWorkerDetails }
-  | { conflict: 'forbidden' | 'email' | 'employeeNumber' };
+  | {
+      conflict:
+        | 'forbidden'
+        | 'email'
+        | 'employeeNumber'
+        | 'municipalityNotFound'
+        | 'superUserExists';
+    };
 
 type UpdateResult =
   | { caseWorker: CaseWorkerDetails; changed: boolean }
@@ -141,12 +148,12 @@ export class CaseWorkersRepository {
 
   /**
    * Stores a caseworker or reports which duplicate prevented creation.
-   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * @param actorEmployeeNumber - The acting superuser, if using the regular caseworker flow
    * @param data - The caseworker record to store
    * @returns The created caseworker or a conflict
    */
   async create(
-    actorEmployeeNumber: string,
+    actorEmployeeNumber: string | undefined,
     data: Prisma.CaseWorkerUncheckedCreateInput,
   ): Promise<CreateResult> {
     try {
@@ -157,13 +164,22 @@ export class CaseWorkersRepository {
          * @returns The created caseworker or a conflict
          */
         async (tx) => {
-          const municipalityId = await lockActorMunicipality(
-            tx,
-            actorEmployeeNumber,
-          );
-          if (
-            municipalityId === null ||
-            municipalityId !== data.municipalityId
+          const { municipalityId } = data;
+          if (actorEmployeeNumber === undefined) {
+            const rows = await tx.$queryRaw<
+              { id: number }[]
+            >`SELECT id FROM "Municipality"
+              WHERE id = ${municipalityId} FOR NO KEY UPDATE`;
+            if (!rows.length) return { conflict: 'municipalityNotFound' };
+
+            const existing = await tx.caseWorker.findFirst({
+              where: { municipalityId, isSuperUser: true },
+              select: { employeeNumber: true },
+            });
+            if (existing) return { conflict: 'superUserExists' };
+          } else if (
+            (await lockActorMunicipality(tx, actorEmployeeNumber)) !==
+            municipalityId
           ) {
             return { conflict: 'forbidden' };
           }
@@ -181,7 +197,10 @@ export class CaseWorkersRepository {
               action: 'caseWorker.created',
               actorEmployeeNumber,
               targetEmployeeNumber: caseWorker.employeeNumber,
-              details: { municipalityId: data.municipalityId },
+              details:
+                actorEmployeeNumber === undefined
+                  ? { municipalityId, source: 'localDevelopment' }
+                  : { municipalityId },
             },
           });
           return { caseWorker };

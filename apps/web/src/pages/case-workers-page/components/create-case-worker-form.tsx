@@ -9,13 +9,15 @@ import {
   Stack,
   Switch,
   TextField,
+  Typography,
 } from '@mui/material';
-import type { FormEvent, ReactElement } from 'react';
+import type { FormEvent, ReactElement, ReactNode } from 'react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CaseWorkerSaveError,
   createCaseWorker,
+  createFirstSuperUser,
   updateCaseWorker,
 } from '../../../api/case-workers.api.js';
 import type {
@@ -29,6 +31,9 @@ interface Props {
   onCancel: () => void;
   onSaved: (worker: CaseWorker) => void;
   worker?: CaseWorker;
+  firstSuperUserMunicipalityId?: number;
+  municipalityName?: string;
+  municipalityDetails?: ReactNode;
 }
 
 const employeeNumberPattern = /^[a-zA-Z0-9]{1,10}$/;
@@ -68,6 +73,9 @@ function validateCaseWorker(
  * @returns The caseworker form dialog
  */
 export default function CreateCaseWorkerForm({
+  firstSuperUserMunicipalityId,
+  municipalityName,
+  municipalityDetails,
   onCancel,
   onSaved,
   worker,
@@ -131,6 +139,10 @@ export default function CreateCaseWorkerForm({
           isSuperUser: input.isSuperUser,
         });
         onSaved(updated);
+      } else if (firstSuperUserMunicipalityId !== undefined) {
+        onSaved(
+          await createFirstSuperUser(firstSuperUserMunicipalityId, input),
+        );
       } else {
         onSaved(await createCaseWorker(input));
       }
@@ -151,15 +163,22 @@ export default function CreateCaseWorkerForm({
     duplicateEmployeeNumber: t('caseworker.management.duplicateEmployeeNumber'),
     duplicateEmail: t('caseworker.management.duplicateEmail'),
     lastSuperUser: t('caseworker.management.lastSuperUser'),
+    superUserExists: t('municipality.create.superUserExists'),
     saveForbidden: t('caseworker.management.saveForbidden'),
     saveNotFound: t('caseworker.management.saveNotFound'),
-    saveUnavailable: t('caseworker.management.saveUnavailable'),
+    saveUnavailable:
+      firstSuperUserMunicipalityId === undefined
+        ? t('caseworker.management.saveUnavailable')
+        : t('municipality.create.superUserUnavailable'),
     updateSaveError: t('caseworker.management.updateSaveError'),
     saveError: t('caseworker.management.saveError'),
   };
 
   return (
     <Dialog
+      aria-describedby={
+        municipalityName ? 'create-caseworker-municipality' : undefined
+      }
       aria-labelledby="create-caseworker-title"
       fullWidth
       maxWidth="sm"
@@ -170,11 +189,19 @@ export default function CreateCaseWorkerForm({
       <DialogTitle id="create-caseworker-title">
         {worker
           ? t('caseworker.management.update')
-          : t('caseworker.management.create')}
+          : firstSuperUserMunicipalityId === undefined
+            ? t('caseworker.management.create')
+            : t('municipality.create.firstSuperUser')}
       </DialogTitle>
       <form noValidate onSubmit={handleSubmit}>
         <DialogContent dividers>
           <Stack spacing={2}>
+            {municipalityName && (
+              <Typography id="create-caseworker-municipality">
+                {municipalityName}
+              </Typography>
+            )}
+            {municipalityDetails}
             {failure && (
               <Alert severity="error">{failureMessages[failure]}</Alert>
             )}
@@ -240,15 +267,17 @@ export default function CreateCaseWorkerForm({
                 type="password"
               />
             )}
-            <FormControlLabel
-              control={
-                <Switch
-                  defaultChecked={worker?.isSuperUser}
-                  name="isSuperUser"
-                />
-              }
-              label={t('caseworker.management.grantSuperUser')}
-            />
+            {firstSuperUserMunicipalityId === undefined && (
+              <FormControlLabel
+                control={
+                  <Switch
+                    defaultChecked={worker?.isSuperUser}
+                    name="isSuperUser"
+                  />
+                }
+                label={t('caseworker.management.grantSuperUser')}
+              />
+            )}
           </Stack>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>

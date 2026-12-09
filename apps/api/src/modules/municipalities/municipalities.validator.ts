@@ -2,6 +2,14 @@ import { BadRequestException, HttpStatus } from '@nestjs/common';
 import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
 
+const municipalityRegions = new Set([
+  'Region Hovedstaden',
+  'Region Sjælland',
+  'Region Syddanmark',
+  'Region Midtjylland',
+  'Region Nordjylland',
+]);
+
 type MunicipalityValidationCode =
   | 'invalidName'
   | 'invalidRegion'
@@ -135,8 +143,11 @@ export function validateCreateMunicipality(
 ): asserts data is CreateMunicipalityDto {
   validateName(data);
 
-  if (!hasText(data.region)) {
-    throw validationError('invalidRegion', 'Region skal udfyldes');
+  if (
+    typeof data.region !== 'string' ||
+    !municipalityRegions.has(data.region)
+  ) {
+    throw validationError('invalidRegion', 'Vælg en gyldig region');
   }
 
   if (data.email === undefined) {
@@ -171,16 +182,28 @@ export function validateUpdateMunicipality(
     validateAddress(data.address, 'Ugyldig adresse');
 
   const { expected } = data;
+  const hasChanges =
+    data.email !== undefined ||
+    data.phoneNumber !== undefined ||
+    data.address !== undefined;
+
+  if (expected === undefined && !hasChanges) return;
+
   if (
-    expected !== undefined &&
-    (!isRecord(expected) ||
-      (data.email !== undefined && typeof expected.email !== 'string') ||
-      (data.phoneNumber !== undefined &&
-        typeof expected.phoneNumber !== 'string'))
+    !isRecord(expected) ||
+    (data.email !== undefined && typeof expected.email !== 'string') ||
+    (data.phoneNumber !== undefined &&
+      typeof expected.phoneNumber !== 'string') ||
+    (data.address !== undefined && expected.address === undefined)
   ) {
-    throw new BadRequestException('De oprindelige kontaktoplysninger mangler');
+    throw new BadRequestException({
+      code: 'missingExpected',
+      message:
+        'Send den oprindelige værdi i expected for hvert felt, du vil opdatere.',
+    });
   }
-  if (isRecord(expected) && data.address !== undefined) {
+
+  if (data.address !== undefined) {
     validateAddress(expected.address, 'Den oprindelige adresse mangler');
   }
 }

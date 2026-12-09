@@ -53,15 +53,6 @@ main {
 }
 
 #root
-  :is(.create-municipality-form, .update-municipality-form)
-  :is(:focus-visible, .Mui-focusVisible),
-:is(#root, .MuiDrawer-root)
-  .update-municipality-link:is(:focus-visible, .Mui-focusVisible) {
-  outline: none;
-  box-shadow: none;
-}
-
-#root
   .application-page
   :is(
     .MuiInputBase-input,
@@ -70,20 +61,6 @@ main {
   ):focus-visible {
   outline: none;
   box-shadow: none;
-}
-
-#root
-  :is(.create-municipality-form, .update-municipality-form)
-  .MuiOutlinedInput-root.Mui-focused
-  .MuiOutlinedInput-notchedOutline {
-  border-width: 1px;
-}
-
-#root
-  :is(.create-municipality-form, .update-municipality-form)
-  .MuiOutlinedInput-root.Mui-focused:not(.Mui-error)
-  .MuiOutlinedInput-notchedOutline {
-  border-color: rgb(0 0 0 / 23%);
 }
 
 #root

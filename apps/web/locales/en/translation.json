@@ -437,6 +437,7 @@
       "saveResponseError": "The system returned an incomplete response. Check the saved municipality details in a new tab before trying again.",
       "invalidEmail": "Enter a valid email address.",
       "emailInUse": "The email address is already used by another municipality.",
+      "addressInUse": "Another municipality already uses this address. Select a different address.",
       "phoneNumberInUse": "The phone number is already used by another municipality.",
       "invalidPhoneNumber": "The phone number must contain 8 digits.",
       "invalidPostalCode": "Select an address with a 4-digit postal code.",
@@ -469,7 +470,16 @@
       "name": "Municipality name",
       "nameFormat": "Use only letters and spaces between words.",
       "region": "Region",
-      "save": "Save municipality"
+      "loadingMunicipalities": "Loading municipalities…",
+      "retryMunicipalityList": "Try again",
+      "existingMunicipality": "Existing municipality",
+      "municipalityListFailed": "Could not load municipalities. Try opening the list again.",
+      "createAnother": "Create another municipality",
+      "firstSuperUser": "Create first superuser",
+      "superUserCreated": "The superuser has been created.",
+      "superUserExists": "The municipality already has a superuser.",
+      "superUserUnavailable": "First superuser creation is available only when enabled in local development. Contact the person running the development server.",
+      "save": "Create municipality"
     }
   },
   "navigation": {
@@ -813,6 +823,7 @@
     }
   },
   "admin": {
+    "existingMunicipalities": "Existing municipalities",
     "openMenu": "Open administration menu",
     "overview": "Overview",
     "users": "Users",

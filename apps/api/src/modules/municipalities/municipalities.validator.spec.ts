@@ -33,7 +33,13 @@ function describeMunicipalityValidation(): void {
        * Validates the required contact and address fields.
        * @returns The validated update
        */
-      () => validateUpdateMunicipality({ email, phoneNumber, address }),
+      () =>
+        validateUpdateMunicipality({
+          email,
+          phoneNumber,
+          address,
+          expected: { email, phoneNumber, address },
+        }),
     ).not.toThrow();
   }
 
@@ -56,6 +62,7 @@ function describeMunicipalityValidation(): void {
         validateUpdateMunicipality({
           ...validMunicipality,
           email: 'kontakt+test@post.example.dk',
+          expected: validMunicipality,
         }),
     ).not.toThrow();
   }
@@ -138,7 +145,11 @@ function describeMunicipalityValidation(): void {
        * Validates an update containing only the email address.
        * @returns The validated update if validation succeeds
        */
-      () => validateUpdateMunicipality({ email: validMunicipality.email }),
+      () =>
+        validateUpdateMunicipality({
+          email: validMunicipality.email,
+          expected: { email: validMunicipality.email },
+        }),
     ).not.toThrow();
   }
 

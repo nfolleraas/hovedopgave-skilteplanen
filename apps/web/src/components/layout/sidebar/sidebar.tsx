@@ -10,6 +10,8 @@ interface AdminSidebarProps {
 /**
  * Renders translated administration links and marks the current page. Calls
  * onNavigate when a link is selected so the mobile drawer can close.
+ * @param props - Optional callback when a navigation link is selected
+ * @returns The administration navigation menu
  */
 export default function AdminSidebar({
   onNavigate,
@@ -19,6 +21,7 @@ export default function AdminSidebar({
   const menuItems = [
     { label: t('admin.overview'), path: '/admin' },
     { label: t('municipality.create.title'), path: '/admin/kommuner/opret' },
+    { label: t('admin.existingMunicipalities'), path: '/admin/kommuner' },
     { label: t('admin.users'), path: '/admin/brugere' },
     { label: t('admin.caseworkers'), path: '/admin/sagsbehandlere' },
     { label: t('navigation.settings'), path: '/admin/indstillinger' },
@@ -31,18 +34,25 @@ export default function AdminSidebar({
       </Typography>
 
       <List aria-label={t('admin.title')} component="nav">
-        {menuItems.map((item) => (
-          <ListItemButton
-            aria-current={pathname === item.path ? 'page' : undefined}
-            component={Link}
-            key={item.path}
-            onClick={onNavigate}
-            selected={pathname === item.path}
-            to={item.path}
-          >
-            <ListItemText primary={item.label} />
-          </ListItemButton>
-        ))}
+        {menuItems.map(
+          /**
+           * Renders a sidebar link and identifies the current page.
+           * @param item - The link label and destination
+           * @returns The navigation link
+           */
+          (item) => (
+            <ListItemButton
+              aria-current={pathname === item.path ? 'page' : undefined}
+              component={Link}
+              key={item.path}
+              onClick={onNavigate}
+              selected={pathname === item.path}
+              to={item.path}
+            >
+              <ListItemText primary={item.label} />
+            </ListItemButton>
+          ),
+        )}
       </List>
     </>
   );

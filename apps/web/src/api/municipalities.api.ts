@@ -13,6 +13,7 @@ const validationCodes = [
   'invalidEmail',
   'invalidPhoneNumber',
   'invalidAddress',
+  'addressInUse',
   'invalidPostalCode',
   'emailInUse',
   'phoneNumberInUse',
@@ -256,8 +257,11 @@ export type Municipality = Pick<MunicipalityDetails, 'id' | 'name'>;
 
 /**
  * Loads the municipality choices for application forms.
+ * @param signal - Optional signal to cancel the request
  * @returns The response with the municipality choices
  */
-export async function getMunicipalities() {
-  return apiClient.get<Municipality[]>('/municipalities');
+export async function getMunicipalities(
+  signal?: AbortSignal,
+): Promise<Municipality[]> {
+  return apiClient.get<Municipality[]>('/municipalities', signal);
 }

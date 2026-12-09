@@ -26,10 +26,11 @@ test('persists a new municipality through the API' /**
   );
   const name = `Testkommune ${nameSuffix}`;
   const initialEmail = `initial-${marker}@example.test`;
-  const addressLabel = 'Vestergade 2, 5000 Odense C';
+  const address = { ...municipality.address, street: `Testvej ${nameSuffix}` };
+  const addressLabel = `${address.street} 2, 5000 Odense C`;
 
   try {
-    await mockAddressSearch(page);
+    await mockAddressSearch(page, address);
 
     await page.goto('/admin/kommuner/opret');
     await page.getByRole('textbox', { name: 'Kommunens navn' }).fill(name);
@@ -40,7 +41,7 @@ test('persists a new municipality through the API' /**
       .fill(municipality.phoneNumber);
     const email = page.getByRole('textbox', { name: 'E-mail' });
     await email.fill(initialEmail);
-    await page.getByRole('combobox', { name: 'Adresse' }).fill('Vestergade 2');
+    await page.getByRole('combobox', { name: 'Adresse' }).fill(address.street);
     await page.getByRole('option', { name: addressLabel }).click();
     await expect(
       page.getByRole('combobox', { name: 'Adresse' }),
@@ -56,7 +57,7 @@ test('persists a new municipality through the API' /**
         response.request().method() === 'POST' &&
         new URL(response.url()).pathname === '/api/municipalities',
     );
-    await page.getByRole('button', { name: 'Gem kommune' }).click();
+    await page.getByRole('button', { name: 'Opret kommune' }).click();
     const created = await createdResponse;
     expect(created.status()).toBe(201);
     const municipalityResponse: unknown = await created.json();

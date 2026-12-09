@@ -30,7 +30,15 @@ test('creates a municipality from the administrator form' /**
   expect((await addressInput.boundingBox())?.height).toBe(
     (await nameInput.boundingBox())?.height,
   );
-  await page.getByRole('button', { name: 'Gem kommune' }).click();
+  await name.focus();
+  await page.keyboard.press('Tab');
+  await expect(region).toBeFocused();
+  await expect(region).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Shift+Tab');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveCSS('outline-style', 'solid');
+
+  await page.getByRole('button', { name: 'Opret kommune' }).click();
   await expect(name).toHaveAccessibleDescription('Indtast kommunens navn.');
   await expect(region).toHaveAccessibleDescription(
     'Vælg kommunens region fra listen.',
@@ -108,7 +116,7 @@ test('creates a municipality from the administrator form' /**
     'Skriv mindst 3 tegn for at søge.',
   );
 
-  const save = page.getByRole('button', { name: 'Gem kommune' });
+  const save = page.getByRole('button', { name: 'Opret kommune' });
   await save.click();
   await expect(page.getByRole('alert')).toHaveText(
     'Kommunen kunne ikke oprettes på grund af et forbindelsesproblem. Prøv igen om lidt.',
@@ -140,6 +148,21 @@ test('creates a municipality from the administrator form' /**
   await save.click();
   await expect(email).toHaveAccessibleDescription(
     'E-mailadressen bruges allerede af en anden kommune.',
+  );
+  await expect(name).toHaveValue(municipality.name);
+
+  await page.route(
+    '**/api/municipalities',
+    /**
+     * Simulates an address already used by another municipality.
+     * @param route - The intercepted save request
+     * @returns A promise that resolves after sending the conflict
+     */
+    (route) => route.fulfill({ status: 409, json: { code: 'addressInUse' } }),
+  );
+  await save.click();
+  await expect(address).toHaveAccessibleDescription(
+    'Adressen bruges allerede af en anden kommune. Vælg en anden adresse.',
   );
   await expect(name).toHaveValue(municipality.name);
 
@@ -176,6 +199,79 @@ test('creates a municipality from the administrator form' /**
     },
   });
   await expect(page.getByRole('alert')).toHaveText('Kommunen er oprettet');
+  await expect(
+    page.getByRole('heading', { name: municipality.name }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(municipality.region, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(municipality.email, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(municipality.phoneNumber, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Vestergade 2, 5000 Odense C', { exact: true }),
+  ).toBeVisible();
+
+  await page.route(
+    '**/api/municipalities/7/first-superuser',
+    /**
+     * Verifies the request and simulates saving the first superuser.
+     * @param route - The intercepted superuser creation request
+     * @returns A promise that resolves after sending the saved caseworker
+     */
+    async (route) => {
+      expect(route.request().method()).toBe('POST');
+      expect(route.request().postDataJSON()).toEqual({
+        employeeNumber: 'TEST7',
+        name: 'Test Superbruger',
+        email: 'superbruger@example.test',
+        phoneNumber: '12345678',
+        password: 'fixture-password',
+        isSuperUser: true,
+      });
+      await route.fulfill({
+        status: 201,
+        json: {
+          employeeNumber: 'TEST7',
+          name: 'Test Superbruger',
+          email: 'superbruger@example.test',
+          phoneNumber: '12345678',
+          municipalityId: municipality.id,
+          isSuperUser: true,
+        },
+      });
+    },
+  );
+
+  const createSuperUser = page.getByRole('button', {
+    name: 'Opret første superbruger',
+  });
+  await createSuperUser.click();
+  const dialog = page.getByRole('dialog', { name: 'Opret første superbruger' });
+  await expect(dialog).toHaveAccessibleDescription(municipality.name);
+  await expect(
+    dialog.getByText(municipality.email, { exact: true }),
+  ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Annuller' }).click();
+  await expect(createSuperUser).toBeFocused();
+  await createSuperUser.click();
+  await dialog
+    .getByRole('textbox', { name: 'Navn', exact: true })
+    .fill('Test Superbruger');
+  await dialog
+    .getByRole('textbox', { name: 'Medarbejdernummer' })
+    .fill('TEST7');
+  await dialog
+    .getByRole('textbox', { name: 'E-mail' })
+    .fill('superbruger@example.test');
+  await dialog.getByRole('textbox', { name: 'Telefonnummer' }).fill('12345678');
+  await dialog.getByLabel('Midlertidig adgangskode').fill('fixture-password');
+  await dialog.getByRole('button', { name: 'Opret', exact: true }).click();
+  await expect(page.getByText('Superbrugeren er oprettet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Opret en anden kommune' }).click();
   await expect(name).toHaveValue('');
   await expect(address).toHaveValue('');
 });

@@ -3,7 +3,7 @@ import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MunicipalitiesModule } from './municipalities.module.js';
@@ -29,7 +29,7 @@ describe('Municipality creation API' /**
     email: `initial-${marker}@example.test`,
     phoneNumber: '12345678',
     address: {
-      street: 'Vestergade',
+      street: `Testvej ${nameSuffix}`,
       houseNumber: '2',
       postalCode: '5000',
       city: 'Odense C',
@@ -42,6 +42,8 @@ describe('Municipality creation API' /**
     email: `other-${marker}@example.test`,
     phoneNumber: String(randomInt(10_000_000, 100_000_000)),
   };
+
+  const firstSuperUserNumber = randomUUID().replaceAll('-', '').slice(0, 10);
 
   beforeAll(
     /**
@@ -94,6 +96,12 @@ describe('Municipality creation API' /**
                   },
                 },
                 select: { id: true, addressId: true },
+              });
+              await tx.auditLog.deleteMany({
+                where: { targetEmployeeNumber: firstSuperUserNumber },
+              });
+              await tx.caseWorker.deleteMany({
+                where: { employeeNumber: firstSuperUserNumber },
               });
               await tx.municipality.deleteMany({
                 where: {
@@ -150,6 +158,12 @@ describe('Municipality creation API' /**
          */
         ({ body }) => expect(body).toMatchObject({ code: 'invalidName' }),
       );
+    const invalidRegion = await client
+      .post('/api/municipalities')
+      .send({ ...initial, region: 'Ukendt region' })
+      .expect(400);
+    expect(invalidRegion.body).toMatchObject({ code: 'invalidRegion' });
+
     const responses = await Promise.all([
       client.post('/api/municipalities').send(initial),
       client.post('/api/municipalities').send(initial),
@@ -205,5 +219,60 @@ describe('Municipality creation API' /**
          */
         ({ body }) => expect(body).toMatchObject({ code: 'emailInUse' }),
       );
+    const duplicateAddress = await client
+      .post('/api/municipalities')
+      .send({
+        ...other,
+        address: {
+          ...initial.address,
+          street: initial.address.street.toUpperCase(),
+        },
+      })
+      .expect(409);
+    expect(duplicateAddress.body).toMatchObject({ code: 'addressInUse' });
+    const path = `/api/municipalities/${created.body.id}/first-superuser`;
+    const superUser = {
+      employeeNumber: firstSuperUserNumber,
+      name: 'Test Superbruger',
+      phoneNumber: '12345678',
+      email: `superuser-${firstSuperUserNumber}@example.test`,
+      password: randomUUID(),
+      isSuperUser: false,
+    };
+
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('ENABLE_LOCAL_FIRST_SUPERUSER', 'false');
+    try {
+      await client.post(path).send(superUser).expect(404);
+      vi.stubEnv('ENABLE_LOCAL_FIRST_SUPERUSER', 'true');
+      await client.post(path).send(superUser).expect(404);
+      const results = await Promise.all([
+        client
+          .post(path)
+          .set('Host', 'localhost:5173')
+          .set('Origin', 'http://localhost:5173')
+          .set('Sec-Fetch-Site', 'same-origin')
+          .send(superUser),
+        client
+          .post(path)
+          .set('Host', 'localhost:5173')
+          .set('Origin', 'http://localhost:5173')
+          .set('Sec-Fetch-Site', 'same-origin')
+          .send(superUser),
+      ]);
+      const [first, second] =
+        results[0].status === 201 ? results : [results[1], results[0]];
+      expect(first.status).toBe(201);
+      expect(first.body).toMatchObject({
+        employeeNumber: firstSuperUserNumber,
+        municipalityId: created.body.id,
+        isSuperUser: true,
+      });
+      expect(first.body).not.toHaveProperty('passwordHash');
+      expect(second.status).toBe(409);
+      expect(second.body).toMatchObject({ code: 'superUserExists' });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

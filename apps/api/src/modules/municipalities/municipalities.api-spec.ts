@@ -34,7 +34,7 @@ function describeMunicipalitiesApi(): void {
     email: `initial-${marker}@example.test`,
     phoneNumber: '12345678',
     address: {
-      street: 'Vestergade',
+      street: `Testvej ${nameSuffix}`,
       houseNumber: '2',
       postalCode: '5000',
       city: 'Odense C',
@@ -46,6 +46,7 @@ function describeMunicipalitiesApi(): void {
     name: `${initial.name} other`,
     email: `other-${marker}@example.test`,
     phoneNumber: String(randomInt(10_000_000, 100_000_000)),
+    address: { ...initial.address, houseNumber: '8' },
   };
 
   /**
@@ -168,12 +169,13 @@ function describeMunicipalitiesApi(): void {
 
     await client
       .patch(path)
-      .send({
-        ...updated,
-        name: `${initial.name} changed`,
-        region: 'Region Sjælland',
-      })
+      .send({ name: `${initial.name} changed` })
       .expect(400);
+    await client.patch(path).send({ region: 'Region Sjælland' }).expect(400);
+
+    const unchanged = await client.get(path).expect(200);
+    expect(unchanged.body).toMatchObject(initial);
+
     await client
       .patch(path)
       .send({ ...updated, address: { ...updated.address, extra: true } })
@@ -192,6 +194,21 @@ function describeMunicipalitiesApi(): void {
           expect(body).toMatchObject({ code: 'invalidPhoneNumber' }),
       );
 
+    for (const payload of [
+      { email: updated.email },
+      { phoneNumber: updated.phoneNumber },
+      { address: updated.address },
+      { ...updated, expected: { email: initial.email } },
+    ]) {
+      const missingExpected = await client
+        .patch(path)
+        .send(payload)
+        .expect(400);
+      expect(missingExpected.body).toMatchObject({ code: 'missingExpected' });
+    }
+    const beforeUpdate = await client.get(path).expect(200);
+    expect(beforeUpdate.body).toMatchObject(initial);
+
     const otherMunicipality = await prisma.municipality.create({
       data: { ...other, address: { create: other.address } },
     });
@@ -200,7 +217,10 @@ function describeMunicipalitiesApi(): void {
     await client.patch(otherPath).send(updated).expect(404);
     await client
       .patch(path)
-      .send({ ...updated, email: other.email.toUpperCase() })
+      .send({
+        email: other.email.toUpperCase(),
+        expected: { email: initial.email },
+      })
       .expect(409)
       .expect(
         /**
@@ -212,7 +232,10 @@ function describeMunicipalitiesApi(): void {
       );
     await client
       .patch(path)
-      .send({ ...updated, phoneNumber: other.phoneNumber })
+      .send({
+        phoneNumber: other.phoneNumber,
+        expected: { phoneNumber: initial.phoneNumber },
+      })
       .expect(409)
       .expect(
         /**
@@ -222,6 +245,16 @@ function describeMunicipalitiesApi(): void {
          */
         ({ body }) => expect(body).toMatchObject({ code: 'phoneNumberInUse' }),
       );
+    const duplicateAddress = await client
+      .patch(path)
+      .send({ address: other.address, expected: { address: initial.address } })
+      .expect(409);
+    expect(duplicateAddress.body).toMatchObject({ code: 'addressInUse' });
+    const addressBeforeUpdate = await client.get(path).expect(200);
+    expect(addressBeforeUpdate.body).toMatchObject({
+      address: initial.address,
+    });
+
     await client
       .patch(path)
       .send({
@@ -251,7 +284,13 @@ function describeMunicipalitiesApi(): void {
       .expect(409);
     expect(stale.body).toMatchObject({ code: 'staleMunicipality' });
 
-    await client.patch(path).send({ address: updated.address }).expect(200);
+    await client
+      .patch(path)
+      .send({
+        address: updated.address,
+        expected: { address: initial.address },
+      })
+      .expect(200);
 
     const result = await client.get(path).expect(200);
     expect(result.body).toMatchObject({
