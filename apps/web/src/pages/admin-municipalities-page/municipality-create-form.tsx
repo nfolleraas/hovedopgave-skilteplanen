@@ -85,12 +85,14 @@ function getAddressError(
 
 /**
  * Renders and validates the municipality creation form.
- * @param props - The callback that receives the saved municipality
+ * @param props - Whether to focus the name and the callback that receives the saved municipality
  * @returns The municipality creation form
  */
 export default function MunicipalityCreateForm({
+  focusName,
   onCreated,
 }: {
+  focusName: boolean;
   onCreated: (municipality: Municipality) => void;
 }): ReactElement {
   const { t } = useTranslation();
@@ -271,6 +273,7 @@ export default function MunicipalityCreateForm({
           }}
         >
           <MunicipalityIdentityFields
+            focusName={focusName}
             form={form}
             onNameChange={handleNameChange}
             onRegionChange={handleRegionChange}
@@ -349,16 +352,27 @@ function renderRegionOption(region: string): ReactElement {
 }
 
 /**
+ * Focuses the name when the administrator starts another municipality.
+ * @param input - The municipality name input, if mounted
+ * @returns Nothing
+ */
+function focusMunicipalityName(input: HTMLInputElement | null): void {
+  input?.focus();
+}
+
+/**
  * Renders fields for identifying a new municipality.
- * @param props - The current values, field callbacks, and validation code
+ * @param props - The focus preference, field values, callbacks and validation codes
  * @returns The name and region fields
  */
 function MunicipalityIdentityFields({
+  focusName,
   form,
   onNameChange,
   onRegionChange,
   validation,
 }: {
+  focusName: boolean;
   form: Pick<CreateMunicipality, 'name' | 'region'>;
   onNameChange: (value: string) => void;
   onRegionChange: (value: string) => void;
@@ -404,6 +418,7 @@ function MunicipalityIdentityFields({
                 : t('municipality.create.requiredName')
               : undefined
         }
+        inputRef={focusName ? focusMunicipalityName : undefined}
         label={t('municipality.create.name')}
         name="name"
         onChange={handleNameChange}

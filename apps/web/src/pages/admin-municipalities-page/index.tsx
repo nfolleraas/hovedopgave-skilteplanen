@@ -1,11 +1,20 @@
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AdminLayout from '../../components/layout/app-shell/admin-layout.js';
 import type { Municipality } from '../../types/municipality.types.js';
 import CreateCaseWorkerForm from '../case-workers-page/components/create-case-worker-form.js';
 import MunicipalityCreateForm from './municipality-create-form.js';
+
+/**
+ * Moves focus to the confirmation heading as soon as it is mounted.
+ * @param heading - The municipality confirmation heading
+ * @returns Nothing
+ */
+function focusConfirmation(heading: HTMLHeadingElement | null): void {
+  heading?.focus();
+}
 
 /**
  * Shows the administrator’s municipality form and the result of a successful save.
@@ -14,12 +23,14 @@ import MunicipalityCreateForm from './municipality-create-form.js';
 export default function CreateMunicipalityPage(): ReactElement {
   const { t } = useTranslation();
   const [municipality, setMunicipality] = useState<Municipality>();
+  const [focusName, setFocusName] = useState(false);
 
   /**
    * Returns to a blank form to create another municipality.
    * @returns Nothing
    */
   function createAnother(): void {
+    setFocusName(true);
     setMunicipality(undefined);
   }
 
@@ -45,7 +56,10 @@ export default function CreateMunicipalityPage(): ReactElement {
             onCreateAnother={createAnother}
           />
         ) : (
-          <MunicipalityCreateForm onCreated={setMunicipality} />
+          <MunicipalityCreateForm
+            focusName={focusName}
+            onCreated={setMunicipality}
+          />
         )}
       </Box>
     </AdminLayout>
@@ -67,6 +81,18 @@ function MunicipalityCreated({
   const { t } = useTranslation();
   const [showSuperUserForm, setShowSuperUserForm] = useState(false);
   const [superUserCreated, setSuperUserCreated] = useState(false);
+  const createAnotherButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(
+    /**
+     * Moves focus to the remaining action after the successful dialog closes.
+     * @returns Nothing
+     */
+    () => {
+      if (superUserCreated) createAnotherButton.current?.focus();
+    },
+    [superUserCreated],
+  );
 
   /**
    * Opens the caseworker form for the just-created municipality.
@@ -110,7 +136,12 @@ function MunicipalityCreated({
       <Stack spacing={3}>
         <Alert severity="success">{t('municipality.create.success')}</Alert>
         <Box>
-          <Typography component="h2" variant="h6">
+          <Typography
+            component="h2"
+            ref={focusConfirmation}
+            tabIndex={-1}
+            variant="h6"
+          >
             {municipality.name}
           </Typography>
           {municipalityDetails}
@@ -125,7 +156,11 @@ function MunicipalityCreated({
           spacing={2}
           sx={{ justifyContent: 'flex-end' }}
         >
-          <Button onClick={onCreateAnother} variant="outlined">
+          <Button
+            onClick={onCreateAnother}
+            ref={createAnotherButton}
+            variant="outlined"
+          >
             {t('municipality.create.createAnother')}
           </Button>
           {!superUserCreated && (

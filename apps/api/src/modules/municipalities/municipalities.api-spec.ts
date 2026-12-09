@@ -176,23 +176,32 @@ function describeMunicipalitiesApi(): void {
     const unchanged = await client.get(path).expect(200);
     expect(unchanged.body).toMatchObject(initial);
 
-    await client
+    const invalidAddress = await client
       .patch(path)
-      .send({ ...updated, address: { ...updated.address, extra: true } })
+      .send({
+        address: { ...updated.address, extra: true },
+        expected: { address: initial.address },
+      })
       .expect(400);
-    await client
+    expect(invalidAddress.body.fields).toEqual(['address']);
+    expect(invalidAddress.body.message).toContain(
+      'address.property extra should not exist',
+    );
+
+    const invalidEmail = await client
       .patch(path)
-      .send({ ...updated, phoneNumber: '123' })
-      .expect(400)
-      .expect(
-        /**
-         * Checks the response code for an invalid phone number.
-         * @param options - The HTTP response
-         * @returns Nothing
-         */
-        ({ body }) =>
-          expect(body).toMatchObject({ code: 'invalidPhoneNumber' }),
-      );
+      .send({ email: 'ugyldig-email', expected: { email: initial.email } })
+      .expect(400);
+    expect(invalidEmail.body).toMatchObject({ code: 'invalidEmail' });
+
+    const invalidPhone = await client
+      .patch(path)
+      .send({
+        phoneNumber: '123',
+        expected: { phoneNumber: initial.phoneNumber },
+      })
+      .expect(400);
+    expect(invalidPhone.body).toMatchObject({ code: 'invalidPhoneNumber' });
 
     for (const payload of [
       { email: updated.email },

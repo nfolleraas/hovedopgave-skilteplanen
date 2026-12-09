@@ -1,4 +1,4 @@
-import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MunicipalitiesRepository } from './municipalities.repository.js';
 import { MunicipalitiesService } from './municipalities.service.js';
@@ -159,8 +159,15 @@ function describeMunicipalitiesService(): void {
     const { service, repository } = createTestService();
 
     await expect(
-      service.update(1, { phoneNumber: '1234567' }, 'DEMO-001'),
-    ).rejects.toThrow(BadRequestException);
+      service.update(
+        1,
+        {
+          phoneNumber: '1234567',
+          expected: { phoneNumber: municipality.phoneNumber },
+        },
+        'DEMO-001',
+      ),
+    ).rejects.toMatchObject({ response: { code: 'invalidPhoneNumber' } });
 
     expect(repository.update).not.toHaveBeenCalled();
   }

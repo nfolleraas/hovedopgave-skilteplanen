@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { validateUpdateMunicipality } from './municipalities.validator.js';
 
@@ -90,8 +89,16 @@ function describeMunicipalityValidation(): void {
          * Runs validation with the invalid email address.
          * @returns The validated update if validation succeeds
          */
-        () => validateUpdateMunicipality({ ...validMunicipality, email }),
-      ).toThrow(BadRequestException);
+        () =>
+          validateUpdateMunicipality({
+            email,
+            expected: { email: validMunicipality.email },
+          }),
+      ).toThrow(
+        expect.objectContaining({
+          response: expect.objectContaining({ code: 'invalidEmail' }),
+        }),
+      );
     },
   );
 
@@ -107,10 +114,14 @@ function describeMunicipalityValidation(): void {
        */
       () =>
         validateUpdateMunicipality({
-          ...validMunicipality,
           email: 'ugyldig-email',
+          expected: { email: validMunicipality.email },
         }),
-    ).toThrow(BadRequestException);
+    ).toThrow(
+      expect.objectContaining({
+        response: expect.objectContaining({ code: 'invalidEmail' }),
+      }),
+    );
   }
 
   it('afviser ugyldig email', verifyInvalidEmail);
@@ -127,10 +138,14 @@ function describeMunicipalityValidation(): void {
        */
       () =>
         validateUpdateMunicipality({
-          ...validMunicipality,
           phoneNumber: '1234567',
+          expected: { phoneNumber: validMunicipality.phoneNumber },
         }),
-    ).toThrow(BadRequestException);
+    ).toThrow(
+      expect.objectContaining({
+        response: expect.objectContaining({ code: 'invalidPhoneNumber' }),
+      }),
+    );
   }
 
   it('afviser telefonnummer med 7 cifre', verifyShortPhoneNumber);

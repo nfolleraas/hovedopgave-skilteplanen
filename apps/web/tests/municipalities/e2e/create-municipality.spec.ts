@@ -29,6 +29,23 @@ test('creates a municipality from the administrator form' /**
   await expect(
     page.getByRole('button', { name: 'Opret første superbruger' }),
   ).toHaveCount(0);
+  const dashboard = page.getByRole('link', { name: 'Gå til dashboard' });
+  await dashboard.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(
+    page.getByRole('heading', { name: 'Ansøgningsplatformen', exact: true }),
+  ).toBeVisible();
+  await page.goBack();
+
+  const main = page.getByRole('main');
+  await expect(main).toBeFocused();
+  const skipLink = page.getByRole('link', { name: 'Spring til hovedindhold' });
+  await expect(skipLink).toHaveAttribute('href', '#main-content');
+  await skipLink.focus();
+  await page.keyboard.press('Enter');
+  await expect(main).toBeFocused();
+
   const creation = page.getByRole('region', { name: 'Opret kommune' });
 
   const name = page.getByRole('textbox', { name: 'Kommunens navn' });
@@ -193,7 +210,8 @@ test('creates a municipality from the administrator form' /**
       request.method() === 'POST' &&
       request.url().endsWith('/api/municipalities'),
   );
-  await save.click();
+  await save.focus();
+  await page.keyboard.press('Enter');
 
   expect((await requestPromise).postDataJSON()).toEqual({
     name: municipality.name,
@@ -210,7 +228,7 @@ test('creates a municipality from the administrator form' /**
   await expect(creation.getByRole('alert')).toHaveText('Kommunen er oprettet');
   await expect(
     page.getByRole('heading', { name: municipality.name }),
-  ).toBeVisible();
+  ).toBeFocused();
   await expect(
     page.getByText(municipality.region, { exact: true }),
   ).toBeVisible();
@@ -257,15 +275,22 @@ test('creates a municipality from the administrator form' /**
   const createSuperUser = creation.getByRole('button', {
     name: 'Opret første superbruger',
   });
-  await createSuperUser.click();
+  const createAnother = creation.getByRole('button', {
+    name: 'Opret en anden kommune',
+  });
+  await page.keyboard.press('Tab');
+  await expect(createAnother).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(createSuperUser).toBeFocused();
+  await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Opret første superbruger' });
   await expect(dialog).toHaveAccessibleDescription(municipality.name);
   await expect(
     dialog.getByText(municipality.email, { exact: true }),
   ).toBeVisible();
-  await dialog.getByRole('button', { name: 'Annuller' }).click();
+  await page.keyboard.press('Escape');
   await expect(createSuperUser).toBeFocused();
-  await createSuperUser.click();
+  await page.keyboard.press('Enter');
   await dialog
     .getByRole('textbox', { name: 'Navn', exact: true })
     .fill('Test Superbruger');
@@ -277,11 +302,14 @@ test('creates a municipality from the administrator form' /**
     .fill('superbruger@example.test');
   await dialog.getByRole('textbox', { name: 'Telefonnummer' }).fill('12345678');
   await expect(dialog.getByLabel(/adgangskode/i)).toHaveCount(0);
-  await dialog.getByRole('button', { name: 'Opret', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Opret', exact: true }).focus();
+  await page.keyboard.press('Enter');
   await expect(page.getByText('Superbrugeren er oprettet.')).toBeVisible();
   await expect(dialog).toBeHidden();
   await expect(createSuperUser).toHaveCount(0);
-  await page.getByRole('button', { name: 'Opret en anden kommune' }).click();
+  await expect(createAnother).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(name).toBeFocused();
   await expect(name).toHaveValue('');
   await expect(address).toHaveValue('');
 });
