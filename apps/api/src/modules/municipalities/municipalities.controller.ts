@@ -78,7 +78,7 @@ export class MunicipalitiesController {
   /**
    * Creates the first superuser in explicitly enabled local development.
    * @param id - The municipality receiving its first superuser
-   * @param data - The caseworker information and password
+   * @param data - The submitted caseworker information
    * @param request - The incoming development browser request
    * @returns The created superuser without password data
    */

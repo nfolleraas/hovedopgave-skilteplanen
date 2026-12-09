@@ -1,5 +1,3 @@
-import { randomBytes, scrypt } from 'node:crypto';
-import { promisify } from 'node:util';
 import {
   BadRequestException,
   ConflictException,
@@ -16,7 +14,7 @@ import {
 import type { CreateCaseWorkerDto } from './dto/create-case-worker.dto.js';
 import type { UpdateCaseWorkerDto } from './dto/update-case-worker.dto.js';
 
-const deriveKey = promisify(scrypt);
+const unprovisionedPasswordHash = 'unprovisioned';
 const employeeNumberPattern = /^[a-zA-Z0-9]{1,10}$/;
 const namePattern = /^[\p{L}\p{M} '\u2019-]+$/u;
 const emailPattern =
@@ -122,7 +120,7 @@ export class CaseWorkersService {
   /**
    * Creates a municipality’s first superuser in the local development flow.
    * @param municipalityId - The municipality receiving its first superuser
-   * @param data - The caseworker information and password
+   * @param data - The submitted caseworker information
    * @returns The created superuser without password data
    */
   createFirstSuperUser(
@@ -136,9 +134,9 @@ export class CaseWorkersService {
   }
 
   /**
-   * Validates credentials, hashes the password and saves a caseworker.
+   * Validates caseworker details and saves the new caseworker.
    * @param municipalityId - The municipality receiving the caseworker
-   * @param data - The caseworker information and password
+   * @param data - The submitted caseworker information
    * @param actorEmployeeNumber - The acting superuser in the regular flow
    * @returns The created caseworker without password data
    */
@@ -159,20 +157,11 @@ export class CaseWorkersService {
 
     const details = validateDetails(data);
 
-    if (
-      typeof data.password !== 'string' ||
-      !data.password.trim() ||
-      Buffer.byteLength(data.password) > 1024
-    ) {
-      throw new BadRequestException('Invalid password');
-    }
-
-    const salt = randomBytes(16).toString('hex');
-    const key = (await deriveKey(data.password, salt, 64)) as Buffer;
     const result = await this.repository.create(actorEmployeeNumber, {
       employeeNumber,
       ...details,
-      passwordHash: `scrypt:${salt}:${key.toString('hex')}`,
+      // This marker is not a password hash and cannot be used to sign in.
+      passwordHash: unprovisionedPasswordHash,
       municipalityId,
     });
 

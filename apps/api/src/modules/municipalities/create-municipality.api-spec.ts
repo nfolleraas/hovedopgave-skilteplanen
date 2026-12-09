@@ -44,6 +44,7 @@ describe('Municipality creation API' /**
   };
 
   const firstSuperUserNumber = randomUUID().replaceAll('-', '').slice(0, 10);
+  const secondSuperUserNumber = randomUUID().replaceAll('-', '').slice(0, 10);
 
   beforeAll(
     /**
@@ -98,10 +99,18 @@ describe('Municipality creation API' /**
                 select: { id: true, addressId: true },
               });
               await tx.auditLog.deleteMany({
-                where: { targetEmployeeNumber: firstSuperUserNumber },
+                where: {
+                  targetEmployeeNumber: {
+                    in: [firstSuperUserNumber, secondSuperUserNumber],
+                  },
+                },
               });
               await tx.caseWorker.deleteMany({
-                where: { employeeNumber: firstSuperUserNumber },
+                where: {
+                  employeeNumber: {
+                    in: [firstSuperUserNumber, secondSuperUserNumber],
+                  },
+                },
               });
               await tx.municipality.deleteMany({
                 where: {
@@ -236,7 +245,6 @@ describe('Municipality creation API' /**
       name: 'Test Superbruger',
       phoneNumber: '12345678',
       email: `superuser-${firstSuperUserNumber}@example.test`,
-      password: randomUUID(),
       isSuperUser: false,
     };
 
@@ -258,17 +266,31 @@ describe('Municipality creation API' /**
           .set('Host', 'localhost:5173')
           .set('Origin', 'http://localhost:5173')
           .set('Sec-Fetch-Site', 'same-origin')
-          .send(superUser),
+          .send({
+            ...superUser,
+            employeeNumber: secondSuperUserNumber,
+            email: `superuser-${secondSuperUserNumber}@example.test`,
+          }),
       ]);
       const [first, second] =
         results[0].status === 201 ? results : [results[1], results[0]];
       expect(first.status).toBe(201);
       expect(first.body).toMatchObject({
-        employeeNumber: firstSuperUserNumber,
         municipalityId: created.body.id,
         isSuperUser: true,
       });
       expect(first.body).not.toHaveProperty('passwordHash');
+      if (!prisma) throw new Error('The Prisma test fixture did not start');
+      const saved = await prisma.caseWorker.findMany({
+        where: { municipalityId: created.body.id, isSuperUser: true },
+        select: { employeeNumber: true, passwordHash: true },
+      });
+      expect(saved).toEqual([
+        {
+          employeeNumber: first.body.employeeNumber,
+          passwordHash: 'unprovisioned',
+        },
+      ]);
       expect(second.status).toBe(409);
       expect(second.body).toMatchObject({ code: 'superUserExists' });
     } finally {

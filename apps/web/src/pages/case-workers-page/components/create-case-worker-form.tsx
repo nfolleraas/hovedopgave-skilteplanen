@@ -25,7 +25,7 @@ import type {
   CaseWorkerInput,
 } from '../../../types/case-worker.types.js';
 
-type Field = 'name' | 'employeeNumber' | 'email' | 'phoneNumber' | 'password';
+type Field = 'name' | 'employeeNumber' | 'email' | 'phoneNumber';
 
 interface Props {
   onCancel: () => void;
@@ -44,7 +44,7 @@ const emailPattern =
 /**
  * Validates caseworker details and returns invalid fields in focus order.
  * @param input - The submitted caseworker details
- * @param creating - Whether the form requires new credentials
+ * @param creating - Whether the form requires a new employee number
  * @returns The fields that failed validation
  */
 function validateCaseWorker(
@@ -58,12 +58,6 @@ function validateCaseWorker(
     errors.push('employeeNumber');
   if (!emailPattern.test(input.email)) errors.push('email');
   if (!/^\d{8}$/.test(input.phoneNumber)) errors.push('phoneNumber');
-  if (
-    creating &&
-    (!input.password.trim() ||
-      new TextEncoder().encode(input.password).length > 1024)
-  )
-    errors.push('password');
   return errors;
 }
 
@@ -157,7 +151,6 @@ export default function CreateCaseWorkerForm({
         String(data.get('employeeNumber') ?? '').trim(),
       email: String(data.get('email') ?? '').trim(),
       phoneNumber: String(data.get('phoneNumber') ?? ''),
-      password: String(data.get('password') ?? ''),
       isSuperUser: data.has('isSuperUser'),
     };
 
@@ -255,7 +248,7 @@ export default function CreateCaseWorkerForm({
 }
 
 /**
- * Renders the caseworker details, credentials and optional superuser control.
+ * Renders the caseworker details and optional superuser control.
  * @param props - The worker, validation state, and available form controls
  * @returns The fields inside the caseworker dialog
  */
@@ -320,20 +313,6 @@ function CaseWorkerFields({
         required
         type="tel"
       />
-      {!worker && (
-        <TextField
-          autoComplete="new-password"
-          error={invalid.includes('password')}
-          helperText={
-            invalid.includes('password') &&
-            t('caseworker.management.invalidPassword')
-          }
-          label={t('caseworker.management.password')}
-          name="password"
-          required
-          type="password"
-        />
-      )}
       {canAssignSuperUser && (
         <FormControlLabel
           control={

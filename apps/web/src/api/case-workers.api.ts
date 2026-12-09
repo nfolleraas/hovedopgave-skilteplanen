@@ -141,7 +141,7 @@ export async function createCaseWorker(
 /**
  * Creates the first superuser for a municipality in local development.
  * @param municipalityId - The municipality receiving its first superuser
- * @param input - The submitted caseworker details and password
+ * @param input - The submitted caseworker details
  * @returns The created superuser
  */
 export async function createFirstSuperUser(

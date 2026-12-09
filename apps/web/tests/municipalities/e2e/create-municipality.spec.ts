@@ -229,7 +229,6 @@ test('creates a municipality from the administrator form' /**
         name: 'Test Superbruger',
         email: 'superbruger@example.test',
         phoneNumber: '12345678',
-        password: 'fixture-password',
         isSuperUser: true,
       });
       await route.fulfill({
@@ -268,7 +267,7 @@ test('creates a municipality from the administrator form' /**
     .getByRole('textbox', { name: 'E-mail' })
     .fill('superbruger@example.test');
   await dialog.getByRole('textbox', { name: 'Telefonnummer' }).fill('12345678');
-  await dialog.getByLabel('Midlertidig adgangskode').fill('fixture-password');
+  await expect(dialog.getByLabel(/adgangskode/i)).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Opret', exact: true }).click();
   await expect(page.getByText('Superbrugeren er oprettet.')).toBeVisible();
   await page.getByRole('button', { name: 'Opret en anden kommune' }).click();

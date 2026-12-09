@@ -163,6 +163,9 @@ er angivet, bruges i stedet den aktive ansøger med det ID.
   superbrugerrettigheder** til. Det almindelige sagsbehandlerflow bruger sin
   eksisterende adgangskontrol.
 
+Ved begge typer oprettelse udfyldes kun brugeroplysninger. Adgangskoden
+håndteres i et separat flow, når det bliver implementeret.
+
 `ENABLE_LOCAL_FIRST_SUPERUSER` aktiverer kun oprettelsen af kommunens første
 superbruger i lokal udvikling. Funktionen er slået fra som standard, indtil
 API'et kan kontrollere administratorrollen.
