@@ -11,7 +11,7 @@ import {
   TrafficChange,
   Usage,
 } from '../../generated/prisma/enums.js';
-import { MunicipalityService } from '../municipality/municipality.service.js';
+import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
@@ -37,7 +37,7 @@ describe('RoadPermitService', () => {
         { provide: AuthorizationService, useValue: createAuthorizationMock() },
         RoadPermitService,
         { provide: RoadPermitRepository, useValue: repository },
-        { provide: MunicipalityService, useValue: municipalities },
+        { provide: MunicipalitiesService, useValue: municipalities },
       ],
     }).compile();
 

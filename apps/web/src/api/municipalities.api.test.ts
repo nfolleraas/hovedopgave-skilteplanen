@@ -60,7 +60,7 @@ async function rejectsUnexpectedMunicipality(): Promise<void> {
       email: municipality.email,
       phoneNumber: municipality.phoneNumber,
     }),
-  ).rejects.toThrow('Ugyldige kommuneoplysninger');
+  ).rejects.toMatchObject({ code: 'invalidResponse' });
 }
 
 it(

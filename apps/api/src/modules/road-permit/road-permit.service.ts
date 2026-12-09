@@ -4,7 +4,7 @@ import {
   Injectable,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { MunicipalityService } from '../municipality/municipality.service.js';
+import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';

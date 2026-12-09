@@ -1,7 +1,18 @@
 import { BadRequestException, HttpStatus } from '@nestjs/common';
+import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
 
+const municipalityRegions = new Set([
+  'Region Hovedstaden',
+  'Region Sjælland',
+  'Region Syddanmark',
+  'Region Midtjylland',
+  'Region Nordjylland',
+]);
+
 type MunicipalityValidationCode =
+  | 'invalidName'
+  | 'invalidRegion'
   | 'invalidEmail'
   | 'invalidPhoneNumber'
   | 'invalidAddress'
@@ -45,6 +56,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 function hasText(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
+}
+
+/**
+ * Requires a municipality name made of letters separated by spaces.
+ * @param data - The submitted municipality
+ * @returns Nothing
+ */
+function validateName(data: unknown): asserts data is Record<string, unknown> {
+  if (!isRecord(data) || !hasText(data.name)) {
+    throw validationError('invalidName', 'Kommunens navn skal udfyldes');
+  }
+
+  if (!/^(?:\p{L}\p{M}*)+(?: +(?:\p{L}\p{M}*)+)*$/u.test(data.name)) {
+    throw validationError(
+      'invalidName',
+      'Kommunens navn må kun indeholde bogstaver og mellemrum mellem ord',
+    );
+  }
 }
 
 /**
@@ -103,6 +132,38 @@ function validateAddress(
 }
 
 /**
+ * Validates the name, region, contact details, and address before creation.
+ * Successful validation narrows the input type to CreateMunicipalityDto.
+ * @param data - The submitted municipality
+ * @returns Nothing
+ * @throws BadRequestException if any required field is invalid.
+ */
+export function validateCreateMunicipality(
+  data: unknown,
+): asserts data is CreateMunicipalityDto {
+  validateName(data);
+
+  if (
+    typeof data.region !== 'string' ||
+    !municipalityRegions.has(data.region)
+  ) {
+    throw validationError('invalidRegion', 'Vælg en gyldig region');
+  }
+
+  if (data.email === undefined) {
+    throw validationError('invalidEmail', 'Ugyldig e-mailadresse');
+  }
+  if (data.phoneNumber === undefined) {
+    throw validationError(
+      'invalidPhoneNumber',
+      'Telefonnummer skal bestå af 8 cifre',
+    );
+  }
+  validateContact(data);
+  validateAddress(data.address, 'Kommunens adresse skal udfyldes');
+}
+
+/**
  * Validates the contact and address fields supplied in an update.
  * Successful validation narrows the input type to UpdateMunicipalityDto.
  * @param data - The submitted contact details and address
@@ -119,4 +180,30 @@ export function validateUpdateMunicipality(
   validateContact(data);
   if (data.address !== undefined)
     validateAddress(data.address, 'Ugyldig adresse');
+
+  const { expected } = data;
+  const hasChanges =
+    data.email !== undefined ||
+    data.phoneNumber !== undefined ||
+    data.address !== undefined;
+
+  if (expected === undefined && !hasChanges) return;
+
+  if (
+    !isRecord(expected) ||
+    (data.email !== undefined && typeof expected.email !== 'string') ||
+    (data.phoneNumber !== undefined &&
+      typeof expected.phoneNumber !== 'string') ||
+    (data.address !== undefined && expected.address === undefined)
+  ) {
+    throw new BadRequestException({
+      code: 'missingExpected',
+      message:
+        'Send den oprindelige værdi i expected for hvert felt, du vil opdatere.',
+    });
+  }
+
+  if (data.address !== undefined) {
+    validateAddress(expected.address, 'Den oprindelige adresse mangler');
+  }
 }

@@ -36,7 +36,6 @@ async function verifyCreation({ page }: { page: Page }): Promise<void> {
         name: 'Anne Müller',
         email: 'anne+test@example.dk',
         phoneNumber: '12345678',
-        password: 'Test+🔑',
         isSuperUser: false,
       });
       await route.fulfill({
@@ -83,7 +82,7 @@ async function verifyCreation({ page }: { page: Page }): Promise<void> {
     .getByRole('textbox', { name: 'E-mail' })
     .fill('anne+test@example.dk');
   await dialog.getByRole('textbox', { name: 'Telefonnummer' }).fill('12345678');
-  await dialog.getByLabel('Adgangskode').fill('Test+🔑');
+  await expect(dialog.getByLabel(/adgangskode/i)).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Opret', exact: true }).click();
   await expect(employeeNumber).toHaveAttribute('aria-invalid', 'true');
   await expect(employeeNumber).toBeFocused();

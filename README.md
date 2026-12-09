@@ -154,6 +154,25 @@ Philip Poulsen og testorganisationen. Log ind med den tilsvarende
 Signicat-sandkasseidentitet som beskrevet i [ansøgerseedning](docs/api/seeders.md#applicant-login-test-data).
 `DEV_PROFILE_APPLICANT_ID` bruges kun til profilredigering i udviklingsmiljøet.
 
+### Superbrugere for kommuner
+
+- **Første superbruger:** Start udviklingsserverne fra repo-roden med
+  `ENABLE_LOCAL_FIRST_SUPERUSER=true bun run dev`. Åbn webappen via
+  `http://localhost:5173`, og vælg **Opret kommune** i venstre adminmenu.
+  Når den nye kommune er gemt, vælg **Opret første superbruger** i
+  bekræftelsen. Formularen opretter brugeren direkte.
+- **Flere superbrugere:** En eksisterende superbruger kan oprette en
+  sagsbehandler i sin egen kommune og slå **Giv sagsbehandleren
+  superbrugerrettigheder** til. Det almindelige sagsbehandlerflow bruger sin
+  eksisterende adgangskontrol.
+
+Ved begge typer oprettelse udfyldes kun brugeroplysninger. Adgangskoden
+håndteres i et separat flow, når det bliver implementeret.
+
+`ENABLE_LOCAL_FIRST_SUPERUSER` aktiverer kun oprettelsen af kommunens første
+superbruger i lokal udvikling. Funktionen er slået fra som standard, indtil
+API'et kan kontrollere administratorrollen.
+
 ### Per-app scripts
 
 Kør altid kommandoerne fra repo-roden

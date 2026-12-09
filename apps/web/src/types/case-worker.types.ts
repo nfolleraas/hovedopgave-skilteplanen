@@ -3,15 +3,11 @@ export interface CaseWorkerInput {
   name: string;
   email: string;
   phoneNumber: string;
-  password: string;
   isSuperUser: boolean;
 }
 
-export type CaseWorkerUpdateInput = Omit<
-  CaseWorkerInput,
-  'employeeNumber' | 'password'
->;
+export type CaseWorkerUpdateInput = Omit<CaseWorkerInput, 'employeeNumber'>;
 
-export type CaseWorker = Omit<CaseWorkerInput, 'password'> & {
+export type CaseWorker = CaseWorkerInput & {
   municipalityId: number;
 };

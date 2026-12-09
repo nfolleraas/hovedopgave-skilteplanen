@@ -4,9 +4,10 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
+import { PrismaModule } from '../prisma/prisma.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { MunicipalitiesModule } from './municipalities.module.js';
 import { MunicipalitiesRepository } from './municipalities.repository.js';
 
 /**
@@ -33,7 +34,7 @@ function describeMunicipalitiesApi(): void {
     email: `initial-${marker}@example.test`,
     phoneNumber: '12345678',
     address: {
-      street: 'Vestergade',
+      street: `Testvej ${nameSuffix}`,
       houseNumber: '2',
       postalCode: '5000',
       city: 'Odense C',
@@ -45,6 +46,7 @@ function describeMunicipalitiesApi(): void {
     name: `${initial.name} other`,
     email: `other-${marker}@example.test`,
     phoneNumber: String(randomInt(10_000_000, 100_000_000)),
+    address: { ...initial.address, houseNumber: '8' },
   };
 
   /**
@@ -53,7 +55,7 @@ function describeMunicipalitiesApi(): void {
    */
   async function startTestApplication(): Promise<void> {
     const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
+      imports: [PrismaModule, MunicipalitiesModule],
     }).compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
@@ -136,7 +138,6 @@ function describeMunicipalitiesApi(): void {
   async function verifyMunicipalityAccess(): Promise<void> {
     if (!app || !prisma) throw new Error('The test application did not start');
     const client = request(app.getHttpServer());
-    await client.post('/api/municipalities').send(initial).expect(404);
     const created = await prisma.municipality.create({
       data: { ...initial, address: { create: initial.address } },
     });
@@ -168,29 +169,54 @@ function describeMunicipalitiesApi(): void {
 
     await client
       .patch(path)
+      .send({ name: `${initial.name} changed` })
+      .expect(400);
+    await client.patch(path).send({ region: 'Region Sjælland' }).expect(400);
+
+    const unchanged = await client.get(path).expect(200);
+    expect(unchanged.body).toMatchObject(initial);
+
+    const invalidAddress = await client
+      .patch(path)
       .send({
-        ...updated,
-        name: `${initial.name} changed`,
-        region: 'Region Sjælland',
+        address: { ...updated.address, extra: true },
+        expected: { address: initial.address },
       })
       .expect(400);
-    await client
+    expect(invalidAddress.body.fields).toEqual(['address']);
+    expect(invalidAddress.body.message).toContain(
+      'address.property extra should not exist',
+    );
+
+    const invalidEmail = await client
       .patch(path)
-      .send({ ...updated, address: { ...updated.address, extra: true } })
+      .send({ email: 'ugyldig-email', expected: { email: initial.email } })
       .expect(400);
-    await client
+    expect(invalidEmail.body).toMatchObject({ code: 'invalidEmail' });
+
+    const invalidPhone = await client
       .patch(path)
-      .send({ ...updated, phoneNumber: '123' })
-      .expect(400)
-      .expect(
-        /**
-         * Checks the response code for an invalid phone number.
-         * @param options - The HTTP response
-         * @returns Nothing
-         */
-        ({ body }) =>
-          expect(body).toMatchObject({ code: 'invalidPhoneNumber' }),
-      );
+      .send({
+        phoneNumber: '123',
+        expected: { phoneNumber: initial.phoneNumber },
+      })
+      .expect(400);
+    expect(invalidPhone.body).toMatchObject({ code: 'invalidPhoneNumber' });
+
+    for (const payload of [
+      { email: updated.email },
+      { phoneNumber: updated.phoneNumber },
+      { address: updated.address },
+      { ...updated, expected: { email: initial.email } },
+    ]) {
+      const missingExpected = await client
+        .patch(path)
+        .send(payload)
+        .expect(400);
+      expect(missingExpected.body).toMatchObject({ code: 'missingExpected' });
+    }
+    const beforeUpdate = await client.get(path).expect(200);
+    expect(beforeUpdate.body).toMatchObject(initial);
 
     const otherMunicipality = await prisma.municipality.create({
       data: { ...other, address: { create: other.address } },
@@ -200,7 +226,10 @@ function describeMunicipalitiesApi(): void {
     await client.patch(otherPath).send(updated).expect(404);
     await client
       .patch(path)
-      .send({ ...updated, email: other.email.toUpperCase() })
+      .send({
+        email: other.email.toUpperCase(),
+        expected: { email: initial.email },
+      })
       .expect(409)
       .expect(
         /**
@@ -212,7 +241,10 @@ function describeMunicipalitiesApi(): void {
       );
     await client
       .patch(path)
-      .send({ ...updated, phoneNumber: other.phoneNumber })
+      .send({
+        phoneNumber: other.phoneNumber,
+        expected: { phoneNumber: initial.phoneNumber },
+      })
       .expect(409)
       .expect(
         /**
@@ -222,18 +254,52 @@ function describeMunicipalitiesApi(): void {
          */
         ({ body }) => expect(body).toMatchObject({ code: 'phoneNumberInUse' }),
       );
-    await client.patch(path).send({ email: updated.email }).expect(200);
+    const duplicateAddress = await client
+      .patch(path)
+      .send({ address: other.address, expected: { address: initial.address } })
+      .expect(409);
+    expect(duplicateAddress.body).toMatchObject({ code: 'addressInUse' });
+    const addressBeforeUpdate = await client.get(path).expect(200);
+    expect(addressBeforeUpdate.body).toMatchObject({
+      address: initial.address,
+    });
+
+    await client
+      .patch(path)
+      .send({
+        email: updated.email,
+        expected: { email: initial.email },
+      })
+      .expect(200);
     const partial = await client
       .patch(path)
-      .send({ phoneNumber: updated.phoneNumber })
+      .send({
+        phoneNumber: updated.phoneNumber,
+        expected: { phoneNumber: initial.phoneNumber },
+      })
       .expect(200);
     expect(partial.body).toMatchObject({
       email: updated.email,
       phoneNumber: updated.phoneNumber,
       address: initial.address,
     });
+    const stale = await client
+      .patch(path)
+      .send({
+        email: `stale-${marker}@example.test`,
+        phoneNumber: initial.phoneNumber,
+        expected: { email: updated.email, phoneNumber: initial.phoneNumber },
+      })
+      .expect(409);
+    expect(stale.body).toMatchObject({ code: 'staleMunicipality' });
 
-    await client.patch(path).send({ address: updated.address }).expect(200);
+    await client
+      .patch(path)
+      .send({
+        address: updated.address,
+        expected: { address: initial.address },
+      })
+      .expect(200);
 
     const result = await client.get(path).expect(200);
     expect(result.body).toMatchObject({

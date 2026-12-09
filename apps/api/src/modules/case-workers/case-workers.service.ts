@@ -113,6 +113,37 @@ export class CaseWorkersService {
     const municipalityId =
       await this.resolveSuperUserMunicipality(actorEmployeeNumber);
 
+    return this.saveNewCaseWorker(municipalityId, data, actorEmployeeNumber);
+  }
+
+  /**
+   * Creates a municipality’s first superuser in the local development flow.
+   * @param municipalityId - The municipality receiving its first superuser
+   * @param data - The submitted caseworker information
+   * @returns The created superuser without password data
+   */
+  createFirstSuperUser(
+    municipalityId: number,
+    data: CreateCaseWorkerDto,
+  ): Promise<CaseWorkerDetails> {
+    return this.saveNewCaseWorker(municipalityId, {
+      ...data,
+      isSuperUser: true,
+    });
+  }
+
+  /**
+   * Validates caseworker details and saves the new caseworker.
+   * @param municipalityId - The municipality receiving the caseworker
+   * @param data - The submitted caseworker information
+   * @param actorEmployeeNumber - The acting superuser in the regular flow
+   * @returns The created caseworker without password data
+   */
+  private async saveNewCaseWorker(
+    municipalityId: number,
+    data: CreateCaseWorkerDto,
+    actorEmployeeNumber?: string,
+  ): Promise<CaseWorkerDetails> {
     const employeeNumber =
       typeof data?.employeeNumber === 'string'
         ? data.employeeNumber.trim()
@@ -124,14 +155,6 @@ export class CaseWorkersService {
     }
 
     const details = validateDetails(data);
-
-    if (
-      typeof data.password !== 'string' ||
-      !data.password.trim() ||
-      Buffer.byteLength(data.password) > 1024
-    ) {
-      throw new BadRequestException('Invalid password');
-    }
 
     const result = await this.repository.create(actorEmployeeNumber, {
       employeeNumber,
@@ -145,6 +168,17 @@ export class CaseWorkersService {
 
     if (result.conflict === 'forbidden') {
       throw new ForbiddenException('Superuser access is required');
+    }
+
+    if (result.conflict === 'municipalityNotFound') {
+      throw new NotFoundException('Kommunen blev ikke fundet');
+    }
+
+    if (result.conflict === 'superUserExists') {
+      throw new ConflictException({
+        code: 'superUserExists',
+        message: 'Kommunen har allerede en superbruger.',
+      });
     }
 
     if (result.conflict === 'employeeNumber') {

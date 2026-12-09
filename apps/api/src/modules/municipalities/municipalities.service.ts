@@ -1,10 +1,15 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
 import {
   MunicipalitiesRepository,
+  type MunicipalityChoice,
   type MunicipalityWithAddress,
 } from './municipalities.repository.js';
-import { validateUpdateMunicipality } from './municipalities.validator.js';
+import {
+  validateCreateMunicipality,
+  validateUpdateMunicipality,
+} from './municipalities.validator.js';
 
 @Injectable()
 export class MunicipalitiesService {
@@ -21,6 +26,32 @@ export class MunicipalitiesService {
   ) {}
 
   /**
+   * Lists municipality choices in Danish alphabetical order.
+   * @returns The identifiers and names of the configured municipalities
+   */
+  async findAll(): Promise<MunicipalityChoice[]> {
+    const municipalities = await this.municipalitiesRepository.findAll();
+    return municipalities.sort(
+      /**
+       * Compares two municipality names using Danish collation.
+       * @param first - The first municipality choice
+       * @param second - The second municipality choice
+       * @returns The sort order of the two names
+       */
+      (first, second) => first.name.localeCompare(second.name, 'da'),
+    );
+  }
+
+  /**
+   * Checks whether the name is available for application submissions.
+   * @param name - The municipality name
+   * @returns Whether a municipality has the supplied name
+   */
+  exists(name: string): Promise<boolean> {
+    return this.municipalitiesRepository.exists(name);
+  }
+
+  /**
    * Looks up the municipality and includes its address.
    * @param id - The municipality identifier
    * @returns The municipality with its address
@@ -32,6 +63,28 @@ export class MunicipalitiesService {
     if (!municipality) {
       throw new NotFoundException('Kommunen blev ikke fundet');
     }
+
+    return municipality;
+  }
+
+  /**
+   * Validates the creation request and saves the municipality with its
+   * address.
+   * @param data - The new municipality fields.
+   * @returns The municipality saved by the database.
+   */
+  async create(data: CreateMunicipalityDto): Promise<MunicipalityWithAddress> {
+    validateCreateMunicipality(data);
+
+    const municipality = await this.municipalitiesRepository.create(data);
+
+    this.logger.log({
+      municipalityName: municipality.name,
+      timestamp: new Date().toISOString(),
+      type: 'municipality',
+      change: 'created',
+      municipalityId: municipality.id,
+    });
 
     return municipality;
   }

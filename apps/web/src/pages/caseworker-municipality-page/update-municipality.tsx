@@ -13,6 +13,7 @@ import { generatePath, Link } from 'react-router';
 import { mapMunicipalityToForm } from '../../api/mappers/municipalities.mapper.js';
 import {
   getMunicipality,
+  MunicipalityRequestError,
   MunicipalityValidationError,
   updateMunicipality,
 } from '../../api/municipalities.api.js';
@@ -153,7 +154,7 @@ function hasAddressChanged(
  */
 function getFieldValidation(
   code: MunicipalityValidationError['code'] | undefined,
-  messages: Record<MunicipalityValidationError['code'], string>,
+  messages: Partial<Record<MunicipalityValidationError['code'], string>>,
 ): {
   emailValidationMessage: string | undefined;
   phoneValidationMessage: string | undefined;
@@ -169,7 +170,9 @@ function getFieldValidation(
         ? messages[code]
         : undefined,
     addressValidationMessage:
-      code === 'invalidAddress' || code === 'invalidPostalCode'
+      code === 'invalidAddress' ||
+      code === 'invalidPostalCode' ||
+      code === 'addressInUse'
         ? messages[code]
         : undefined,
   };
@@ -207,19 +210,30 @@ function MunicipalityUpdateForm({
   );
   const [validationCode, setValidationCode] =
     useState<MunicipalityValidationError['code']>();
+  const [requestCode, setRequestCode] =
+    useState<MunicipalityRequestError['code']>();
   const saving = status === 'saving';
   const hasChanges =
     email !== saved.email ||
     phoneNumber !== saved.phoneNumber ||
     hasAddressChanged(address, saved.address);
   const canSave = !saving && address !== null && hasChanges;
-  const validationMessages = {
+  const validationMessages: Partial<
+    Record<MunicipalityValidationError['code'], string>
+  > = {
     invalidEmail: t('municipality.update.invalidEmail'),
     emailInUse: t('municipality.update.emailInUse'),
     phoneNumberInUse: t('municipality.update.phoneNumberInUse'),
     invalidPhoneNumber: t('municipality.update.invalidPhoneNumber'),
     invalidAddress: t('municipality.update.addressError'),
+    addressInUse: t('municipality.update.addressInUse'),
     invalidPostalCode: t('municipality.update.invalidPostalCode'),
+    staleMunicipality: t('municipality.update.staleMunicipality'),
+  };
+  const requestMessages = {
+    connection: t('municipality.update.connectionError'),
+    invalidResponse: t('municipality.update.saveResponseError'),
+    notFound: t('municipality.update.notFound'),
   };
 
   const {
@@ -266,16 +280,34 @@ function MunicipalityUpdateForm({
       return;
     }
 
+    const emailField = event.currentTarget.elements.namedItem('email');
+    const invalidCode = !/^[0-9]{8}$/.test(phoneNumber)
+      ? 'invalidPhoneNumber'
+      : emailField instanceof HTMLInputElement && !emailField.validity.valid
+        ? 'invalidEmail'
+        : undefined;
+    setRequestCode(undefined);
+    if (invalidCode) {
+      setValidationCode(invalidCode);
+      setStatus('error');
+      return;
+    }
+
     setStatus('saving');
+    const changedAddress = hasAddressChanged(address, saved.address);
+    const changedEmail = email !== saved.email;
+    const changedPhone = phoneNumber !== saved.phoneNumber;
 
     try {
       const updated = await updateMunicipality(municipality.id, {
-        address: hasAddressChanged(address, saved.address)
-          ? address
-          : undefined,
-        email: email === saved.email ? undefined : email,
-        phoneNumber:
-          phoneNumber === saved.phoneNumber ? undefined : phoneNumber,
+        address: changedAddress ? address : undefined,
+        email: changedEmail ? email : undefined,
+        phoneNumber: changedPhone ? phoneNumber : undefined,
+        expected: {
+          address: changedAddress ? saved.address : undefined,
+          email: changedEmail ? saved.email : undefined,
+          phoneNumber: changedPhone ? saved.phoneNumber : undefined,
+        },
       });
       const values = mapMunicipalityToForm(updated);
       onSaved(updated);
@@ -283,6 +315,9 @@ function MunicipalityUpdateForm({
       resetForm(values);
       setStatus('success');
     } catch (error) {
+      setRequestCode(
+        error instanceof MunicipalityRequestError ? error.code : undefined,
+      );
       setValidationCode(
         error instanceof MunicipalityValidationError ? error.code : undefined,
       );
@@ -291,7 +326,7 @@ function MunicipalityUpdateForm({
   }
 
   return (
-    <Box aria-busy={saving} component="form" onSubmit={handleSubmit}>
+    <Box aria-busy={saving} component="form" noValidate onSubmit={handleSubmit}>
       <Stack spacing={3}>
         <Typography component="h2" variant="h6">
           {municipality.name}
@@ -303,9 +338,11 @@ function MunicipalityUpdateForm({
         )}
         {status === 'error' && (
           <Alert severity="error">
-            {validationCode
-              ? validationMessages[validationCode]
-              : t('municipality.update.saveError')}
+            {requestCode
+              ? requestMessages[requestCode]
+              : validationCode
+                ? validationMessages[validationCode]
+                : t('municipality.update.saveError')}
           </Alert>
         )}
 
@@ -330,6 +367,7 @@ function MunicipalityUpdateForm({
             fullWidth
             helperText={emailValidationMessage}
             label={t('municipality.update.email')}
+            name="email"
             onChange={
               /**
                * Keeps the email draft in sync with the input.

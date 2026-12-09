@@ -10,6 +10,7 @@ const knownSaveErrors = [
   'duplicateEmployeeNumber',
   'duplicateEmail',
   'lastSuperUser',
+  'superUserExists',
 ] as const;
 
 type SaveErrorCode =
@@ -134,6 +135,29 @@ export async function createCaseWorker(
     body: JSON.stringify(input),
   });
 
+  return readSavedCaseWorker(response, 'saveError');
+}
+
+/**
+ * Creates the first superuser for a municipality in local development.
+ * @param municipalityId - The municipality receiving its first superuser
+ * @param input - The submitted caseworker details
+ * @returns The created superuser
+ */
+export async function createFirstSuperUser(
+  municipalityId: number,
+  input: CaseWorkerInput,
+): Promise<CaseWorker> {
+  const response = await fetch(
+    `/api/municipalities/${municipalityId}/first-superuser`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...input, isSuperUser: true }),
+    },
+  );
+
+  if (response.status === 404) throw new CaseWorkerSaveError('saveUnavailable');
   return readSavedCaseWorker(response, 'saveError');
 }
 
