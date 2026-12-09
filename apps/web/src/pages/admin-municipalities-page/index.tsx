@@ -8,14 +8,13 @@ import {
   Typography,
 } from '@mui/material';
 import type { ReactElement, SyntheticEvent } from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  getMunicipalities,
-  type Municipality,
-} from '../../api/municipalities.api.js';
+import { useLoaderData, useRevalidator } from 'react-router';
+import type { Municipality } from '../../api/municipalities.api.js';
 import AdminLayout from '../../components/layout/app-shell/admin-layout.js';
 import CreateCaseWorkerForm from '../case-workers-page/components/create-case-worker-form.js';
+import type { loadAdminMunicipalities } from './admin-municipalities.loader.js';
 
 /**
  * Lets the administrator select a saved municipality and create its first superuser.
@@ -23,54 +22,19 @@ import CreateCaseWorkerForm from '../case-workers-page/components/create-case-wo
  */
 export default function AdminMunicipalitiesPage(): ReactElement {
   const { t } = useTranslation();
-  const [municipalityChoices, setMunicipalityChoices] =
-    useState<Municipality[]>();
+  const municipalityChoices = useLoaderData<typeof loadAdminMunicipalities>();
+  const { revalidate, state } = useRevalidator();
   const [selectedMunicipality, setSelectedMunicipality] =
     useState<Municipality | null>(null);
-  const [loadingChoices, setLoadingChoices] = useState(true);
-  const [choicesFailed, setChoicesFailed] = useState(false);
   const [showSuperUserForm, setShowSuperUserForm] = useState(false);
   const [superUserCreated, setSuperUserCreated] = useState(false);
 
-  useEffect(
-    /**
-     * Loads municipality choices when the page opens or the administrator retries.
-     * @returns A cleanup function while a request is active
-     */
-    () => {
-      if (!loadingChoices) return;
-      const controller = new AbortController();
-      /**
-       * Loads the picker options and reports errors while the page is mounted.
-       * @returns A promise that resolves after loading the choices
-       */
-      async function loadChoices(): Promise<void> {
-        try {
-          const choices = await getMunicipalities(controller.signal);
-          if (!controller.signal.aborted) setMunicipalityChoices(choices);
-        } catch {
-          if (!controller.signal.aborted) setChoicesFailed(true);
-        } finally {
-          if (!controller.signal.aborted) setLoadingChoices(false);
-        }
-      }
-      void loadChoices();
-      /**
-       * Cancels the request when the administrator leaves the page.
-       * @returns Nothing
-       */
-      return () => controller.abort();
-    },
-    [loadingChoices],
-  );
-
   /**
-   * Requests the municipality list again after a loading error.
+   * Reloads the municipality choices after a failed request.
    * @returns Nothing
    */
   function retryMunicipalities(): void {
-    setLoadingChoices(true);
-    setChoicesFailed(false);
+    void revalidate();
   }
 
   /**
@@ -171,19 +135,16 @@ export default function AdminMunicipalitiesPage(): ReactElement {
                 </Button>
               )}
             </>
-          ) : loadingChoices ? (
+          ) : state === 'loading' ? (
             <Typography role="status">
               {t('municipality.create.loadingMunicipalities')}
             </Typography>
           ) : (
             <>
-              {choicesFailed && (
-                <Alert severity="error">
-                  {t('municipality.create.municipalityListFailed')}
-                </Alert>
-              )}
+              <Alert severity="error">
+                {t('municipality.create.municipalityListFailed')}
+              </Alert>
               <Button
-                disabled={loadingChoices}
                 onClick={retryMunicipalities}
                 sx={{ alignSelf: 'flex-start' }}
                 variant="outlined"

@@ -17,10 +17,12 @@ import { CreateCaseWorkerDto } from '../case-workers/dto/create-case-worker.dto.
 import { LocalDemoGuard } from '../case-workers/local-demo.guard.js';
 import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
-import type { MunicipalityWithAddress } from './municipalities.repository.js';
+import type {
+  MunicipalityChoice,
+  MunicipalityWithAddress,
+} from './municipalities.repository.js';
 import { MunicipalitiesService } from './municipalities.service.js';
 
-@UseGuards(LocalDemoGuard)
 @Controller('municipalities')
 export class MunicipalitiesController {
   /**
@@ -36,11 +38,21 @@ export class MunicipalitiesController {
   ) {}
 
   /**
+   * Returns the public municipality choices used by application forms.
+   * @returns Municipality names and identifiers in Danish alphabetical order
+   */
+  @Get()
+  findAll(): Promise<MunicipalityChoice[]> {
+    return this.municipalitiesService.findAll();
+  }
+
+  /**
    * Returns the superuser’s municipality and address for the ID in the route.
    * Returns HTTP 404 for municipality IDs outside the superuser’s scope.
    * @param id - The municipality identifier
    * @returns The authorized municipality with its address
    */
+  @UseGuards(LocalDemoGuard)
   @Get(':id')
   async findById(
     @Param('id', ParseIntPipe) id: number,
@@ -55,6 +67,7 @@ export class MunicipalitiesController {
    * @param data - Municipality fields from the request body.
    * @returns The newly created municipality and its address.
    */
+  @UseGuards(LocalDemoGuard)
   @Post()
   create(
     @Body() data: CreateMunicipalityDto,
@@ -69,6 +82,7 @@ export class MunicipalitiesController {
    * @param request - The incoming development browser request
    * @returns The created superuser without password data
    */
+  @UseGuards(LocalDemoGuard)
   @Post(':id/first-superuser')
   createFirstSuperUser(
     @Param('id', ParseIntPipe) id: number,
@@ -105,6 +119,7 @@ export class MunicipalitiesController {
    * @param data - The submitted contact details and address
    * @returns The saved municipality with its address
    */
+  @UseGuards(LocalDemoGuard)
   @Patch(':id')
   async update(
     @Param('id', ParseIntPipe) id: number,

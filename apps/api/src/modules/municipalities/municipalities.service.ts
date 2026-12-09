@@ -3,6 +3,7 @@ import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
 import {
   MunicipalitiesRepository,
+  type MunicipalityChoice,
   type MunicipalityWithAddress,
 } from './municipalities.repository.js';
 import {
@@ -23,6 +24,32 @@ export class MunicipalitiesService {
   constructor(
     private readonly municipalitiesRepository: MunicipalitiesRepository,
   ) {}
+
+  /**
+   * Lists municipality choices in Danish alphabetical order.
+   * @returns The identifiers and names of the configured municipalities
+   */
+  async findAll(): Promise<MunicipalityChoice[]> {
+    const municipalities = await this.municipalitiesRepository.findAll();
+    return municipalities.sort(
+      /**
+       * Compares two municipality names using Danish collation.
+       * @param first - The first municipality choice
+       * @param second - The second municipality choice
+       * @returns The sort order of the two names
+       */
+      (first, second) => first.name.localeCompare(second.name, 'da'),
+    );
+  }
+
+  /**
+   * Checks whether the name is available for application submissions.
+   * @param name - The municipality name
+   * @returns Whether a municipality has the supplied name
+   */
+  exists(name: string): Promise<boolean> {
+    return this.municipalitiesRepository.exists(name);
+  }
 
   /**
    * Looks up the municipality and includes its address.

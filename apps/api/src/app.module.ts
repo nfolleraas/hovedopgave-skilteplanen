@@ -7,7 +7,6 @@ import { ContactPersonsModule } from './modules/contact-persons/contact-persons.
 import { DocumentsModule } from './modules/documents/documents.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { MunicipalitiesModule } from './modules/municipalities/municipalities.module.js';
-import { MunicipalityModule } from './modules/municipality/municipality.module.js';
 import { PrismaModule } from './modules/prisma/prisma.module.js';
 import { R2Module } from './modules/r2/r2.module.js';
 import { RoadPermitModule } from './modules/road-permit/road-permit.module.js';
@@ -18,7 +17,6 @@ import { SignPlansModule } from './modules/sign-plans/sign-plans.module.js';
     HealthModule,
     PrismaModule,
     AreasModule,
-    MunicipalityModule,
     ActorsModule,
     CaseWorkersModule,
     MunicipalitiesModule,

@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
+import type { LoaderFunction } from 'react-router';
 import AdminMunicipalitiesPage from '../pages/admin-municipalities-page';
+import { loadAdminMunicipalities } from '../pages/admin-municipalities-page/admin-municipalities.loader.js';
 import ApplicationPage from '../pages/application-page';
 import CreateRoadPermitPage from '../pages/application-page/create-road-permit';
 import CaseWorkersPage from '../pages/case-workers-page';
@@ -45,3 +47,7 @@ export const pages: Record<string, ComponentType> = {
   [routes.createBusinessApplicant]: BusinessApplicantPage,
   [routes.createPrivateApplicant]: PrivateApplicantPage,
 } as const;
+
+export const pageLoaders: Partial<Record<string, LoaderFunction>> = {
+  [routes.adminMunicipalities]: loadAdminMunicipalities,
+};

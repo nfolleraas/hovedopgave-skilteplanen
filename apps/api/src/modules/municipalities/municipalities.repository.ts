@@ -14,6 +14,8 @@ export type MunicipalityWithAddress = Prisma.MunicipalityGetPayload<{
   include: { address: true };
 }>;
 
+export type MunicipalityChoice = Pick<MunicipalityWithAddress, 'id' | 'name'>;
+
 type ChangedMunicipalityField = 'email' | 'phoneNumber' | 'address';
 
 interface MunicipalityUpdateResult {
@@ -106,6 +108,25 @@ export class MunicipalitiesRepository {
       where: { id },
       include: { address: true },
     });
+  }
+
+  /**
+   * Reads the identifiers and names of configured municipalities.
+   * @returns The municipality choices
+   */
+  findAll(): Promise<MunicipalityChoice[]> {
+    return this.prisma.municipality.findMany({
+      select: { id: true, name: true },
+    });
+  }
+
+  /**
+   * Checks whether a municipality is configured with the supplied name.
+   * @param name - The municipality name
+   * @returns Whether the exact name exists
+   */
+  async exists(name: string): Promise<boolean> {
+    return (await this.prisma.municipality.count({ where: { name } })) > 0;
   }
 
   /**
