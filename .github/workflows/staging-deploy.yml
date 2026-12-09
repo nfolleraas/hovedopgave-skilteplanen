@@ -1,0 +1,179 @@
+name: Deploy staging
+
+on:
+  push:
+    branches: [Staging]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: staging-deployment
+      cancel-in-progress: false
+    timeout-minutes: 110
+    environment: staging
+    steps:
+      - name: Deploy API, verify health, then deploy web
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_USER: ${{ vars.SSH_USER }}
+          SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          BACKEND: ${{ vars.COOLIFY_BACKEND_UUID }}
+          FRONTEND: ${{ vars.COOLIFY_FRONTEND_UUID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${SSH_PRIVATE_KEY:?}" "${COOLIFY_API_TOKEN:?}" "${SSH_KNOWN_HOSTS:?}"
+          : "${SSH_USER:?}" "${SSH_HOST:?}" "${BACKEND:?}" "${FRONTEND:?}"
+          tmp=$(mktemp -d)
+          active_id=
+          # Cancel only this run's unfinished deployment before closing SSH.
+          cleanup() {
+            if [[ -n $active_id ]]; then
+              coolify "deployments/$active_id/cancel" -X POST >/dev/null ||
+                echo "::warning::Could not request cancellation of $active_id"
+              for check in {1..5}; do
+                if coolify "deployments/$active_id" |
+                  jq -e '.status | IN("finished", "failed", "cancelled", "cancelled-by-user")' >/dev/null; then
+                  active_id=
+                  break
+                fi
+                sleep 2
+              done
+              if [[ -n $active_id ]]; then
+                echo "::error::Could not confirm termination of $active_id"
+              fi
+            fi
+            if [[ -n ${tunnel_pid:-} ]]; then
+              kill "$tunnel_pid" 2>/dev/null || true
+            fi
+            rm -rf "$tmp"
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$tmp/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$tmp/hosts"
+          printf 'Authorization: Bearer %s\n' "$COOLIFY_API_TOKEN" > "$tmp/auth"
+          unset SSH_PRIVATE_KEY COOLIFY_API_TOKEN
+
+          ssh -N -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/hosts" \
+            -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 \
+            -L 127.0.0.1:18001:127.0.0.1:8000 "$SSH_USER@$SSH_HOST" &
+          tunnel_pid=$!
+          api=http://127.0.0.1:18001/api/v1
+          coolify() {
+            curl -fsS --max-time 20 -H "@$tmp/auth" "$api/$1" "${@:2}"
+          }
+
+          # Check all pages for work left behind by an interrupted runner.
+          require_idle() {
+            local resource=$1 skip=0 page count size
+            while true; do
+              page=$(coolify "deployments/applications/$resource?skip=$skip&take=50" --retry 2)
+              count=$(jq -er '.count | numbers' <<< "$page")
+              size=$(jq -er '.deployments | arrays | length' <<< "$page")
+              if ! jq -e 'all(.deployments[]; .status | IN("finished", "failed", "cancelled", "cancelled-by-user", "cancelled-by-system"))' <<< "$page" >/dev/null; then
+                echo "::error::Outstanding or unknown deployment on $resource. Check Coolify before retrying."
+                exit 1
+              fi
+              skip=$((skip + size))
+              if (( skip >= count )); then return 0; fi
+              if (( size == 0 )); then
+                echo "::error::Incomplete deployment history for $resource"
+                exit 1
+              fi
+            done
+          }
+
+          # Check both resources before triggering either deployment.
+          for resource in "$BACKEND" "$FRONTEND"; do
+            coolify "applications/$resource" --retry 5 --retry-connrefused |
+              jq -e '.git_branch == "Staging"' >/dev/null
+            require_idle "$resource"
+          done
+
+          # Return the current branch SHA, independent of the triggering PR.
+          staging_sha() {
+            gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/Staging" |
+              jq -er '.object.sha | strings | select(test("^[0-9a-f]{40}$"))'
+          }
+
+          # Deploy the named resource and record the commit Coolify built.
+          deploy() {
+            local name=$1 resource=$2 response status deadline
+            echo "Deploying $name"
+            response=$(coolify "deploy?uuid=$resource" -X POST)
+            active_id=$(jq -er '.deployments[0].deployment_uuid | strings | select(length > 0)' <<< "$response")
+            deadline=$((SECONDS + 900))
+            while (( SECONDS < deadline )); do
+              response=$(coolify "deployments/$active_id" --retry 2)
+              status=$(jq -er '.status' <<< "$response")
+              echo "$name deployment $active_id: $status"
+              case "$status" in
+                finished)
+                  active_id=
+                  deployed_sha=$(jq -er '.commit | strings | select(test("^[0-9a-f]{40}$"))' <<< "$response")
+                  echo "$name deployed $deployed_sha"
+                  return 0
+                  ;;
+                queued|in_progress|pending) sleep 10 ;;
+                failed|cancelled|cancelled-by-user|cancelled-by-system)
+                  active_id=
+                  echo "::error::$name deployment ended with $status"
+                  exit 1
+                  ;;
+                *) echo "::error::$name deployment ended with $status"; exit 1 ;;
+              esac
+            done
+            echo "::error::$name deployment timed out"
+            exit 1
+          }
+
+          site=https://hmdrrwko6xl2x4wpe71i4hca.157.180.76.21.sslip.io
+          for rollout in {1..3}; do
+            target=$(staging_sha)
+            echo "Rollout $rollout/3 for Staging $target"
+            deploy Backend "$BACKEND"
+            backend_sha=$deployed_sha
+            for attempt in {1..12}; do
+              if [[ $(curl -fsS --max-time 5 "$site/api/health") == Healthy ]]; then
+                break
+              fi
+              if (( attempt == 12 )); then
+                echo "::error::Backend health check failed"
+                exit 1
+              fi
+              sleep 5
+            done
+
+            # Avoid starting web against an already superseded backend.
+            latest=$(staging_sha)
+            if [[ $backend_sha != "$latest" ]]; then
+              echo "Staging advanced to $latest during backend deployment"
+              continue
+            fi
+            deploy Frontend "$FRONTEND"
+            frontend_sha=$deployed_sha
+            web_status=$(curl -fsS --max-time 10 --retry 3 "$site/" -o /dev/null -w '%{http_code}')
+            if [[ $web_status != 200 ]]; then
+              echo "::error::Expected HTTP 200 from frontend, received $web_status"
+              exit 1
+            fi
+            latest=$(staging_sha)
+            if [[ $backend_sha == "$latest" && $frontend_sha == "$latest" ]]; then
+              echo "Both applications match Staging $latest"
+              exit 0
+            fi
+            echo "Deployment mismatch: API=$backend_sha web=$frontend_sha Staging=$latest"
+          done
+          echo "::error::Staging did not converge after three attempts"
+          exit 1
