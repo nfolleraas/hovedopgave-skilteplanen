@@ -111,15 +111,11 @@ export class MunicipalitiesRepository {
   }
 
   /**
-   * Reads municipality choices with an optional filter for first superuser setup.
-   * @param withoutSuperUser - Whether to include only municipalities without a superuser
-   * @returns The matching municipality choices
+   * Reads the identifiers and names of configured municipalities.
+   * @returns The municipality choices
    */
-  findAll(withoutSuperUser = false): Promise<MunicipalityChoice[]> {
+  findAll(): Promise<MunicipalityChoice[]> {
     return this.prisma.municipality.findMany({
-      ...(withoutSuperUser
-        ? { where: { caseWorkers: { none: { isSuperUser: true } } } }
-        : {}),
       select: { id: true, name: true },
     });
   }

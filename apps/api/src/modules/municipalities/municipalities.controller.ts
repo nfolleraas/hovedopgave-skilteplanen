@@ -47,20 +47,6 @@ export class MunicipalitiesController {
   }
 
   /**
-   * Lists municipalities eligible for first superuser setup in local development.
-   * @param request - The incoming development browser request
-   * @returns Municipality names and identifiers for the setup picker
-   */
-  @UseGuards(LocalDemoGuard)
-  @Get('first-superuser/municipalities')
-  findMunicipalitiesWithoutSuperUser(
-    @Req() request: Request,
-  ): Promise<MunicipalityChoice[]> {
-    this.requireLocalSuperUserSetup(request);
-    return this.municipalitiesService.findAll(true);
-  }
-
-  /**
    * Returns the superuser’s municipality and address for the ID in the route.
    * Returns HTTP 404 for municipality IDs outside the superuser’s scope.
    * @param id - The municipality identifier
@@ -137,8 +123,7 @@ export class MunicipalitiesController {
       process.env.ENABLE_LOCAL_FIRST_SUPERUSER !== 'true' ||
       request.get('sec-fetch-site') !== 'same-origin' ||
       !host ||
-      (request.method === 'POST' &&
-        request.get('origin') !== `http://${host}`) ||
+      request.get('origin') !== `http://${host}` ||
       request.get('forwarded') ||
       Object.keys(request.headers).some(
         /**

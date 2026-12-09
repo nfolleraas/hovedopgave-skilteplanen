@@ -468,13 +468,6 @@
       "name": "Kommunens navn",
       "nameFormat": "Brug kun bogstaver og mellemrum mellem ord.",
       "region": "Region",
-      "loadingMunicipalities": "Henter kommuner…",
-      "retryMunicipalityList": "Prøv igen",
-      "selectMunicipality": "Kommune",
-      "noMunicipalities": "Der er endnu ingen kommuner.",
-      "hasSuperUser": "Har superbruger",
-      "missingSuperUser": "Mangler superbruger",
-      "municipalityListFailed": "Kommunerne kunne ikke hentes. Prøv at åbne listen igen.",
       "createAnother": "Opret en anden kommune",
       "firstSuperUser": "Opret første superbruger",
       "superUserCreated": "Superbrugeren er oprettet.",
@@ -824,8 +817,6 @@
     }
   },
   "admin": {
-    "municipalities": "Kommuner",
-    "municipalityOverview": "Kommuneoversigt",
     "openMenu": "Åbn administrationsmenu",
     "overview": "Oversigt",
     "users": "Brugere",
