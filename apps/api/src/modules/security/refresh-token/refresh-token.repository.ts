@@ -25,22 +25,29 @@ export class RefreshTokenRepository {
    * @returns True when the token was created.
    */
   create(input: CreateRefreshTokenInput): Promise<boolean> {
-    return this.prisma.$transaction(async (transaction) => {
-      if (!(await this.principalIsEligible(transaction, input.principal))) {
-        return false;
-      }
+    return this.prisma.$transaction(
+      /**
+       * Checks principal eligibility and persists its refresh token atomically.
+       * @param transaction - The active Prisma transaction client.
+       * @returns Whether a token was stored for an eligible principal.
+       */
+      async (transaction) => {
+        if (!(await this.principalIsEligible(transaction, input.principal))) {
+          return false;
+        }
 
-      await transaction.refreshToken.create({
-        data: {
-          tokenHash: input.tokenHash,
-          principalId: input.principal.subject,
-          actor: input.principal.actor,
-          expiresAt: input.expiresAt,
-        },
-      });
+        await transaction.refreshToken.create({
+          data: {
+            tokenHash: input.tokenHash,
+            principalId: input.principal.subject,
+            actor: input.principal.actor,
+            expiresAt: input.expiresAt,
+          },
+        });
 
-      return true;
-    });
+        return true;
+      },
+    );
   }
 
   /**
@@ -49,149 +56,164 @@ export class RefreshTokenRepository {
    * @returns The principal and expiry after rotation, or an invalid result.
    */
   rotate(input: RotateRefreshTokenInput): Promise<RefreshTokenRotationResult> {
-    return this.prisma.$transaction(async (transaction) => {
-      const storedToken = await transaction.refreshToken.findUnique({
-        where: { tokenHash: input.tokenHash },
-      });
-
-      if (!storedToken) {
-        return { status: 'invalid' };
-      }
-
-      const principal: RefreshTokenPrincipal = {
-        subject: storedToken.principalId,
-        actor: storedToken.actor,
-      };
-
-      if (storedToken.replacedById !== null) {
-        await this.recordAuditEvent(
-          transaction,
-          'REFRESH_REUSE',
-          principal,
-          false,
-        );
-
-        return { status: 'invalid' };
-      }
-
-      if (
-        storedToken.revokedAt !== null ||
-        storedToken.expiresAt <= input.rotatedAt
-      ) {
-        await this.recordAuditEvent(
-          transaction,
-          'REFRESH_FAILURE',
-          principal,
-          false,
-          {
-            reason:
-              storedToken.revokedAt === null ? 'expired' : 'already_revoked',
-          },
-        );
-
-        return { status: 'invalid' };
-      }
-
-      if (!(await this.principalIsEligible(transaction, principal))) {
-        await transaction.refreshToken.updateMany({
-          where: { uuid: storedToken.uuid, revokedAt: null },
-          data: { revokedAt: input.rotatedAt },
+    return this.prisma.$transaction(
+      /**
+       * Rotates a valid refresh token and records success or reuse atomically.
+       * @param transaction - The active Prisma transaction client.
+       * @returns The rotated session details or an invalid-token result.
+       */
+      async (transaction) => {
+        const storedToken = await transaction.refreshToken.findUnique({
+          where: { tokenHash: input.tokenHash },
         });
-        await this.recordAuditEvent(
-          transaction,
-          'REFRESH_FAILURE',
-          principal,
-          false,
-          { reason: 'principal_unavailable' },
-        );
 
-        return { status: 'invalid' };
-      }
+        if (!storedToken) {
+          return { status: 'invalid' };
+        }
 
-      await transaction.refreshToken.create({
-        data: {
-          uuid: input.replacementId,
-          tokenHash: input.replacementHash,
-          principalId: storedToken.principalId,
+        const principal: RefreshTokenPrincipal = {
+          subject: storedToken.principalId,
           actor: storedToken.actor,
-          expiresAt: storedToken.expiresAt,
-        },
-      });
+        };
 
-      const rotation = await transaction.refreshToken.updateMany({
-        where: {
-          uuid: storedToken.uuid,
-          revokedAt: null,
-          replacedById: null,
-          expiresAt: { gt: input.rotatedAt },
-        },
-        data: {
-          revokedAt: input.rotatedAt,
-          replacedById: input.replacementId,
-        },
-      });
+        if (storedToken.replacedById !== null) {
+          await this.recordAuditEvent(
+            transaction,
+            'REFRESH_REUSE',
+            principal,
+            false,
+          );
 
-      if (rotation.count !== 1) {
-        await transaction.refreshToken.delete({
-          where: { uuid: input.replacementId },
+          return { status: 'invalid' };
+        }
+
+        if (
+          storedToken.revokedAt !== null ||
+          storedToken.expiresAt <= input.rotatedAt
+        ) {
+          await this.recordAuditEvent(
+            transaction,
+            'REFRESH_FAILURE',
+            principal,
+            false,
+            {
+              reason:
+                storedToken.revokedAt === null ? 'expired' : 'already_revoked',
+            },
+          );
+
+          return { status: 'invalid' };
+        }
+
+        if (!(await this.principalIsEligible(transaction, principal))) {
+          await transaction.refreshToken.updateMany({
+            where: { uuid: storedToken.uuid, revokedAt: null },
+            data: { revokedAt: input.rotatedAt },
+          });
+          await this.recordAuditEvent(
+            transaction,
+            'REFRESH_FAILURE',
+            principal,
+            false,
+            { reason: 'principal_unavailable' },
+          );
+
+          return { status: 'invalid' };
+        }
+
+        await transaction.refreshToken.create({
+          data: {
+            uuid: input.replacementId,
+            tokenHash: input.replacementHash,
+            principalId: storedToken.principalId,
+            actor: storedToken.actor,
+            expiresAt: storedToken.expiresAt,
+          },
         });
+
+        const rotation = await transaction.refreshToken.updateMany({
+          where: {
+            uuid: storedToken.uuid,
+            revokedAt: null,
+            replacedById: null,
+            expiresAt: { gt: input.rotatedAt },
+          },
+          data: {
+            revokedAt: input.rotatedAt,
+            replacedById: input.replacementId,
+          },
+        });
+
+        if (rotation.count !== 1) {
+          await transaction.refreshToken.delete({
+            where: { uuid: input.replacementId },
+          });
+          await this.recordAuditEvent(
+            transaction,
+            'REFRESH_REUSE',
+            principal,
+            false,
+          );
+
+          return { status: 'invalid' };
+        }
+
         await this.recordAuditEvent(
           transaction,
-          'REFRESH_REUSE',
+          'REFRESH_SUCCESS',
           principal,
-          false,
+          true,
         );
 
-        return { status: 'invalid' };
-      }
-
-      await this.recordAuditEvent(
-        transaction,
-        'REFRESH_SUCCESS',
-        principal,
-        true,
-      );
-
-      return {
-        status: 'rotated',
-        principal,
-        expiresAt: storedToken.expiresAt,
-      };
-    });
+        return {
+          status: 'rotated',
+          principal,
+          expiresAt: storedToken.expiresAt,
+        };
+      },
+    );
   }
 
   /**
    * Revokes one refresh token without revealing whether it existed.
    * @param tokenHash - The SHA-256 hash of the opaque token.
    * @param revokedAt - The revocation timestamp.
+   * @returns A promise resolving after the refresh token is revoked.
    */
   async revoke(tokenHash: string, revokedAt: Date): Promise<void> {
-    await this.prisma.$transaction(async (transaction) => {
-      const storedToken = await transaction.refreshToken.findUnique({
-        where: { tokenHash },
-      });
+    await this.prisma.$transaction(
+      /**
+       * Revokes an active refresh token and records its logout event atomically.
+       * @param transaction - The active Prisma transaction client.
+       * @returns A promise resolving after any eligible token is revoked.
+       */
+      async (transaction) => {
+        const storedToken = await transaction.refreshToken.findUnique({
+          where: { tokenHash },
+        });
 
-      if (!storedToken) {
-        return;
-      }
+        if (!storedToken) {
+          return;
+        }
 
-      const revocation = await transaction.refreshToken.updateMany({
-        where: { uuid: storedToken.uuid, revokedAt: null },
-        data: { revokedAt },
-      });
+        const revocation = await transaction.refreshToken.updateMany({
+          where: { uuid: storedToken.uuid, revokedAt: null },
+          data: { revokedAt },
+        });
 
-      if (revocation.count === 1) {
-        await this.recordAuditEvent(
-          transaction,
-          'LOGOUT',
-          {
-            subject: storedToken.principalId,
-            actor: storedToken.actor,
-          },
-          true,
-        );
-      }
-    });
+        if (revocation.count === 1) {
+          await this.recordAuditEvent(
+            transaction,
+            'LOGOUT',
+            {
+              subject: storedToken.principalId,
+              actor: storedToken.actor,
+            },
+            true,
+          );
+        }
+      },
+    );
   }
 
   /**
@@ -204,23 +226,30 @@ export class RefreshTokenRepository {
     principal: RefreshTokenPrincipal,
     revokedAt: Date,
   ): Promise<number> {
-    return this.prisma.$transaction(async (transaction) => {
-      const revocation = await transaction.refreshToken.updateMany({
-        where: {
-          principalId: principal.subject,
-          actor: principal.actor,
-          revokedAt: null,
-        },
-        data: { revokedAt },
-      });
+    return this.prisma.$transaction(
+      /**
+       * Revokes all active principal tokens and records the logout atomically.
+       * @param transaction - The active Prisma transaction client.
+       * @returns The number of newly revoked refresh tokens.
+       */
+      async (transaction) => {
+        const revocation = await transaction.refreshToken.updateMany({
+          where: {
+            principalId: principal.subject,
+            actor: principal.actor,
+            revokedAt: null,
+          },
+          data: { revokedAt },
+        });
 
-      await this.recordAuditEvent(transaction, 'LOGOUT', principal, true, {
-        scope: 'all',
-        revokedTokenCount: revocation.count,
-      });
+        await this.recordAuditEvent(transaction, 'LOGOUT', principal, true, {
+          scope: 'all',
+          revokedTokenCount: revocation.count,
+        });
 
-      return revocation.count;
-    });
+        return revocation.count;
+      },
+    );
   }
 
   /**
@@ -268,6 +297,7 @@ export class RefreshTokenRepository {
    * @param principal - The principal associated with the event.
    * @param success - Whether the operation succeeded.
    * @param metadata - Optional non-sensitive diagnostic context.
+   * @returns A promise resolving after the audit event is stored.
    */
   private async recordAuditEvent(
     transaction: Prisma.TransactionClient,

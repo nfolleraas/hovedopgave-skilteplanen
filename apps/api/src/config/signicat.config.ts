@@ -189,7 +189,14 @@ function requiredScopes(
   const scopes = [
     ...new Set(requiredString(environment, name).split(/\s+/).filter(Boolean)),
   ];
-  const missing = required.filter((scope) => !scopes.includes(scope));
+  const missing = required.filter(
+    /**
+     * Identifies a required Signicat scope missing from the configured list.
+     * @param scope - The required identity scope to check.
+     * @returns Whether the required scope is absent.
+     */
+    (scope) => !scopes.includes(scope),
+  );
 
   if (missing.length > 0) {
     throw new Error(

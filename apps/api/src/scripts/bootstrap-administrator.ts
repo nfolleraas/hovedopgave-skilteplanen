@@ -46,6 +46,11 @@ async function bootstrapAdministrator(): Promise<void> {
   try {
     const passwordHash = await new PasswordService().hash(password);
     await prisma.$transaction(
+      /**
+       * Creates the first administrator only when no administrator already exists.
+       * @param transaction - The serializable Prisma transaction client.
+       * @returns A promise resolving after the first administrator is stored.
+       */
       async (transaction) => {
         const existingAdministrator = await transaction.administrator.findFirst(
           {

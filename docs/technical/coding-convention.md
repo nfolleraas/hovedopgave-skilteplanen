@@ -27,6 +27,22 @@ complex logic to explain intent, reasoning, or a non-obvious constraint. Do
 not comment every line or repeat what the code says.
 Update or remove comments when behavior changes.
 
+Constructors are exempt from the function and method JSDoc requirements. Add
+only a summary when a constructor runs important initialization logic, such as
+validation or side effects. Constructors that only inject dependencies or assign
+fields need no documentation.
+
+Controller methods that implement basic create, read, update, or delete (CRUD)
+operations are also exempt from the summary and JSDoc requirements. Document
+controller methods outside CRUD using the normal function and method JSDoc
+requirements.
+
+Simple frontend lambdas (arrow functions) are exempt from the summary and
+JSDoc requirements, with or without a few parameters. This includes
+straightforward event handlers, state setters, property selectors, and
+mapping or filtering callbacks. Document frontend lambdas when their logic is
+complex or non-obvious.
+
 ```ts
 /**
  * Calculates the square of a number.

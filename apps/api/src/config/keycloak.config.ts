@@ -74,11 +74,23 @@ export function createKeycloakConfig(
   };
 }
 
+/**
+ * Extracts the realm name from a Keycloak realm URL.
+ * @param value - The absolute Keycloak URL to inspect.
+ * @returns The realm name, or undefined when the path is not a realm.
+ */
 function realmName(value: string): string | undefined {
   const match = new URL(value).pathname.match(/^\/realms\/([^/]+)$/);
   return match?.[1];
 }
 
+/**
+ * Reads an optional Boolean setting and rejects unrecognized values.
+ * @param environment - The environment variables to read.
+ * @param name - The Boolean environment variable name.
+ * @param fallback - The value used when the setting is absent.
+ * @returns The configured Boolean or the fallback when the setting is absent.
+ */
 function optionalBoolean(
   environment: KeycloakEnvironment,
   name: string,
@@ -97,6 +109,12 @@ function optionalBoolean(
   return value === 'true';
 }
 
+/**
+ * Reads a required non-empty Keycloak setting.
+ * @param environment - The environment variables to read.
+ * @param name - The required environment variable name.
+ * @returns The trimmed setting value.
+ */
 function requiredString(
   environment: KeycloakEnvironment,
   name: string,
@@ -110,6 +128,12 @@ function requiredString(
   return value;
 }
 
+/**
+ * Normalizes configured scopes and requires the core OpenID scopes.
+ * @param environment - The environment variables to read.
+ * @param name - The scope environment variable name.
+ * @returns The distinct configured scopes.
+ */
 function requiredScopes(
   environment: KeycloakEnvironment,
   name: string,
@@ -117,7 +141,14 @@ function requiredScopes(
   const scopes = [
     ...new Set(requiredString(environment, name).split(/\s+/).filter(Boolean)),
   ];
-  const missing = REQUIRED_SCOPES.filter((scope) => !scopes.includes(scope));
+  const missing = REQUIRED_SCOPES.filter(
+    /**
+     * Identifies a required OpenID scope missing from the configured list.
+     * @param scope - The required OpenID scope to check.
+     * @returns Whether the required scope is absent.
+     */
+    (scope) => !scopes.includes(scope),
+  );
 
   if (missing.length > 0) {
     throw new Error(
@@ -128,6 +159,13 @@ function requiredScopes(
   return scopes;
 }
 
+/**
+ * Validates a Keycloak URL against the browser and backchannel rules.
+ * @param environment - The environment variables to read.
+ * @param name - The URL environment variable name.
+ * @param browserFacing - Whether the URL must be safe for browser navigation.
+ * @returns The validated absolute URL.
+ */
 function requiredUrl(
   environment: KeycloakEnvironment,
   name: string,

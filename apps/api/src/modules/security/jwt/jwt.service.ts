@@ -335,6 +335,7 @@ export class JwtService {
   /**
    * Validates claim values against the configured token contract.
    * @param claims - The internal claims to validate.
+   * @returns Nothing when the claims satisfy the configured token contract.
    * @throws UnauthorizedException when the claims are invalid or expired.
    */
   private validateClaims(claims: JwtClaims): void {

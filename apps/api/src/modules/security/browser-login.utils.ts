@@ -10,9 +10,14 @@ type LoginResult = { status: string; loginType: string; redirectPath?: string };
  */
 function wantsLoginPage(request: Request): boolean {
   return (
-    request.headers.accept
-      ?.split(',')
-      .some((entry) => entry.split(';', 1)[0]?.trim() === 'text/html') ?? false
+    request.headers.accept?.split(',').some(
+      /**
+       * Checks whether an Accept header entry explicitly requests an HTML document.
+       * @param entry - One media type entry from the Accept header.
+       * @returns Whether the media type is text/html.
+       */
+      (entry) => entry.split(';', 1)[0]?.trim() === 'text/html',
+    ) ?? false
   );
 }
 

@@ -48,6 +48,10 @@ export class MunicipalityController {
     return startProviderLogin(
       request,
       response,
+      /**
+       * Creates the selected municipality authorization URL for the browser redirect.
+       * @returns A promise resolving to the municipal authorization URL.
+       */
       () => this.municipalityService.start(returnPath, municipalityId),
       this.config.cookies.secure,
     );
@@ -72,6 +76,10 @@ export class MunicipalityController {
   ): Promise<void> {
     await completeProviderLogin(
       response,
+      /**
+       * Completes municipal authentication and writes the session cookies.
+       * @returns The verified municipal login outcome.
+       */
       async () => {
         const result = await this.municipalityService.callback({
           state,

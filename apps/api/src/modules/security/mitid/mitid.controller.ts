@@ -54,6 +54,10 @@ export class MitidController {
     return startProviderLogin(
       request,
       response,
+      /**
+       * Creates the private MitID authorization URL for the browser redirect.
+       * @returns A promise resolving to the Signicat authorization URL.
+       */
       () => this.mitidService.startPrivate(returnPath),
       this.config.cookies.secure,
     );
@@ -79,6 +83,10 @@ export class MitidController {
     return startProviderLogin(
       request,
       response,
+      /**
+       * Creates the business MitID authorization URL for the browser redirect.
+       * @returns A promise resolving to the Signicat authorization URL.
+       */
       () => this.mitidService.startBusiness(returnPath),
       this.config.cookies.secure,
     );
@@ -103,6 +111,10 @@ export class MitidController {
   ): Promise<void> {
     await completeProviderLogin(
       response,
+      /**
+       * Completes MitID authentication and sets session or onboarding cookies.
+       * @returns The login outcome and any registration redirect destination.
+       */
       async () => {
         const result = await this.mitidService.callback({ state, code, error });
         if (result.status === 'authenticated') {

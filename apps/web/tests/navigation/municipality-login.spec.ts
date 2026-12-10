@@ -109,15 +109,18 @@ async function checkNamedMunicipalityError({
   page: Page;
 }): Promise<void> {
   await openMunicipalityLogin(page);
-  await page.route('**/api/auth/municipality/start?*', (route) =>
-    route.fulfill({
-      status: 302,
-      headers: {
-        Location: '/login',
-        'Set-Cookie':
-          'sk_login_result=provider-unavailable; Path=/login; Max-Age=60; SameSite=Lax',
-      },
-    }),
+  await page.route(
+    '**/api/auth/municipality/start?*',
+
+    (route) =>
+      route.fulfill({
+        status: 302,
+        headers: {
+          Location: '/login',
+          'Set-Cookie':
+            'sk_login_result=provider-unavailable; Path=/login; Max-Age=60; SameSite=Lax',
+        },
+      }),
   );
   await page.getByRole('combobox').fill('køben');
   await page.getByRole('option', { name: 'København', exact: true }).click();

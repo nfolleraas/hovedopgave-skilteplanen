@@ -45,6 +45,12 @@ export class AuthController {
     return this.authService.me(this.requireClaims(request));
   }
 
+  /**
+   * Revokes the current refresh token and clears the browser session cookies.
+   * @param request - The request carrying the current refresh cookie.
+   * @param response - The response used to clear the session cookies.
+   * @returns A promise resolving after revocation and cookie removal.
+   */
   @AllowAnyAuthenticated()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -61,6 +67,12 @@ export class AuthController {
     this.clearAuthCookies(response);
   }
 
+  /**
+   * Revokes every session for the current principal and clears session cookies.
+   * @param request - The request carrying the authenticated principal.
+   * @param response - The response used to clear the session cookies.
+   * @returns A promise resolving after all sessions are revoked.
+   */
   @RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
   @Post('logout-all')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -77,6 +89,12 @@ export class AuthController {
     this.clearAuthCookies(response);
   }
 
+  /**
+   * Rotates the refresh token and writes replacement session cookies.
+   * @param request - The request carrying the refresh cookie.
+   * @param response - The response receiving the replacement session cookies.
+   * @returns A promise resolving after the replacement cookies are written.
+   */
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -109,6 +127,7 @@ export class AuthController {
   /**
    * Clears the access and refresh cookies using their configured paths.
    * @param response - The Express response clearing the cookies.
+   * @returns Nothing after clearing the access and refresh cookies.
    */
   private clearAuthCookies(response: Response): void {
     response.clearCookie(

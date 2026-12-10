@@ -32,6 +32,7 @@ export class AuthService {
   /**
    * Revokes the current refresh token when one is present.
    * @param refreshToken - The opaque refresh token from the request cookie.
+   * @returns A promise resolving after the supplied refresh token is revoked.
    */
   async logout(refreshToken: string | undefined): Promise<void> {
     if (refreshToken) {

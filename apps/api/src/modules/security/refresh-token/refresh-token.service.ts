@@ -91,6 +91,7 @@ export class RefreshTokenService {
   /**
    * Revokes one refresh token without revealing whether it existed.
    * @param refreshToken - The opaque refresh token supplied by the caller.
+   * @returns A promise resolving after the refresh token is revoked.
    */
   async revoke(refreshToken: string): Promise<void> {
     const tokenHash = this.hashToken(refreshToken);

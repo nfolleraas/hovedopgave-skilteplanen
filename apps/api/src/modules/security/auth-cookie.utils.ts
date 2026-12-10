@@ -50,6 +50,7 @@ export function readCookie(
  * @param response - The response receiving the session cookies.
  * @param config - The validated authentication and cookie configuration.
  * @param tokens - The newly issued access and refresh tokens.
+ * @returns Nothing after writing both session cookies.
  */
 export function setSessionCookies(
   response: Response,

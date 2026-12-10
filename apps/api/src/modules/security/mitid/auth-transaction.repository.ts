@@ -49,24 +49,31 @@ export class AuthTransactionRepository {
     stateHash: string,
     consumedAt: Date,
   ): Promise<AuthTransaction | null> {
-    return this.prisma.$transaction(async (transaction) => {
-      const consumption = await transaction.authTransaction.updateMany({
-        where: {
-          stateHash,
-          provider: 'SIGNICAT',
-          consumedAt: null,
-          expiresAt: { gt: consumedAt },
-        },
-        data: { consumedAt },
-      });
+    return this.prisma.$transaction(
+      /**
+       * Claims an unexpired Signicat transaction and reads it in the same transaction.
+       * @param transaction - The active Prisma transaction client.
+       * @returns The consumed login transaction, or null when it cannot be claimed.
+       */
+      async (transaction) => {
+        const consumption = await transaction.authTransaction.updateMany({
+          where: {
+            stateHash,
+            provider: 'SIGNICAT',
+            consumedAt: null,
+            expiresAt: { gt: consumedAt },
+          },
+          data: { consumedAt },
+        });
 
-      if (consumption.count !== 1) {
-        return null;
-      }
+        if (consumption.count !== 1) {
+          return null;
+        }
 
-      return transaction.authTransaction.findUniqueOrThrow({
-        where: { stateHash },
-      });
-    });
+        return transaction.authTransaction.findUniqueOrThrow({
+          where: { stateHash },
+        });
+      },
+    );
   }
 }

@@ -428,7 +428,14 @@ function readRealmRoles(value: unknown): readonly string[] {
 
   if (
     !Array.isArray(roles) ||
-    !roles.every((role): role is string => typeof role === 'string')
+    !roles.every(
+      /**
+       * Checks whether a realm role claim is a string.
+       * @param role - One untrusted realm role claim.
+       * @returns Whether the claim is a role name.
+       */
+      (role): role is string => typeof role === 'string',
+    )
   ) {
     return [];
   }

@@ -16,16 +16,24 @@ export class AdminLoginRateLimiter {
    * @returns False when either limit has reached the maximum failures.
    */
   isAllowed(email: string, ipAddress?: string): boolean {
-    return this.keys(email, ipAddress).every((key) => {
-      const attempt = this.currentAttempt(key);
-      return attempt === undefined || attempt.failures < MAX_FAILURES;
-    });
+    return this.keys(email, ipAddress).every(
+      /**
+       * Checks whether a rate-limit counter permits another login attempt.
+       * @param key - The account or source-IP counter key.
+       * @returns Whether the counter is absent or below the failure limit.
+       */
+      (key) => {
+        const attempt = this.currentAttempt(key);
+        return attempt === undefined || attempt.failures < MAX_FAILURES;
+      },
+    );
   }
 
   /**
    * Increments the e-mail and source-IP counters after a failed login.
    * @param email - The normalized e-mail address supplied by the caller.
    * @param ipAddress - The source IP address when available.
+   * @returns Nothing after incrementing the failed-login counters.
    */
   recordFailure(email: string, ipAddress?: string): void {
     for (const key of this.keys(email, ipAddress)) {
@@ -42,6 +50,7 @@ export class AdminLoginRateLimiter {
    * Clears the e-mail and source-IP counters after a successful login.
    * @param email - The normalized e-mail address supplied by the caller.
    * @param ipAddress - The source IP address when available.
+   * @returns Nothing after clearing the successful login counters.
    */
   reset(email: string, ipAddress?: string): void {
     for (const key of this.keys(email, ipAddress)) {

@@ -12,12 +12,26 @@ const validEnvironment = {
   KEYCLOAK_REQUIRED_ROLE: 'caseworker',
 };
 
-describe('createKeycloakConfig', () => {
-  it('stays disabled without requiring credentials', () => {
+/**
+ * Registers the configuration validation test scenarios.
+ * @returns Nothing after registering the test cases.
+ */
+function describeKeycloakConfig(): void {
+  /**
+   * Verifies that configuration stays disabled without requiring credentials.
+   * @returns Nothing after the configuration assertions complete.
+   */
+  function verifyDisabledKeycloak(): void {
     expect(createKeycloakConfig({})).toEqual({ enabled: false });
-  });
+  }
 
-  it('separates browser-facing issuer and Compose backchannel URLs', () => {
+  it('stays disabled without requiring credentials', verifyDisabledKeycloak);
+
+  /**
+   * Verifies that configuration separates browser-facing issuer and Compose backchannel URLs.
+   * @returns Nothing after the configuration assertions complete.
+   */
+  function verifyKeycloakEndpoints(): void {
     expect(createKeycloakConfig(validEnvironment)).toEqual({
       enabled: true,
       issuerUrl: 'http://localhost:8080/realms/odense-municipality',
@@ -30,38 +44,81 @@ describe('createKeycloakConfig', () => {
       scopes: ['openid', 'profile'],
       requiredRole: 'caseworker',
     });
-  });
+  }
 
-  it('requires the backend callback and core OpenID scopes', () => {
-    expect(() =>
-      createKeycloakConfig({
-        ...validEnvironment,
-        KEYCLOAK_REDIRECT_URI: 'http://localhost:5173/wrong',
-      }),
+  it(
+    'separates browser-facing issuer and Compose backchannel URLs',
+    verifyKeycloakEndpoints,
+  );
+
+  /**
+   * Verifies that configuration requires the backend callback and core OpenID scopes.
+   * @returns Nothing after the configuration assertions complete.
+   */
+  function verifyKeycloakCallbackAndScopes(): void {
+    expect(
+      /**
+       * Builds invalid Keycloak configuration for the rejection assertion.
+       * @returns The attempted configuration when validation succeeds.
+       */
+      () =>
+        createKeycloakConfig({
+          ...validEnvironment,
+          KEYCLOAK_REDIRECT_URI: 'http://localhost:5173/wrong',
+        }),
     ).toThrow(
       'KEYCLOAK_REDIRECT_URI must use the callback path /api/auth/municipality/callback.',
     );
-    expect(() =>
-      createKeycloakConfig({
-        ...validEnvironment,
-        KEYCLOAK_SCOPES: 'openid',
-      }),
+    expect(
+      /**
+       * Builds invalid Keycloak configuration for the rejection assertion.
+       * @returns The attempted configuration when validation succeeds.
+       */
+      () =>
+        createKeycloakConfig({
+          ...validEnvironment,
+          KEYCLOAK_SCOPES: 'openid',
+        }),
     ).toThrow('KEYCLOAK_SCOPES is missing required scopes: profile.');
-  });
+  }
 
-  it('rejects unsafe browser and backchannel URLs', () => {
-    expect(() =>
-      createKeycloakConfig({
-        ...validEnvironment,
-        KEYCLOAK_ISSUER_URL: 'http://keycloak:8080/realms/odense-municipality',
-      }),
+  it(
+    'requires the backend callback and core OpenID scopes',
+    verifyKeycloakCallbackAndScopes,
+  );
+
+  /**
+   * Verifies that configuration rejects unsafe browser and backchannel URLs.
+   * @returns Nothing after the configuration assertions complete.
+   */
+  function verifyKeycloakUrlSafety(): void {
+    expect(
+      /**
+       * Builds invalid Keycloak configuration for the rejection assertion.
+       * @returns The attempted configuration when validation succeeds.
+       */
+      () =>
+        createKeycloakConfig({
+          ...validEnvironment,
+          KEYCLOAK_ISSUER_URL:
+            'http://keycloak:8080/realms/odense-municipality',
+        }),
     ).toThrow('KEYCLOAK_ISSUER_URL must be HTTPS');
-    expect(() =>
-      createKeycloakConfig({
-        ...validEnvironment,
-        KEYCLOAK_BACKCHANNEL_REALM_URL:
-          'http://attacker.example/realms/odense-municipality',
-      }),
+    expect(
+      /**
+       * Builds invalid Keycloak configuration for the rejection assertion.
+       * @returns The attempted configuration when validation succeeds.
+       */
+      () =>
+        createKeycloakConfig({
+          ...validEnvironment,
+          KEYCLOAK_BACKCHANNEL_REALM_URL:
+            'http://attacker.example/realms/odense-municipality',
+        }),
     ).toThrow('KEYCLOAK_BACKCHANNEL_REALM_URL must be HTTPS');
-  });
-});
+  }
+
+  it('rejects unsafe browser and backchannel URLs', verifyKeycloakUrlSafety);
+}
+
+describe('createKeycloakConfig', describeKeycloakConfig);

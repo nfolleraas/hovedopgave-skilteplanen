@@ -5,6 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
  * Registers Swagger routes only in the development environment.
  * @param app - The NestJS application receiving the Swagger routes.
  * @param environment - The current Node environment.
+ * @returns Nothing after registering development-only Swagger routes.
  */
 export function configureSwagger(
   app: INestApplication,
