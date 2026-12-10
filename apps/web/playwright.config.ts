@@ -26,6 +26,7 @@ export default defineConfig({
       testMatch: [
         'tests/municipalities/e2e/*.spec.ts',
         'tests/case-workers/e2e/*.spec.ts',
+        'tests/application-review/e2e/*.spec.ts',
       ],
       use: { ...devices['Desktop Chrome'], locale: 'da-DK' },
     },
@@ -69,6 +70,7 @@ export default defineConfig({
         '**/navigation/**',
         '**/case-workers/**',
         '**/municipalities/**',
+        '**/application-review/**',
       ],
       use: {
         ...devices['Desktop Chrome'],

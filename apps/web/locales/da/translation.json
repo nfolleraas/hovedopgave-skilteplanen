@@ -101,6 +101,89 @@
     "title": "Vælg ansøgningstype",
     "unavailable": "Kommer senere"
   },
+  "applicationReview": {
+    "retry": "Prøv igen",
+    "statuses": {
+      "Approved": "Godkendt",
+      "ChangeRequired": "Kræver rettelse",
+      "Draft": "Kladde",
+      "InProgress": "Til behandling",
+      "Rejected": "Afvist"
+    },
+    "types": {
+      "ExcavationPermit": "Gravetilladelse",
+      "RoadUsePermit": "Råden over vejareal",
+      "RoadUsePermitEvent": "Råden over vejareal (arrangement)"
+    },
+    "list": {
+      "title": "Indsendte ansøgninger",
+      "description": "Vælg en ansøgning for at se den. Ansøgninger med status »Til behandling« kan godkendes eller afvises.",
+      "loading": "Henter ansøgninger…",
+      "empty": "Der er ingen indsendte ansøgninger endnu.",
+      "loadError": "Ansøgningerne kunne ikke hentes.",
+      "untitled": "Ansøgning uden titel",
+      "columns": {
+        "title": "Titel",
+        "startDate": "Startdato",
+        "status": "Status",
+        "type": "Type"
+      }
+    },
+    "details": {
+      "title": "Ansøgning",
+      "back": "Tilbage til ansøgninger",
+      "loading": "Henter ansøgningen…",
+      "notFound": "Ansøgningen er ikke tilgængelig. Den findes ikke, eller den er ikke indsendt endnu.",
+      "loadError": "Ansøgningen kunne ikke hentes.",
+      "heading": "Ansøgningens detaljer",
+      "caseNumber": "Sagsnummer",
+      "status": "Status",
+      "type": "Ansøgningstype",
+      "usageDescription": "Beskrivelse af anvendelse",
+      "notes": "Bemærkninger",
+      "noMaterials": "Der er ingen materialer på ansøgningen.",
+      "noActors": "Der er ingen aktører på ansøgningen.",
+      "contactsFor": "Kontaktpersoner for {{name}}",
+      "noAreas": "Der er ingen steddetaljer på ansøgningen.",
+      "opensInNewTab": " (åbner i en ny fane)",
+      "applicant": "Ansøger",
+      "noApplicant": "Ansøgningen er ikke knyttet til en ansøger."
+    },
+    "filters": {
+      "heading": "Filtrer",
+      "type": "Ansøgningstype",
+      "allTypes": "Alle typer",
+      "status": "Ansøgningsstatus",
+      "allStatuses": "Alle statusser",
+      "dateOrder": "Dato",
+      "newestFirst": "Nyeste først",
+      "oldestFirst": "Ældste først",
+      "reset": "Nulstil filtre",
+      "showing": "Viser {{shown}} af {{total}} ansøgninger.",
+      "noMatches": "Ingen ansøgninger passer til filtrene. Vælg andre filtre, eller nulstil dem."
+    },
+    "decision": {
+      "heading": "Behandling",
+      "approve": "Godkend ansøgning",
+      "reject": "Afvis ansøgning",
+      "approving": "Godkender…",
+      "rejecting": "Afviser…",
+      "cancel": "Annuller",
+      "confirmApproveTitle": "Godkend ansøgningen?",
+      "confirmRejectTitle": "Afvis ansøgningen?",
+      "confirmApprove": "»{{title}}« bliver registreret som godkendt, og ansøgeren får besked på mail. Beslutningen kan ikke fortrydes.",
+      "confirmReject": "»{{title}}« bliver registreret som afvist, og ansøgeren får besked på mail. Beslutningen kan ikke fortrydes.",
+      "approved": "Ansøgningen er godkendt. Ansøgeren får besked på mail.",
+      "rejected": "Ansøgningen er afvist. Ansøgeren får besked på mail.",
+      "notDecidable": "Ansøgningen har status »{{status}}« og kan ikke godkendes eller afvises.",
+      "errors": {
+        "approveFailed": "Godkendelsen kunne ikke registreres. Ansøgningen er ikke ændret. Prøv igen.",
+        "rejectFailed": "Afvisningen kunne ikke registreres. Ansøgningen er ikke ændret. Prøv igen.",
+        "alreadyDecided": "Ansøgningen er allerede behandlet. Gå tilbage til oversigten for at se dens status.",
+        "notFound": "Ansøgningen er ikke længere tilgængelig."
+      }
+    }
+  },
   "applicationWizard": {
     "caseNotFound": "Ansøgningen blev ikke fundet."
   },
@@ -485,6 +568,7 @@
     "main": "Hovednavigation",
     "openUserMenu": "Åbn brugermenu",
     "profile": "Profil",
+    "reviewApplications": "Se ansøgninger",
     "settings": "Indstillinger",
     "skipToMain": "Spring til hovedindhold"
   },

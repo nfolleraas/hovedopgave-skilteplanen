@@ -77,8 +77,12 @@ type SummaryAndSubmissionPageProps = {
 const checkmarkDuration = 220;
 const confirmationDisplayTime = 700;
 
-/** Displays label-value pairs with an accessible message for missing information. */
-function SummaryFacts({
+/**
+ * Displays label-value pairs with an accessible message for missing information.
+ * @param props - The label-value entries and whether to use one column
+ * @returns The description list
+ */
+export function SummaryFacts({
   entries,
   singleColumn,
 }: {
@@ -188,8 +192,12 @@ function SummaryIssue({ message }: { message: string }) {
   );
 }
 
-/** Groups related summary details under an accessible heading. */
-function SummarySection({
+/**
+ * Groups related summary details under an accessible heading.
+ * @param props - The section title and its content
+ * @returns The titled section
+ */
+export function SummarySection({
   title,
   children,
 }: {

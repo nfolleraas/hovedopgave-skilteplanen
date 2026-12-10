@@ -11,6 +11,8 @@ import HomePage from '../pages/home-page';
 import LoginPage from '../pages/login-page';
 import MessagesPage from '../pages/messages-page';
 import ProfilePage from '../pages/profile-page/index.js';
+import ReviewApplicationsPage from '../pages/review-applications-page';
+import ApplicationReviewPage from '../pages/review-applications-page/application-review-page.js';
 
 const caseworkerMunicipality = '/sagsbehandler/kommuner/:municipalityId';
 
@@ -28,6 +30,8 @@ export const routes = {
   caseworkerMunicipality,
   caseWorkerList: `${caseworkerMunicipality}/sagsbehandlere`,
   updateMunicipality: `${caseworkerMunicipality}/opdater`,
+  reviewApplications: '/sagsbehandler/ansoegninger',
+  reviewApplication: '/sagsbehandler/ansoegninger/:caseNumber',
 } as const;
 
 export const pages: Record<string, ComponentType> = {
@@ -44,6 +48,8 @@ export const pages: Record<string, ComponentType> = {
   [routes.updateMunicipality]: CaseworkerMunicipalityPage,
   [routes.createBusinessApplicant]: BusinessApplicantPage,
   [routes.createPrivateApplicant]: PrivateApplicantPage,
+  [routes.reviewApplications]: ReviewApplicationsPage,
+  [routes.reviewApplication]: ApplicationReviewPage,
 } as const;
 
 /**

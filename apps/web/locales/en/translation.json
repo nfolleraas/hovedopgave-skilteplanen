@@ -101,6 +101,89 @@
     "title": "Choose an application type",
     "unavailable": "Coming later"
   },
+  "applicationReview": {
+    "retry": "Try again",
+    "statuses": {
+      "Approved": "Approved",
+      "ChangeRequired": "Changes required",
+      "Draft": "Draft",
+      "InProgress": "Awaiting review",
+      "Rejected": "Rejected"
+    },
+    "types": {
+      "ExcavationPermit": "Excavation permit",
+      "RoadUsePermit": "Road use permit",
+      "RoadUsePermitEvent": "Road use permit (event)"
+    },
+    "list": {
+      "title": "Submitted applications",
+      "description": "Choose an application to view it. Applications with the status “Awaiting review” can be approved or rejected.",
+      "loading": "Loading applications…",
+      "empty": "There are no submitted applications yet.",
+      "loadError": "The applications could not be loaded.",
+      "untitled": "Untitled application",
+      "columns": {
+        "title": "Title",
+        "startDate": "Start date",
+        "status": "Status",
+        "type": "Type"
+      }
+    },
+    "details": {
+      "title": "Application",
+      "back": "Back to applications",
+      "loading": "Loading the application…",
+      "notFound": "The application is not available. It does not exist or has not been submitted yet.",
+      "loadError": "The application could not be loaded.",
+      "heading": "Application details",
+      "caseNumber": "Case number",
+      "status": "Status",
+      "type": "Application type",
+      "usageDescription": "Usage description",
+      "notes": "Notes",
+      "noMaterials": "The application has no materials.",
+      "noActors": "The application has no actors.",
+      "contactsFor": "Contact persons for {{name}}",
+      "noAreas": "The application has no location details.",
+      "opensInNewTab": " (opens in a new tab)",
+      "applicant": "Applicant",
+      "noApplicant": "The application is not linked to an applicant."
+    },
+    "filters": {
+      "heading": "Filter",
+      "type": "Application type",
+      "allTypes": "All types",
+      "status": "Application status",
+      "allStatuses": "All statuses",
+      "dateOrder": "Date",
+      "newestFirst": "Newest first",
+      "oldestFirst": "Oldest first",
+      "reset": "Reset filters",
+      "showing": "Showing {{shown}} of {{total}} applications.",
+      "noMatches": "No applications match the filters. Choose other filters or reset them."
+    },
+    "decision": {
+      "heading": "Decision",
+      "approve": "Approve application",
+      "reject": "Reject application",
+      "approving": "Approving…",
+      "rejecting": "Rejecting…",
+      "cancel": "Cancel",
+      "confirmApproveTitle": "Approve the application?",
+      "confirmRejectTitle": "Reject the application?",
+      "confirmApprove": "“{{title}}” will be registered as approved, and the applicant will be notified by email. The decision cannot be undone.",
+      "confirmReject": "“{{title}}” will be registered as rejected, and the applicant will be notified by email. The decision cannot be undone.",
+      "approved": "The application is approved. The applicant will be notified by email.",
+      "rejected": "The application is rejected. The applicant will be notified by email.",
+      "notDecidable": "The application has the status “{{status}}” and cannot be approved or rejected.",
+      "errors": {
+        "approveFailed": "The approval could not be registered. The application has not changed. Try again.",
+        "rejectFailed": "The rejection could not be registered. The application has not changed. Try again.",
+        "alreadyDecided": "The application has already been decided. Go back to the overview to see its status.",
+        "notFound": "The application is no longer available."
+      }
+    }
+  },
   "applicationWizard": {
     "caseNotFound": "The application was not found."
   },
@@ -485,6 +568,7 @@
     "main": "Main navigation",
     "openUserMenu": "Open user menu",
     "profile": "Profile",
+    "reviewApplications": "Review applications",
     "settings": "Settings",
     "skipToMain": "Skip to main content"
   },
