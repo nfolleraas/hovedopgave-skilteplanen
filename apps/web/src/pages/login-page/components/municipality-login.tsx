@@ -6,6 +6,25 @@ import type { Municipality } from '../../../api/municipalities.api.js';
 import { setLoginService } from '../../../utils/login-result.js';
 
 /**
+ * Checks the identity and display name of an untrusted municipality choice.
+ * @param value - One item received from the municipality API.
+ * @returns Whether the item has a positive integer ID and a non-empty name.
+ */
+function isMunicipalityChoice(value: unknown): value is Municipality {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'number' &&
+    Number.isSafeInteger(value.id) &&
+    value.id > 0 &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    value.name.trim().length > 0
+  );
+}
+
+/**
  * Loads municipality choices and starts login for the selected municipality.
  * @returns The municipality selector and login action.
  */
@@ -32,10 +51,13 @@ export function MunicipalityLogin(): ReactElement {
       setFailed(false);
       setLoadErrorDismissed(false);
       try {
-        const choices = await apiClient.get<Municipality[]>(
+        const choices = await apiClient.get<unknown>(
           '/municipality',
           controller.signal,
         );
+        if (!Array.isArray(choices) || !choices.every(isMunicipalityChoice)) {
+          throw new Error('Invalid municipality response.');
+        }
         if (!controller.signal.aborted) setMunicipalities(choices);
       } catch {
         if (!controller.signal.aborted) setFailed(true);
