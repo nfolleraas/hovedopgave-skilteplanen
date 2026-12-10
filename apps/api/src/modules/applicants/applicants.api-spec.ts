@@ -81,7 +81,13 @@ describe('Applicants API', () => {
     });
 
     try {
-      const api = request(app.getHttpServer());
+      const token = app.get(JwtService).createAccessToken({
+        subject: applicant.uuid,
+        actor: 'APPLICANT',
+      });
+      const api = request
+        .agent(app.getHttpServer())
+        .set('Cookie', `${authConfig.cookies.accessName}=${token}`);
       const path = '/applicants/profile';
       const update = { name: 'Updated name', email, phoneNumber: '87654321' };
       vi.stubEnv('DEV_PROFILE_APPLICANT_ID', applicant.uuid);
@@ -90,6 +96,8 @@ describe('Applicants API', () => {
       await api.patch(path).send(update).expect(404);
 
       vi.stubEnv('NODE_ENV', 'development');
+      await request(app.getHttpServer()).get(path).expect(401);
+      await request(app.getHttpServer()).patch(path).send(update).expect(401);
       const invalid = await api
         .patch(path)
         .send({ ...update, phoneNumber: '123' })
