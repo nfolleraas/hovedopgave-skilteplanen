@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -9,6 +8,7 @@ import {
 import { AUTH_CONFIG, type AuthConfig } from '../../../config/auth.config.js';
 import { JwtService } from '../jwt/jwt.service.js';
 import { RefreshTokenService } from '../refresh-token/refresh-token.service.js';
+import { validateReturnPath } from '../return-path.utils.js';
 import { AuthTransactionService } from './auth-transaction.service.js';
 import type {
   CompletedMitidAuthentication,
@@ -260,29 +260,4 @@ export class MitidService {
       );
     }
   }
-}
-
-/**
- * Accepts only application-local return paths to prevent open redirects.
- * @param value - The untrusted return-path query value.
- * @returns A validated local path, or null when the value is absent.
- * @throws BadRequestException when the value is external, malformed, or too long.
- */
-function validateReturnPath(value: unknown): string | null {
-  if (value === undefined) {
-    return null;
-  }
-
-  if (
-    typeof value !== 'string' ||
-    value.length === 0 ||
-    value.length > 2_048 ||
-    !value.startsWith('/') ||
-    value.startsWith('//') ||
-    value.includes('\\')
-  ) {
-    throw new BadRequestException('Invalid return path.');
-  }
-
-  return value;
 }

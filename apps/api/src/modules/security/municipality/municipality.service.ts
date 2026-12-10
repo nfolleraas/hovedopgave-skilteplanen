@@ -11,6 +11,7 @@ import {
   type KeycloakConfig,
 } from '../../../config/keycloak.config.js';
 import { RefreshTokenService } from '../refresh-token/refresh-token.service.js';
+import { validateReturnPath } from '../return-path.utils.js';
 import { KeycloakProvider } from './keycloak.provider.js';
 import type {
   CompletedMunicipalityAuthentication,
@@ -147,30 +148,6 @@ export class MunicipalityService {
 
     return this.config;
   }
-}
-
-/**
- * Validates an optional same-origin return path.
- * @param value - The untrusted return path.
- * @returns The validated path or null.
- */
-function validateReturnPath(value: unknown): string | null {
-  if (value === undefined) {
-    return null;
-  }
-
-  if (
-    typeof value !== 'string' ||
-    value.length === 0 ||
-    value.length > 2_048 ||
-    !value.startsWith('/') ||
-    value.startsWith('//') ||
-    value.includes('\\')
-  ) {
-    throw new BadRequestException('Invalid return path.');
-  }
-
-  return value;
 }
 
 /**
