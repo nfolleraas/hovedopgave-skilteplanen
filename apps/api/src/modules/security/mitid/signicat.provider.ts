@@ -93,12 +93,6 @@ export class SignicatProvider {
     });
     const tokenResponse = await readJsonObject(response);
 
-    console.log('Signicat token response:', {
-      ...tokenResponse,
-      access_token: '[redacted]',
-      id_token: '[redacted]',
-    });
-
     const idToken = tokenResponse.id_token;
     const accessToken = tokenResponse.access_token;
 
@@ -181,8 +175,6 @@ export class SignicatProvider {
       signal: AbortSignal.timeout(5_000),
     });
     const userInfo = await readJsonObject(response);
-
-    console.log('Signicat UserInfo response:', userInfo);
 
     if (!response.ok || userInfo.sub !== expectedSubject) {
       throw new Error('Signicat UserInfo response is invalid.');
