@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { AddressService } from '../address/address.service.js';
@@ -110,6 +114,98 @@ describe('ApplicantsService', () => {
       transaction,
     );
   });
+
+  const businessApplicant: CreateApplicantDto = {
+    ...validApplicant,
+    type: 'business',
+    cvrNumber: '12345678',
+  };
+  const privateRegistration = {
+    applicantType: 'Private' as const,
+    externalIdentityKey: 'verified-mitid-key',
+    cvrNumber: null,
+  };
+  const businessRegistration = {
+    applicantType: 'Business' as const,
+    externalIdentityKey: 'verified-employee-key',
+    cvrNumber: '12345678',
+  };
+
+  it.each([
+    {
+      reason: 'an unavailable pending registration',
+      input: validApplicant,
+      registration: null,
+      error: UnauthorizedException,
+    },
+    {
+      reason: 'a business registration used for a private applicant',
+      input: validApplicant,
+      registration: businessRegistration,
+      error: BadRequestException,
+    },
+    {
+      reason: 'a private registration used for a business applicant',
+      input: businessApplicant,
+      registration: privateRegistration,
+      error: BadRequestException,
+    },
+    {
+      reason: 'a business registration without a CVR',
+      input: businessApplicant,
+      registration: { ...businessRegistration, cvrNumber: null },
+      error: BadRequestException,
+    },
+    {
+      reason: 'a business registration with an empty CVR',
+      input: businessApplicant,
+      registration: { ...businessRegistration, cvrNumber: '' },
+      error: BadRequestException,
+    },
+    {
+      reason: 'a submitted CVR that differs from the verified CVR',
+      input: { ...businessApplicant, cvrNumber: '87654321' },
+      registration: businessRegistration,
+      error: BadRequestException,
+    },
+    {
+      reason: 'a business applicant without a submitted CVR',
+      input: { ...businessApplicant, cvrNumber: undefined },
+      registration: businessRegistration,
+      error: BadRequestException,
+    },
+    {
+      reason: 'a private registration without a verified identity',
+      input: validApplicant,
+      registration: { ...privateRegistration, externalIdentityKey: null },
+      error: BadRequestException,
+    },
+    {
+      reason: 'a private registration with an empty verified identity',
+      input: validApplicant,
+      registration: { ...privateRegistration, externalIdentityKey: '' },
+      error: BadRequestException,
+    },
+  ])(
+    'rejects $reason before applicant creation',
+    /**
+     * Verifies registration invariant failures prevent address lookup and applicant writes.
+     * @param options - The applicant input, invalid registration, and expected exception.
+     * @returns A promise resolving when rejection and side-effect checks complete.
+     */
+    async ({ input, registration, error }): Promise<void> => {
+      repository.consumePendingRegistration.mockResolvedValueOnce(registration);
+
+      await expect(
+        service.createApplicant(input, 'pending-id'),
+      ).rejects.toBeInstanceOf(error);
+      expect(
+        repository.consumePendingRegistration,
+      ).toHaveBeenCalledExactlyOnceWith('pending-id', transaction);
+      expect(addressService.findMatchingForApplicant).not.toHaveBeenCalled();
+      expect(repository.createApplicant).not.toHaveBeenCalled();
+    },
+  );
 
   it('connects the address found in the registration transaction', async () => {
     const existing = { uuid: 'address-1' };
