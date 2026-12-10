@@ -3,10 +3,10 @@ import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { createAuthenticatedApplicant } from '../../../test/fixtures/authenticated-applicant.js';
 import { AppModule } from '../../app.module.js';
 import {
   ActorRole,
-  ApplicantType,
   ApplicationType,
   Status,
   TrafficChange,
@@ -24,6 +24,7 @@ const databaseUrl = process.env.TEST_DATABASE_URL;
 describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  let authenticated: Awaited<ReturnType<typeof createAuthenticatedApplicant>>;
   const run = randomUUID().slice(0, 8);
   const created = {
     caseNumbers: [] as string[],
@@ -73,7 +74,7 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
   /**
    * Creates a draft application with one actor, unless other values are given.
    * @param suffix - Text that makes the application's name unique
-   * @param options - Optional application type and status
+   * @param options - Optional application type, status and applicant owner
    * @returns The case number and the application's actor
    */
   async function createApplication(
@@ -81,20 +82,10 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
     {
       type = ApplicationType.ExcavationPermit,
       status = Status.Draft,
-    }: { type?: ApplicationType; status?: Status } = {},
+      applicantId = authenticated.applicantId,
+    }: { type?: ApplicationType; status?: Status; applicantId?: string } = {},
   ) {
     const caseNumber = randomUUID();
-    const applicant = await prisma.applicant.create({
-      data: {
-        name: `E2E ${run} ${suffix}`,
-        type: ApplicantType.Business,
-        phoneNumber: '12345678',
-        email: `${caseNumber.toLowerCase()}@example.com`,
-        mitIdKey: `e2e-${caseNumber}`,
-        address: { connect: { uuid: await createAddress() } },
-      },
-    });
-    created.applicantIds.push(applicant.uuid);
     await prisma.application.create({
       data: {
         caseNumber,
@@ -103,7 +94,7 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
         type,
         status,
         trafficChanges: [TrafficChange.SpeedLimitWorkZone],
-        applicant: { connect: { uuid: applicant.uuid } },
+        applicant: { connect: { uuid: applicantId } },
       },
     });
     created.caseNumbers.push(caseNumber);
@@ -124,7 +115,10 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
    * @returns The pending supertest request
    */
   function post(body: object) {
-    return request(app.getHttpServer()).post('/api/contact-persons').send(body);
+    return request(app.getHttpServer())
+      .post('/api/contact-persons')
+      .set('Cookie', authenticated.cookie)
+      .send(body);
   }
 
   beforeAll(async () => {
@@ -143,6 +137,7 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
     );
     await app.init();
     prisma = app.get(PrismaService);
+    authenticated = await createAuthenticatedApplicant(app);
   });
 
   afterAll(async () => {
@@ -157,7 +152,7 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
         },
       });
       for (const { applicant, actors } of applications) {
-        if (applicant) {
+        if (applicant && applicant.uuid !== authenticated.applicantId) {
           created.applicantIds.push(applicant.uuid);
           if (applicant.addressId) created.addressIds.push(applicant.addressId);
         }
@@ -180,8 +175,40 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
         where: { uuid: { in: created.addressIds } },
       });
     }
+    await authenticated?.cleanup();
     await app?.close();
     vi.unstubAllEnvs();
+  });
+
+  it('requires authentication for contact-person routes', async () => {
+    await request(app.getHttpServer())
+      .get('/api/contact-persons')
+      .query({ applicationId: randomUUID() })
+      .expect(401);
+  });
+
+  it("denies access to another applicant's contacts and application", async () => {
+    const other = await createAuthenticatedApplicant(app);
+    try {
+      const { caseNumber, actor } = await createApplication('other-owner', {
+        applicantId: other.applicantId,
+      });
+      await request(app.getHttpServer())
+        .get('/api/contact-persons')
+        .set('Cookie', authenticated.cookie)
+        .query({ applicationId: caseNumber })
+        .expect(404);
+      await post({
+        applicationId: caseNumber,
+        actorId: actor.uuid,
+        ...validContact,
+      }).expect(404);
+    } finally {
+      await prisma.actor.deleteMany({
+        where: { applications: { some: { applicantId: other.applicantId } } },
+      });
+      await other.cleanup();
+    }
   });
 
   it('creates, lists, updates and deletes a contact person (UC-031, UC-033, UC-032)', async () => {
@@ -201,6 +228,7 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
 
     const listResponse = await request(app.getHttpServer())
       .get('/api/contact-persons')
+      .set('Cookie', authenticated.cookie)
       .query({ applicationId: caseNumber })
       .expect(200);
     expect(listResponse.body).toEqual({
@@ -210,6 +238,7 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
 
     const updateResponse = await request(app.getHttpServer())
       .patch(`/api/contact-persons/${contact.uuid}`)
+      .set('Cookie', authenticated.cookie)
       .send({ name: 'Ny Kontakt', phoneNumber: '87654321' })
       .expect(200);
     expect(updateResponse.body).toMatchObject({
@@ -221,6 +250,7 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
     // The last contact person cannot be deleted (UC-032 F1).
     await request(app.getHttpServer())
       .delete(`/api/contact-persons/${contact.uuid}`)
+      .set('Cookie', authenticated.cookie)
       .expect(400)
       .expect(({ body }) => {
         expect(body.code).toBe('LAST_CONTACT_PERSON');
@@ -235,9 +265,11 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
     }).expect(201);
     await request(app.getHttpServer())
       .delete(`/api/contact-persons/${contact.uuid}`)
+      .set('Cookie', authenticated.cookie)
       .expect(204);
     await request(app.getHttpServer())
       .get(`/api/contact-persons/${contact.uuid}`)
+      .set('Cookie', authenticated.cookie)
       .expect(404)
       .expect(({ body }) => {
         expect(body.code).toBe('CONTACT_PERSON_NOT_FOUND');
@@ -265,6 +297,7 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
 
     const listResponse = await request(app.getHttpServer())
       .get('/api/contact-persons')
+      .set('Cookie', authenticated.cookie)
       .query({ applicationId: caseNumber })
       .expect(200);
     const actorIds = listResponse.body.contactPersons.map(
@@ -333,6 +366,7 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
   it('rejects a missing application', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/contact-persons')
+      .set('Cookie', authenticated.cookie)
       .query({ applicationId: randomUUID() })
       .expect(404);
     expect(response.body.code).toBe('APPLICATION_NOT_FOUND');
@@ -341,6 +375,7 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
   it('rejects a list request without an applicationId', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/contact-persons')
+      .set('Cookie', authenticated.cookie)
       .expect(400);
     expect(response.body.message).toEqual(['applicationId must be a UUID']);
   });
@@ -348,6 +383,7 @@ describe.skipIf(!databaseUrl)('/api/contact-persons (e2e)', () => {
   it('rejects a list request with an applicationId that is not a UUID', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/contact-persons')
+      .set('Cookie', authenticated.cookie)
       .query({ applicationId: 'DEV-GRAVE-1' })
       .expect(400);
     expect(response.body.message).toEqual(['applicationId must be a UUID']);

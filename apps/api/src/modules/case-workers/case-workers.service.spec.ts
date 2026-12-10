@@ -7,7 +7,7 @@ import { Test } from '@nestjs/testing';
 import { CaseWorkersRepository } from './case-workers.repository.js';
 import { CaseWorkersService } from './case-workers.service.js';
 
-const actorEmployeeNumber = 'DEMO001';
+const actorEmployeeNumber = 'ODENSE001';
 const municipalityId = 6;
 const details = {
   name: 'Anne Müller',

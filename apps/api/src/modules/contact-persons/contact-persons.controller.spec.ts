@@ -1,6 +1,7 @@
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { vi } from 'vitest';
+import { ROLE_POLICY } from '../security/authorization/require-roles.decorator.js';
 import { ContactPersonsController } from './contact-persons.controller.js';
 import { ContactPersonsService } from './contact-persons.service.js';
 import { CreateContactPersonDto } from './dto/create-contact-person.dto.js';
@@ -28,6 +29,12 @@ describe('ContactPersonsController', () => {
     }).compile();
 
     controller = module.get(ContactPersonsController);
+  });
+
+  it('permits applicants and case workers through the global role guard', () => {
+    expect(Reflect.getMetadata(ROLE_POLICY, ContactPersonsController)).toEqual({
+      actors: ['APPLICANT', 'CASE_WORKER'],
+    });
   });
 
   it('creates a contact person and returns the service result', async () => {

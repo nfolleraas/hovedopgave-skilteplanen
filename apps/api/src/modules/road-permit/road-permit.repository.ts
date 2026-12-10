@@ -22,13 +22,22 @@ const editableDraft = {
 
 @Injectable()
 export class RoadPermitRepository {
-  /** Receives the Prisma client that runs road-permit transactions. */
+  /**
+   * Receives the Prisma client that runs road-permit transactions.
+   * @param prisma - The shared database client.
+   * @returns The road-permit repository.
+   */
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Creates an application before its permit, applicant, or location details exist. */
-  async create() {
+  /**
+   * Creates a draft owned by the authenticated applicant.
+   * @param applicantId - The authenticated applicant identifier.
+   * @returns The created draft identifier and status.
+   */
+  create(applicantId: string) {
     return this.prisma.application.create({
       data: {
+        applicantId,
         title: '',
         applicantReference: '',
         type: ApplicationType.RoadUsePermit,
@@ -39,11 +48,21 @@ export class RoadPermitRepository {
     });
   }
 
-  /** Finalizes the draft and creates its linked records in one transaction. */
-  async submit(id: string, data: CreateRoadPermitData) {
+  /**
+   * Finalizes an owned draft and creates its linked records atomically.
+   * @param id - The draft case number.
+   * @param data - The validated permit and authenticated applicant linkage.
+   * @param scope - The current applicant ownership filter.
+   * @returns The submitted application identifier and status.
+   */
+  async submit(
+    id: string,
+    data: CreateRoadPermitData,
+    scope: Prisma.ApplicationWhereInput,
+  ) {
     return this.prisma.$transaction(async (prisma) => {
       const draft = await prisma.application.updateMany({
-        where: { ...editableDraft, caseNumber: id },
+        where: { AND: [scope, editableDraft, { caseNumber: id }] },
         data: { status: Status.InProgress },
       });
       if (!draft.count) {
@@ -75,7 +94,7 @@ export class RoadPermitRepository {
 
       const { roadUsePermit, ...applicationData } = data;
       const application = await prisma.application.update({
-        where: { caseNumber: id },
+        where: { caseNumber: id, AND: [scope] },
         data: {
           ...applicationData,
           roadPermitDraft: Prisma.DbNull,
@@ -93,10 +112,14 @@ export class RoadPermitRepository {
     });
   }
 
-  /** Lists draft summaries and identifies drafts that the road-permit form can open. */
-  async findAll() {
+  /**
+   * Lists only draft summaries within the caller's resource scope.
+   * @param scope - The current applicant ownership filter.
+   * @returns The accessible draft summaries.
+   */
+  async findAll(scope: Prisma.ApplicationWhereInput) {
     const drafts = await this.prisma.application.findMany({
-      where: { status: Status.Draft },
+      where: { AND: [scope, { status: Status.Draft }] },
       select: {
         caseNumber: true,
         title: true,
@@ -115,10 +138,15 @@ export class RoadPermitRepository {
     }));
   }
 
-  /** Returns the saved form snapshot for an editable draft. */
-  async findOne(id: string) {
+  /**
+   * Loads an editable draft within the caller's scope.
+   * @param id - The draft case number.
+   * @param scope - The current applicant ownership filter.
+   * @returns The saved draft snapshot.
+   */
+  async findOne(id: string, scope: Prisma.ApplicationWhereInput) {
     const draft = await this.prisma.application.findFirst({
-      where: { ...editableDraft, caseNumber: id },
+      where: { AND: [scope, editableDraft, { caseNumber: id }] },
       select: {
         caseNumber: true,
         type: true,
@@ -130,8 +158,18 @@ export class RoadPermitRepository {
     return draft;
   }
 
-  /** Stores unfinished form values only while the application is still a draft. */
-  async update(id: string, dto: UpdateRoadPermitDto) {
+  /**
+   * Stores unfinished form values only for an owned editable draft.
+   * @param id - The draft case number.
+   * @param dto - The validated unfinished form values.
+   * @param scope - The current applicant ownership filter.
+   * @returns The saved draft identifier and status.
+   */
+  async update(
+    id: string,
+    dto: UpdateRoadPermitDto,
+    scope: Prisma.ApplicationWhereInput,
+  ) {
     const {
       title,
       municipalityName,
@@ -141,7 +179,7 @@ export class RoadPermitRepository {
       roadMarking,
     } = dto;
     const draft = await this.prisma.application.updateMany({
-      where: { ...editableDraft, caseNumber: id },
+      where: { AND: [scope, editableDraft, { caseNumber: id }] },
       data: {
         title: title?.trim(),
         roadPermitDraft: {
@@ -162,7 +200,11 @@ export class RoadPermitRepository {
     return { caseNumber: id, status: Status.Draft };
   }
 
-  /** Returns placeholder text for removal by permit ID. */
+  /**
+   * Returns placeholder text for removal by permit ID.
+   * @param id - The permit identifier.
+   * @returns The placeholder removal message.
+   */
   remove(id: number) {
     return `This action removes a #${id} roadPermit`;
   }

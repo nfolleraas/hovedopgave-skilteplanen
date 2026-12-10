@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     globals: true,
+    setupFiles: ['./test/setup.ts'],
     root: './',
     include: ['**/*.spec.ts'],
     // Creating the first Nest testing module can take over 10s in the

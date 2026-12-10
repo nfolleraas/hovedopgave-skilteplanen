@@ -18,7 +18,7 @@ async function verifyCreation({ page }: { page: Page }): Promise<void> {
         await route.fulfill({
           json: [
             {
-              employeeNumber: 'DEMO001',
+              employeeNumber: 'ODENSE001',
               name: 'Demo Superbruger',
               email: 'superbruger@example.test',
               phoneNumber: '12345678',
@@ -57,7 +57,7 @@ async function verifyCreation({ page }: { page: Page }): Promise<void> {
   await skipLink.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
-  await expect(page.getByRole('table')).toContainText('DEMO001');
+  await expect(page.getByRole('table')).toContainText('ODENSE001');
 
   const create = page.getByRole('button', { name: 'Opret sagsbehandler' });
   await create.focus();

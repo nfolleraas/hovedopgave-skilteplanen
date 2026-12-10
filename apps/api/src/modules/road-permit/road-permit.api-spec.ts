@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { createAuthenticatedApplicant } from '../../../test/fixtures/authenticated-applicant.js';
 import { addContactPerson } from '../../../test/fixtures/contact-person.js';
 import { roadPermitSubmission } from '../../../test/fixtures/road-permit.js';
 import { AppModule } from '../../app.module.js';
@@ -15,6 +16,7 @@ const databaseUrl = process.env.DATABASE_URL;
 describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  let authenticated: Awaited<ReturnType<typeof createAuthenticatedApplicant>>;
 
   beforeAll(async () => {
     vi.stubEnv('DATABASE_URL', databaseUrl);
@@ -26,9 +28,11 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
     app.useGlobalPipes(createApiValidationPipe());
     await app.init();
     prisma = fixture.get(PrismaService);
+    authenticated = await createAuthenticatedApplicant(app);
   });
 
   afterAll(async () => {
+    await authenticated?.cleanup();
     await app?.close();
     vi.unstubAllEnvs();
   });
@@ -39,6 +43,7 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
       const path = '/api/road-permit/invalid-body';
       await request(app.getHttpServer())
         [method](method === 'post' ? `${path}/submit` : path)
+        .set('Cookie', authenticated.cookie)
         .send({ title: 42 })
         .expect(400)
         .expect(({ body }) => {
@@ -50,6 +55,7 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
   it('stores the road markings on submission and rejects a duplicate', async () => {
     const { body: draft } = await request(app.getHttpServer())
       .post('/api/road-permit')
+      .set('Cookie', authenticated.cookie)
       .send({})
       .expect(201);
     const { caseNumber } = draft;
@@ -58,6 +64,7 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
     const accessWays = 'Access from the south via the service road.';
     const dto = {
       ...roadPermitSubmission,
+      municipalityName: authenticated.municipalityName,
       roadMarking: {
         ...roadPermitSubmission.roadMarking,
         accessWays,
@@ -70,11 +77,13 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
     };
     await request(app.getHttpServer())
       .patch(path)
+      .set('Cookie', authenticated.cookie)
       .send({ roadMarking: dto.roadMarking })
       .expect(200);
     // Submission uses the areas already saved on the draft.
     await request(app.getHttpServer())
       .post('/api/areas')
+      .set('Cookie', authenticated.cookie)
       .send({
         applicationId: caseNumber,
         roadName: 'Adamsgade',
@@ -86,8 +95,14 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
       .expect(201);
 
     const submissions = await Promise.all([
-      request(app.getHttpServer()).post(`${path}/submit`).send(dto),
-      request(app.getHttpServer()).post(`${path}/submit`).send(dto),
+      request(app.getHttpServer())
+        .post(`${path}/submit`)
+        .set('Cookie', authenticated.cookie)
+        .send(dto),
+      request(app.getHttpServer())
+        .post(`${path}/submit`)
+        .set('Cookie', authenticated.cookie)
+        .send(dto),
     ]);
     expect(submissions.map(({ status }) => status).sort()).toEqual([201, 409]);
     expect(

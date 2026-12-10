@@ -80,7 +80,11 @@ Formaterne tjekkes ét sted, i reglerne ovenfor, så alle ugyldige felter
 returneres samlet som `CONTACT_PERSON_INVALID`. Webappen bruger de samme
 grænser.
 
-Alle fejl har formen `{ code, message }`.
+Kontaktpersonruterne kræver login som ansøger eller sagsbehandler og adgang
+til ansøgningen. Ved oprettelse kontrolleres også adgang til aktøren,
+herunder alle dens tilknyttede ansøgninger. Se [adgangskontrol](../api/authorization.md).
+
+Domænefejl har formen `{ code, message }`.
 
 ## Web
 
@@ -177,8 +181,6 @@ Slettes en aktør, sletter API'et også dens kontaktpersoner, og
 - Logning: UC-032 siger, at en sletning og en fejlet sletning logges. Der er
   ingen log-service endnu. Det er markeret med TODO i
   `contact-persons.service.ts`.
-- Der er ingen login-kontrol, så det tjekkes ikke, at ansøgeren ejer
-  ansøgningen.
 - UC-032-mockuppen viser en detaljevisning af én kontaktperson. Den er ikke
   bygget, fordi rækken i listen allerede viser alle oplysningerne, og »Slet«
   ligger på rækken.

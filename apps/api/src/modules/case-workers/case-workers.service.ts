@@ -14,7 +14,6 @@ import {
 import type { CreateCaseWorkerDto } from './dto/create-case-worker.dto.js';
 import type { UpdateCaseWorkerDto } from './dto/update-case-worker.dto.js';
 
-const unprovisionedPasswordHash = 'unprovisioned';
 const employeeNumberPattern = /^[a-zA-Z0-9]{1,10}$/;
 const namePattern = /^[\p{L}\p{M} '\u2019-]+$/u;
 const emailPattern =
@@ -160,8 +159,6 @@ export class CaseWorkersService {
     const result = await this.repository.create(actorEmployeeNumber, {
       employeeNumber,
       ...details,
-      // This marker is not a password hash and cannot be used to sign in.
-      passwordHash: unprovisionedPasswordHash,
       municipalityId,
     });
 

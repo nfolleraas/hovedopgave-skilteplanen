@@ -10,6 +10,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { AreasService } from './areas.service.js';
 import { CreateAreaDto } from './dto/create-area.dto.js';
 import { CreateAreasDto } from './dto/create-areas.dto.js';
@@ -30,6 +31,7 @@ export class AreasController {
    * @returns The created area
    */
   @Post()
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   create(@Body() createAreaDto: CreateAreaDto) {
     return this.areasService.create(createAreaDto);
   }
@@ -40,6 +42,7 @@ export class AreasController {
    * @returns The created areas
    */
   @Post('bulk')
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   createMany(@Body() createAreasDto: CreateAreasDto) {
     return this.areasService.createMany(createAreasDto);
   }
@@ -50,6 +53,7 @@ export class AreasController {
    * @returns The application and its areas
    */
   @Get()
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   findByApplication(@Query() query: FindAreasQueryDto) {
     return this.areasService.findByApplication(query.applicationId);
   }
@@ -60,6 +64,7 @@ export class AreasController {
    * @returns The area
    */
   @Get(':id')
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   findOne(@Param('id') id: string) {
     return this.areasService.findOne(id);
   }
@@ -71,6 +76,7 @@ export class AreasController {
    * @returns The updated area
    */
   @Patch(':id')
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   update(@Param('id') id: string, @Body() updateAreaDto: UpdateAreaDto) {
     return this.areasService.update(id, updateAreaDto);
   }
@@ -81,6 +87,7 @@ export class AreasController {
    * @returns A promise that resolves when the area is deleted
    */
   @Delete(':id')
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id') id: string) {
     return this.areasService.remove(id);

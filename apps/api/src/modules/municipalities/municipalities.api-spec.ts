@@ -148,7 +148,6 @@ function describeMunicipalitiesApi(): void {
         name: 'Test Superuser',
         email: `superuser-${marker}@example.test`,
         phoneNumber: '12345678',
-        passwordHash: 'unused',
         isSuperUser: true,
         municipalityId: created.id,
       },

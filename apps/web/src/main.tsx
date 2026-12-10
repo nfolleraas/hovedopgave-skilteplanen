@@ -1,9 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter, RouterProvider } from 'react-router';
+import {
+  createBrowserRouter,
+  type LoaderFunctionArgs,
+  RouterProvider,
+} from 'react-router';
 import App, { NotFoundPage, RouteErrorPage } from './app/App.js';
 import { Providers } from './app/providers.js';
-import { pageLoaders, pages } from './app/router.js';
+import { requireSession } from './app/require-session.js';
+import { pageLoaders, pages, routes } from './app/router.js';
 import { i18nReady } from './config/i18n.js';
 import './index.css';
 
@@ -21,17 +26,29 @@ const router = createBrowserRouter([
     children: [
       ...Object.entries(pages).map(
         /**
-         * Registers a page and its optional route loader.
-         * @param options - The route path and page component
-         * @returns The router configuration for the page
+         * Registers a page with session protection and its optional loader.
+         * @param options - The route path and page component.
+         * @returns The router configuration for the page.
          */
         ([path, Component]) => ({
           path,
           Component,
-          loader: pageLoaders[path],
+          loader:
+            path === routes.login
+              ? pageLoaders[path]
+              : /**
+                 * Verifies the session before running the page loader.
+                 * @param options - The router loader arguments.
+                 * @returns The page loader result or the verified session.
+                 */
+                async (options: LoaderFunctionArgs): Promise<unknown> => {
+                  const session = await requireSession(options);
+                  const pageLoader = pageLoaders[path];
+                  return pageLoader ? pageLoader(options) : session;
+                },
         }),
       ),
-      { path: '*', Component: NotFoundPage },
+      { path: '*', Component: NotFoundPage, loader: requireSession },
     ],
   },
 ]);

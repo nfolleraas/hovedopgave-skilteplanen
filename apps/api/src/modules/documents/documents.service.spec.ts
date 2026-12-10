@@ -1,7 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { createAuthorizationMock } from '../../../test/fixtures/authorization.js';
 import { DocumentType } from '../../generated/prisma/enums.js';
 import { R2Service } from '../r2/r2.service.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { DocumentsRepository } from './documents.repository.js';
 import { DocumentsService } from './documents.service.js';
 import { CreateDocumentDto } from './dto/create-document.dto.js';
@@ -32,6 +34,7 @@ describe('DocumentsService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: AuthorizationService, useValue: createAuthorizationMock() },
         DocumentsService,
         { provide: DocumentsRepository, useValue: repository },
         { provide: R2Service, useValue: r2Service },

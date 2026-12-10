@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { AddressService } from '../address/address.service.js';
@@ -10,6 +14,7 @@ describe('ApplicantsService', () => {
   const transaction = {} as Prisma.TransactionClient;
   const addressService = { findMatchingForApplicant: vi.fn() };
   const repository = {
+    consumePendingRegistration: vi.fn(),
     findActiveProfile: vi.fn(),
     updateActiveProfile: vi.fn(),
     withRegistrationTransaction: vi.fn(
@@ -40,6 +45,11 @@ describe('ApplicantsService', () => {
 
   beforeEach(() => {
     repository.createApplicant.mockClear();
+    repository.consumePendingRegistration.mockReset().mockResolvedValue({
+      applicantType: 'Private',
+      externalIdentityKey: 'verified-mitid-key',
+      cvrNumber: null,
+    });
     addressService.findMatchingForApplicant.mockReset().mockResolvedValue(null);
     repository.findActiveProfile.mockReset();
     repository.updateActiveProfile.mockReset();
@@ -61,9 +71,9 @@ describe('ApplicantsService', () => {
       type: 'Private',
     };
 
-    await expect(service.createApplicant(validApplicant)).resolves.toEqual(
-      createdApplicant,
-    );
+    await expect(
+      service.createApplicant(validApplicant, 'pending-id'),
+    ).resolves.toEqual(createdApplicant);
     expect(repository.createApplicant).toHaveBeenCalledWith(
       {
         name: validApplicant.name,
@@ -71,7 +81,7 @@ describe('ApplicantsService', () => {
         phoneNumber: validApplicant.phoneNumber,
         email: 'test@example.com',
         cvrNumber: null,
-        mitIdKey: null,
+        mitIdKey: 'verified-mitid-key',
         address: { create: validApplicant.address },
       },
       transaction,
@@ -85,7 +95,11 @@ describe('ApplicantsService', () => {
       cvrNumber: '12345678',
     };
 
-    await service.createApplicant(businessApplicant);
+    repository.consumePendingRegistration.mockResolvedValueOnce({
+      applicantType: 'Business',
+      cvrNumber: businessApplicant.cvrNumber,
+    });
+    await service.createApplicant(businessApplicant, 'pending-id');
 
     expect(repository.createApplicant).toHaveBeenCalledWith(
       {
@@ -101,11 +115,103 @@ describe('ApplicantsService', () => {
     );
   });
 
+  const businessApplicant: CreateApplicantDto = {
+    ...validApplicant,
+    type: 'business',
+    cvrNumber: '12345678',
+  };
+  const privateRegistration = {
+    applicantType: 'Private' as const,
+    externalIdentityKey: 'verified-mitid-key',
+    cvrNumber: null,
+  };
+  const businessRegistration = {
+    applicantType: 'Business' as const,
+    externalIdentityKey: 'verified-employee-key',
+    cvrNumber: '12345678',
+  };
+
+  it.each([
+    {
+      reason: 'an unavailable pending registration',
+      input: validApplicant,
+      registration: null,
+      error: UnauthorizedException,
+    },
+    {
+      reason: 'a business registration used for a private applicant',
+      input: validApplicant,
+      registration: businessRegistration,
+      error: BadRequestException,
+    },
+    {
+      reason: 'a private registration used for a business applicant',
+      input: businessApplicant,
+      registration: privateRegistration,
+      error: BadRequestException,
+    },
+    {
+      reason: 'a business registration without a CVR',
+      input: businessApplicant,
+      registration: { ...businessRegistration, cvrNumber: null },
+      error: BadRequestException,
+    },
+    {
+      reason: 'a business registration with an empty CVR',
+      input: businessApplicant,
+      registration: { ...businessRegistration, cvrNumber: '' },
+      error: BadRequestException,
+    },
+    {
+      reason: 'a submitted CVR that differs from the verified CVR',
+      input: { ...businessApplicant, cvrNumber: '87654321' },
+      registration: businessRegistration,
+      error: BadRequestException,
+    },
+    {
+      reason: 'a business applicant without a submitted CVR',
+      input: { ...businessApplicant, cvrNumber: undefined },
+      registration: businessRegistration,
+      error: BadRequestException,
+    },
+    {
+      reason: 'a private registration without a verified identity',
+      input: validApplicant,
+      registration: { ...privateRegistration, externalIdentityKey: null },
+      error: BadRequestException,
+    },
+    {
+      reason: 'a private registration with an empty verified identity',
+      input: validApplicant,
+      registration: { ...privateRegistration, externalIdentityKey: '' },
+      error: BadRequestException,
+    },
+  ])(
+    'rejects $reason before applicant creation',
+    /**
+     * Verifies registration invariant failures prevent address lookup and applicant writes.
+     * @param options - The applicant input, invalid registration, and expected exception.
+     * @returns A promise resolving when rejection and side-effect checks complete.
+     */
+    async ({ input, registration, error }): Promise<void> => {
+      repository.consumePendingRegistration.mockResolvedValueOnce(registration);
+
+      await expect(
+        service.createApplicant(input, 'pending-id'),
+      ).rejects.toBeInstanceOf(error);
+      expect(
+        repository.consumePendingRegistration,
+      ).toHaveBeenCalledExactlyOnceWith('pending-id', transaction);
+      expect(addressService.findMatchingForApplicant).not.toHaveBeenCalled();
+      expect(repository.createApplicant).not.toHaveBeenCalled();
+    },
+  );
+
   it('connects the address found in the registration transaction', async () => {
     const existing = { uuid: 'address-1' };
     addressService.findMatchingForApplicant.mockResolvedValue(existing);
 
-    await service.createApplicant(validApplicant);
+    await service.createApplicant(validApplicant, 'pending-id');
 
     expect(addressService.findMatchingForApplicant).toHaveBeenCalledWith(
       validApplicant.address,
@@ -121,13 +227,16 @@ describe('ApplicantsService', () => {
     const error = new Error('Database unavailable');
     repository.createApplicant.mockRejectedValueOnce(error);
 
-    await expect(service.createApplicant(validApplicant)).rejects.toThrow(
-      error,
-    );
+    await expect(
+      service.createApplicant(validApplicant, 'pending-id'),
+    ).rejects.toThrow(error);
   });
 
   it('omits CVR when creating a private applicant', async () => {
-    await service.createApplicant({ ...validApplicant, cvrNumber: '12345678' });
+    await service.createApplicant(
+      { ...validApplicant, cvrNumber: '12345678' },
+      'pending-id',
+    );
 
     expect(repository.createApplicant).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'Private', cvrNumber: null }),
@@ -144,7 +253,7 @@ describe('ApplicantsService', () => {
     );
 
     await expect(
-      service.createApplicant(validApplicant),
+      service.createApplicant(validApplicant, 'pending-id'),
     ).resolves.toBeUndefined();
   });
 
@@ -156,11 +265,11 @@ describe('ApplicantsService', () => {
       }),
     );
 
-    await expect(service.createApplicant(validApplicant)).rejects.toMatchObject(
-      {
-        status: 503,
-      },
-    );
+    await expect(
+      service.createApplicant(validApplicant, 'pending-id'),
+    ).rejects.toMatchObject({
+      status: 503,
+    });
   });
 
   describe('updating the development profile', () => {

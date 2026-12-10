@@ -10,11 +10,13 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { ContactPersonsService } from './contact-persons.service.js';
 import { CreateContactPersonDto } from './dto/create-contact-person.dto.js';
 import { FindContactPersonsQueryDto } from './dto/find-contact-persons-query.dto.js';
 import { UpdateContactPersonDto } from './dto/update-contact-person.dto.js';
 
+@RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER'] })
 @Controller('contact-persons')
 export class ContactPersonsController {
   constructor(private readonly contactPersonsService: ContactPersonsService) {}

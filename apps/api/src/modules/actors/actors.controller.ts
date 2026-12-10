@@ -10,10 +10,12 @@ import {
   Query,
 } from '@nestjs/common';
 import type { Actor } from '../../generated/prisma/client.js';
+import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { ActorsService } from './actors.service.js';
 import { CreateActorDto } from './dto/create-actor.dto.js';
 import { UpdateActorDto } from './dto/update-actor.dto.js';
 
+@RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER'] })
 @Controller('actors')
 export class ActorsController {
   constructor(private readonly actorsService: ActorsService) {}

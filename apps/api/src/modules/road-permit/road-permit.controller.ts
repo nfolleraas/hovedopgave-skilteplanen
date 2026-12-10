@@ -10,9 +10,11 @@ import {
   Post,
 } from '@nestjs/common';
 import { MaterialType } from '../../generated/prisma/enums.js';
+import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { RoadPermitService } from './road-permit.service.js';
 import { roadPermitTrafficChanges } from './road-permit-options.js';
 
+@RequireRoles({ actors: ['APPLICANT'] })
 @Controller('road-permit')
 export class RoadPermitController {
   /** Receives the road-permit service used by the HTTP handlers. */

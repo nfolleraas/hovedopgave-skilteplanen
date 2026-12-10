@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import type { Applicant } from '../../generated/prisma/client.js';
 import { AddressService } from '../address/address.service.js';
@@ -122,11 +123,13 @@ export class ApplicantsService {
 
   /**
    * Normalizes the registration and saves it when the applicant is new.
-   * @param data - Validated applicant and address fields
+   * @param data - Validated applicant and address fields.
+   * @param registrationId - The pending registration ID from the onboarding token.
    * @returns The created applicant, or undefined for a duplicate registration
    */
   async createApplicant(
     data: CreateApplicantDto,
+    registrationId: string,
   ): Promise<Applicant | undefined> {
     this.requireValidNameForType(data.name.trim(), data.type === 'business');
 
@@ -134,14 +137,47 @@ export class ApplicantsService {
 
     try {
       return await this.applicantsRepository.withRegistrationTransaction(
+        /**
+         * Consumes the verified registration and creates its applicant atomically.
+         * @param transaction - The open registration transaction.
+         * @returns The authenticated applicant created by the transaction.
+         */
         async (transaction) => {
+          const registration =
+            await this.applicantsRepository.consumePendingRegistration(
+              registrationId,
+              transaction,
+            );
+          if (!registration) {
+            throw new UnauthorizedException('Registration is unavailable.');
+          }
+
+          const isBusiness = data.type === 'business';
+          if (
+            isBusiness
+              ? registration.applicantType !== 'Business' ||
+                !registration.cvrNumber ||
+                registration.cvrNumber !== data.cvrNumber
+              : registration.applicantType !== 'Private' ||
+                !registration.externalIdentityKey
+          ) {
+            throw new BadRequestException(
+              'Applicant type or CVR does not match the verified MitID identity.',
+            );
+          }
+
           const existingAddress =
             await this.addressService.findMatchingForApplicant(
               address,
               transaction,
             );
           return this.applicantsRepository.createApplicant(
-            toApplicantCreateInput(data, address, existingAddress),
+            toApplicantCreateInput(
+              data,
+              address,
+              existingAddress,
+              registration,
+            ),
             transaction,
           );
         },
