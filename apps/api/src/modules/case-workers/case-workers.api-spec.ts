@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { type INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -64,7 +64,6 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
             name: 'Test Superuser',
             email: `superuser-${marker}@example.test`,
             phoneNumber: '12345678',
-            passwordHash: 'unused-test-fixture',
             isSuperUser: true,
           },
         },
@@ -172,7 +171,6 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       where: { employeeNumber: input.employeeNumber },
     });
     expect(saved).toMatchObject(created);
-    expect(saved.passwordHash).toBe('unprovisioned');
 
     await expect(
       service.create(actorEmployeeNumber, {
@@ -208,7 +206,6 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
         name: input.name,
         email: `rejected-${marker}@example.test`,
         phoneNumber: input.phoneNumber,
-        passwordHash: saved.passwordHash,
         isSuperUser: false,
         municipalityId: fixture.id,
       }),
@@ -300,7 +297,7 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
         await prisma.caseWorker.findUniqueOrThrow({
           where: { employeeNumber: input.employeeNumber },
         }),
-      ).toMatchObject({ ...secondUpdate, passwordHash: saved.passwordHash });
+      ).toMatchObject(secondUpdate);
     } finally {
       audit.mockRestore();
     }
@@ -317,6 +314,7 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
           create: {
             name: 'Test Applicant',
             type: ApplicantType.Private,
+            mitIdKey: randomUUID(),
             phoneNumber: '12345678',
             email: `applicant-${marker}@example.test`,
             address: {

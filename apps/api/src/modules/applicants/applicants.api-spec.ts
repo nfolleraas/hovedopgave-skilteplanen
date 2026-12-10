@@ -66,6 +66,7 @@ describe('Applicants API', () => {
       data: {
         name: 'Original name',
         type: 'Private',
+        mitIdKey: randomUUID(),
         phoneNumber: '12345678',
         email,
         address: {
