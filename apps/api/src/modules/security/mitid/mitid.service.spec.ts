@@ -142,13 +142,19 @@ describe('MitidService', () => {
    */
   it('returns a generic unavailable response when Signicat cannot start', async () => {
     // Arrange
-    signicat.createAuthorizationUrl.mockRejectedValue(new Error('network'));
+    const cause = new Error('network');
+    signicat.createAuthorizationUrl.mockRejectedValue(cause);
 
     // Act
     const result = service.startPrivate();
 
     // Assert
     await expect(result).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(result).rejects.toMatchObject({
+      cause,
+      response: { message: 'MitID authentication is unavailable.' },
+    });
+    await expect(result).rejects.not.toHaveProperty('response.cause');
   });
 
   /**
@@ -455,9 +461,8 @@ describe('MitidService', () => {
   it('returns a generic authentication error for invalid provider tokens', async () => {
     // Arrange
     transactions.consume.mockResolvedValue(storedTransaction());
-    signicat.completeAuthorization.mockRejectedValue(
-      new Error('nonce mismatch'),
-    );
+    const cause = new Error('nonce mismatch');
+    signicat.completeAuthorization.mockRejectedValue(cause);
 
     // Act
     const result = service.callback({
@@ -467,9 +472,12 @@ describe('MitidService', () => {
     });
 
     // Assert
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
     await expect(result).rejects.toMatchObject({
-      message: 'Invalid identity provider response.',
+      cause,
+      response: { message: 'Invalid identity provider response.' },
     });
+    await expect(result).rejects.not.toHaveProperty('response.cause');
   });
 });
 

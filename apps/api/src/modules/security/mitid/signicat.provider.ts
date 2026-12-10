@@ -291,8 +291,10 @@ async function readJsonObject(
 
   try {
     value = await response.json();
-  } catch {
-    throw new Error('Identity provider returned invalid JSON.');
+  } catch (error: unknown) {
+    throw new Error('Identity provider returned invalid JSON.', {
+      cause: error,
+    });
   }
 
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {

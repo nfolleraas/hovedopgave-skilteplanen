@@ -59,6 +59,30 @@ describe('SignicatProvider', () => {
     vi.unstubAllGlobals();
   });
 
+  it('preserves JSON parsing failures as the provider error cause', /**
+   * Verifies malformed provider JSON retains its original parsing failure.
+   * @returns A promise resolving when the error cause is checked.
+   */
+  async (): Promise<void> => {
+    const cause = new SyntaxError('Provider response parsing failed');
+    const response = new Response('invalid json');
+    vi.spyOn(response, 'json').mockRejectedValue(cause);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
+    const provider = new SignicatProvider(config);
+
+    const result = provider.createAuthorizationUrl({
+      loginType: 'PRIVATE_APPLICANT',
+      state: 'state',
+      nonce: 'nonce',
+      codeChallenge: 'challenge',
+    });
+
+    await expect(result).rejects.toMatchObject({
+      message: 'Identity provider returned invalid JSON.',
+      cause,
+    });
+  });
+
   /**
    * Builds server-controlled private and business authorization requests.
    * @returns A promise resolving after the assertions complete.

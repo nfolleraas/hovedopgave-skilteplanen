@@ -88,8 +88,10 @@ export class MitidService {
         transaction.pkceVerifier,
         transaction.nonceHash,
       );
-    } catch {
-      throw new UnauthorizedException('Invalid identity provider response.');
+    } catch (error: unknown) {
+      throw new UnauthorizedException('Invalid identity provider response.', {
+        cause: error,
+      });
     }
 
     if (transaction.loginType === 'PRIVATE_APPLICANT') {
@@ -251,9 +253,10 @@ export class MitidService {
         loginType,
         ...transaction,
       });
-    } catch {
+    } catch (error: unknown) {
       throw new ServiceUnavailableException(
         'MitID authentication is unavailable.',
+        { cause: error },
       );
     }
   }

@@ -137,13 +137,19 @@ describe('MunicipalityService', () => {
    */
   it('reports unavailable Keycloak', async () => {
     // Arrange
-    keycloak.createAuthorizationUrl.mockRejectedValue(new Error('network'));
+    const cause = new Error('network');
+    keycloak.createAuthorizationUrl.mockRejectedValue(cause);
 
     // Act
     const result = service.start();
 
     // Assert
     await expect(result).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(result).rejects.toMatchObject({
+      cause,
+      response: { message: 'Municipality authentication is unavailable.' },
+    });
+    await expect(result).rejects.not.toHaveProperty('response.cause');
   });
 
   /**
@@ -372,7 +378,8 @@ describe('MunicipalityService', () => {
    */
   it('hides token validation details', async () => {
     // Arrange
-    keycloak.completeAuthorization.mockRejectedValue(new Error('bad nonce'));
+    const cause = new Error('nonce mismatch');
+    keycloak.completeAuthorization.mockRejectedValue(cause);
 
     // Act
     const result = service.callback({
@@ -383,6 +390,11 @@ describe('MunicipalityService', () => {
 
     // Assert
     await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(result).rejects.toMatchObject({
+      cause,
+      response: { message: 'Invalid identity provider response.' },
+    });
+    await expect(result).rejects.not.toHaveProperty('response.cause');
   });
 });
 

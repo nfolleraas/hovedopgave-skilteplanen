@@ -52,9 +52,10 @@ export class MunicipalityService {
         selectedId,
       );
       return await provider.createAuthorizationUrl(transaction);
-    } catch {
+    } catch (error: unknown) {
       throw new ServiceUnavailableException(
         'Municipality authentication is unavailable.',
+        { cause: error },
       );
     }
   }
@@ -93,8 +94,10 @@ export class MunicipalityService {
           transaction.pkceVerifier,
           transaction.nonceHash,
         );
-    } catch {
-      throw new UnauthorizedException('Invalid identity provider response.');
+    } catch (error: unknown) {
+      throw new UnauthorizedException('Invalid identity provider response.', {
+        cause: error,
+      });
     }
 
     const requiredRole = this.enabledConfig().requiredRole;
