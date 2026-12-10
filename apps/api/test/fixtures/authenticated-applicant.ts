@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { PrismaService } from '../../src/modules/prisma/prisma.service.js';
 import { JwtService } from '../../src/modules/security/jwt/jwt.service.js';
@@ -11,11 +11,9 @@ import { JwtService } from '../../src/modules/security/jwt/jwt.service.js';
 export async function createAuthenticatedApplicant(app: INestApplication) {
   const prisma = app.get(PrismaService);
   const applicantId = randomUUID();
-  const municipalityId = -randomInt(200000, 2000000000);
   const municipalityName = `Test-${applicantId}`;
   const municipality = await prisma.municipality.create({
     data: {
-      id: municipalityId,
       name: municipalityName,
       region: 'Test',
       email: 'test@example.com',
@@ -30,6 +28,7 @@ export async function createAuthenticatedApplicant(app: INestApplication) {
       },
     },
   });
+  const municipalityId = municipality.id;
   await prisma.applicant.create({
     data: {
       uuid: applicantId,
