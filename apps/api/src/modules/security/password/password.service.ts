@@ -24,13 +24,14 @@ export class PasswordService {
    * Verifies a plaintext password against an existing Argon2id hash.
    * @param password - The plaintext password received over HTTPS.
    * @param passwordHash - The persisted Argon2id hash.
-   * @returns False when the password or stored hash is invalid.
+   * @returns Whether the password matches the persisted hash.
+   * @throws Error with the original cause when Argon2 verification fails.
    */
   async verify(password: string, passwordHash: string): Promise<boolean> {
     try {
       return await argon2.verify(passwordHash, password);
-    } catch {
-      return false;
+    } catch (error: unknown) {
+      throw new Error('Password verification failed.', { cause: error });
     }
   }
 }
