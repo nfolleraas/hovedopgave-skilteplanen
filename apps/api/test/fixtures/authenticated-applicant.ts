@@ -3,12 +3,22 @@ import type { INestApplication } from '@nestjs/common';
 import { PrismaService } from '../../src/modules/prisma/prisma.service.js';
 import { JwtService } from '../../src/modules/security/jwt/jwt.service.js';
 
+export interface AuthenticatedApplicantFixture {
+  applicantId: string;
+  municipalityId: number;
+  municipalityName: string;
+  cookie: string;
+  cleanup: () => Promise<void>;
+}
+
 /**
  * Creates an isolated applicant and municipality for authenticated database tests.
  * @param app - The initialized API application containing Prisma and JWT services.
  * @returns The fixture identifiers, signed cookie, and cleanup operation.
  */
-export async function createAuthenticatedApplicant(app: INestApplication) {
+export async function createAuthenticatedApplicant(
+  app: INestApplication,
+): Promise<AuthenticatedApplicantFixture> {
   const prisma = app.get(PrismaService);
   const applicantId = randomUUID();
   const municipalityName = `Test-${applicantId}`;
