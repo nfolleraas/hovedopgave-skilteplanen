@@ -29,22 +29,20 @@ export class AdminRepository {
    * @param ipAddress - The source IP address when available.
    * @returns A promise that resolves after the audit event is stored.
    */
-  recordLoginSuccess(
+  async recordLoginSuccess(
     administratorId: string,
     ipAddress?: string,
   ): Promise<void> {
-    return this.prisma.authAuditEvent
-      .create({
-        data: {
-          eventType: 'LOGIN_SUCCESS',
-          actor: 'ADMINISTRATOR',
-          principalId: administratorId,
-          provider: 'LOCAL',
-          success: true,
-          ...(ipAddress === undefined ? {} : { ipAddress }),
-        },
-      })
-      .then(() => undefined);
+    await this.prisma.authAuditEvent.create({
+      data: {
+        eventType: 'LOGIN_SUCCESS',
+        actor: 'ADMINISTRATOR',
+        principalId: administratorId,
+        provider: 'LOCAL',
+        success: true,
+        ...(ipAddress === undefined ? {} : { ipAddress }),
+      },
+    });
   }
 
   /**
@@ -54,24 +52,22 @@ export class AdminRepository {
    * @param reason - The safe failure category retained in audit metadata.
    * @returns A promise that resolves after the audit event is stored.
    */
-  recordLoginFailure(
+  async recordLoginFailure(
     administratorId: string | undefined,
     ipAddress: string | undefined,
     reason: 'invalid_credentials' | 'rate_limited',
   ): Promise<void> {
-    return this.prisma.authAuditEvent
-      .create({
-        data: {
-          eventType: 'LOGIN_FAILURE',
-          provider: 'LOCAL',
-          success: false,
-          metadata: { reason },
-          ...(administratorId === undefined
-            ? {}
-            : { actor: 'ADMINISTRATOR', principalId: administratorId }),
-          ...(ipAddress === undefined ? {} : { ipAddress }),
-        },
-      })
-      .then(() => undefined);
+    await this.prisma.authAuditEvent.create({
+      data: {
+        eventType: 'LOGIN_FAILURE',
+        provider: 'LOCAL',
+        success: false,
+        metadata: { reason },
+        ...(administratorId === undefined
+          ? {}
+          : { actor: 'ADMINISTRATOR', principalId: administratorId }),
+        ...(ipAddress === undefined ? {} : { ipAddress }),
+      },
+    });
   }
 }

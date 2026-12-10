@@ -21,26 +21,24 @@ export class MitidAuditRepository {
    * @param identity - The verified organization, employee, and provider subject.
    * @returns A promise that resolves after the audit event is stored.
    */
-  recordBusinessLoginSuccess(
+  async recordBusinessLoginSuccess(
     applicantId: string,
     identity: BusinessLoginAuditIdentity,
   ): Promise<void> {
-    return this.prisma.authAuditEvent
-      .create({
-        data: {
-          eventType: 'LOGIN_SUCCESS',
-          actor: 'APPLICANT',
-          principalId: applicantId,
-          provider: 'SIGNICAT',
-          success: true,
-          metadata: {
-            loginType: 'BUSINESS_APPLICANT',
-            cvrNumber: identity.organisationCvr,
-            employeeUuid: identity.employeeUuid,
-            providerSubject: identity.providerSubject,
-          },
+    await this.prisma.authAuditEvent.create({
+      data: {
+        eventType: 'LOGIN_SUCCESS',
+        actor: 'APPLICANT',
+        principalId: applicantId,
+        provider: 'SIGNICAT',
+        success: true,
+        metadata: {
+          loginType: 'BUSINESS_APPLICANT',
+          cvrNumber: identity.organisationCvr,
+          employeeUuid: identity.employeeUuid,
+          providerSubject: identity.providerSubject,
         },
-      })
-      .then(() => undefined);
+      },
+    });
   }
 }
