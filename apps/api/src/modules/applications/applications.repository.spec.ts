@@ -2,6 +2,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import {
   ApplicantType,
   ApplicationType,
+  Status,
   TrafficChange,
 } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -140,5 +141,82 @@ describe('ApplicationsRepository', () => {
 
     await expect(repository.get('CASE-123')).rejects.toBe(error);
     await expect(repository.getAll()).rejects.toBe(error);
+  });
+});
+
+describe('ApplicationsRepository review and decisions', () => {
+  const findMany = vi.fn();
+  const findUnique = vi.fn();
+  const updateMany = vi.fn();
+  const createAuditLog = vi.fn();
+  const tx = {
+    application: { updateMany },
+    auditLog: { create: createAuditLog },
+  };
+  let repository: ApplicationsRepository;
+
+  const write = {
+    caseNumber: 'CASE-123',
+    fromStatus: Status.InProgress,
+    decision: Status.Approved,
+    auditLog: { action: 'application.approved' },
+  } as const;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    repository = new ApplicationsRepository({
+      application: { findMany, findUnique },
+      $transaction: vi.fn(
+        /**
+         * Runs the callback with the fake transaction client.
+         * @param callback - The transaction body
+         * @returns The callback's result
+         */
+        (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
+      ),
+    } as unknown as PrismaService);
+  });
+
+  it('lists applications with any of the requested statuses', async () => {
+    findMany.mockResolvedValue([]);
+
+    await repository.findAllByStatuses([Status.InProgress, Status.Approved]);
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { status: { in: [Status.InProgress, Status.Approved] } },
+      }),
+    );
+  });
+
+  it('only loads contact persons on the reviewed application', async () => {
+    findUnique.mockResolvedValue(null);
+
+    await expect(repository.findDetails('CASE-123')).resolves.toBeNull();
+
+    const { select } = findUnique.mock.calls[0][0];
+    expect(select.actors.select.contactPersons.where).toEqual({
+      applicationId: 'CASE-123',
+    });
+  });
+
+  it('changes the status and writes the audit entry together', async () => {
+    updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(repository.decide(write)).resolves.toBe(true);
+    expect(updateMany).toHaveBeenCalledExactlyOnceWith({
+      where: { caseNumber: 'CASE-123', status: Status.InProgress },
+      data: { status: Status.Approved },
+    });
+    expect(createAuditLog).toHaveBeenCalledExactlyOnceWith({
+      data: write.auditLog,
+    });
+  });
+
+  it('writes nothing when the status changed in the meantime', async () => {
+    updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(repository.decide(write)).resolves.toBe(false);
+    expect(createAuditLog).not.toHaveBeenCalled();
   });
 });

@@ -1,45 +1,63 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-} from '@nestjs/common';
+import { Controller, Get, Param, Post } from '@nestjs/common';
 import { ApplicationsService } from './applications.service.js';
-import { CreateApplicationDto } from './dto/create-application.dto.js';
-import { UpdateApplicationDto } from './dto/update-application.dto.js';
+import type {
+  ApplicationDecisionResponse,
+  ApplicationDetailsResponse,
+  ApplicationSummaryResponse,
+} from './mappers/application.mapper.js';
 
+// TODO: Limit these routes to signed-in caseworkers when login exists.
 @Controller('applications')
 export class ApplicationsController {
+  /**
+   * Connects the caseworker review routes to the review service.
+   * @param applicationsService - The application review service
+   * @returns Nothing
+   */
   constructor(private readonly applicationsService: ApplicationsService) {}
 
-  @Post()
-  create(@Body() createApplicationDto: CreateApplicationDto): string {
-    return this.applicationsService.create(createApplicationDto);
-  }
-
+  /**
+   * Lists submitted, approved and rejected applications.
+   * @returns The submitted applications
+   */
   @Get()
-  findAll(): string {
-    return this.applicationsService.findAll();
+  findSubmitted(): Promise<ApplicationSummaryResponse[]> {
+    return this.applicationsService.findSubmitted();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string): string {
-    return this.applicationsService.findOne(+id);
+  /**
+   * Loads one submitted application for review.
+   * @param caseNumber - The application's case number
+   * @returns The application details
+   */
+  @Get(':caseNumber')
+  findOne(
+    @Param('caseNumber') caseNumber: string,
+  ): Promise<ApplicationDetailsResponse> {
+    return this.applicationsService.findOne(caseNumber);
   }
 
-  @Patch(':id')
-  update(
-    @Param('id') id: string,
-    @Body() updateApplicationDto: UpdateApplicationDto,
-  ): string {
-    return this.applicationsService.update(+id, updateApplicationDto);
+  /**
+   * Approves a submitted application.
+   * @param caseNumber - The application's case number
+   * @returns The application's new status
+   */
+  @Post(':caseNumber/approve')
+  approve(
+    @Param('caseNumber') caseNumber: string,
+  ): Promise<ApplicationDecisionResponse> {
+    return this.applicationsService.approve(caseNumber);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string): string {
-    return this.applicationsService.remove(+id);
+  /**
+   * Rejects a submitted application.
+   * @param caseNumber - The application's case number
+   * @returns The application's new status
+   */
+  @Post(':caseNumber/reject')
+  reject(
+    @Param('caseNumber') caseNumber: string,
+  ): Promise<ApplicationDecisionResponse> {
+    return this.applicationsService.reject(caseNumber);
   }
 }

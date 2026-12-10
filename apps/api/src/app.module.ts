@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ActorsModule } from './modules/actors/actors.module.js';
 import { ApplicantsModule } from './modules/applicants/applicants.module.js';
+import { ApplicationsModule } from './modules/applications/applications.module.js';
 import { AreasModule } from './modules/areas/areas.module.js';
 import { CaseWorkersModule } from './modules/case-workers/case-workers.module.js';
 import { ContactPersonsModule } from './modules/contact-persons/contact-persons.module.js';
@@ -21,6 +22,7 @@ import { SignPlansModule } from './modules/sign-plans/sign-plans.module.js';
     CaseWorkersModule,
     MunicipalitiesModule,
     ApplicantsModule,
+    ApplicationsModule,
     ContactPersonsModule,
     RoadPermitModule,
     R2Module,
