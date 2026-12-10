@@ -35,7 +35,7 @@ export async function createAuthenticatedApplicant(app: INestApplication) {
       name: 'Test applicant',
       type: 'Private',
       mitIdKey: applicantId,
-      email: 'test@example.com',
+      email: `test-${applicantId}@example.com`,
       phoneNumber: '12345678',
     },
   });
