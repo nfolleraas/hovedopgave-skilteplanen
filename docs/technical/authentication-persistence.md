@@ -81,6 +81,60 @@ The database migration normalizes existing administrator e-mail addresses
 before creating the unique index. Application code must continue to normalize
 new e-mail input before storing or looking it up.
 
+### Staged migration of existing applicants
+
+`20261116130000_authentication_identity_constraints` adds
+`Applicant_identity_by_type_check` with `NOT VALID`. PostgreSQL retains
+existing applicants without checking their identities during installation,
+while enforcing the rule on every inserted or updated applicant. Even an
+unrelated profile update to a legacy applicant must satisfy the identity rule.
+The unique identity indexes still apply to all existing rows; resolve any
+conflicting keys before deploying.
+
+For disposable development databases, reset and reseed using
+`bun run --cwd apps/api db:reset` from the repository root. This deletes local
+data and recreates the edited migration. An already-applied copy of the
+migration is not changed by `db:deploy`.
+
+When retaining existing applicants, complete these stages:
+
+1. Apply the staged constraint without validating the legacy rows.
+2. Find applicants that still violate the identity rule:
+
+   ```sql
+   SELECT "uuid", "type"
+   FROM "Applicant"
+   WHERE NOT (
+       ("type" = 'Private' AND "mitIdKey" IS NOT NULL AND "cvrNumber" IS NULL)
+       OR
+       ("type" = 'Business' AND "mitIdKey" IS NULL AND "cvrNumber" IS NOT NULL)
+   );
+   ```
+
+3. Establish each legacy applicant's ownership through an independently
+   verified identity-linking process. For private applicants, use the stable
+   MitID UUID from a verified provider response. For businesses, use the
+   verified organization CVR. Never infer ownership from a matching e-mail
+   address or name, or invent an identity key. Provider verification alone
+   does not establish ownership of an existing applicant record.
+4. Update the existing applicant by its `uuid`, preserving its relationships.
+   Set the verified identity and clear the incompatible identity field in the
+   same update. Do not delete and recreate the applicant. Leave unresolved
+   records intact and defer validation until ownership can be established.
+   The current login flow does not automatically link legacy applicants;
+   complete this controlled reconciliation before affected users onboard
+   again, to avoid duplicate accounts or e-mail uniqueness conflicts.
+5. Once the query returns no rows, validate the constraint explicitly:
+
+   ```sql
+   ALTER TABLE "Applicant"
+   VALIDATE CONSTRAINT "Applicant_identity_by_type_check";
+   ```
+
+Validation is deliberately outside the automatic migration sequence so a
+deployment cannot validate before verified identity reconciliation finishes.
+PostgreSQL rejects validation while any violating row remains.
+
 ## Refresh-token rotation
 
 `RefreshToken` stores the hash of an opaque refresh-token value. The record
