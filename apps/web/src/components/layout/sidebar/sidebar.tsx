@@ -21,7 +21,10 @@ export default function AdminSidebar({
   const menuItems = [
     { label: t('admin.overview'), path: '/admin' },
     { label: t('municipality.create.title'), path: '/admin/kommuner/opret' },
-    { label: t('admin.users'), path: '/admin/brugere' },
+    {
+      label: t('admin.createAdministrator.title'),
+      path: '/admin/brugere/opret',
+    },
     { label: t('admin.caseworkers'), path: '/admin/sagsbehandlere' },
     { label: t('navigation.settings'), path: '/admin/indstillinger' },
   ];

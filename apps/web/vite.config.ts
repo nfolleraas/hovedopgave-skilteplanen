@@ -26,6 +26,10 @@ export default defineConfig(() => {
           target: apiTarget,
           changeOrigin: false,
         },
+        '^/api/administrators$': {
+          target: apiTarget,
+          changeOrigin: false,
+        },
         '/api': apiTarget,
         '/swagger': apiTarget,
       },
