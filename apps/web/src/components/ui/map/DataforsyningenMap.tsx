@@ -151,6 +151,8 @@ export function DataforsyningenMap({
   const [layersAnchor, setLayersAnchor] = useState<HTMLButtonElement | null>(
     null,
   );
+  const { layer: searchedRoadLayer, status: searchedRoadStatus } =
+    useSearchedRoad(mapRef, searchedRoad);
   const {
     drawingRoad,
     cancelDrawnRoad,
@@ -161,9 +163,7 @@ export function DataforsyningenMap({
     redrawRoad,
     setDrawingRoad,
     status: roadSelectionStatus,
-  } = useRoadSelection(mapRef);
-  const { layer: searchedRoadLayer, status: searchedRoadStatus } =
-    useSearchedRoad(mapRef, searchedRoad);
+  } = useRoadSelection(mapRef, searchedRoadLayer.getSource());
   const layersOpen = Boolean(layersAnchor);
   const { layerCatalog, retry: retryLayerCatalog } =
     useMapLayerCatalog(layersOpen);
@@ -498,9 +498,7 @@ export function DataforsyningenMap({
           aria-describedby={helpId}
           aria-label={t('permit.map.title')}
           hidden={!token}
-          onPointerDown={(event) => {
-            event.currentTarget.focus({ preventScroll: true });
-          }}
+          onMouseOver={(e) => e.currentTarget.focus({ preventScroll: true })}
           ref={targetRef}
           role="region"
           sx={{

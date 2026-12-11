@@ -1,5 +1,6 @@
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   MenuItem,
@@ -12,7 +13,11 @@ import type { ReactElement } from 'react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VerifiedAddress } from '../../api/addresses.api.js';
-import { lookupCompany } from '../../api/companies.api.js';
+import {
+  type CompanySuggestion,
+  lookupCompany,
+  searchCompanies,
+} from '../../api/companies.api.js';
 import { AddressSearch } from '../../components/ui/address-search/address-search.js';
 import { CvrLookup } from '../../components/ui/cvr-lookup/cvr-lookup.js';
 import { reportError } from '../../lib/report-error.js';
@@ -77,6 +82,27 @@ export function ActorForm({
   const isMounted = useRef(false);
   const roleInput = useRef<{ focus: () => void } | null>(null);
 
+  const [query, setQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<CompanySuggestion[]>([]);
+  const [searchFailed, setSearchFailed] = useState(false);
+
+  useEffect(() => {
+    if (!query || values.role === ActorRole.Private) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const matches = await searchCompanies(query, controller.signal);
+        if (!controller.signal.aborted) setSuggestions(matches);
+      } catch {
+        if (!controller.signal.aborted) setSearchFailed(true);
+      }
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, values.role]);
+
   useEffect(() => {
     isMounted.current = true;
     return () => {
@@ -90,6 +116,9 @@ export function ActorForm({
     value: string,
   ): void {
     if (field === 'cvrNumber' || field === 'role') {
+      setQuery('');
+      setSuggestions([]);
+      setSearchFailed(false);
       companyController.current?.abort();
       setLookingUpCompany(false);
       setCompanyError(undefined);
@@ -99,9 +128,15 @@ export function ActorForm({
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
-  async function confirmCvr(): Promise<void> {
+  /**
+   * Fills the actor form from a selected or manually entered CVR number.
+   * @param cvrNumber - The company identifier to resolve
+   * @returns A promise that settles after the lookup
+   */
+  async function confirmCvr(
+    cvrNumber = values.cvrNumber.trim(),
+  ): Promise<void> {
     if (saving || lookingUpCompany || values.role === ActorRole.Private) return;
-    const cvrNumber = values.cvrNumber.trim();
     if (!/^\d{8}$/.test(cvrNumber)) {
       setErrors((current) => ({
         ...current,
@@ -255,7 +290,7 @@ export function ActorForm({
         }
         onChange={(event) => change(name, event.target.value)}
         placeholder={placeholder}
-        required
+        required={name !== 'department'}
         size="small"
         slotProps={{
           htmlInput: digits
@@ -296,45 +331,122 @@ export function ActorForm({
             {saveError}
           </Alert>
         )}
-        <TextField
-          disabled={saving || Boolean(initialActor)}
-          error={Boolean(errors.role)}
-          fullWidth
-          helperText={errors.role}
-          inputRef={roleInput}
-          label={t('actors.role')}
-          name="role"
-          onChange={(event) => change('role', event.target.value)}
-          required
-          select
-          size="small"
-          sx={{ maxWidth: 320, mb: 3 }}
-          value={values.role}
+        <Box
+          sx={{
+            display: 'grid',
+            gap: 3,
+            alignItems: 'start',
+            gridTemplateColumns: {
+              xs: 'minmax(0, 1fr)',
+              sm: 'repeat(2, minmax(0, 1fr))',
+            },
+          }}
         >
-          {actorRoles
-            .filter((role) => {
-              if (role === ActorRole.Supplier) {
-                return applicationType === 'RoadUsePermitEvent';
-              }
-              if (role === ActorRole.NetworkOperator) {
+          <TextField
+            disabled={saving || Boolean(initialActor)}
+            error={Boolean(errors.role)}
+            fullWidth
+            helperText={errors.role}
+            inputRef={roleInput}
+            label={t('actors.role')}
+            name="role"
+            onChange={(event) => change('role', event.target.value)}
+            required
+            select
+            size="small"
+            sx={{
+              gridColumn: '1 / -1',
+              maxWidth: 320,
+            }}
+            value={values.role}
+          >
+            {actorRoles
+              .filter((role) => {
+                if (role === ActorRole.Supplier) {
+                  return applicationType === 'RoadUsePermitEvent';
+                }
+                if (role === ActorRole.NetworkOperator) {
+                  return (
+                    applicationType !== 'RoadUsePermit' &&
+                    applicationType !== 'RoadUsePermitEvent'
+                  );
+                }
                 return (
-                  applicationType !== 'RoadUsePermit' &&
+                  role !== ActorRole.Contractor ||
                   applicationType !== 'RoadUsePermitEvent'
                 );
-              }
-              return (
-                role !== ActorRole.Contractor ||
-                applicationType !== 'RoadUsePermitEvent'
-              );
-            })
-            .map((role) => (
-              <MenuItem key={role} value={role}>
-                {roleLabels[role]}
-              </MenuItem>
-            ))}
-        </TextField>
-        {values.role !== ActorRole.Private && (
-          <Box sx={{ maxWidth: 520, mb: 3 }}>
+              })
+              .map((role) => (
+                <MenuItem key={role} value={role}>
+                  {roleLabels[role]}
+                </MenuItem>
+              ))}
+          </TextField>
+          {companyNotice && (
+            <Alert
+              closeText="Luk"
+              onClose={() => setCompanyNotice(undefined)}
+              severity="info"
+              sx={{ gridColumn: '1 / -1' }}
+            >
+              {companyNotice}
+            </Alert>
+          )}
+          {values.role !== ActorRole.Private && (
+            <Box sx={{ gridColumn: '1' }}>
+              <Autocomplete<CompanySuggestion, false, false, true>
+                disabled={saving || lookingUpCompany}
+                filterOptions={(options) => options}
+                freeSolo
+                getOptionKey={(option) =>
+                  typeof option === 'string' ? option : option.cvrNumber
+                }
+                getOptionLabel={(option) =>
+                  typeof option === 'string' ? option : option.name
+                }
+                inputValue={values.name}
+                onChange={(_, option) => {
+                  if (!option || typeof option === 'string') return;
+                  change('name', option.name);
+                  change('cvrNumber', option.cvrNumber);
+                  void confirmCvr(option.cvrNumber);
+                }}
+                onInputChange={(_, name, reason) => {
+                  if (reason !== 'input' && reason !== 'clear') return;
+                  change('name', name);
+                  setQuery(name.trim());
+                  setSuggestions([]);
+                  setSearchFailed(false);
+                }}
+                options={suggestions}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    error={Boolean(errors.name)}
+                    helperText={
+                      errors.name ??
+                      (searchFailed
+                        ? 'Virksomhedssøgningen mislykkedes. Prøv igen eller indtast CVR-nummeret.'
+                        : undefined)
+                    }
+                    label="Navn"
+                    name="name"
+                    placeholder="Virksomhedens navn"
+                    required
+                  />
+                )}
+                renderOption={({ key, ...props }, option) => (
+                  <li key={key} {...props}>
+                    {option.name} · {option.cvrNumber}
+                  </li>
+                )}
+                size="small"
+              />
+            </Box>
+          )}
+          {values.role === ActorRole.Private ? (
+            field('name', 'Navn', 'Fulde navn')
+          ) : (
             <CvrLookup
               disabled={saving}
               error={errors.cvrNumber}
@@ -343,47 +455,26 @@ export function ActorForm({
               onConfirm={() => void confirmCvr()}
               value={values.cvrNumber}
             />
-          </Box>
-        )}
-        {companyError && (
-          <Alert
-            closeText="Luk"
-            onClose={() => setCompanyError(undefined)}
-            severity="error"
-            sx={{ mb: 3 }}
-          >
-            {companyError}
-          </Alert>
-        )}
-        {companyNotice && (
-          <Alert
-            closeText="Luk"
-            onClose={() => setCompanyNotice(undefined)}
-            severity="info"
-            sx={{ mb: 3 }}
-          >
-            {companyNotice}
-          </Alert>
-        )}
-        <Box
-          sx={{
-            display: 'grid',
-            gap: 3,
-            gridTemplateColumns: {
-              xs: 'minmax(0, 1fr)',
-              sm: 'repeat(2, minmax(0, 1fr))',
-            },
-          }}
-        >
-          {field(
-            'name',
-            'Navn',
-            values.role && values.role !== ActorRole.Private
-              ? 'Virksomhedens navn'
-              : 'Fulde navn',
           )}
-          {field('phoneNumber', 'Telefonnummer')}
+          {companyError && (
+            <Alert
+              closeText="Luk"
+              onClose={() => setCompanyError(undefined)}
+              severity="error"
+              sx={{ gridColumn: '1 / -1' }}
+            >
+              {companyError}
+            </Alert>
+          )}
+          <Box
+            sx={{
+              gridColumn: values.role === ActorRole.Private ? 'auto' : '1',
+            }}
+          >
+            {field('phoneNumber', 'Telefonnummer')}
+          </Box>
           {field('email', 'E-mail', 'E-mailadresse')}
+          {values.role !== ActorRole.Private && field('department', 'Afdeling')}
           <AddressSearch
             disabled={saving || lookingUpCompany}
             error={errors.address}
@@ -392,7 +483,6 @@ export function ActorForm({
             key={addressVersion}
             onChange={changeAddress}
           />
-          {values.role !== ActorRole.Private && field('department', 'Afdeling')}
         </Box>
       </Box>
       <Stack

@@ -1,8 +1,10 @@
 import { type Coordinate, squaredDistance } from 'ol/coordinate.js';
 import type { Extent } from 'ol/extent.js';
-import { buffer } from 'ol/extent.js';
+import { boundingExtent, buffer } from 'ol/extent.js';
 import type Feature from 'ol/Feature.js';
 import GeoJSON from 'ol/format/GeoJSON.js';
+import LineString from 'ol/geom/LineString.js';
+import { snapRoadLine } from './snapRoadLine';
 
 export const roadReferenceLayerName = 'vrd:vrd_couplings';
 export const roadDataAttribution =
@@ -12,16 +14,17 @@ type RoadCodes = { municipality: string; road: string };
 
 /** Extracts usable municipality and road codes from a road feature. */
 export function getRoadCodes(feature: Feature): RoadCodes | undefined {
-  const municipality = feature.get('vejgeometrikommunekode');
-  const road = feature.get('vejgeometrivejkode');
+  const municipality = String(feature.get('vejgeometrikommunekode')).trim();
+  const road = String(feature.get('vejgeometrivejkode')).trim();
   if (
-    typeof municipality === 'string' &&
-    /^\d{4}$/.test(municipality) &&
-    typeof road === 'string' &&
-    /^\d{4}$/.test(road) &&
-    road !== '0000'
+    /^\d{1,4}$/.test(municipality) &&
+    /^\d{1,4}$/.test(road) &&
+    Number(road) > 0
   ) {
-    return { municipality, road };
+    return {
+      municipality: municipality.padStart(4, '0'),
+      road: road.padStart(4, '0'),
+    };
   }
 }
 
@@ -42,7 +45,7 @@ export async function readRoads(
     typeNames: roadReferenceLayerName,
     srsName: projection,
     outputFormat: 'application/json',
-    count: codes ? '500' : '50',
+    count: '500',
   });
   if (codes) {
     params.set(
@@ -74,33 +77,55 @@ export async function readRoads(
     });
 }
 
-/** Returns the road whose geometry is closest to the selected point within the given radius. */
-export async function findNearestRoad(
-  coordinate: Coordinate,
+/**
+ * Matches the drawing to a connected official road using offsets along its length.
+ * @param start - First drawing point.
+ * @param end - Last drawing point.
+ * @param radius - Maximum endpoint offset in map units.
+ * @param projection - Map coordinate system.
+ * @param signal - Caller cancellation.
+ * @param highlighted - Locally available official road features.
+ * @returns The matched road feature and snapped stretch, when found.
+ */
+export async function findDrawnRoad(
+  start: Coordinate,
+  end: Coordinate,
   radius: number,
   projection: string,
   signal: AbortSignal,
+  highlighted: Feature[],
 ) {
-  const [x, y] = coordinate;
-  const roads = await readRoads(
-    buffer([x, y, x, y], radius),
-    projection,
-    signal,
-  );
-  let nearestRoad: Feature | undefined;
-  let nearestDistance = radius ** 2;
-  for (const road of roads) {
-    const geometry = road.getGeometry();
-    if (!geometry) continue;
+  const extent = buffer(boundingExtent([start, end]), radius * 2);
+  const roads = await readRoads(extent, projection, signal).catch((error) => {
+    if (signal.aborted || !highlighted.length) throw error;
+    return [];
+  });
+  const groups = new Map<string | Feature, Feature[]>();
+  for (const feature of [...highlighted, ...roads]) {
+    const codes = getRoadCodes(feature);
+    const key = codes ? codes.municipality + codes.road : feature;
+    const group = groups.get(key);
+    if (group) group.push(feature);
+    else groups.set(key, [feature]);
+  }
 
-    const distance = squaredDistance(
-      coordinate,
-      geometry.getClosestPoint(coordinate),
-    );
-    if (distance < nearestDistance) {
-      nearestRoad = road;
-      nearestDistance = distance;
+  const drawing = new LineString([start, end]);
+  let best: { road: Feature; line: LineString } | undefined;
+  let bestScore = Infinity;
+  for (const group of groups.values()) {
+    const line = snapRoadLine(group, start, end, radius);
+    if (!line) continue;
+    let score = 0;
+    for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+      score += squaredDistance(
+        drawing.getCoordinateAt(fraction),
+        line.getCoordinateAt(fraction),
+      );
+    }
+    if (score < bestScore) {
+      bestScore = score;
+      best = { road: group[0], line };
     }
   }
-  return nearestRoad;
+  return best;
 }

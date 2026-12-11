@@ -1,5 +1,4 @@
-import { type Coordinate, squaredDistance } from 'ol/coordinate.js';
-import { boundingExtent, buffer } from 'ol/extent.js';
+import type { Coordinate } from 'ol/coordinate.js';
 import Feature from 'ol/Feature.js';
 import LineString from 'ol/geom/LineString.js';
 import VectorLayer from 'ol/layer/Vector.js';
@@ -17,16 +16,11 @@ import {
 } from 'react';
 import type { RoadLocation } from '../../../utils/validateRoadLocation';
 import { findRoadRange } from './findRoadRange';
-import {
-  findNearestRoad,
-  getRoadCodes,
-  readRoads,
-  roadDataAttribution,
-} from './roadData';
-import { snapRoadLine } from './snapRoadLine';
+import { findDrawnRoad, roadDataAttribution } from './roadData';
 
 const hitTolerance = 10;
-const maxRadius = 60;
+const minRadius = 8;
+const maxRadius = 100;
 const sketchStyle = new Style({
   stroke: new Stroke({ color: '#1562AD', width: 3, lineDash: [8, 5] }),
 });
@@ -40,8 +34,16 @@ type RoadSelectionStatus =
   | 'noPath'
   | 'drawn';
 
-/** Manages road drawing, address lookup, and the map layer for draft and confirmed geometry. */
-export function useRoadSelection(mapRef: RefObject<OpenLayersMap | null>) {
+/**
+ * Manages drawing and address lookup for selected road stretches.
+ * @param mapRef - The map receiving drawing input.
+ * @param searchedRoads - The geometry of the highlighted search result.
+ * @returns Drawing controls, selection state and the road layer.
+ */
+export function useRoadSelection(
+  mapRef: RefObject<OpenLayersMap | null>,
+  searchedRoads: VectorSource<Feature> | null,
+) {
   const requestRef = useRef<AbortController>(null);
   const [drawingRoad, setDrawing] = useState(false);
   const [hasSelection, setHasSelection] = useState(false);
@@ -122,7 +124,7 @@ export function useRoadSelection(mapRef: RefObject<OpenLayersMap | null>) {
   useEffect(() => {
     const map = mapRef.current;
     const target = map?.getTargetElement();
-    if (!drawingRoad || !map || !target) return;
+    if (!drawingRoad || !map || !target) return () => undefined;
     const view = map.getView();
     const projection = view.getProjection().getCode();
     const source = layer.getSource();
@@ -138,37 +140,24 @@ export function useRoadSelection(mapRef: RefObject<OpenLayersMap | null>) {
       setStatus('loading');
       let awaitingConfirmation = false;
       try {
-        const road = await findNearestRoad(
+        const tolerance = Math.min(
+          maxRadius,
+          Math.max(radius, (view.getResolution() ?? 0) * 48),
+        );
+        const match = await findDrawnRoad(
           start,
-          radius,
+          end,
+          tolerance,
           projection,
           request.signal,
+          searchedRoads?.getFeatures() ?? [],
         );
         if (request.signal.aborted) return;
-        if (!road) {
+        if (!match) {
           setStatus('noRoad');
           return;
         }
-        const codes = getRoadCodes(road);
-        const margin = Math.max(
-          radius * 2,
-          Math.sqrt(squaredDistance(start, end)) / 2,
-        );
-        const roads = codes
-          ? await readRoads(
-              buffer(boundingExtent([start, end]), margin),
-              projection,
-              request.signal,
-              codes,
-            )
-          : [road];
-        if (request.signal.aborted) return;
-        const line = snapRoadLine(roads, start, end, radius);
-        if (!line) {
-          setStatus('noPath');
-          return;
-        }
-
+        const { road, line } = match;
         const location = await findRoadRange(
           road,
           line,
@@ -204,7 +193,7 @@ export function useRoadSelection(mapRef: RefObject<OpenLayersMap | null>) {
     /** Starts the sketch on the first point and resolves the road stretch on the second. */
     function handlePoint(coordinate: Coordinate) {
       const resolution = view.getResolution() ?? Infinity;
-      const radius = resolution * hitTolerance;
+      const radius = Math.max(minRadius, resolution * hitTolerance);
       if (requestRef.current) return;
       if (radius > maxRadius) {
         setStatus('zoomIn');
@@ -265,7 +254,15 @@ export function useRoadSelection(mapRef: RefObject<OpenLayersMap | null>) {
       map.un('moveend', handleMoveEnd);
       target.removeEventListener('keydown', handleKeyDown);
     };
-  }, [drawingRoad, layer, mapRef, resetSketch, setDrawingRoad, sketch]);
+  }, [
+    drawingRoad,
+    layer,
+    mapRef,
+    resetSketch,
+    searchedRoads,
+    setDrawingRoad,
+    sketch,
+  ]);
 
   return {
     cancelDrawnRoad,
