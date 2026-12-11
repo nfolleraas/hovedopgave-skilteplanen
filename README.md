@@ -151,6 +151,20 @@ udviklingsmiljøet til samme testansøger. Kør `bun run --cwd apps/api db:seed`
 for at oprette standardtestansøgeren. Hvis `DEV_PROFILE_APPLICANT_ID`
 er angivet, bruges i stedet den aktive ansøger med det ID.
 
+### Lokal test af administratoroprettelse
+
+Kør fra repoets rod med den lokale udviklingsdatabase:
+
+```sh
+NODE_ENV=development ENABLE_LOCAL_ADMIN_CREATION=true bun run --cwd apps/api db:seed
+ENABLE_LOCAL_ADMIN_CREATION=true bun run dev
+```
+
+Åbn **Opret administrator** på
+`http://localhost:5173/admin/brugere/opret`. Auditloggen registrerer den
+seedede testadministrator som opretter. Flaget virker kun i udvikling for
+lokale browseranmodninger fra samme origin.
+
 ### Superbrugere for kommuner
 
 - **Første superbruger:** Start udviklingsserverne fra repo-roden med

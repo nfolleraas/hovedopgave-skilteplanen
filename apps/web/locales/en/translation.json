@@ -817,6 +817,23 @@
     }
   },
   "admin": {
+    "createAdministrator": {
+      "title": "Create administrator",
+      "name": "Name",
+      "nameHelp": "Use only letters and spaces between names.",
+      "email": "Email",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…",
+      "success": "The administrator has been created.",
+      "error": "Could not save the administrator. Check the logs for details.",
+      "requiredName": "Enter a name.",
+      "invalidEmail": "Enter a valid email address.",
+      "connectionError": "The administrator could not be created because of a connection problem. Try again shortly.",
+      "invalid": "Check the name and email address, then try again.",
+      "duplicate": "This email address is already in use by an administrator.",
+      "unauthorized": "Sign in as an administrator to create an administrator."
+    },
     "openMenu": "Open administration menu",
     "overview": "Overview",
     "users": "Users",
