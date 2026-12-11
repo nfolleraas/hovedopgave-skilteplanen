@@ -106,3 +106,34 @@ export function parseCompanyLookup(
     addressId: address ? `cvr:${cvrNumber}` : null,
   };
 }
+
+export type CompanySuggestion = Pick<CompanyDetails, 'name' | 'cvrNumber'>;
+
+/**
+ * Retrieves up to eight matching company names and CVR numbers.
+ * @param query - The company name entered by the user
+ * @param signal - Cancels an outdated search
+ * @returns Unique companies in provider order
+ */
+export async function searchCompanies(
+  query: string,
+  signal: AbortSignal,
+): Promise<CompanySuggestion[]> {
+  const response = await fetch(
+    `https://apicvr.dk/api/v1/search/fuzzy/${encodeURIComponent(query.trim())}?limit=8`,
+    { signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]) },
+  );
+  if (!response.ok) throw new Error('Company search failed.');
+  const rows: unknown = await response.json();
+  if (!Array.isArray(rows)) throw new Error('Invalid company search response.');
+  const matches = new Map<string, CompanySuggestion>();
+  for (const row of rows) {
+    if (!isObject(row)) continue;
+    const cvrNumber = String(row.cvr_number);
+    const name = text(row.name);
+    if (name && /^\d{8}$/.test(cvrNumber))
+      matches.set(cvrNumber, { name, cvrNumber });
+    if (matches.size === 8) break;
+  }
+  return [...matches.values()];
+}

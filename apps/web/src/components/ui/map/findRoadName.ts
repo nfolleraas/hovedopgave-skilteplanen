@@ -3,7 +3,7 @@ import { getRoadCodes } from './roadData';
 
 type RoadNameResponse = {
   features?: {
-    properties?: { CPR_VEJKODE?: number; CPR_VEJNAVN?: string };
+    properties?: { CPR_VEJKODE?: number | string; CPR_VEJNAVN?: string };
   }[];
 };
 
@@ -34,7 +34,8 @@ export async function findRoadName(road: Feature, signal: AbortSignal) {
   const names = new Set<string>();
   for (const feature of features ?? []) {
     const name = feature.properties?.CPR_VEJNAVN?.trim();
-    if (name && feature.properties?.CPR_VEJKODE === cprCode) names.add(name);
+    if (name && Number(feature.properties?.CPR_VEJKODE) === cprCode)
+      names.add(name);
   }
 
   return names.size === 1 ? [...names][0] : '';

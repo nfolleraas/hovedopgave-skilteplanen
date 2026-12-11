@@ -37,12 +37,8 @@ export class CreateActorDto {
   @Matches(/^\d{8}$/)
   cvrNumber?: string;
 
-  @ValidateIf(
-    (dto: CreateActorDto, value: unknown) =>
-      dto.role !== ActorRole.Private || value !== undefined,
-  )
+  @ValidateIf((_dto, value: unknown) => value !== undefined)
   @IsString()
-  @Matches(/\S/)
   department?: string;
 
   @IsDefined()

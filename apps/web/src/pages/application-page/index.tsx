@@ -68,7 +68,7 @@ function ApplicationDraftList() {
         </Typography>
       )}
       {Boolean(drafts?.length) && (
-        <List disablePadding sx={{ mt: 1 }}>
+        <List disablePadding sx={{ mt: 1, maxHeight: 600, overflowX: 'auto' }}>
           {drafts?.map(({ caseNumber, title, canResume }) => {
             const label = title.trim() || t('application.drafts.untitled');
             return (
