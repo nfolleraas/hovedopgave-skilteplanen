@@ -124,7 +124,7 @@ export function useRoadSelection(
   useEffect(() => {
     const map = mapRef.current;
     const target = map?.getTargetElement();
-    if (!drawingRoad || !map || !target) return;
+    if (!drawingRoad || !map || !target) return () => undefined;
     const view = map.getView();
     const projection = view.getProjection().getCode();
     const source = layer.getSource();

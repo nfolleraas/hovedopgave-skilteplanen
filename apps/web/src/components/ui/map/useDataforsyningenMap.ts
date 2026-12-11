@@ -53,7 +53,7 @@ export function useDataforsyningenMap({
   const reportedTileErrors = useRef(new Set<TileError>());
 
   useEffect(() => {
-    if (!targetRef.current || !token) return;
+    if (!targetRef.current || !token) return () => undefined;
 
     const source = new TileWMS({
       url: wmsUrl,
