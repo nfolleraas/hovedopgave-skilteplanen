@@ -4,14 +4,15 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { expect, it, vi } from 'vitest';
-import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import {
   ApplicantType,
   ApplicationType,
   TrafficChange,
 } from '../../generated/prisma/client.js';
+import { PrismaModule } from '../prisma/prisma.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { CaseWorkersModule } from './case-workers.module.js';
 import { CaseWorkersRepository } from './case-workers.repository.js';
 import { CaseWorkersService } from './case-workers.service.js';
 
@@ -71,7 +72,9 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       select: { id: true, addressId: true },
     });
 
-    const module = await Test.createTestingModule({ imports: [AppModule] })
+    const module = await Test.createTestingModule({
+      imports: [PrismaModule, CaseWorkersModule],
+    })
       .overrideProvider(PrismaService)
       .useValue(prisma)
       .compile();
