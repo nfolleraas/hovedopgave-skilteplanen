@@ -24,7 +24,7 @@ export class RoadPermitService {
    */
   constructor(
     private readonly roadPermitRepository: RoadPermitRepository,
-    private readonly municipalities: MunicipalityService,
+    private readonly municipalities: MunicipalitiesService,
     private readonly authorization: AuthorizationService,
   ) {}
 

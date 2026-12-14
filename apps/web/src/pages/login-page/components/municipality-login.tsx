@@ -52,7 +52,7 @@ export function MunicipalityLogin(): ReactElement {
       setLoadErrorDismissed(false);
       try {
         const choices = await apiClient.get<unknown>(
-          '/municipality',
+          '/municipalities',
           controller.signal,
         );
         if (!Array.isArray(choices) || !choices.every(isMunicipalityChoice)) {
