@@ -43,7 +43,6 @@ describe('Road permit transactions (PostgreSQL)', () => {
     const { caseNumber } = await permits.create();
     const original = { title: 'Draft before submission' };
     await permits.update(caseNumber, original);
-    await saveArea(caseNumber);
     await addContactPerson(prisma, caseNumber);
     const data = mapCreateRoadPermit(roadPermitSubmission);
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
@@ -80,7 +79,6 @@ describe('Road permit transactions (PostgreSQL)', () => {
 
   it('preserves documents linked to a draft when it is submitted', async () => {
     const { caseNumber } = await permits.create();
-    await saveArea(caseNumber);
     await addContactPerson(prisma, caseNumber);
     const document = await prisma.document.create({
       data: {
@@ -116,7 +114,6 @@ describe('Road permit transactions (PostgreSQL)', () => {
     const first = await permits.create();
     const second = await permits.create();
     const caseNumbers = [first.caseNumber, second.caseNumber];
-    await Promise.all(caseNumbers.map(saveArea));
     await Promise.all(
       caseNumbers.map((caseNumber) => addContactPerson(prisma, caseNumber)),
     );
