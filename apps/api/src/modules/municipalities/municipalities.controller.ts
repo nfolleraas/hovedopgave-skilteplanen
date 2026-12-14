@@ -15,6 +15,7 @@ import type { CaseWorkerDetails } from '../case-workers/case-workers.repository.
 import { CaseWorkersService } from '../case-workers/case-workers.service.js';
 import { CreateCaseWorkerDto } from '../case-workers/dto/create-case-worker.dto.js';
 import { LocalDemoGuard } from '../case-workers/local-demo.guard.js';
+import { Public } from '../security/decorators/public.decorator.js';
 import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
 import type {
@@ -41,6 +42,7 @@ export class MunicipalitiesController {
    * Returns the public municipality choices used by application forms.
    * @returns Municipality names and identifiers in Danish alphabetical order
    */
+  @Public()
   @Get()
   findAll(): Promise<MunicipalityChoice[]> {
     return this.municipalitiesService.findAll();
