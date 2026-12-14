@@ -24,7 +24,10 @@ const actor: ApplicationActorDraft = {
   },
 };
 
-it('retains restored contact values while editing and deleting actor drafts locally', async () => {
+it('retains restored contact values while editing and deleting actor drafts locally', /**
+ * Verifies local actor edits preserve restored contacts and support deletion.
+ * @returns A promise that resolves after checking the updated actor drafts
+ */ async (): Promise<void> => {
   const { result } = renderHook(() => useApplicationActors([actor]));
   await act(() =>
     result.current.updateActor(actor.uuid, {
@@ -47,7 +50,10 @@ it('retains restored contact values while editing and deleting actor drafts loca
   expect(result.current.actors).toHaveLength(1);
 });
 
-it('restores document references and tracks overlapping upload batches across steps', async () => {
+it('restores document references and tracks overlapping upload batches across steps', /**
+ * Verifies restored document references and concurrent upload tracking.
+ * @returns A promise that resolves after checking uploads and local removal
+ */ async (): Promise<void> => {
   const document = {
     uuid: 'upload',
     name: 'plan.pdf',

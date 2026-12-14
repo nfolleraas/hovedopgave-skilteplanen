@@ -19,11 +19,18 @@ import {
 } from '../documents/document-uploads.validation.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import type { DocumentDraftReferenceDto } from '../documents/dto/document-draft-reference.dto.js';
+import type { DocumentUploadTrackingDto } from '../documents/dto/document-upload-tracking.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { R2Service } from '../r2/r2.service.js';
 import type { CreateRoadPermitDto } from './dto/create-road-permit.dto.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
+
+interface SubmissionFixture {
+  caseNumber: string;
+  dto: CreateRoadPermitDto;
+  document: DocumentDraftReferenceDto;
+}
 
 describe.skipIf(!process.env.DATABASE_URL)(
   'Atomic submission with R2 uploads',
@@ -154,7 +161,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
      * Starts an isolated application with a local actor and a completed private upload.
      * @returns The application ID and its complete submission snapshot
      */
-    async function fixture() {
+    async function fixture(): Promise<SubmissionFixture> {
       const { caseNumber } = await permits.create();
       cases.push(caseNumber);
       const document = await uploadSignPlan(caseNumber);
@@ -207,7 +214,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
      * @param caseNumber - The application to inspect
      * @returns The application's persisted upload receipts
      */
-    async function receipts(caseNumber: string) {
+    async function receipts(
+      caseNumber: string,
+    ): Promise<DocumentUploadTrackingDto[]> {
       const application = await prisma.application.findUniqueOrThrow({
         where: { caseNumber },
       });
