@@ -67,6 +67,8 @@ jobs:
         run: bun run playwright install --with-deps chromium
       - name: Run frontend end-to-end tests
         working-directory: apps/web
+        env:
+          E2E_DATABASE_URL: ${{ env.DATABASE_URL }}
         run: bun run test:e2e:ci
       - name: Run Biome checks
         run: bun run check

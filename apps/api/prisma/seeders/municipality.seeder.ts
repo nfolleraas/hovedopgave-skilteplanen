@@ -1,4 +1,41 @@
-import type { PrismaClient } from '../../src/generated/prisma/client.js';
+import type {
+  Municipality,
+  PrismaClient,
+} from '../../src/generated/prisma/client.js';
+
+const demoAddressId = '54f6636e-b097-45b7-9991-c83a59b01805';
+
+/**
+ * Creates a demo municipality for manual testing and preserves edits on reruns.
+ * @param prisma - The development database client
+ * @returns The seeded demo municipality
+ */
+export async function seedMunicipality(
+  prisma: PrismaClient,
+): Promise<Municipality> {
+  return prisma.municipality.upsert({
+    where: { addressId: demoAddressId },
+    update: {},
+    create: {
+      name: 'Demokommune',
+      region: 'Region Syddanmark',
+      email: 'kommune@example.test',
+      phoneNumber: '12345678',
+      address: {
+        connectOrCreate: {
+          where: { uuid: demoAddressId },
+          create: {
+            uuid: demoAddressId,
+            street: 'Flakhaven',
+            houseNumber: '2',
+            postalCode: '5000',
+            city: 'Odense C',
+          },
+        },
+      },
+    },
+  });
+}
 
 // Names and regions: https://www.dst.dk/da/Statistik/kommunekort/kommunefakta
 // Fixed development IDs with synthetic contact and address data.
@@ -104,31 +141,52 @@ const municipalities = [
 ];
 
 /**
- * Creates or updates the fixed municipality development records.
- * @param prisma - The Prisma client used to write municipality records
- * @returns The transaction containing the seeded municipality identifiers
+ * Seeds the municipality choices with fixed IDs and preserves existing records.
+ * @param prisma - The development database client
+ * @returns The identifiers of the seeded municipalities
  */
-export function seedMunicipalities(prisma: PrismaClient) {
+export async function seedMunicipalities(
+  prisma: PrismaClient,
+): Promise<{ id: number }[]> {
   return prisma.$transaction(
-    municipalities.map((municipality) =>
-      prisma.municipality.upsert({
-        where: { id: municipality.id },
-        update: {},
-        create: {
-          ...municipality,
-          email: `municipality-${municipality.id}@example.com`,
-          phoneNumber: '00000000',
-          address: {
-            create: {
-              street: 'Testvej',
-              houseNumber: '1',
-              postalCode: '0000',
-              city: municipality.name,
-            },
+    /**
+     * Seeds the municipality fixtures in one transaction.
+     * @param tx - The transaction client
+     * @returns The seeded municipality identifiers
+     */
+    async (tx) => {
+      const seeded: { id: number }[] = [];
+      for (const municipality of municipalities) {
+        const existing = await tx.municipality.findUnique({
+          where: { id: municipality.id },
+          select: { id: true },
+        });
+        if (existing) {
+          seeded.push(existing);
+          continue;
+        }
+
+        const address = await tx.address.create({
+          data: {
+            street: 'Testvej',
+            houseNumber: '1',
+            postalCode: '0000',
+            city: municipality.name,
           },
-        },
-        select: { id: true },
-      }),
-    ),
+          select: { uuid: true },
+        });
+        const created = await tx.municipality.create({
+          data: {
+            ...municipality,
+            email: `municipality-${municipality.id}@example.com`,
+            phoneNumber: '00000000',
+            addressId: address.uuid,
+          },
+          select: { id: true },
+        });
+        seeded.push(created);
+      }
+      return seeded;
+    },
   );
 }

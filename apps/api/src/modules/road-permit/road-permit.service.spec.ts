@@ -11,7 +11,7 @@ import {
 import { ActorsService } from '../actors/actors.service.js';
 import { AreasService } from '../areas/areas.service.js';
 import { DocumentsService } from '../documents/documents.service.js';
-import { MunicipalityService } from '../municipality/municipality.service.js';
+import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
 import { developmentApplicantId } from './development-applicant.js';
 import { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
@@ -50,7 +50,7 @@ describe('RoadPermitService', () => {
           useValue: { attach: vi.fn(), saveDraft: vi.fn() },
         },
         { provide: RoadPermitRepository, useValue: repository },
-        { provide: MunicipalityService, useValue: municipalities },
+        { provide: MunicipalitiesService, useValue: municipalities },
       ],
     }).compile();
 

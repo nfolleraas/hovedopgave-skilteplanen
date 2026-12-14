@@ -52,11 +52,55 @@ bun run --cwd apps/web build
 bun run --cwd apps/api build
 bun run --cwd apps/api test
 bun run --cwd apps/api test:api
+bun run --cwd apps/web test:e2e
 bun run check
 ```
 
 The API build generates Prisma Client before compiling NestJS. It does not
 create or apply database migrations.
+
+### Manuel test af opdateringsloggen for UC-024
+
+Start API'et fra repoets rod med en eksisterende demosuperbruger fra den
+kommune, du vil opdatere. Loggen bruger den superbruger, som API’et godkender:
+
+```bash
+CASE_WORKER_DEMO_EMPLOYEE_NUMBER=DEMO001 bun run --cwd apps/api dev
+```
+
+Gem en ændring på sagsbehandlerens kommuneformular, og se opdateringshændelsen
+i API-terminalen. Hændelsen viser `employeeNumber: 'DEMO001'` og
+`employeeNumberSource: 'mock'` sammen med tidspunktet og de ændrede felter.
+Ved `NODE_ENV=production` ignorerer API'et demoindstillingen.
+
+### Sagsbehandlernes HTTP-ruter i udvikling
+
+Start API'et med medarbejdernummeret på en eksisterende superbruger i
+udviklingsdatabasen. API'et henter superbrugerens kommune fra databasen.
+
+```bash
+NODE_ENV=development CASE_WORKER_DEMO_EMPLOYEE_NUMBER=DEMO001 bun run --cwd apps/api dev
+```
+
+Brug `GET /api/case-workers` til at hente kommunens sagsbehandlere og
+`GET /api/case-workers/:employeeNumber` til at hente én sagsbehandler.
+
+Brug `POST /api/case-workers` til oprettelse og
+`PATCH /api/case-workers/:employeeNumber` eller
+`DELETE /api/case-workers/:employeeNumber` til opdatering eller sletning.
+Udskift `DEMO001` med superbrugerens medarbejdernummer. Ruterne svarer
+med HTTP 503 uden den konfigurerede udviklingsidentitet. Demoidentiteten
+kan kun bruges ved `NODE_ENV=development` eller `NODE_ENV=test`.
+Brug `localhost` eller `127.0.0.1` til demoen. API'et kræver både en
+loopback-forbindelse og et lokalt værtsnavn for sagsbehandlerruterne og
+kommunevisning og -redigering. Brug en lokal portvideresendelse, hvis appen
+kører i en container, og eksponér ikke demoflowet via en offentlig proxy.
+
+
+### Test af kommune og sagsbehandlere
+
+Playwright tester kommuneopdatering og sagsbehandlerflows med mockede API-svar.
+API-integrationstestene opretter deres egne fixtures i PostgreSQL.
 
 ## Prisma commands
 
@@ -70,6 +114,11 @@ bun run --cwd apps/api db:generate
 bun run --cwd apps/api db:migrate
 bun run --cwd apps/api db:seed
 ```
+
+The seed command prints the caseworker page URL for the demo municipality.
+With `bun run dev` running, open that URL and select **Opdater kommuneoplysninger**.
+If Vite reports a different port, use that port in the URL. Running the seed
+again preserves edits made to the demo municipality.
 
 Use `db:deploy` for applying already-committed migrations in deployment or CI
 environments. Use `db:reset` only when intentionally rebuilding the local

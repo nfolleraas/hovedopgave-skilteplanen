@@ -43,6 +43,9 @@
     "update": "Opdater",
     "updateLabel": "Opdater {{name}}"
   },
+  "address": {
+    "label": "Adresse"
+  },
   "applicantRegistration": {
     "businessTitle": "Opret erhvervsansøger",
     "privateTitle": "Opret privatansøger",
@@ -207,9 +210,59 @@
       "title": "Gem ændringerne?"
     }
   },
+  "caseworker": {
+    "management": {
+      "actions": "Handlinger",
+      "cancel": "Annuller",
+      "create": "Opret sagsbehandler",
+      "created": "Sagsbehandleren {{name}} er oprettet.",
+      "delete": "Slet",
+      "deleteNamed": "Slet {{name}}",
+      "deleted": "Sagsbehandleren {{name}} er slettet.",
+      "deleting": "Sletter…",
+      "deleteConfirmation": "Er du sikker på, at du vil slette {{name}}?",
+      "deleteConflict": "Sagsbehandleren kan ikke slettes, fordi det ville bryde en regel.",
+      "deleteForbidden": "Du har ikke tilladelse til at slette denne sagsbehandler.",
+      "deleteSave": "Sagsbehandleren kunne ikke slettes. Prøv igen.",
+      "deleteTitle": "Slet sagsbehandler",
+      "duplicateEmail": "E-mailadressen er allerede i brug.",
+      "duplicateEmployeeNumber": "Medarbejdernummeret er allerede i brug.",
+      "email": "E-mail",
+      "employeeNumber": "Medarbejdernummer",
+      "employeeNumberHelp": "Brug 1–10 bogstaver (A–Z) eller cifre.",
+      "empty": "Der er ingen sagsbehandlere i kommunen.",
+      "grantSuperUser": "Giv sagsbehandleren superbrugerrettigheder",
+      "invalidEmail": "Indtast en gyldig e-mailadresse.",
+      "invalidName": "Indtast et navn med bogstaver, eventuelt med mellemrum, bindestreg eller apostrof.",
+      "invalidPhoneNumber": "Indtast præcis 8 cifre.",
+      "lastSuperUser": "Kommunen skal have mindst én superbruger.",
+      "loadError": "Sagsbehandlerne kunne ikke hentes for denne kommune.",
+      "loading": "Henter sagsbehandlere…",
+      "name": "Navn",
+      "no": "Nej",
+      "phoneNumber": "Telefonnummer",
+      "retry": "Prøv igen",
+      "save": "Gem ændringer",
+      "saveError": "Sagsbehandleren kunne ikke oprettes. Prøv igen.",
+      "saveForbidden": "Du skal være superbruger for at gemme sagsbehandlere.",
+      "saveNotFound": "Sagsbehandleren findes ikke længere. Luk formularen og genindlæs listen.",
+      "saveUnavailable": "API’et kan ikke identificere den aktive sagsbehandler. Kontrollér udviklingsopsætningen.",
+      "saving": "Opretter…",
+      "submit": "Opret",
+      "superUser": "Superbruger",
+      "title": "Sagsbehandlere",
+      "update": "Opdater sagsbehandler",
+      "updateAction": "Opdater",
+      "updateNamed": "Opdater {{name}}",
+      "updated": "{{name}} er opdateret.",
+      "updateSaveError": "Sagsbehandleren kunne ikke opdateres. Prøv igen.",
+      "yes": "Ja"
+    },
+    "openMenu": "Åbn sagsbehandlermenu",
+    "title": "Sagsbehandling"
+  },
   "common": {
-    "brandName": "Skilteplanen",
-    "skipToContent": "Spring til indhold"
+    "brandName": "Skilteplanen"
   },
   "contacts": {
     "actorNotFound": "Aktøren findes ikke længere på ansøgningen. Genindlæs siden.",
@@ -369,6 +422,59 @@
     "searchResults": "Søgeresultater",
     "showPostalDistricts": "Vælg for at se postnumre",
     "title": "Kort"
+  },
+  "municipality": {
+    "update": {
+      "title": "Opdater kommuneoplysninger",
+      "loadError": "Kommunen kunne ikke hentes. Kontroller adressen eller prøv igen.",
+      "notFound": "Kommunen blev ikke fundet. Gå tilbage, og vælg kommunen igen.",
+      "loadConnectionError": "Denne side kunne ikke få forbindelse til systemet. Genindlæs om lidt for at hente kommuneoplysningerne.",
+      "loadResponseError": "Systemet sendte ufuldstændige kommuneoplysninger. Genindlæs siden. Kontakt support, hvis fejlen fortsætter.",
+      "loading": "Henter kommuneoplysninger…",
+      "connectionError": "Ændringerne kunne ikke gemmes på grund af et forbindelsesproblem. Prøv igen om lidt.",
+      "saveResponseError": "Svaret fra systemet var ufuldstændigt. Kontrollér de gemte kommuneoplysninger i et nyt faneblad, før du prøver igen.",
+      "invalidEmail": "Indtast en gyldig e-mailadresse.",
+      "emailInUse": "E-mailadressen bruges allerede af en anden kommune.",
+      "addressInUse": "Adressen bruges allerede af en anden kommune. Vælg en anden adresse.",
+      "phoneNumberInUse": "Telefonnummeret bruges allerede af en anden kommune.",
+      "invalidPhoneNumber": "Telefonnummeret skal bestå af 8 cifre.",
+      "invalidPostalCode": "Vælg en adresse med et postnummer på 4 cifre.",
+      "success": "Kommuneoplysningerne er gemt.",
+      "saveError": "Ændringerne kunne ikke gemmes. Dine indtastninger står stadig i formularen. Klik på Gem ændringer igen om lidt. Kontakt support, hvis fejlen fortsætter.",
+      "staleMunicipality": "De samme oplysninger er ændret, siden du åbnede formularen. Kopiér dine indtastninger, og genindlæs siden for at se de nyeste oplysninger, før du prøver igen.",
+      "noChanges": "Der er ingen ændringer at gemme.",
+      "saving": "Gemmer…",
+      "save": "Gem ændringer",
+      "addressError": "Vælg en gyldig adresse med husnummer.",
+      "cancel": "Annuller",
+      "email": "E-mail",
+      "phoneNumber": "Telefonnummer"
+    },
+    "create": {
+      "title": "Opret kommune",
+      "phoneNumber": "Telefonnummer",
+      "email": "E-mail",
+      "invalidName": "Indtast kommunens navn med bogstaver og mellemrum.",
+      "requiredName": "Indtast kommunens navn.",
+      "nameInUse": "Der findes allerede en kommune med det navn. Gå til den eksisterende kommune for at ændre dens oplysninger.",
+      "invalidRegion": "Vælg kommunens region fra listen.",
+      "addressError": "Søg efter vejnavn og husnummer, og vælg den fulde adresse fra listen.",
+      "cancel": "Annuller",
+      "connectionError": "Kommunen kunne ikke oprettes på grund af et forbindelsesproblem. Prøv igen om lidt.",
+      "saveResponseError": "Svaret fra systemet var ufuldstændigt. Kontrollér, om kommunen allerede findes, før du prøver igen.",
+      "saveUnavailable": "Systemet kunne ikke finde funktionen til at oprette kommunen. Genindlæs siden. Kontakt support, hvis fejlen fortsætter.",
+      "error": "Systemet kunne ikke bekræfte oprettelsen. Dine indtastninger står stadig i formularen. Kontakt support, hvis fejlen fortsætter.",
+      "success": "Kommunen er oprettet",
+      "name": "Kommunens navn",
+      "nameFormat": "Brug kun bogstaver og mellemrum mellem ord.",
+      "region": "Region",
+      "createAnother": "Opret en anden kommune",
+      "firstSuperUser": "Opret første superbruger",
+      "superUserCreated": "Superbrugeren er oprettet.",
+      "superUserExists": "Kommunen har allerede en superbruger.",
+      "superUserUnavailable": "Oprettelse af første superbruger er kun tilgængelig i aktiveret lokal udvikling. Kontakt den, der kører udviklingsserveren.",
+      "save": "Opret kommune"
+    }
   },
   "navigation": {
     "application": "Ansøgning",
@@ -708,5 +814,12 @@
         "Night": "Nat"
       }
     }
+  },
+  "admin": {
+    "openMenu": "Åbn administrationsmenu",
+    "overview": "Oversigt",
+    "users": "Brugere",
+    "caseworkers": "Sagsbehandlere",
+    "title": "Administration"
   }
 }

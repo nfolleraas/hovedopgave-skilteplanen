@@ -27,11 +27,11 @@ containerne.
 
 Når du har klonet projektet, skal du oprette tre lokale `.env`-filer. De indeholder de indstillinger og hemmelige værdier, projektet skal bruge for at køre, og de bliver ikke delt via Git.
 
-| Fil                  | Bruges af                                                         |
-| -------------------- | ----------------------------------------------------------------- |
-| `.devcontainer/.env` | Dev containeren og databasen (`POSTGRES_*` og `DATABASE_URL`)     |
-| `apps/api/.env`      | API'et, når det startes med `bun run dev` og i Playwright-testene |
-| `apps/web/.env`      | Webappen (Vite), fx `VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN`      |
+| Fil                  | Bruges af                                                                           |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| `.devcontainer/.env` | Dev containeren og PostgreSQL, inklusive `DATABASE_URL`.                            |
+| `apps/api/.env`      | API'ets indstillinger, fx Cloudflare R2, ved lokal opstart og i Playwright-testene. |
+| `apps/web/.env`      | Vite, inklusive frontendens API-sti og det offentlige Dataforsyningen-token.        |
 
 ### Opsætning
 
@@ -150,6 +150,25 @@ Når login endnu ikke er tilkoblet, knyttes nye vejbrugsansøgninger i
 udviklingsmiljøet til samme testansøger. Kør `bun run --cwd apps/api db:seed`
 for at oprette standardtestansøgeren. Hvis `DEV_PROFILE_APPLICANT_ID`
 er angivet, bruges i stedet den aktive ansøger med det ID.
+
+### Superbrugere for kommuner
+
+- **Første superbruger:** Start udviklingsserverne fra repo-roden med
+  `ENABLE_LOCAL_FIRST_SUPERUSER=true bun run dev`. Åbn webappen via
+  `http://localhost:5173`, og vælg **Opret kommune** i venstre adminmenu.
+  Når den nye kommune er gemt, vælg **Opret første superbruger** i
+  bekræftelsen. Formularen opretter brugeren direkte.
+- **Flere superbrugere:** En eksisterende superbruger kan oprette en
+  sagsbehandler i sin egen kommune og slå **Giv sagsbehandleren
+  superbrugerrettigheder** til. Det almindelige sagsbehandlerflow bruger sin
+  eksisterende adgangskontrol.
+
+Ved begge typer oprettelse udfyldes kun brugeroplysninger. Adgangskoden
+håndteres i et separat flow, når det bliver implementeret.
+
+`ENABLE_LOCAL_FIRST_SUPERUSER` aktiverer kun oprettelsen af kommunens første
+superbruger i lokal udvikling. Funktionen er slået fra som standard, indtil
+API'et kan kontrollere administratorrollen.
 
 ### Per-app scripts
 
