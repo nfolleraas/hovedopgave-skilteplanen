@@ -2,6 +2,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -21,6 +22,8 @@ import { SignicatProvider } from './signicat.provider.js';
 
 @Injectable()
 export class MitidService {
+  private readonly logger = new Logger(MitidService.name);
+
   /**
    * Creates the MitID authentication orchestration service.
    * @param transactions - The service for one-time OIDC transaction handling.
@@ -70,35 +73,80 @@ export class MitidService {
   async callback(
     input: OidcCallbackInput,
   ): Promise<CompletedMitidAuthentication> {
-    const transaction = await this.transactions.consume(input.state);
-
-    if (typeof input.error === 'string' && input.error.length > 0) {
-      throw new UnauthorizedException('Identity provider rejected the login.');
-    }
-
-    if (typeof input.code !== 'string' || input.code.length === 0) {
-      throw new UnauthorizedException('Invalid identity provider response.');
-    }
-
-    let identity: CompletedMitidAuthentication['identity'];
-
+    let stage = 'transaction consumption';
     try {
-      identity = await this.signicat.completeAuthorization(
-        input.code,
-        transaction.pkceVerifier,
-        transaction.nonceHash,
+      this.logger.debug({
+        message: 'MitID callback received.',
+        hasState: typeof input.state === 'string' && input.state.length > 0,
+        hasCode: typeof input.code === 'string' && input.code.length > 0,
+        hasProviderError:
+          typeof input.error === 'string' && input.error.length > 0,
+      });
+      const transaction = await this.transactions.consume(input.state);
+
+      this.logger.debug({
+        message: 'MitID transaction consumed.',
+        loginType: transaction.loginType,
+      });
+      stage = 'provider callback validation';
+
+      if (typeof input.error === 'string' && input.error.length > 0) {
+        throw new UnauthorizedException(
+          'Identity provider rejected the login.',
+        );
+      }
+
+      if (typeof input.code !== 'string' || input.code.length === 0) {
+        throw new UnauthorizedException('Invalid identity provider response.');
+      }
+
+      let identity: CompletedMitidAuthentication['identity'];
+
+      stage = 'Signicat authorization completion';
+      try {
+        identity = await this.signicat.completeAuthorization(
+          input.code,
+          transaction.pkceVerifier,
+          transaction.nonceHash,
+        );
+      } catch (error: unknown) {
+        throw new UnauthorizedException('Invalid identity provider response.', {
+          cause: error,
+        });
+      }
+
+      stage = 'applicant resolution and session or onboarding creation';
+      this.logger.debug({
+        message: 'MitID identity verified.',
+        loginType: transaction.loginType,
+        hasMitidUuid: identity.mitidUuid !== undefined,
+        hasOrganisationCvr: identity.organisationCvr !== undefined,
+        hasEmployeeUuid: identity.employeeUuid !== undefined,
+      });
+
+      if (transaction.loginType === 'PRIVATE_APPLICANT') {
+        return await this.resolvePrivateApplicant(
+          identity,
+          transaction.returnPath,
+        );
+      }
+
+      return await this.resolveBusinessApplicant(
+        identity,
+        transaction.returnPath,
       );
     } catch (error: unknown) {
-      throw new UnauthorizedException('Invalid identity provider response.', {
-        cause: error,
+      this.logger.warn({
+        message: 'MitID callback failed.',
+        stage,
+        errorType: error instanceof Error ? error.name : 'Unknown',
+        causeType:
+          error instanceof Error && error.cause instanceof Error
+            ? error.cause.name
+            : undefined,
       });
+      throw error;
     }
-
-    if (transaction.loginType === 'PRIVATE_APPLICANT') {
-      return this.resolvePrivateApplicant(identity, transaction.returnPath);
-    }
-
-    return this.resolveBusinessApplicant(identity, transaction.returnPath);
   }
 
   /**
@@ -114,6 +162,7 @@ export class MitidService {
     returnPath: string | null,
   ): Promise<CompletedMitidAuthentication> {
     if (!identity.organisationCvr || !identity.employeeUuid) {
+      this.logger.warn('MitID business login is missing required claims.');
       throw new UnauthorizedException('Invalid identity provider response.');
     }
 
@@ -126,6 +175,7 @@ export class MitidService {
     }
 
     if (!applicant.isActive) {
+      this.logger.warn('MitID applicant account is inactive.');
       throw new ForbiddenException('Applicant account is unavailable.');
     }
 
@@ -161,6 +211,7 @@ export class MitidService {
     returnPath: string | null,
   ): Promise<CompletedMitidAuthentication> {
     if (!identity.mitidUuid) {
+      this.logger.warn('MitID private login is missing mitid_uuid.');
       throw new UnauthorizedException('Invalid identity provider response.');
     }
 
@@ -173,6 +224,7 @@ export class MitidService {
     }
 
     if (!applicant.isActive) {
+      this.logger.warn('MitID applicant account is inactive.');
       throw new ForbiddenException('Applicant account is unavailable.');
     }
 
@@ -202,6 +254,10 @@ export class MitidService {
     identity: CompletedMitidAuthentication['identity'],
     returnPath: string | null,
   ): Promise<CompletedMitidAuthentication> {
+    this.logger.debug({
+      message: 'MitID applicant not found; starting registration.',
+      loginType,
+    });
     const isPrivate = loginType === 'PRIVATE_APPLICANT';
     const applicantType = isPrivate ? 'Private' : 'Business';
     const registration = await this.applicants.createPendingRegistration({
@@ -242,6 +298,7 @@ export class MitidService {
     loginType: MitidLoginType,
     returnPath: unknown,
   ): Promise<string> {
+    this.logger.debug({ message: 'Starting MitID login.', loginType });
     const safeReturnPath = validateReturnPath(returnPath);
     const transaction = await this.transactions.create(
       loginType,
@@ -254,6 +311,11 @@ export class MitidService {
         ...transaction,
       });
     } catch (error: unknown) {
+      this.logger.warn({
+        message: 'MitID authorization redirect creation failed.',
+        loginType,
+        errorType: error instanceof Error ? error.name : 'Unknown',
+      });
       throw new ServiceUnavailableException(
         'MitID authentication is unavailable.',
         { cause: error },

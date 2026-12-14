@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from 'jose';
 import { validate as validateUuid } from 'uuid';
 import {
@@ -21,6 +21,7 @@ type OidcDiscovery = {
 
 @Injectable()
 export class SignicatProvider {
+  private readonly logger = new Logger(SignicatProvider.name);
   private discoveryPromise?: Promise<OidcDiscovery>;
   private jwks?: JWTVerifyGetKey;
 
@@ -41,6 +42,7 @@ export class SignicatProvider {
     request: OidcAuthorizationRequest,
   ): Promise<string> {
     const config = this.enabledConfig();
+    this.logger.debug('Loading Signicat discovery.');
     const discovery = await this.getDiscovery();
     const authorizationUrl = new URL(discovery.authorizationEndpoint);
 
@@ -73,7 +75,9 @@ export class SignicatProvider {
     expectedNonceHash: string,
   ): Promise<VerifiedOidcIdentity> {
     const config = this.enabledConfig();
+    this.logger.debug('Loading Signicat discovery.');
     const discovery = await this.getDiscovery();
+    this.logger.debug('Exchanging Signicat authorization code.');
     const response = await fetch(discovery.tokenEndpoint, {
       method: 'POST',
       signal: AbortSignal.timeout(5_000),
@@ -91,6 +95,10 @@ export class SignicatProvider {
         code_verifier: pkceVerifier,
       }),
     });
+    this.logger.debug({
+      message: 'Signicat token endpoint responded.',
+      status: response.status,
+    });
     const tokenResponse = await readJsonObject(response);
 
     const idToken = tokenResponse.id_token;
@@ -104,6 +112,7 @@ export class SignicatProvider {
       throw new Error('Signicat token exchange failed.');
     }
 
+    this.logger.debug('Verifying Signicat ID token signature and claims.');
     const { payload } = await jwtVerify(idToken, this.getJwks(discovery), {
       issuer: config.issuerUrl,
       audience: config.clientId,
@@ -120,26 +129,35 @@ export class SignicatProvider {
       throw new Error('Signicat ID token claims are invalid.');
     }
 
+    this.logger.debug(
+      'Signicat ID token and nonce verified; fetching UserInfo.',
+    );
     const userInfo = await this.fetchUserInfo(
       discovery.userInfoEndpoint,
       accessToken,
       payload.sub,
     );
 
-    console.log('Business claim check:', {
+    this.logger.debug({
+      message: 'Signicat claim presence before normalization.',
+      userInfoMitidUuid: userInfo.mitid_uuid !== undefined,
+      idTokenMitidUuid: payload.mitid_uuid !== undefined,
       userInfoCvr: userInfo.mitid_organisation_cvr !== undefined,
       idTokenCvr: payload.mitid_organisation_cvr !== undefined,
       userInfoEmployee: userInfo.mitid_employee_uuid !== undefined,
       idTokenEmployee: payload.mitid_employee_uuid !== undefined,
     });
 
+    this.logger.debug('Validating Signicat mitid_uuid claim.');
     const mitidUuid = optionalUuidClaim(
       userInfo.mitid_uuid ?? payload.mitid_uuid,
       'mitid_uuid',
     );
+    this.logger.debug('Validating Signicat mitid_organisation_cvr claim.');
     const organisationCvr = optionalCvrClaim(
       userInfo.mitid_organisation_cvr ?? payload.mitid_organisation_cvr,
     );
+    this.logger.debug('Validating Signicat mitid_employee_uuid claim.');
     const employeeUuid = optionalUuidClaim(
       userInfo.mitid_employee_uuid ?? payload.mitid_employee_uuid,
       'mitid_employee_uuid',
@@ -174,6 +192,10 @@ export class SignicatProvider {
       },
       signal: AbortSignal.timeout(5_000),
     });
+    this.logger.debug({
+      message: 'Signicat UserInfo endpoint responded.',
+      status: response.status,
+    });
     const userInfo = await readJsonObject(response);
 
     if (!response.ok || userInfo.sub !== expectedSubject) {
@@ -190,6 +212,7 @@ export class SignicatProvider {
    */
   private enabledConfig(): Extract<SignicatConfig, { enabled: true }> {
     if (!this.config.enabled) {
+      this.logger.warn('Signicat is disabled; check SIGNICAT_ENABLED.');
       throw new Error('Signicat is disabled.');
     }
 
@@ -235,6 +258,10 @@ export class SignicatProvider {
     const response = await fetch(config.discoveryUrl, {
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(5_000),
+    });
+    this.logger.debug({
+      message: 'Signicat discovery endpoint responded.',
+      status: response.status,
     });
     const document = await readJsonObject(response);
 
