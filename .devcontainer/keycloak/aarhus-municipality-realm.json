@@ -116,7 +116,7 @@
       "email": "bent@example.test",
       "enabled": true,
       "emailVerified": true,
-      "realmRoles": ["municipal-employee"],
+      "realmRoles": ["municipal-employee", "caseworker"],
       "credentials": [
         {
           "type": "password",
