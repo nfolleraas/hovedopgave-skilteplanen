@@ -5,6 +5,10 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { ApplicationType } from '../../generated/prisma/enums.js';
+import { ActorsService } from '../actors/actors.service.js';
+import { AreasService } from '../areas/areas.service.js';
+import { DocumentsService } from '../documents/documents.service.js';
+import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
 import {
