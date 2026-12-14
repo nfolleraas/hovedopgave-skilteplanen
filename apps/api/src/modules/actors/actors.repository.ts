@@ -30,7 +30,7 @@ export class ActorsRepository {
     operation: (
       repository: Pick<
         ActorsRepository,
-        'create' | 'update' | 'get' | 'findDuplicate'
+        'create' | 'update' | 'get' | 'findDuplicate' | 'belongsToApplication'
       >,
     ) => Promise<T>,
   ): Promise<T> {
@@ -138,6 +138,23 @@ export class ActorsRepository {
       where: { uuid },
       include: { address: true, contactPersons: true },
     });
+  }
+
+  /**
+   * Checks that contact edits are scoped to an application linked to the actor.
+   * @param uuid - The actor identifier
+   * @param caseNumber - The application receiving the contact edits
+   * @returns Whether the actor belongs to the application
+   */
+  async belongsToApplication(
+    uuid: string,
+    caseNumber: string,
+  ): Promise<boolean> {
+    return (
+      (await this.client.actor.count({
+        where: { uuid, applications: { some: { caseNumber } } },
+      })) > 0
+    );
   }
 
   /**

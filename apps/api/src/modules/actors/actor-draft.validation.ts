@@ -34,6 +34,11 @@ export function validateActorDrafts(
       throw new BadRequestException('Each actor must have a unique draft ID.');
     const { uuid, ...actorFields } = actor;
     keys.add(uuid);
+    if (actor.role === ActorRole.Private && actor.contactPerson !== undefined) {
+      throw new BadRequestException(
+        'Private actors cannot have a contact person.',
+      );
+    }
     for (const field of [
       'role',
       'name',

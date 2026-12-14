@@ -24,7 +24,8 @@ vi.mock('../../src/api/contact-persons.api.js', () => ({
 
 const actor: ApplicationActorDraft = {
   uuid: 'local-actor',
-  role: 'Private',
+  role: 'Contractor',
+  cvrNumber: '12345678',
   name: 'Anna Jensen',
   email: 'anna@example.com',
   phoneNumber: '12345678',
@@ -66,6 +67,31 @@ function DraftContacts({
     </>
   );
 }
+
+it('does not offer contact creation for private actors', /**
+ * Checks that private actor cards do not expose contact editing controls.
+ * @returns A promise that resolves after checking the available actions
+ */ async (): Promise<void> => {
+  const user = userEvent.setup();
+  await renderWithTranslations(
+    <DraftContacts initial={[{ ...actor, role: 'Private' }]} />,
+  );
+  await user.click(
+    screen.getByRole('button', { name: actor.name, exact: true }),
+  );
+  expect(
+    screen.queryByRole('button', { name: `Create contact at ${actor.name}` }),
+  ).toBeNull();
+  expect(screen.getByTestId('errors').textContent).toBe('');
+});
+
+it('allows an application without actors or contacts', /**
+ * Checks that an empty actor list does not block application submission.
+ * @returns A promise that resolves after checking the empty validation state
+ */ async (): Promise<void> => {
+  await renderWithTranslations(<DraftContacts initial={[]} />);
+  expect(screen.getByTestId('errors').textContent).toBe('');
+});
 
 it('creates, edits and restores a contact through the local draft without API writes', /**
  * Verifies editor saves reach the actor snapshot and survive restoration.
@@ -170,7 +196,9 @@ it('deletes a draft contact locally after confirmation while retaining the other
   );
   expect(saved[0].contactPersons).toEqual([]);
   expect(saved[1].contactPersons[0].name).toBe('Eva Jensen');
-  expect(screen.getByTestId('errors').textContent).toBe('');
+  expect(screen.getByTestId('errors').textContent).toBe(
+    'Add a contact person for every non-private actor.',
+  );
   expect(deleteContactPerson).not.toHaveBeenCalled();
 });
 
@@ -201,7 +229,5 @@ it('removes an actor’s contacts from summary validation when the actor is dele
     within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }),
   );
   expect(screen.getByTestId('actors').textContent).toBe('[]');
-  expect(screen.getByTestId('errors').textContent).toBe(
-    'Add at least one contact person.',
-  );
+  expect(screen.getByTestId('errors').textContent).toBe('');
 });

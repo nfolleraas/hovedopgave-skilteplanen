@@ -4,7 +4,8 @@ import { validateActorDrafts } from './actor-draft.validation.js';
 
 const actor = {
   uuid: 'local-actor',
-  role: ActorRole.Private,
+  role: ActorRole.Contractor,
+  cvrNumber: '12345678',
   name: 'Anna Jensen',
   email: 'anna@example.com',
   phoneNumber: '12345678',
@@ -28,9 +29,25 @@ it('accepts a local draft ID and valid optional contact details', /**
  */ (): void => {
   expect(() => validateActorDrafts([actor], true)).not.toThrow();
   expect(() =>
-    validateActorDrafts([{ ...actor, contactPerson: undefined }], true),
+    validateActorDrafts(
+      [{ ...actor, role: ActorRole.Private, contactPerson: undefined }],
+      true,
+    ),
   ).not.toThrow();
 });
+
+it.each([false, true])(
+  'rejects private actor contacts with complete=%s',
+  /**
+   * Checks that private contacts are rejected for drafts and submissions.
+   * @param complete - Whether the snapshot is being submitted
+   * @returns Nothing after asserting the role restriction
+   */ (complete): void => {
+    expect(() =>
+      validateActorDrafts([{ ...actor, role: ActorRole.Private }], complete),
+    ).toThrow('Private actors cannot have a contact person.');
+  },
+);
 
 it.each(['unexpectedProperty', 'uuid', 'actor', 'application'])(
   'rejects the unknown contact-person field %s with a bad request',

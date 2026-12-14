@@ -23,11 +23,6 @@ describe('CreateActorDto', () => {
       postalCode: '5000',
       city: 'Odense',
     },
-    contactPerson: {
-      name: 'Jane Doe',
-      email: 'jane@example.com',
-      phoneNumber: '87654321',
-    },
   };
 
   it('allows omitted or blank departments', /**
@@ -41,12 +36,36 @@ describe('CreateActorDto', () => {
     }
   });
 
-  it('accepts the frontend payload and rejects contact persons through the global validation settings', async () => {
+  it('accepts the frontend payload and rejects incomplete nested contacts', async () => {
     await expect(pipe.transform(validActor, metadata)).resolves.toMatchObject(
       validActor,
     );
     await expect(
       pipe.transform({ ...validActor, contactPerson: {} }, metadata),
+    ).rejects.toThrow();
+  });
+
+  it('accepts complete nested contact details on the actor request', /**
+   * Checks that valid contact fields survive global whitelist validation.
+   * @returns A promise that resolves after validating the nested contact
+   */ async (): Promise<void> => {
+    const input = {
+      ...validActor,
+      contactPerson: {
+        name: 'Jane Doe',
+        email: 'jane@example.com',
+        phoneNumber: '87654321',
+      },
+    };
+    await expect(pipe.transform(input, metadata)).resolves.toMatchObject(input);
+    await expect(
+      pipe.transform(
+        {
+          ...input,
+          contactPerson: { ...input.contactPerson, actorId: 'untrusted' },
+        },
+        metadata,
+      ),
     ).rejects.toThrow();
   });
 

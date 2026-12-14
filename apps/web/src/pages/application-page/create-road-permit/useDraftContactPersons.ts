@@ -68,6 +68,9 @@ export function useDraftContactPersons(
   ): ContactPerson {
     const actor = actors.find((item) => item.uuid === actorId);
     if (!actor) throw new Error('The contact draft has no owning actor.');
+    if (actor.role === 'Private') {
+      throw new Error('Private actors cannot have a contact person.');
+    }
     if (actor.contactPersons.some((contact) => contact.uuid !== uuid)) {
       throw new Error('An actor draft supports one contact person.');
     }
@@ -169,7 +172,11 @@ export function useDraftContactPersons(
       : [];
   });
   const errors = [
-    rows.length ? undefined : t('permit.errors.contactRequired'),
+    actors.some(
+      (actor) => actor.role !== 'Private' && actor.contactPersons.length === 0,
+    )
+      ? t('permit.errors.actorContactRequired')
+      : undefined,
     isDirty(state) ? t('permit.errors.contactUnsaved') : undefined,
   ].filter((error) => error !== undefined);
 

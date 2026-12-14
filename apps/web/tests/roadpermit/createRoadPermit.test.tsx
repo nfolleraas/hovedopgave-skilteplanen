@@ -111,11 +111,11 @@ const deleteResource = vi.mocked(apiClient.delete);
 const draftId = 'draft-123';
 const testActor = {
   uuid: 'actor-123',
-  role: 'Private',
+  role: 'Contractor',
   name: 'Test Contact',
   phoneNumber: '12345678',
   email: 'test@example.com',
-  cvrNumber: null,
+  cvrNumber: '12345678',
   department: null,
   address: {
     uuid: 'address-123',
@@ -391,7 +391,7 @@ describe('Road permit application', () => {
     loadDraft.mockReset().mockResolvedValue({
       status: 'loaded',
       applicationType: 'RoadUsePermit',
-      draft: {},
+      draft: { actors: [{ ...testActor, contactPerson: siteContact }] },
     });
     listDrafts.mockReset().mockResolvedValue([]);
     saveDraft.mockReset().mockResolvedValue(undefined);
@@ -994,7 +994,11 @@ describe('Road permit application', () => {
 
   it('requires a saved contact person before advancing from the contact step', async () => {
     const user = userEvent.setup();
-    loadContacts.mockResolvedValue(contactPersonsAnswer([]));
+    loadDraft.mockResolvedValueOnce({
+      status: 'loaded',
+      applicationType: 'RoadUsePermit',
+      draft: { actors: [{ ...testActor }] },
+    });
     await renderPermitFlow();
     await user.click(button('Actor'));
     await openActor(user);
@@ -1008,26 +1012,24 @@ describe('Road permit application', () => {
     await next(user);
     expect(
       within(screen.getByRole('alert')).getByText(
-        'Add at least one contact person.',
+        'Add a contact person for every non-private actor.',
       ),
     ).toBeTruthy();
-    expect(loadContacts).toHaveBeenCalledExactlyOnceWith(draftId);
+    expect(loadContacts).not.toHaveBeenCalled();
   });
 
-  it('retries loading the contact persons after a failure', async () => {
+  it('restores contact persons from the draft without separate API requests', /**
+   * Verifies restored draft contacts do not depend on the contact API.
+   * @returns A promise that resolves after checking the restored contact
+   */ async (): Promise<void> => {
     const user = userEvent.setup();
-    loadContacts
-      .mockRejectedValueOnce(new AxiosError('Network Error'))
-      .mockResolvedValueOnce(contactPersonsAnswer());
+    loadContacts.mockRejectedValue(new AxiosError('Network Error'));
     await renderPermitFlow();
     await user.click(button('Actor'));
 
-    expect(
-      await screen.findByText('The contact persons could not be loaded.'),
-    ).toBeTruthy();
-    await user.click(button('Try again'));
     await openActor(user);
     expect(await screen.findByText('Site Contact')).toBeTruthy();
+    expect(loadContacts).not.toHaveBeenCalled();
   });
 
   it('requires an explicit traffic measure before advancing', async () => {
@@ -1057,6 +1059,11 @@ describe('Road permit application', () => {
   });
 
   it('highlights incomplete summary fields and only scrolls when requested', async () => {
+    loadDraft.mockResolvedValueOnce({
+      status: 'loaded',
+      applicationType: 'RoadUsePermit',
+      draft: {},
+    });
     vi.mocked(getActors).mockResolvedValueOnce([]);
     const user = userEvent.setup();
     const scrollIntoView = vi.mocked(HTMLElement.prototype.scrollIntoView);
@@ -1075,7 +1082,6 @@ describe('Road permit application', () => {
       'Select a municipality from the list.',
       'Add at least one material to the list.',
       'Select a start date.',
-      'Add at least one contact person.',
       'Select at least one traffic measure.',
     ]) {
       expect(screen.getByText(message)).toBeTruthy();
@@ -1361,8 +1367,10 @@ describe('Road permit application', () => {
       draft: {
         actors: [
           {
+            contactPerson: siteContact,
             uuid: 'actor-123',
-            role: 'Private',
+            role: 'Contractor',
+            cvrNumber: '12345678',
             name: 'Test Contact',
             phoneNumber: '12345678',
             email: 'test@example.com',

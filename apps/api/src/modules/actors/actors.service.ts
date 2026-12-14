@@ -5,9 +5,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Actor, Prisma } from '../../generated/prisma/client.js';
-import { ActorRole, Availability } from '../../generated/prisma/enums.js';
+import { ActorRole } from '../../generated/prisma/enums.js';
 import { AddressService } from '../address/address.service.js';
 import { ApplicationsRepository } from '../applications/applications.repository.js';
+import { findInvalidContactPersonFields } from '../contact-persons/rules/contact-person-rules.js';
 import { ActorsRepository } from './actors.repository.js';
 import type { ActorDraftDto } from './dto/actor-draft.dto.js';
 import { CreateActorDto } from './dto/create-actor.dto.js';
@@ -40,11 +41,28 @@ export class ActorsService {
   async create(
     createActorDto: CreateActorDto,
   ): Promise<Awaited<ReturnType<ActorsRepository['create']>>> {
+    if (
+      createActorDto.role === ActorRole.Private &&
+      createActorDto.contactPerson !== undefined
+    ) {
+      throw new BadRequestException(
+        'Private actors cannot have a contact person.',
+      );
+    }
     const application = await this.applicationsRepository.get(
       createActorDto.applicationCaseNumber,
     );
     if (!application) {
       throw new NotFoundException('Application not found');
+    }
+    if (
+      createActorDto.contactPerson &&
+      findInvalidContactPersonFields(
+        application.type,
+        createActorDto.contactPerson,
+      ).length
+    ) {
+      throw new BadRequestException('Contact-person details are invalid.');
     }
 
     return this.actorsRepository.withTransaction(async (repository) => {
@@ -86,23 +104,20 @@ export class ActorsService {
     actors: ActorDraftDto[],
   ): Promise<void> {
     for (const actor of actors) {
+      if (
+        actor.role === ActorRole.Private &&
+        actor.contactPerson !== undefined
+      ) {
+        throw new BadRequestException(
+          'Private actors cannot have a contact person.',
+        );
+      }
       const dto = { ...actor, applicationCaseNumber };
       const data = this.actorMapper.toCreateInput(
         actor.role === ActorRole.Private
           ? { ...dto, cvrNumber: null, department: null }
           : dto,
       );
-      const contact = actor.contactPerson;
-      if (contact)
-        data.contactPersons = {
-          create: {
-            name: contact.name,
-            email: contact.email,
-            phoneNumber: contact.phoneNumber,
-            availability: contact.availability ?? Availability.AllDay,
-            application: { connect: { caseNumber: applicationCaseNumber } },
-          },
-        };
       await this.actorsRepository.create(data, transaction);
     }
   }
@@ -150,6 +165,69 @@ export class ActorsService {
       );
     }
     return this.actorsRepository.withTransaction(async (repository) => {
+      let contactUpdate: Prisma.ActorUpdateInput = {};
+      if (updateActorDto.contactPerson !== undefined) {
+        const existing = await repository.get(uuid);
+        if (!existing) throw new NotFoundException('Actor not found');
+        const caseNumber = updateActorDto.applicationCaseNumber;
+        if (
+          !caseNumber ||
+          !(await repository.belongsToApplication(uuid, caseNumber))
+        ) {
+          throw new BadRequestException(
+            'A linked application is required to update actor contacts.',
+          );
+        }
+        const contact = updateActorDto.contactPerson;
+        if (contact && existing.role === ActorRole.Private) {
+          throw new BadRequestException(
+            'Private actors cannot have a contact person.',
+          );
+        }
+        const application = await this.applicationsRepository.get(caseNumber);
+        if (!application) throw new NotFoundException('Application not found');
+        if (
+          contact &&
+          findInvalidContactPersonFields(application.type, contact).length
+        ) {
+          throw new BadRequestException('Contact-person details are invalid.');
+        }
+        const current = existing.contactPersons.filter(
+          (item) => item.applicationId === caseNumber,
+        );
+        if (current.length > 1) {
+          throw new BadRequestException(
+            'The actor has multiple contacts; update them individually.',
+          );
+        }
+        contactUpdate = {
+          contactPersons: {
+            ...(contact
+              ? {
+                  ...(current[0]
+                    ? {
+                        update: {
+                          where: { uuid: current[0].uuid },
+                          data: {
+                            name: contact.name.trim(),
+                            email: contact.email.trim(),
+                            phoneNumber: contact.phoneNumber,
+                            availability:
+                              contact.availability ?? current[0].availability,
+                          },
+                        },
+                      }
+                    : {
+                        create: this.actorMapper.toContactCreateInput(
+                          contact,
+                          caseNumber,
+                        ),
+                      }),
+                }
+              : { deleteMany: { applicationId: caseNumber } }),
+          },
+        };
+      }
       if (
         updateActorDto.email !== undefined ||
         updateActorDto.cvrNumber !== undefined
@@ -169,10 +247,10 @@ export class ActorsService {
       const address = updateActorDto.address
         ? await this.addressService.findMatching(updateActorDto.address)
         : undefined;
-      const actor = await repository.update(
-        uuid,
-        this.actorMapper.toUpdateInput(updateActorDto, address?.uuid),
-      );
+      const actor = await repository.update(uuid, {
+        ...this.actorMapper.toUpdateInput(updateActorDto, address?.uuid),
+        ...contactUpdate,
+      });
       if (!actor) {
         throw new NotFoundException('Actor not found');
       }

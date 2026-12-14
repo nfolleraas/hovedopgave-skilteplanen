@@ -297,11 +297,17 @@ test('validates, reviews and submits a road permit against its existing draft', 
       }),
   );
   await page.getByRole('button', { name: 'Create actor', exact: true }).click();
+  await page.route('https://apicvr.dk/api/v1/12345678', (route) =>
+    route.fulfill({ json: { vat: '12345678', name: 'Test Contact' } }),
+  );
   const actorEditor = page.getByRole('dialog', { name: 'Opret aktør' });
   await actorEditor
     .getByRole('combobox', { name: 'Role', exact: false })
     .click();
-  await page.getByRole('option', { name: 'Private', exact: true }).click();
+  await page.getByRole('option', { name: 'Contractor', exact: true }).click();
+  await actorEditor
+    .getByRole('textbox', { name: 'CVR-nummer', exact: false })
+    .fill('12345678');
   await actorEditor.getByLabel(/^Navn\b/).fill('Test Contact');
   await actorEditor
     .getByLabel('Telefonnummer', { exact: false })
@@ -322,11 +328,7 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await expect(
     page.getByRole('button', { name: 'Test Contact', exact: true }),
   ).toBeVisible();
-  // A contact person belongs to an actor; the actor's card starts collapsed.
-  await page.getByRole('button', { name: 'Test Contact', exact: true }).click();
-  await page
-    .getByRole('button', { name: 'Create contact at Test Contact' })
-    .click();
+  // Non-private actors open their contact form immediately after creation.
   await page.getByLabel(/^name\b/i).fill('Site Contact');
   await page.getByLabel('Phone number').fill('87654321');
   await page.getByLabel(/^email\b/i).fill('site@example.com');

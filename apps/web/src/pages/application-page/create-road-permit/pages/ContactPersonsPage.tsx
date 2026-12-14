@@ -2,6 +2,7 @@ import { Alert, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { ApplicationType } from '../../../../types/application.types.js';
 import type { ContactPersonPersistence } from '../../../../types/contact-person.types.js';
+import { ActorRole } from '../../../actors-page/actor.types.js';
 import type { ActorsPageContext } from '../../../actors-page/actors-page.context.js';
 import { ContactsStep } from '../../steps/contacts-step/contacts-step.js';
 import type { useContactPersons } from '../useContactPersons.js';
@@ -60,7 +61,9 @@ export function ContactPersonsPage({
           applicationType={applicationType}
           context={actorContext}
           onAddContact={addContactFor}
-          renderContacts={(actor) => contactsFor(actor.uuid)}
+          renderContacts={(actor) =>
+            actor.role === ActorRole.Private ? null : contactsFor(actor.uuid)
+          }
         />
       )}
     </ContactsStep>
