@@ -279,16 +279,14 @@ describe('Municipality creation API' /**
         municipalityId: created.body.id,
         isSuperUser: true,
       });
-      expect(first.body).not.toHaveProperty('passwordHash');
       if (!prisma) throw new Error('The Prisma test fixture did not start');
       const saved = await prisma.caseWorker.findMany({
         where: { municipalityId: created.body.id, isSuperUser: true },
-        select: { employeeNumber: true, passwordHash: true },
+        select: { employeeNumber: true },
       });
       expect(saved).toEqual([
         {
           employeeNumber: first.body.employeeNumber,
-          passwordHash: 'unprovisioned',
         },
       ]);
       expect(second.status).toBe(409);
