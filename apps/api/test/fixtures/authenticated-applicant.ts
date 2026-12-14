@@ -81,6 +81,17 @@ export async function createAuthenticatedApplicant(
       await prisma.area.deleteMany({
         where: { applicationId: { in: applicationIds } },
       });
+      const actors = await prisma.actor.findMany({
+        where: { applications: { some: { applicantId } } },
+        select: { uuid: true, addressId: true },
+      });
+      await prisma.contactPerson.deleteMany({
+        where: { applicationId: { in: applicationIds } },
+      });
+      for (const actor of actors) {
+        await prisma.actor.delete({ where: { uuid: actor.uuid } });
+        await prisma.address.delete({ where: { uuid: actor.addressId } });
+      }
       await prisma.application.deleteMany({ where: { applicantId } });
       await prisma.applicant.delete({ where: { uuid: applicantId } });
       await prisma.municipality.delete({ where: { id: municipalityId } });
