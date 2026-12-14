@@ -306,7 +306,7 @@ test('validates, reviews and submits a road permit against its existing draft', 
     .click();
   await page.getByRole('option', { name: 'Contractor', exact: true }).click();
   await actorEditor
-    .getByRole('textbox', { name: 'CVR-nummer', exact: false })
+    .getByRole('textbox', { name: 'CVR number', exact: false })
     .fill('12345678');
   await actorEditor.getByLabel(/^Navn\b/).fill('Test Contact');
   await actorEditor
