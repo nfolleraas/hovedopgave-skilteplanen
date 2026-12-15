@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import type { SavedActor } from '../../src/pages/actors-page/actor.types.js';
 import { actor, openActorStep, startApplication } from './actors.helpers';
 
+test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/applicant` });
+
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/actors?*', (route) =>
     route.fulfill({ json: [actor] }),

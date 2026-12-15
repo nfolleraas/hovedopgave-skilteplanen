@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
+test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/worker` });
+
 /**
  * Checks keyboard access, field validation and the list update after creation.
  * @param props - The Playwright fixtures containing the page

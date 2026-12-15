@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/applicant` });
+
 test('opens a private profile, cancels, validates and saves changes', async ({
   page,
 }) => {
@@ -46,6 +48,9 @@ test('provides a keyboard shortcut to the profile content', async ({
   page,
 }) => {
   await page.goto('/profil');
+  await expect(
+    page.getByRole('button', { name: 'Redigér profil' }),
+  ).toBeVisible();
   await page.keyboard.press('Tab');
   const skipLink = page.getByRole('link', { name: 'Spring til hovedindhold' });
   await expect(skipLink).toBeFocused();
