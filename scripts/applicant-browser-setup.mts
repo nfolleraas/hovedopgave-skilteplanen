@@ -84,7 +84,7 @@ async function setUpBrowserDatabase(): Promise<() => Promise<void>> {
         [addressId, 'Vestergade', '1', '8000', 'Aarhus C'],
       );
       await db.query(
-        'INSERT INTO "Applicant" (uuid, name, type, "phoneNumber", email, "addressId") VALUES ($1, $2, $3, $4, $5, $6)',
+        'INSERT INTO "Applicant" (uuid, name, type, "phoneNumber", email, "addressId", "mitIdKey") VALUES ($1, $2, $3, $4, $5, $6, $7)',
         [
           applicantId,
           'Oprindeligt Profilnavn',
@@ -92,6 +92,7 @@ async function setUpBrowserDatabase(): Promise<() => Promise<void>> {
           '12345678',
           'profile@example.com',
           addressId,
+          randomUUID(),
         ],
       );
     } finally {
