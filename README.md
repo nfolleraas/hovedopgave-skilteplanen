@@ -143,6 +143,12 @@ Nye vejbrugsansøgninger knyttes til den indloggede ansøger. Kør
 Philip Poulsen og testorganisationen. Log ind med den tilsvarende
 Signicat-sandkasseidentitet som beskrevet i [ansøgerseedning](docs/api/seeders.md#applicant-login-test-data).
 
+### Opret en administrator
+
+Log ind som administrator, og åbn **Opret administrator** på
+`http://localhost:5173/admin/brugere/opret`. Auditloggen registrerer den
+indloggede administrator som opretter.
+
 ### Superbrugere for kommuner
 
 - **Første superbruger:** Log ind som administrator, vælg **Opret kommune**,

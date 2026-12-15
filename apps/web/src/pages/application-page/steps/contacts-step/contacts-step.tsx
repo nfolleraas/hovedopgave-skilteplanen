@@ -58,8 +58,9 @@ interface ContactsStepProps {
 /**
  * Contact persons on the application: create (UC-031), delete (UC-032) and
  * update (UC-033). The contact persons are listed inside the actor they
- * belong to, and the form opens there. The road-permit form renders the
- * heading and the step navigation and checks the step.
+ * belong to. Creating or editing a contact opens the contact dialog.
+ * @param props - The application, actors, contact state and actor renderer
+ * @returns The actors with their contacts and contact dialogs
  */
 export function ContactsStep({
   application,
@@ -170,18 +171,27 @@ export function ContactsStep({
     }
   }
 
-  function handleAdd(actorId: string) {
+  /**
+   * Opens the new contact dialog for the selected actor.
+   * @param actorId - The actor receiving the new contact person
+   * @returns Nothing
+   */
+  function handleAdd(actorId: string): void {
     setSaveError(null);
     setNotice(null);
-    setFocusId(contactPanelIds.title);
+    setFocusId(null);
     dispatch({ type: 'addNew', actorId });
   }
 
-  function handleEdit(entry: ContactPersonEntry) {
+  /**
+   * Opens the contact dialog with the selected contact person's saved values.
+   * @param entry - The contact person to edit
+   * @returns Nothing
+   */
+  function handleEdit(entry: ContactPersonEntry): void {
     setSaveError(null);
     setNotice(null);
-    // With unsaved changes, the reducer waits for the dialog instead.
-    if (!isDirty(state)) setFocusId(contactPanelIds.title);
+    setFocusId(null);
     dispatch({ type: 'open', key: entry.key });
   }
 
@@ -238,7 +248,6 @@ export function ContactsStep({
       {children(
         (actorId) => (
           <ContactList
-            activeKey={state.activeKey}
             actorId={actorId}
             actorName={actorName(actorId)}
             addDisabled={hasUnsavedChanges || isSaving}
@@ -246,7 +255,6 @@ export function ContactsStep({
             entries={state.entries.filter(
               (entry) => entry.saved && entry.actorId === actorId,
             )}
-            form={active?.actorId === actorId && state.draft && contactForm}
             onAdd={handleAdd}
             onDelete={handleDelete}
             onEdit={handleEdit}
@@ -254,6 +262,8 @@ export function ContactsStep({
         ),
         handleAdd,
       )}
+
+      {contactForm}
 
       <DeleteContactDialog
         actorName={deleteTarget ? actorName(deleteTarget.actorId) : ''}

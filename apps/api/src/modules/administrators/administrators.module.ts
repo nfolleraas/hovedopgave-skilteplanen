@@ -5,6 +5,6 @@ import { AdministratorsService } from './administrators.service.js';
 
 @Module({
   controllers: [AdministratorsController],
-  providers: [AdministratorsService, AdministratorsRepository],
+  providers: [AdministratorsRepository, AdministratorsService],
 })
 export class AdministratorsModule {}

@@ -199,6 +199,8 @@ export default function Navbar(): ReactElement {
             sx={{
               display: 'block',
               flexShrink: 0,
+              maxWidth: { xs: 'calc(100% - 64px)', sm: 'none' },
+              width: 280,
             }}
             to={routes.home}
           >
@@ -208,9 +210,10 @@ export default function Navbar(): ReactElement {
               src="/Logo/Logo.webp"
               sx={{
                 display: 'block',
-                height: 42,
-                objectFit: 'contain',
-                width: { xs: 120, sm: 190 },
+                height: 44,
+                // Crop the transparent padding above and below the artwork.
+                objectFit: 'cover',
+                width: '100%',
               }}
             />
           </Box>

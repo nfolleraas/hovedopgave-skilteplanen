@@ -1,4 +1,14 @@
-import { Alert, Box, Button, Paper, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  type DialogProps,
+  DialogTitle,
+} from '@mui/material';
+import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   ContactPersonFieldErrors,
@@ -28,8 +38,18 @@ interface ContactPanelProps {
 }
 
 /**
- * The form for a new (UC-031) or an existing (UC-033) contact person. It is
- * shown inside the actor the contact person belongs to.
+ * Moves initial focus to the contact dialog heading.
+ * @param title - The heading element when the dialog mounts
+ * @returns Nothing
+ */
+function focusDialogTitle(title: HTMLElement | null): void {
+  title?.focus();
+}
+
+/**
+ * Renders the dialog for creating or editing a contact person.
+ * @param props - The contact values, validation state and form actions
+ * @returns The contact form dialog
  */
 export function ContactPanel({
   isNew,
@@ -46,79 +66,88 @@ export function ContactPanel({
   const { t } = useTranslation();
   const showSummary = showAllErrors && Object.keys(errors).length > 0;
 
+  /**
+   * Handles Escape while keeping the draft open on backdrop clicks.
+   * @param _event - The event requesting that the dialog close
+   * @param reason - How the user requested to close the dialog
+   * @returns Nothing
+   */
+  const closeDialog: NonNullable<DialogProps['onClose']> = (_event, reason) => {
+    if (!isSaving && reason === 'escapeKeyDown') onCancel();
+  };
+
+  /**
+   * Submits the contact values through the step's save handler.
+   * @param event - The form submission event
+   * @returns Nothing
+   */
+  function submit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    onSave();
+  }
+
   return (
-    <Paper
+    <Dialog
       aria-labelledby={contactPanelIds.title}
-      component="form"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSave();
-      }}
-      sx={{ border: '1px solid #1562AD', p: 2 }}
-      variant="outlined"
+      disableRestoreFocus
+      fullWidth
+      maxWidth="sm"
+      onClose={closeDialog}
+      open
     >
-      <Typography
-        // Inside the actor's "Kontaktpersoner" section, which is an h3.
-        component="h4"
+      <DialogTitle
         id={contactPanelIds.title}
-        sx={{ fontWeight: 600, mb: 2 }}
+        ref={focusDialogTitle}
         tabIndex={-1}
-        variant="body1"
       >
         {isNew ? t('contacts.newContact') : t('contacts.editTitle')}
-      </Typography>
-
-      {showSummary && (
-        <Alert
-          id={contactPanelIds.errorSummary}
-          severity="error"
-          sx={{ mb: 2 }}
-        >
-          {t('contacts.cannotSaveYet')}
-        </Alert>
-      )}
-
-      <Box sx={{ display: 'grid', gap: 2 }}>
-        <ContactForm
-          disabled={isSaving}
-          errors={errors}
-          fieldSet={fieldSet}
-          onChange={onChange}
-          showAllErrors={showAllErrors}
-          values={values}
-        />
-      </Box>
-
-      {saveError && (
-        <Alert severity="error" sx={{ mt: 2 }}>
-          {saveError}
-        </Alert>
-      )}
-
+      </DialogTitle>
       <Box
-        sx={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 1,
-          justifyContent: 'flex-end',
-          mt: 2,
-        }}
+        component="form"
+        noValidate
+        onSubmit={submit}
+        sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}
       >
-        {/* Secondary button style from the stylesheet. */}
-        <Button
-          color="inherit"
-          disabled={isSaving}
-          onClick={onCancel}
-          sx={{ backgroundColor: '#424242', color: 'common.white' }}
-          variant="contained"
-        >
-          {t('contacts.cancel')}
-        </Button>
-        <Button disabled={isSaving} type="submit" variant="contained">
-          {isNew ? t('contacts.save') : t('contacts.saveChanges')}
-        </Button>
+        <DialogContent>
+          {showSummary && (
+            <Alert
+              id={contactPanelIds.errorSummary}
+              severity="error"
+              sx={{ mb: 2 }}
+            >
+              {t('contacts.cannotSaveYet')}
+            </Alert>
+          )}
+          <ContactForm
+            disabled={isSaving}
+            errors={errors}
+            fieldSet={fieldSet}
+            onChange={onChange}
+            showAllErrors={showAllErrors}
+            showLiveErrors={isNew}
+            values={values}
+          />
+          {saveError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {saveError}
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ flexWrap: 'wrap' }}>
+          <Button
+            color="inherit"
+            disabled={isSaving}
+            onClick={onCancel}
+            sx={{ backgroundColor: '#424242', color: 'common.white' }}
+            variant="contained"
+          >
+            {t('contacts.cancel')}
+          </Button>
+          <Button disabled={isSaving} type="submit" variant="contained">
+            {isNew ? t('contacts.save') : t('contacts.saveChanges')}
+          </Button>
+        </DialogActions>
       </Box>
-    </Paper>
+    </Dialog>
   );
 }

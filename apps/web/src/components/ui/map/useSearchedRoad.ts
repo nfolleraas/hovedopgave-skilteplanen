@@ -61,6 +61,8 @@ export function useSearchedRoad(
           setStatus('notFound');
           return;
         }
+        for (const line of found.lines)
+          line.set('searchedRoadName', road.roadName);
         source?.addFeatures(found.lines);
         const extent = found.lines.length
           ? source?.getExtent()

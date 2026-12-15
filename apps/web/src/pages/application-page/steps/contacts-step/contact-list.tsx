@@ -1,5 +1,4 @@
 import { Box, Button, List, ListItem, Typography } from '@mui/material';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ContactPersonEntry } from '../../../../features/contact-persons/contact-person-edit-state.js';
 import { formatPhoneNumber } from '../../../../features/contact-persons/contact-person-labels.js';
@@ -10,27 +9,25 @@ interface ContactListProps {
   actorName: string;
   /** The actor's saved contact persons. */
   entries: ContactPersonEntry[];
-  /** The contact person shown in the form, if any. */
-  activeKey: string | null;
   canEdit: boolean;
   /** True while the form has unsaved changes. */
   addDisabled: boolean;
-  /** The open form, when it belongs to this actor. */
-  form: ReactNode;
   onAdd: (actorId: string) => void;
   onEdit: (entry: ContactPersonEntry) => void;
   onDelete: (entry: ContactPersonEntry) => void;
 }
 
-/** The contact persons of one actor, the open form and the add button. */
+/**
+ * Lists the saved contact persons and add action for one actor.
+ * @param props - The actor, contact persons and list actions
+ * @returns The actor's contact list
+ */
 export function ContactList({
   actorId,
   actorName,
   entries,
-  activeKey,
   canEdit,
   addDisabled,
-  form,
   onAdd,
   onEdit,
   onDelete,
@@ -50,7 +47,6 @@ export function ContactList({
               <ContactCard
                 canEdit={canEdit}
                 entry={entry}
-                isActive={entry.key === activeKey}
                 onDelete={() => onDelete(entry)}
                 onEdit={() => onEdit(entry)}
               />
@@ -58,8 +54,6 @@ export function ContactList({
           ))}
         </List>
       )}
-
-      {form && <Box sx={{ mb: 2 }}>{form}</Box>}
 
       {canEdit && (
         <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -81,20 +75,17 @@ export function ContactList({
 
 interface ContactCardProps {
   entry: ContactPersonEntry;
-  isActive: boolean;
   canEdit: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }
 
-/** One saved contact person with buttons to edit or delete it. */
-function ContactCard({
-  entry,
-  isActive,
-  canEdit,
-  onEdit,
-  onDelete,
-}: ContactCardProps) {
+/**
+ * Displays a saved contact person with edit and delete actions.
+ * @param props - The saved contact person and available actions
+ * @returns The saved contact card or null
+ */
+function ContactCard({ entry, canEdit, onEdit, onDelete }: ContactCardProps) {
   const { t } = useTranslation();
   const { saved } = entry;
   if (!saved) return null;
@@ -103,8 +94,7 @@ function ContactCard({
     <Box
       sx={{
         bgcolor: 'background.supporting',
-        border: '2px solid',
-        borderColor: isActive ? 'primary.main' : 'transparent',
+        border: '2px solid transparent',
         borderRadius: 1,
         display: 'flex',
         flexWrap: 'wrap',
@@ -126,11 +116,6 @@ function ContactCard({
         <Typography sx={{ overflowWrap: 'anywhere' }}>
           {t('contacts.emailLine', { email: saved.email })}
         </Typography>
-        {isActive && (
-          <Typography color="primary" sx={{ mt: 0.5 }} variant="body2">
-            {t('contacts.openInForm')}
-          </Typography>
-        )}
       </Box>
 
       {canEdit && (
@@ -142,18 +127,15 @@ function ContactCard({
             gap: 1,
           }}
         >
-          {/* Hidden while the form is open. */}
-          {!isActive && (
-            <Button
-              aria-label={t('contacts.editContactFor', { name: saved.name })}
-              id={contactListIds.edit(entry.key)}
-              onClick={onEdit}
-              sx={{ minHeight: 44 }}
-              variant="outlined"
-            >
-              {t('contacts.edit')}
-            </Button>
-          )}
+          <Button
+            aria-label={t('contacts.editContactFor', { name: saved.name })}
+            id={contactListIds.edit(entry.key)}
+            onClick={onEdit}
+            sx={{ minHeight: 44 }}
+            variant="outlined"
+          >
+            {t('contacts.edit')}
+          </Button>
           <Button
             aria-label={t('contacts.deleteContactFor', { name: saved.name })}
             color="error"
