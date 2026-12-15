@@ -333,7 +333,7 @@ function RoadPermitForm({
     validateRequiredSignPlan(documentsState.documents, t),
   );
 
-  const categories: DetailItem[] = [
+  const steps: DetailItem[] = [
     {
       id: 'municipality-and-title',
       label: t('permit.steps.municipality'),
@@ -471,7 +471,7 @@ function RoadPermitForm({
   const canSubmit =
     saveStatus !== 'saving' &&
     (submissionStatus === 'idle' || submissionStatus === 'error') &&
-    categories.every((step) => !step.validationErrors?.length);
+    steps.every((step) => !step.validationErrors?.length);
 
   return (
     <Box
@@ -525,7 +525,7 @@ function RoadPermitForm({
         </Button>
       </Box>
       <MasterDetailGrid
-        items={categories}
+        items={steps}
         onSubmit={canSubmit ? () => handleSubmit(confirmed) : undefined}
         showStepValidation
       />
