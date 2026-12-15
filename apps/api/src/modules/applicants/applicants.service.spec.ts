@@ -272,7 +272,7 @@ describe('ApplicantsService', () => {
     });
   });
 
-  describe('updating the development profile', () => {
+  describe('updating the signed-in profile', () => {
     const applicantId = 'fb2e0cd3-a79b-45ed-a6fa-19f82ad03dcf';
     const profile = {
       name: 'Oprindeligt Navn',
@@ -288,14 +288,12 @@ describe('ApplicantsService', () => {
     };
 
     beforeEach(() => {
-      vi.stubEnv('NODE_ENV', 'development');
-      vi.stubEnv('DEV_PROFILE_APPLICANT_ID', applicantId);
       repository.findActiveProfile.mockResolvedValue(profile);
     });
 
     it('returns an unchanged profile without saving', async () => {
       await expect(
-        service.updateProfile({
+        service.updateProfile(applicantId, {
           ...input,
           name: ` ${profile.name} `,
           email: profile.email.toUpperCase(),
@@ -305,11 +303,13 @@ describe('ApplicantsService', () => {
       expect(repository.updateActiveProfile).not.toHaveBeenCalled();
     });
 
-    it('updates only fields of the configured applicant', async () => {
+    it('updates only fields of the signed-in applicant', async () => {
       const updated = { ...profile, ...input };
       repository.updateActiveProfile.mockResolvedValue(updated);
 
-      await expect(service.updateProfile(input)).resolves.toEqual(updated);
+      await expect(service.updateProfile(applicantId, input)).resolves.toEqual(
+        updated,
+      );
 
       expect(repository.updateActiveProfile).toHaveBeenCalledExactlyOnceWith(
         applicantId,
@@ -326,7 +326,9 @@ describe('ApplicantsService', () => {
         }),
       );
 
-      await expect(service.updateProfile(input)).rejects.toMatchObject({
+      await expect(
+        service.updateProfile(applicantId, input),
+      ).rejects.toMatchObject({
         status: 503,
       });
       expect(repository.updateActiveProfile).not.toHaveBeenCalled();
@@ -336,23 +338,25 @@ describe('ApplicantsService', () => {
       const error = new Error('Database unavailable');
       repository.updateActiveProfile.mockRejectedValue(error);
 
-      await expect(service.updateProfile(input)).rejects.toThrow(error);
+      await expect(service.updateProfile(applicantId, input)).rejects.toThrow(
+        error,
+      );
     });
 
     it('rejects a business-style name for the saved private profile', async () => {
       await expect(
-        service.updateProfile({ ...input, name: 'Eksempel A/S' }),
+        service.updateProfile(applicantId, { ...input, name: 'Eksempel A/S' }),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(repository.updateActiveProfile).not.toHaveBeenCalled();
     });
 
-    it('does not use the configured profile in production', async () => {
-      vi.stubEnv('NODE_ENV', 'production');
+    it('rejects a missing applicant', async () => {
+      repository.findActiveProfile.mockResolvedValue(null);
 
-      await expect(service.updateProfile(input)).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
-      expect(repository.findActiveProfile).not.toHaveBeenCalled();
+      await expect(
+        service.updateProfile(applicantId, input),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(repository.findActiveProfile).toHaveBeenCalledWith(applicantId);
       expect(repository.updateActiveProfile).not.toHaveBeenCalled();
     });
   });

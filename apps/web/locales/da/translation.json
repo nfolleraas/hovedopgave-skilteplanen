@@ -403,6 +403,7 @@
     "createDiggingPermit": "Opret gravetilladelse",
     "createRoadPermit": "Opret tilladelse til råden over vej",
     "createRoadPermitEvent": "Opret tilladelse til råden over vej til begivenhed",
+    "welcome": "Velkommen, {{name}}!",
     "intro": "Velkommen til Ansøgningsplatformen",
     "title": "Ansøgningsplatformen"
   },
@@ -809,6 +810,7 @@
     }
   },
   "profile": {
+    "managedIdentity": "Kommunen administrerer navn og e-mail i Keycloak. Ændringer vises, næste gang sagsbehandleren logger ind.",
     "cancel": "Annuller",
     "connectionError": "Ændringerne kunne ikke gemmes på grund af et forbindelsesproblem. Prøv igen om lidt.",
     "cvrNumber": "CVR-nr.",
@@ -823,7 +825,7 @@
     "save": "Gem",
     "saved": "Profilen er opdateret.",
     "saveError": "Ændringerne kunne ikke gemmes. Prøv igen.",
-    "unavailable": "Der er ingen aktiv testprofil tilgængelig."
+    "unavailable": "Din profil er ikke tilgængelig."
   },
   "routeError": {
     "description": "Siden kunne ikke vises. Gå til forsiden, og prøv igen.",

@@ -44,6 +44,8 @@ function isCaseWorker(value: unknown): value is CaseWorker {
   if (typeof value !== 'object' || value === null) return false;
 
   return (
+    (!('identityManaged' in value) ||
+      typeof value.identityManaged === 'boolean') &&
     'employeeNumber' in value &&
     typeof value.employeeNumber === 'string' &&
     'name' in value &&

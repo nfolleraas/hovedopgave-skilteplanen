@@ -403,6 +403,7 @@
     "createDiggingPermit": "Apply for a digging permit",
     "createRoadPermit": "Apply for a road occupancy permit",
     "createRoadPermitEvent": "Apply for a road occupancy permit for event",
+    "welcome": "Welcome, {{name}}!",
     "intro": "Welcome to Applicantplatform.",
     "title": "Applicantplatform"
   },
@@ -809,6 +810,7 @@
     }
   },
   "profile": {
+    "managedIdentity": "Your municipality manages names and email addresses in Keycloak. Changes appear the next time the case worker signs in.",
     "cancel": "Cancel",
     "connectionError": "The changes could not be saved because of a connection problem. Try again in a moment.",
     "cvrNumber": "CVR number",
@@ -823,7 +825,7 @@
     "save": "Save",
     "saved": "Your profile has been updated.",
     "saveError": "Could not save the changes. Try again.",
-    "unavailable": "No active test profile is available."
+    "unavailable": "Your profile is unavailable."
   },
   "routeError": {
     "description": "The page could not be shown. Go to the front page and try again.",

@@ -102,7 +102,7 @@ export default defineConfig({
     //   cwd: repositoryRoot,
     //   gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
     //   timeout: 120_000,
-    //   url: `${applicantApiURL}/api/applicants/profile`,
+    //   url: `${applicantApiURL}/api/health`,
     // },
     {
       name: 'Applicant web',

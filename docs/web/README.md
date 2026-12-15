@@ -18,6 +18,9 @@ how to register and link to new paths. Feature guides, such as
 [placeholder guide](../features/placeholders.md) explains which parts of the
 application flow are temporary and how to replace them.
 
+See [reading the signed-in user's profile](../api/authorization.md#reading-the-signed-in-users-profile)
+for the session flow, role-specific endpoints and home page greeting.
+
 The [stylesheet](styles/stylesheet.md) documents the colours, typography, and
 component styles to use when implementing the UI.
 

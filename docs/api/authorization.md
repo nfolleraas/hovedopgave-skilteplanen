@@ -15,11 +15,72 @@ receive `401`, even if their JWT has not expired. Case-worker municipality and
 
 `RequireRoles({ actors: ['ADMINISTRATOR'] })` restricts an operation to current
 administrators. `RequireRoles({ actors: ['CASE_WORKER'], municipalSuperuser:
-true })` additionally requires the current `isSuperUser` flag. These policies
-are available for management features; no management CRUD endpoints are added
-by the authentication branch. A municipal-superuser policy must still be
-combined with municipality resource checks when management is implemented.
-Administrators have no implicit bypass for applicant or municipal resources.
+true })` additionally requires the current `isSuperUser` flag. Municipal superusers manage case workers and
+municipality details within their own municipality. Administrators create
+municipalities and their first superuser. The municipality list is public.
+
+## Reading the signed-in user's profile
+
+`GET /api/auth/me` returns the cookie-backed session. For example, a signed-in
+case worker receives the following JSON.
+
+```json
+{ "actor": "CASE_WORKER", "subject": "EMP42", "tokenUse": "ACCESS" }
+```
+
+With an `ACCESS` session, select one endpoint by `actor`. The API resolves
+the record from the verified session subject. No ID, request body or role
+header is needed. A successful response is a JSON object with
+`Cache-Control: no-store`. All three responses contain `name` and `email`.
+
+| Session actor   | GET endpoint             | Additional response fields                                                          |
+| --------------- | ------------------------ | ----------------------------------------------------------------------------------- |
+| `APPLICANT`     | `/api/applicants/me`     | `phoneNumber`, `type` (`Private` or `Business`), `cvrNumber` (string or null)       |
+| `CASE_WORKER`   | `/api/case-workers/me`   | `employeeNumber`, `phoneNumber`, `municipalityId` (number), `isSuperUser` (boolean) |
+| `ADMINISTRATOR` | `/api/administrators/me` | `uuid`                                                                              |
+
+For business applicants, `name` is the registered business name. Regular
+case workers can read their own profile without municipal superuser access.
+Applicants can update name, email and phone number. Administrators can update
+name and email. `PATCH /api/case-workers/me` accepts only a phone number,
+for example `{"phoneNumber":"20112233"}`. Name and email are read-only and
+[synchronized from Keycloak at login](keycloak.md#case-worker-profile-ownership).
+The home page only uses GET.
+
+The [profile page](../../apps/web/src/pages/profile-page/index.tsx) at
+`/profil` uses the session actor with `getProfile` and `updateProfile` in
+[current-user.api.ts](../../apps/web/src/api/current-user.api.ts). Both
+helpers return the validated contact fields displayed by the form. Editing
+an administrator's email changes their login address. Business applicants
+can view their CVR number. The form omits CVR, identifiers and permissions
+from every update.
+
+### Frontend integration
+
+1. Reuse the session from [requireSession](../../apps/web/src/app/require-session.ts).
+   On the home route, `useLoaderData<AuthSession>()` provides it directly.
+   Routes with a custom loader return that loader's result instead. Pass the
+   verified session along explicitly if such a page needs it.
+2. Only load a profile for `tokenUse === 'ACCESS'`. An `ONBOARDING` subject
+   identifies a pending registration. Let the router send that user to the
+   appropriate registration form.
+3. For a greeting, call
+   [getCurrentUserName](../../apps/web/src/api/current-user.api.ts) with the
+   session and an `AbortSignal`. The helper selects the endpoint and validates
+   the name. For additional fields, validate them against the matching response
+   above. Use `apiClient.get<unknown>('/case-workers/me', signal)` for example.
+   The client supplies the `/api` prefix and the browser sends same-origin
+   cookies automatically.
+4. Follow [HomePage](../../apps/web/src/pages/home-page/index.tsx) to cancel
+   stale requests when the route or session changes. Keep personal data out
+   of persistent storage. The greeting falls back to translated generic text
+   while loading or if the profile is unavailable.
+
+Profile reads return `401` for a missing, expired or onboarding session and
+for an unavailable account. Recheck the session before continuing protected
+work. A `403` means the session role cannot access that endpoint. Check the
+actor mapping and avoid retrying with other roles. The server enforces
+permissions independently of the frontend.
 
 ## Resource scope
 

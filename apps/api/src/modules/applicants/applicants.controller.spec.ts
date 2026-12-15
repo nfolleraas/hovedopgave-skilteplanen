@@ -4,6 +4,7 @@ import type { Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 import { authConfig } from '../../config/auth.config.js';
 import type { AuthenticatedRequest } from '../security/auth-request.types.js';
+import type { AuthorizationService } from '../security/authorization/authorization.service.js';
 import type { RefreshTokenService } from '../security/refresh-token/refresh-token.service.js';
 import { ApplicantsController } from './applicants.controller.js';
 import type { ApplicantsService } from './applicants.service.js';
@@ -34,6 +35,7 @@ describe('ApplicantsController', () => {
       });
       const controller = new ApplicantsController(
         { createApplicant } as unknown as ApplicantsService,
+        {} as AuthorizationService,
         { issue } as unknown as RefreshTokenService,
         authConfig,
       );

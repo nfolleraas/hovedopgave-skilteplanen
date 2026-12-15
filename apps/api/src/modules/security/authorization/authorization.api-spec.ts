@@ -202,6 +202,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
         await prisma.applicant.deleteMany({
           where: { uuid: { in: applicants } },
         });
+        await prisma.auditLog.deleteMany({
+          where: { actorEmployeeNumber: employee },
+        });
         await prisma.caseWorker.deleteMany({
           where: { employeeNumber: employee },
         });
@@ -501,6 +504,76 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
         // Assert
         expect(response.status).toBe(isSuperUser ? 200 : 403);
+      },
+    );
+
+    /**
+     * Checks self-service isolation and partial updates for each staff role.
+     * @param options - Profile route and signed-in staff account.
+     * @returns A promise resolving after the profile assertions.
+     */
+    it.each([
+      { path: '/api/case-workers/me', subject: employee, actor: 'CASE_WORKER' },
+      {
+        path: '/api/administrators/me',
+        subject: administrator,
+        actor: 'ADMINISTRATOR',
+      },
+    ] as const)(
+      'protects GET and PATCH $path',
+      async ({ path, subject, actor }) => {
+        const api = request(app.getHttpServer());
+        const access = cookie(subject, actor);
+        for (const method of ['get', 'patch'] as const) {
+          await api[method](path).expect(401);
+          await api[method](path)
+            .set('Cookie', cookie(applicants[0]))
+            .expect(403);
+        }
+        const original = await api
+          .get(path)
+          .set('Cookie', access)
+          .expect('Cache-Control', 'no-store')
+          .expect(200);
+        expect(original.body).not.toHaveProperty('passwordHash');
+        expect(original.body).toMatchObject(
+          actor === 'CASE_WORKER'
+            ? { employeeNumber: employee }
+            : { uuid: administrator },
+        );
+        await api
+          .patch(path)
+          .set('Cookie', access)
+          .send({ isSuperUser: true })
+          .expect(400);
+        await api
+          .patch(path)
+          .set('Cookie', access)
+          .send({ email: null })
+          .expect(400);
+        const changes =
+          actor === 'CASE_WORKER'
+            ? { phoneNumber: '87654321' }
+            : { name: 'New Name' };
+        if (actor === 'CASE_WORKER') {
+          await api
+            .patch(path)
+            .set('Cookie', access)
+            .send({ ...changes, name: 'New Name' })
+            .expect(400);
+          await api
+            .patch(path)
+            .set('Cookie', access)
+            .send({ ...changes, email: 'other@example.test' })
+            .expect(400);
+        }
+        const updated = await api
+          .patch(path)
+          .set('Cookie', access)
+          .send(changes)
+          .expect(200);
+        expect(updated.body).toEqual({ ...original.body, ...changes });
+        await api.get(path).set('Cookie', access).expect(200, updated.body);
       },
     );
 

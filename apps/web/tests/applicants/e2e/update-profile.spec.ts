@@ -56,7 +56,7 @@ test('provides a keyboard shortcut to the profile content', async ({
 test('shows CVR in the business profile overview and hides it during editing', async ({
   page,
 }) => {
-  await page.route('**/api/applicants/profile', (route) =>
+  await page.route('**/api/applicants/me', (route) =>
     route.fulfill({
       json: {
         name: 'Testvirksomhed',

@@ -114,9 +114,13 @@ async function checkProviderLogin({ page }: { page: Page }): Promise<void> {
     route.fulfill({ json: accessSession }),
   );
 
+  await page.route('**/api/applicants/me', (route) =>
+    route.fulfill({ json: { name: 'Søren Lund' } }),
+  );
   await page.goto('/login');
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('banner')).toBeVisible();
+  await expect(page.getByText('Velkommen, Søren Lund!')).toBeVisible();
 }
 
 test(
@@ -130,6 +134,9 @@ test(
  * @returns A promise that resolves after verifying the homepage.
  */
 async function checkAdminLogin({ page }: { page: Page }): Promise<void> {
+  await page.route('**/api/administrators/me', (route) =>
+    route.fulfill({ json: { name: 'Emma Holm' } }),
+  );
   let signedIn = false;
   await page.route('**/api/auth/me', (route) =>
     signedIn
@@ -150,6 +157,7 @@ async function checkAdminLogin({ page }: { page: Page }): Promise<void> {
   await page.getByRole('button', { name: 'Log ind', exact: true }).click();
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('banner')).toBeVisible();
+  await expect(page.getByText('Velkommen, Emma Holm!')).toBeVisible();
 }
 
 test(
@@ -204,3 +212,33 @@ async function checkLogout({ page }: { page: Page }): Promise<void> {
 }
 
 test('logs out from the navbar and offers a retry on failure', checkLogout);
+
+/**
+ * Checks the municipal greeting and fallback when a later profile read fails.
+ * @param options - Browser fixture for the signed-in case worker.
+ * @returns A promise resolving after both greetings are verified.
+ */
+async function checkWorkerGreeting({ page }: { page: Page }): Promise<void> {
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({ json: { ...accessSession, actor: 'CASE_WORKER' } }),
+  );
+  await page.route('**/api/case-workers/me', (route) =>
+    route.fulfill({ json: { name: 'Ida Møller' } }),
+  );
+  await page.goto('/');
+  await expect(page.getByText('Velkommen, Ida Møller!')).toBeVisible();
+  await page.route('**/api/case-workers/me', (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  const failed = page.waitForResponse('**/api/case-workers/me');
+  await page.reload();
+  await failed;
+  await expect(
+    page.getByText('Velkommen til Ansøgningsplatformen'),
+  ).toBeVisible();
+}
+
+test(
+  'welcomes a case worker and handles missing profile data',
+  checkWorkerGreeting,
+);

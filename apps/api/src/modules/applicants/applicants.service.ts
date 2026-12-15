@@ -37,62 +37,49 @@ export class ApplicantsService {
   ) {}
 
   /**
-   * Resolves the configured applicant UUID in development mode.
-   *
-   * @returns The configured applicant UUID.
-   * @throws {NotFoundException} If the development profile is unavailable.
-   */
-  private getProfileApplicantId(): string {
-    // TODO: Use the signed-in applicant once feature-login is merged.
-    const uuid = process.env.DEV_PROFILE_APPLICANT_ID?.trim();
-    if (process.env.NODE_ENV !== 'development' || !uuid) {
-      throw new NotFoundException();
-    }
-    return uuid;
-  }
-
-  /**
    * Loads the editable fields for an active applicant.
    *
    * @param uuid - Identifier of the applicant to load.
    * @returns The active applicant profile.
    * @throws {NotFoundException} If the applicant is missing or inactive.
    */
-  private async findProfile(uuid: string): Promise<ApplicantProfile> {
+  async getProfile(uuid: string): Promise<ApplicantProfile> {
     const profile = await this.applicantsRepository.findActiveProfile(uuid);
     if (!profile) throw new NotFoundException();
     return profile;
   }
 
   /**
-   * Loads the configured development applicant's profile.
-   *
-   * @returns The editable fields of the active applicant.
-   */
-  getProfile(): Promise<ApplicantProfile> {
-    return this.findProfile(this.getProfileApplicantId());
-  }
-
-  /**
    * Validates and saves profile fields using the applicant's existing type.
    *
+   * @param uuid - Signed-in applicant identifier.
    * @param input - Untrusted profile fields to validate.
    * @returns The saved profile fields.
    */
-  async updateProfile(input: UpdateApplicantDto): Promise<ApplicantProfile> {
-    const uuid = this.getProfileApplicantId();
+  async updateProfile(
+    uuid: string,
+    input: UpdateApplicantDto,
+  ): Promise<ApplicantProfile> {
+    if (
+      input.name === undefined &&
+      input.email === undefined &&
+      input.phoneNumber === undefined
+    )
+      throw new BadRequestException('No profile fields supplied');
     try {
-      const profile = await this.findProfile(uuid);
+      const profile = await this.getProfile(uuid);
       const data = {
-        name: input.name.trim(),
-        email: input.email.trim().toLowerCase(),
-        phoneNumber: input.phoneNumber.trim(),
+        name: input.name?.trim(),
+        email: input.email?.trim().toLowerCase(),
+        phoneNumber: input.phoneNumber?.trim(),
       };
-      this.requireValidNameForType(data.name, profile.type === 'Business');
+      if (data.name !== undefined)
+        this.requireValidNameForType(data.name, profile.type === 'Business');
       if (
-        data.name === profile.name &&
-        data.email === profile.email &&
-        data.phoneNumber === profile.phoneNumber
+        (data.name === undefined || data.name === profile.name) &&
+        (data.email === undefined || data.email === profile.email) &&
+        (data.phoneNumber === undefined ||
+          data.phoneNumber === profile.phoneNumber)
       ) {
         return profile;
       }

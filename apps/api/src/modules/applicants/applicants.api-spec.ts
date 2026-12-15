@@ -3,7 +3,6 @@ import type { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import { authConfig } from '../../config/auth.config.js';
@@ -60,7 +59,7 @@ describe('Applicants API', () => {
     await app.close();
   });
 
-  it('updates only the configured development profile and rejects invalid input', async () => {
+  it('updates only the signed-in applicant’s profile and rejects invalid input', async () => {
     const email = `profile-e2e-${randomUUID()}@example.com`;
     const applicant = await prisma.applicant.create({
       data: {
@@ -88,14 +87,18 @@ describe('Applicants API', () => {
       const api = request
         .agent(app.getHttpServer())
         .set('Cookie', `${authConfig.cookies.accessName}=${token}`);
-      const path = '/applicants/profile';
+      const path = '/applicants/me';
       const update = { name: 'Updated name', email, phoneNumber: '87654321' };
-      vi.stubEnv('DEV_PROFILE_APPLICANT_ID', applicant.uuid);
-      vi.stubEnv('NODE_ENV', 'production');
-      await api.get(path).expect(404);
-      await api.patch(path).send(update).expect(404);
-
-      vi.stubEnv('NODE_ENV', 'development');
+      const pending = await onboardingCookie();
+      await request(app.getHttpServer())
+        .get(path)
+        .set('Cookie', pending)
+        .expect(401);
+      await request(app.getHttpServer())
+        .patch(path)
+        .set('Cookie', pending)
+        .send(update)
+        .expect(401);
       await request(app.getHttpServer()).get(path).expect(401);
       await request(app.getHttpServer()).patch(path).send(update).expect(401);
       const invalid = await api
@@ -129,7 +132,10 @@ describe('Applicants API', () => {
         .expect(400);
       expect(invalidType.body.fields).toEqual(['type']);
 
-      const result = await api.patch(path).send(update).expect(200);
+      const result = await api
+        .patch(path)
+        .send({ name: update.name, phoneNumber: update.phoneNumber })
+        .expect(200);
       expect(result.body).toEqual({
         ...update,
         type: 'Private',
@@ -153,14 +159,13 @@ describe('Applicants API', () => {
           actorApplicantId: applicant.uuid,
           createdAt: expect.any(Date),
           details: {
-            actorSource: 'developmentProfile',
+            actorSource: 'authenticatedApplicant',
             applicantName: update.name,
             type: 'Private',
           },
         }),
       ]);
     } finally {
-      vi.unstubAllEnvs();
       await prisma.auditLog.deleteMany({
         where: { targetApplicantId: applicant.uuid },
       });

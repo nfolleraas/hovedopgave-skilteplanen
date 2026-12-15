@@ -26,7 +26,6 @@ async function setUpBrowserDatabase(): Promise<() => Promise<void>> {
   const env = {
     ...process.env,
     DATABASE_URL: url.href,
-    DEV_PROFILE_APPLICANT_ID: applicantId,
     NODE_ENV: 'development',
     PORT: apiPort,
   };
@@ -110,16 +109,10 @@ async function setUpBrowserDatabase(): Promise<() => Promise<void>> {
     for (let attempt = 0; attempt < 40; attempt++) {
       if (child.exitCode !== null) break;
       try {
-        const response = await fetch(
-          `http://127.0.0.1:${apiPort}/api/applicants/profile`,
-          {
-            signal: AbortSignal.timeout(1000),
-          },
-        );
-        if (response.ok) {
-          const profile = await response.json();
-          if (profile.email === 'profile@example.com') return cleanup;
-        }
+        const response = await fetch(`http://127.0.0.1:${apiPort}/api/health`, {
+          signal: AbortSignal.timeout(1000),
+        });
+        if (response.ok) return cleanup;
       } catch {
         // The API may still be starting.
       }

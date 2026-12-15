@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Inject,
@@ -15,7 +16,8 @@ import type { Response } from 'express';
 import { AUTH_CONFIG, type AuthConfig } from '../../config/auth.config.js';
 import { setSessionCookies } from '../security/auth-cookie.utils.js';
 import type { AuthenticatedRequest } from '../security/auth-request.types.js';
-import { AllowAnyAuthenticated } from '../security/decorators/allow-any-authenticated.decorator.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
+import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { AllowOnboarding } from '../security/decorators/allow-onboarding.decorator.js';
 import { RefreshTokenService } from '../security/refresh-token/refresh-token.service.js';
 import { ApplicantsService } from './applicants.service.js';
@@ -29,37 +31,33 @@ export class ApplicantsController {
    * Creates the controller with its applicant service.
    *
    * @param applicantsService - Service that handles applicant operations.
+   * @param authorization - Current request permissions.
    * @param refreshTokens - Service for issuing the completed applicant session.
    * @param config - The validated authentication and cookie configuration.
    * @returns The applicant controller.
    */
   constructor(
     private readonly applicantsService: ApplicantsService,
+    private readonly authorization: AuthorizationService,
     private readonly refreshTokens: RefreshTokenService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
 
-  /**
-   * Handles requests to read the configured development profile.
-   *
-   * @returns The editable fields of the active applicant.
-   */
-  @Get('profile')
-  @AllowAnyAuthenticated()
+  @Get('me')
+  @RequireRoles({ actors: ['APPLICANT'] })
+  @Header('Cache-Control', 'no-store')
   getProfile(): Promise<ApplicantProfile> {
-    return this.applicantsService.getProfile();
+    return this.applicantsService.getProfile(this.authorization.applicantId());
   }
 
-  /**
-   * Handles requests to update the configured development profile.
-   *
-   * @param data - Untrusted profile fields from the request body.
-   * @returns The saved profile fields.
-   */
-  @Patch('profile')
-  @AllowAnyAuthenticated()
+  @Patch('me')
+  @RequireRoles({ actors: ['APPLICANT'] })
+  @Header('Cache-Control', 'no-store')
   updateProfile(@Body() data: UpdateApplicantDto): Promise<ApplicantProfile> {
-    return this.applicantsService.updateProfile(data);
+    return this.applicantsService.updateProfile(
+      this.authorization.applicantId(),
+      data,
+    );
   }
 
   /**
