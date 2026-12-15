@@ -281,7 +281,8 @@ export async function findRoadRange(
 
     const address = result.value;
     const addressCodes = address.roadCodes;
-    const bothCodesAvailable = codes !== undefined && addressCodes !== undefined;
+    const bothCodesAvailable =
+      codes !== undefined && addressCodes !== undefined;
     const codesMatch =
       bothCodesAvailable &&
       Number(addressCodes?.municipality) === Number(codes.municipality) &&
@@ -317,14 +318,16 @@ export async function findRoadRange(
       const located = [];
       for (const result of results) {
         if (result.status === 'rejected') {
-          if (!signal.aborted) reportError('Road address failed', result.reason);
+          if (!signal.aborted)
+            reportError('Road address failed', result.reason);
           continue;
         }
         const address = result.value;
         if (
           !address.coordinates ||
           !sameName(address.street, roadName) ||
-          Number(address.roadCodes?.municipality) !== Number(codes.municipality) ||
+          Number(address.roadCodes?.municipality) !==
+            Number(codes.municipality) ||
           Number(address.roadCodes?.road) !== Number(codes.road)
         ) {
           continue;

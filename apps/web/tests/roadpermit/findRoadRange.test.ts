@@ -8,9 +8,9 @@ import {
   lookupAddressDetails,
   searchAddresses,
 } from '../../src/api/addresses.api';
-import { getDataforsyningenToken } from '../../src/config/env.js';
 import { findRoadName } from '../../src/components/ui/map/findRoadName';
 import { findRoadRange } from '../../src/components/ui/map/findRoadRange';
+import { getDataforsyningenToken } from '../../src/config/env.js';
 
 vi.mock('../../src/api/addresses.api');
 vi.mock('../../src/config/env.js');
