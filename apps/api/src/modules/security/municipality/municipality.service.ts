@@ -120,6 +120,11 @@ export class MunicipalityService {
       throw unavailableCaseWorker();
     }
 
+    if (
+      !(await this.caseWorkers.syncProfile(linkedIdentity.caseWorker, identity))
+    ) {
+      throw unavailableCaseWorker();
+    }
     const employeeNumber = linkedIdentity.caseWorker.employeeNumber;
     const session = await this.refreshTokens.issue({
       subject: employeeNumber,

@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
+import { isEmail } from 'class-validator';
 import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from 'jose';
 import {
   KEYCLOAK_CONFIG,
@@ -77,7 +78,7 @@ export class KeycloakProvider {
       client_id: config.clientId,
       redirect_uri: config.redirectUri,
       response_type: 'code',
-      scope: config.scopes.join(' '),
+      scope: [...new Set([...config.scopes, 'email'])].join(' '),
       state: request.state,
       nonce: request.nonce,
       code_challenge: request.codeChallenge,
@@ -158,9 +159,21 @@ export class KeycloakProvider {
     );
     const roles = readRealmRoles(userInfo.realm_access ?? payload.realm_access);
 
+    const name = requiredStringClaim(
+      userInfo.name ?? payload.name,
+      'name',
+    ).normalize('NFC');
+    const emailClaims = userInfo.email === undefined ? payload : userInfo;
+    const email = requiredStringClaim(emailClaims.email, 'email').toLowerCase();
+    if (emailClaims.email_verified !== true || !isEmail(email)) {
+      throw new Error('Keycloak must supply a verified email address.');
+    }
+
     return {
       issuer: payload.iss.replace(/\/$/, ''),
       subject: payload.sub,
+      name,
+      email,
       municipalityClaim,
       roles,
     };

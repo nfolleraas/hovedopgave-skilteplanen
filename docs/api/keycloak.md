@@ -98,7 +98,7 @@ KEYCLOAK_BACKCHANNEL_REALM_URL=http://keycloak:8080/realms/odense-municipality
 KEYCLOAK_CLIENT_ID=municipal-api
 KEYCLOAK_CLIENT_SECRET=<generated-client-secret>
 KEYCLOAK_REDIRECT_URI=http://localhost:5173/api/auth/municipality/callback
-KEYCLOAK_SCOPES=openid profile
+KEYCLOAK_SCOPES=openid profile email
 KEYCLOAK_REQUIRED_ROLE=caseworker
 ```
 
@@ -157,12 +157,41 @@ must all agree before the API issues a session.
    subject.
 6. The service checks `municipality_id`, the configured role, the external
    identity link, and the stored municipality.
-7. An eligible case worker receives Skilteplanen access and refresh cookies;
+7. The API synchronizes the linked worker's name and verified email.
+8. An eligible case worker receives Skilteplanen access and refresh cookies;
    provider tokens are discarded and never returned to React or logged.
 
 Unknown or mismatched employees receive `403`. Invalid, expired, replayed, or
 provider-rejected callbacks receive `401`. Provider unavailability during login
 start receives `503`.
+
+## Case worker profile ownership
+
+Keycloak owns the name and email of each linked worker. The API always
+requests the `email` scope, including for existing configurations that list
+only `openid profile`. Configure each realm to provide a non-empty `name`,
+a valid `email` and boolean `email_verified` set to `true`. The API prefers
+UserInfo and falls back to the signed ID token for missing claims. The email
+and its verification flag must come from the same source.
+
+At municipal sign-in the API updates only `CaseWorker.name` and
+`CaseWorker.email` in PostgreSQL. The API rejects missing or unverified
+identity information and denies login if another worker in that municipality
+already uses the address. It never links accounts by email. A failed sync
+prevents a new session. Phone numbers, employee numbers, municipality and
+superuser privileges remain local.
+
+An existing application session continues to show the last synchronized
+values. To check a change, edit a test user's name or verified email in
+Keycloak, sign out of Skilteplanen and complete municipal login again. Check
+the greeting and `GET /api/case-workers/me`. Refreshing the application token
+alone does not run the provider callback.
+
+The management list identifies linked accounts with `identityManaged: true`.
+When editing these accounts, submit only `phoneNumber` and `isSuperUser` to
+`PATCH /api/case-workers/:employeeNumber`. The API rejects attempts to write
+name or email. Unlinked workers still need initial contact details during
+local setup. Linking an account requires the identity mapping described above.
 
 ## Municipality selection
 

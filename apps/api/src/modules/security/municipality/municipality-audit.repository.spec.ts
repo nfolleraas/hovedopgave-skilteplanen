@@ -22,6 +22,8 @@ describe('MunicipalityAuditRepository', () => {
       issuer: 'https://identity.example.test',
       subject: 'provider-subject',
       municipalityClaim: '10017',
+      name: 'Anna Jensen',
+      email: 'anna@example.test',
       roles: ['caseworker'],
     });
 
@@ -60,6 +62,8 @@ describe('MunicipalityAuditRepository', () => {
       issuer: 'https://identity.example.test',
       subject: 'provider-subject',
       municipalityClaim: '10017',
+      name: 'Anna Jensen',
+      email: 'anna@example.test',
       roles: ['caseworker'],
     });
 

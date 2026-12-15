@@ -15,6 +15,8 @@ export type MunicipalityAuthorizationRequest = {
 export type VerifiedKeycloakIdentity = {
   issuer: string;
   subject: string;
+  name: string;
+  email: string;
   municipalityClaim: string;
   roles: readonly string[];
 };

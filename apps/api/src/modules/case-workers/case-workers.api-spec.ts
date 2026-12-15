@@ -12,6 +12,9 @@ import {
 } from '../../generated/prisma/client.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { JwtService } from '../security/jwt/jwt.service.js';
+import { MunicipalityCaseWorkerRepository } from '../security/municipality/municipality-case-worker.repository.js';
+import { SecurityModule } from '../security/security.module.js';
 import { CaseWorkersModule } from './case-workers.module.js';
 import { CaseWorkersRepository } from './case-workers.repository.js';
 import { CaseWorkersService } from './case-workers.service.js';
@@ -73,7 +76,7 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     });
 
     const module = await Test.createTestingModule({
-      imports: [PrismaModule, CaseWorkersModule],
+      imports: [PrismaModule, SecurityModule, CaseWorkersModule],
     })
       .overrideProvider(PrismaService)
       .useValue(prisma)
@@ -83,38 +86,26 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     // biome-ignore lint/correctness/useHookAtTopLevel: NestJS configures request validation here.
     app.useGlobalPipes(createApiValidationPipe());
     await app.init();
-    const client = request(app.getHttpServer());
+    const anonymous = request(app.getHttpServer());
     const collectionPath = '/api/case-workers';
     const workerPath = `${collectionPath}/${input.employeeNumber}`;
 
-    vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', actorEmployeeNumber);
-    vi.stubEnv('NODE_ENV', 'production');
-    await client.get(collectionPath).expect(503);
-    await client.get(workerPath).expect(503);
-    await client.post(collectionPath).send(input).expect(503);
-    await client
-      .patch(workerPath)
-      .send({
-        name: input.name,
-        email: input.email,
-        phoneNumber: input.phoneNumber,
-        isSuperUser: input.isSuperUser,
-      })
-      .expect(503);
-    await client.delete(workerPath).expect(503);
-    vi.stubEnv('NODE_ENV', 'test');
-    vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', '');
-    await client
+    await anonymous.get(collectionPath).expect(401);
+    await anonymous.get(workerPath).expect(401);
+    await anonymous
       .post(collectionPath)
       .set('x-employee-number', actorEmployeeNumber)
       .send(input)
-      .expect(503);
-    vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', actorEmployeeNumber);
-    await client
-      .post(collectionPath)
-      .set('Host', 'shared-preview.example.test')
-      .send(input)
-      .expect(403);
+      .expect(401);
+    await anonymous.patch(workerPath).send(input).expect(401);
+    await anonymous.delete(workerPath).expect(401);
+    const jwt = app.get(JwtService);
+    const client = request
+      .agent(app.getHttpServer())
+      .set(
+        'Cookie',
+        `sk_access=${jwt.createAccessToken({ actor: 'CASE_WORKER', subject: actorEmployeeNumber })}`,
+      );
 
     const invalidCreate = await client
       .post(collectionPath)
@@ -165,15 +156,82 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     ]);
     const { body: details } = await client.get(workerPath).expect(200);
     expect(details).toEqual(created);
-    vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', input.employeeNumber);
-    await client.get(collectionPath).expect(403);
-    await client.get(workerPath).expect(403);
-    vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', actorEmployeeNumber);
+    const worker = request
+      .agent(app.getHttpServer())
+      .set(
+        'Cookie',
+        `sk_access=${jwt.createAccessToken({ actor: 'CASE_WORKER', subject: input.employeeNumber })}`,
+      );
+    await worker.get(collectionPath).expect(403);
+    await worker.get(workerPath).expect(403);
+    await worker.delete(workerPath).expect(403);
+    await worker.get('/api/case-workers/me').expect(200);
 
     const saved = await prisma.caseWorker.findUniqueOrThrow({
       where: { employeeNumber: input.employeeNumber },
     });
     expect(saved).toMatchObject(created);
+    const identity = {
+      issuer: `https://example.test/realms/${marker}`,
+      subject: randomUUID(),
+      municipalityClaim: String(fixture.id),
+      roles: ['caseworker'],
+      name: 'New Directory Name',
+      email: `directory-${marker}@example.test`,
+    };
+    const provider = await prisma.municipalityAuthProvider.create({
+      data: {
+        provider: 'KEYCLOAK',
+        municipalityId: fixture.id,
+        issuer: identity.issuer,
+        municipalityClaim: identity.municipalityClaim,
+        caseWorkerIdentities: {
+          create: {
+            employeeNumber: input.employeeNumber,
+            subject: identity.subject,
+          },
+        },
+      },
+    });
+    const accounts = new MunicipalityCaseWorkerRepository(prisma);
+    expect(
+      await accounts.syncProfile(saved, { ...identity, subject: randomUUID() }),
+    ).toBe(false);
+    expect(
+      await accounts.syncProfile(saved, {
+        ...identity,
+        email: `superuser-${marker}@example.test`,
+      }),
+    ).toBe(false);
+    await worker.get('/api/case-workers/me').expect(200, created);
+    expect(await accounts.syncProfile(saved, identity)).toBe(true);
+    const synced = { ...created, name: identity.name, email: identity.email };
+    await worker.get('/api/case-workers/me').expect(200, synced);
+    const directory = await client.get(collectionPath).expect(200);
+    expect(directory.body).toContainEqual({ ...synced, identityManaged: true });
+    const local = { phoneNumber: input.phoneNumber, isSuperUser: false };
+    await client
+      .patch(workerPath)
+      .send({ ...local, name: input.name })
+      .expect(403);
+    await client
+      .patch(workerPath)
+      .send({ ...local, email: input.email })
+      .expect(403);
+    await client
+      .patch(workerPath)
+      .send(local)
+      .expect(200, { ...synced, identityManaged: true });
+    expect(
+      await accounts.syncProfile(saved, {
+        ...identity,
+        name: input.name,
+        email: input.email,
+      }),
+    ).toBe(true);
+    await prisma.municipalityAuthProvider.delete({
+      where: { uuid: provider.uuid },
+    });
 
     await expect(
       service.create(actorEmployeeNumber, {
@@ -204,14 +262,17 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     const rejectedEmployeeNumber = `02${marker}`;
     const repository = new CaseWorkersRepository(prisma);
     await expect(
-      repository.create(input.employeeNumber, {
-        employeeNumber: rejectedEmployeeNumber,
-        name: input.name,
-        email: `rejected-${marker}@example.test`,
-        phoneNumber: input.phoneNumber,
-        isSuperUser: false,
-        municipalityId: fixture.id,
-      }),
+      repository.create(
+        { employeeNumber: input.employeeNumber },
+        {
+          employeeNumber: rejectedEmployeeNumber,
+          name: input.name,
+          email: `rejected-${marker}@example.test`,
+          phoneNumber: input.phoneNumber,
+          isSuperUser: false,
+          municipalityId: fixture.id,
+        },
+      ),
     ).resolves.toEqual({ conflict: 'forbidden' });
     expect(
       await prisma.caseWorker.count({
@@ -480,7 +541,6 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
         ]);
       }
     } finally {
-      vi.unstubAllEnvs();
       if (app) {
         await app.close();
       } else {

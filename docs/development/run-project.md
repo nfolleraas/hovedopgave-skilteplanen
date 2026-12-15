@@ -61,41 +61,21 @@ create or apply database migrations.
 
 ### Manuel test af opdateringsloggen for UC-024
 
-Start API'et fra repoets rod med en eksisterende demosuperbruger fra den
-kommune, du vil opdatere. Loggen bruger den superbruger, som API’et godkender:
+Log ind som kommunal superbruger, og gem en ændring på kommuneformularen.
+Kontrollér i API-terminalen, at hændelsen viser dit medarbejdernummer,
+`employeeNumberSource: 'authenticated'`, tidspunktet og de ændrede felter.
 
-```bash
-CASE_WORKER_DEMO_EMPLOYEE_NUMBER=ODENSE001 bun run --cwd apps/api dev
-```
+### Sagsbehandlernes HTTP-ruter
 
-Gem en ændring på sagsbehandlerens kommuneformular, og se opdateringshændelsen
-i API-terminalen. Hændelsen viser `employeeNumber: 'ODENSE001'` og
-`employeeNumberSource: 'mock'` sammen med tidspunktet og de ændrede felter.
-Ved `NODE_ENV=production` ignorerer API'et demoindstillingen.
+Kommunale superbrugere kan administrere sagsbehandlere i egen kommune med
+`GET` og `POST /api/case-workers` samt `GET`, `PATCH` og
+`DELETE /api/case-workers/:employeeNumber`. Kommunen bestemmes ud fra den
+indloggede sagsbehandler. Alle sagsbehandlere kan læse og opdatere deres
+egne kontaktoplysninger via `GET` og `PATCH /api/case-workers/me`.
 
-### Sagsbehandlernes HTTP-ruter i udvikling
-
-Start API'et med medarbejdernummeret på en eksisterende superbruger i
-udviklingsdatabasen. API'et henter superbrugerens kommune fra databasen.
-
-```bash
-NODE_ENV=development CASE_WORKER_DEMO_EMPLOYEE_NUMBER=ODENSE001 bun run --cwd apps/api dev
-```
-
-Brug `GET /api/case-workers` til at hente kommunens sagsbehandlere og
-`GET /api/case-workers/:employeeNumber` til at hente én sagsbehandler.
-
-Brug `POST /api/case-workers` til oprettelse og
-`PATCH /api/case-workers/:employeeNumber` eller
-`DELETE /api/case-workers/:employeeNumber` til opdatering eller sletning.
-Udskift `ODENSE001` med superbrugerens medarbejdernummer. Ruterne svarer
-med HTTP 503 uden den konfigurerede udviklingsidentitet. Demoidentiteten
-kan kun bruges ved `NODE_ENV=development` eller `NODE_ENV=test`.
-Brug `localhost` eller `127.0.0.1` til demoen. API'et kræver både en
-loopback-forbindelse og et lokalt værtsnavn for sagsbehandlerruterne og
-kommunevisning og -redigering. Brug en lokal portvideresendelse, hvis appen
-kører i en container, og eksponér ikke demoflowet via en offentlig proxy.
-
+Kun administratorer kan oprette kommuner og deres første superbruger.
+Kommunelisten er offentlig. Kommunens detaljer kan læses og opdateres af
+kommunens egne superbrugere.
 
 ### Test af kommune og sagsbehandlere
 

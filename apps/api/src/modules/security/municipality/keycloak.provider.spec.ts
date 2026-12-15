@@ -60,11 +60,10 @@ describe('KeycloakProvider', () => {
     vi.unstubAllGlobals();
   });
 
-  it('preserves JSON parsing failures as the provider error cause', /**
+  it('preserves JSON parsing failures as the provider error cause' /**
    * Verifies malformed provider JSON retains its original parsing failure.
    * @returns A promise resolving when the error cause is checked.
-   */
-  async (): Promise<void> => {
+   */, async (): Promise<void> => {
     const cause = new SyntaxError('Provider response parsing failed');
     const response = new Response('invalid json');
     vi.spyOn(response, 'json').mockRejectedValue(cause);
@@ -107,7 +106,7 @@ describe('KeycloakProvider', () => {
       client_id: 'municipal-api',
       redirect_uri: config.redirectUri,
       response_type: 'code',
-      scope: 'openid profile',
+      scope: 'openid profile email',
       state: 'state',
       nonce: 'nonce',
       code_challenge: 'challenge',
@@ -182,6 +181,8 @@ describe('KeycloakProvider', () => {
     expect(result).toEqual({
       issuer: ISSUER,
       subject: 'keycloak-user-id',
+      name: 'Anna Jensen',
+      email: 'anna@example.test',
       municipalityClaim: '10017',
       roles: ['municipal-employee', 'caseworker'],
     });
@@ -240,6 +241,25 @@ describe('KeycloakProvider', () => {
   });
 
   /**
+   * Rejects email claims without provider verification.
+   * @returns A promise resolving after checking rejection.
+   */
+  it('rejects unverified email before synchronization', async () => {
+    const nonce = 'expected-nonce';
+    vi.stubGlobal(
+      'fetch',
+      providerFetch(await signedIdToken(nonce), 'keycloak-user-id', false),
+    );
+    await expect(
+      new KeycloakProvider(config).completeAuthorization(
+        'code',
+        'verifier',
+        sha256Hex(nonce),
+      ),
+    ).rejects.toThrow('verified email');
+  });
+
+  /**
    * Rejects UserInfo belonging to another subject.
    * @returns A promise resolving after the assertions complete.
    */
@@ -279,11 +299,13 @@ describe('KeycloakProvider', () => {
    * Creates provider HTTP response fixtures.
    * @param idToken - The signed ID token.
    * @param userInfoSubject - The UserInfo subject.
+   * @param emailVerified - Whether the provider verified the email.
    * @returns The fetch mock.
    */
   function providerFetch(
     idToken: string,
     userInfoSubject = 'keycloak-user-id',
+    emailVerified = true,
   ): ReturnType<typeof vi.fn> {
     /**
      * Implements the mocked dependency for this test.
@@ -308,6 +330,9 @@ describe('KeycloakProvider', () => {
       if (url === USERINFO_URL) {
         return jsonResponse({
           sub: userInfoSubject,
+          name: ' Anna Jensen ',
+          email: 'Anna@Example.test',
+          email_verified: emailVerified,
           municipality_id: '10017',
           realm_access: {
             roles: ['municipal-employee', 'caseworker'],

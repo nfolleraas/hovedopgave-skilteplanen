@@ -111,7 +111,7 @@ export class MunicipalitiesService {
       this.logger.log({
         municipalityId: municipality.id,
         employeeNumber,
-        employeeNumberSource: 'mock',
+        employeeNumberSource: 'authenticated',
         timestamp: new Date().toISOString(),
         type: 'municipality',
         change: 'updated',

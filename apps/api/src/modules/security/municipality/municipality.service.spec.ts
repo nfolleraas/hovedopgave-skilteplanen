@@ -40,7 +40,10 @@ describe('MunicipalityService', () => {
     createAuthorizationUrl: ReturnType<typeof vi.fn>;
     completeAuthorization: ReturnType<typeof vi.fn>;
   };
-  let caseWorkers: { findLinkedIdentity: ReturnType<typeof vi.fn> };
+  let caseWorkers: {
+    syncProfile: ReturnType<typeof vi.fn>;
+    findLinkedIdentity: ReturnType<typeof vi.fn>;
+  };
   let audit: { recordLoginSuccess: ReturnType<typeof vi.fn> };
   let refreshTokens: { issue: ReturnType<typeof vi.fn> };
   let service: MunicipalityService;
@@ -67,10 +70,13 @@ describe('MunicipalityService', () => {
         issuer: config.issuerUrl,
         subject: 'keycloak-user-id',
         municipalityClaim: '10017',
+        name: 'Anna Jensen',
+        email: 'anna@example.test',
         roles: ['municipal-employee', 'caseworker'],
       }),
     };
     caseWorkers = {
+      syncProfile: vi.fn().mockResolvedValue(true),
       findLinkedIdentity: vi.fn().mockResolvedValue({
         caseWorker: { employeeNumber: 'employee-1', municipalityId: 10 },
         municipalityProvider: { municipalityId: 10 },
@@ -222,6 +228,8 @@ describe('MunicipalityService', () => {
       issuer: 'http://localhost:8080/realms/aarhus-municipality',
       subject: 'aarhus-user',
       municipalityClaim: '10025',
+      name: 'Anna Jensen',
+      email: 'anna@example.test',
       roles: ['caseworker'],
     });
 
@@ -285,6 +293,13 @@ describe('MunicipalityService', () => {
       'pkce-verifier',
       'stored-nonce-hash',
     );
+    expect(caseWorkers.syncProfile).toHaveBeenCalledWith(
+      { employeeNumber: 'employee-1', municipalityId: 10 },
+      expect.objectContaining({
+        name: 'Anna Jensen',
+        email: 'anna@example.test',
+      }),
+    );
     expect(refreshTokens.issue).toHaveBeenCalledWith({
       subject: 'employee-1',
       actor: 'CASE_WORKER',
@@ -293,6 +308,22 @@ describe('MunicipalityService', () => {
       'employee-1',
       expect.objectContaining({ subject: 'keycloak-user-id' }),
     );
+  });
+
+  /**
+   * Prevents login when the linked profile cannot be synchronized.
+   * @returns A promise resolving after checking the failed login.
+   */
+  it('does not issue a session after a synchronization conflict', async () => {
+    caseWorkers.syncProfile.mockResolvedValue(false);
+    await expect(
+      service.callback({
+        state: 'returned-state',
+        code: 'authorization-code',
+        error: undefined,
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(refreshTokens.issue).not.toHaveBeenCalled();
   });
 
   /**
