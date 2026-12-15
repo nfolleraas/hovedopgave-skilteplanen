@@ -817,6 +817,23 @@
     }
   },
   "admin": {
+    "createAdministrator": {
+      "title": "Opret administrator",
+      "name": "Navn",
+      "nameHelp": "Brug kun bogstaver og mellemrum mellem navne.",
+      "email": "E-mail",
+      "cancel": "Annuller",
+      "save": "Gem",
+      "saving": "Gemmer…",
+      "success": "Administratoren er oprettet.",
+      "error": "Kunne ikke gemme administratoren. Se loggen for fejl.",
+      "requiredName": "Indtast et navn.",
+      "invalidEmail": "Indtast en gyldig e-mailadresse.",
+      "connectionError": "Administratoren kunne ikke oprettes på grund af et forbindelsesproblem. Prøv igen om lidt.",
+      "invalid": "Kontrollér navn og e-mail, og prøv igen.",
+      "duplicate": "E-mailadressen bruges allerede af en administrator.",
+      "unauthorized": "Du skal være logget ind som administrator for at oprette en administrator."
+    },
     "openMenu": "Åbn administrationsmenu",
     "overview": "Oversigt",
     "users": "Brugere",
