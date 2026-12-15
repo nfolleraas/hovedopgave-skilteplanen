@@ -38,7 +38,7 @@ export function MunicipalityLogin(): ReactElement {
   const [loadErrorDismissed, setLoadErrorDismissed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: A retry starts a new request and aborts the previous one.
+  /* biome-ignore lint/correctness/useExhaustiveDependencies: Retrying aborts the previous request. */ // react-doctor-disable-next-line react-doctor/no-set-state-after-await-in-effect
   useEffect(() => {
     const controller = new AbortController();
 
@@ -62,6 +62,8 @@ export function MunicipalityLogin(): ReactElement {
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       } finally {
+        // Only the active request may clear loading in finally.
+        // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally
         if (!controller.signal.aborted) setLoading(false);
       }
     }
