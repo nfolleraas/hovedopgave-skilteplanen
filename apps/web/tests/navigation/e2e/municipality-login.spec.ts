@@ -7,7 +7,7 @@ import { expect, type Page, test } from '@playwright/test';
  */
 async function openMunicipalityLogin(page: Page): Promise<void> {
   await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401 }));
-  await page.route('**/api/municipality', (route) =>
+  await page.route('**/api/municipalities', (route) =>
     route.fulfill({
       json: [
         { id: 10025, name: 'Aarhus' },

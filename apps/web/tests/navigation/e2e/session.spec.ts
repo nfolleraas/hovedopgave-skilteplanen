@@ -15,10 +15,13 @@ async function checkSignedOutRedirect({ page }: { page: Page }): Promise<void> {
   await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401 }));
   await page.goto('/beskeder');
   await expect(page).toHaveURL('/login');
-  await expect(page.getByRole('banner')).toHaveCount(0);
   await expect(
     page.getByRole('heading', { name: 'Log ind', exact: true }),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Åbn brugermenu' }).click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await expect(page.getByRole('menuitemradio')).toHaveCount(2);
+  await expect(page.getByRole('menuitem')).toHaveCount(0);
 }
 
 test('redirects signed-out visitors to login', checkSignedOutRedirect);
