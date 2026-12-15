@@ -47,6 +47,32 @@ export default function ProfilePage(): ReactElement {
   );
 }
 
+type ProfileLoadError = 'unavailable' | 'loadError';
+
+/**
+ * Shows the loading status or explains why the profile could not load.
+ * @param props - The load error, if the request failed.
+ * @returns The loading message or error alert.
+ */
+function ProfileLoadStatus({
+  error,
+}: {
+  error?: ProfileLoadError;
+}): ReactElement {
+  const { t } = useTranslation();
+  if (!error) {
+    return <Typography role="status">{t('profile.loading')}</Typography>;
+  }
+
+  return (
+    <Alert severity="error">
+      {error === 'unavailable'
+        ? t('profile.unavailable')
+        : t('profile.loadError')}
+    </Alert>
+  );
+}
+
 /**
  * Loads and edits the signed-in user's contact details.
  * @param props - The actor authorized by the protected route.
@@ -62,7 +88,7 @@ function AccountProfile({
   const [draft, setDraft] = useState<UserProfile>();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [loadError, setLoadError] = useState<'unavailable' | 'loadError'>();
+  const [loadError, setLoadError] = useState<ProfileLoadError>();
   const [saveError, setSaveError] = useState<ProfileSaveError>();
   const [fieldError, setFieldError] = useState<ProfileError>();
 
@@ -149,10 +175,6 @@ function AccountProfile({
   ].filter(
     (field) => field.name !== 'phoneNumber' || actor !== 'ADMINISTRATOR',
   );
-  const loadMessage =
-    loadError === 'unavailable'
-      ? t('profile.unavailable')
-      : t('profile.loadError');
 
   return (
     <main id="main-content" tabIndex={-1}>
@@ -165,10 +187,7 @@ function AccountProfile({
           {t('navigation.profile')}
         </Typography>
         <Paper sx={{ p: { xs: 2, sm: 3 } }}>
-          {loadError && <Alert severity="error">{loadMessage}</Alert>}
-          {!profile && !loadError && (
-            <Typography role="status">{t('profile.loading')}</Typography>
-          )}
+          {!profile && <ProfileLoadStatus error={loadError} />}
           {profile && actor === 'CASE_WORKER' && (
             <Alert severity="info">{t('profile.managedIdentity')}</Alert>
           )}
