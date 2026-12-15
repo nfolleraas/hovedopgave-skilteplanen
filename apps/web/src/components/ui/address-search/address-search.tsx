@@ -13,6 +13,7 @@ import { reportError } from '../../../lib/report-error.js';
 interface AddressSearchProps {
   disabled?: boolean;
   variant?: 'applicant';
+  size?: 'small' | 'medium';
   error?: string;
   initialAddress?: VerifiedAddress;
   initialAddressId?: string;
@@ -83,11 +84,12 @@ export function AddressSearch({
   initialAddress,
   initialAddressId,
   onChange,
+  size: requestedSize,
   variant,
 }: AddressSearchProps): ReactElement {
   const { t } = useTranslation();
   const isApplicant = variant === 'applicant';
-  const size = isApplicant ? 'medium' : 'small';
+  const size = requestedSize ?? (isApplicant ? 'medium' : 'small');
   const [searched, setSearched] = useState(false);
   const initialAddressOption = initialAddress
     ? {

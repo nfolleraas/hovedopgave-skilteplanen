@@ -21,6 +21,15 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   projects: [
     {
+      name: 'chromium-da',
+      testDir: '.',
+      testMatch: [
+        'tests/municipalities/e2e/*.spec.ts',
+        'tests/case-workers/e2e/*.spec.ts',
+      ],
+      use: { ...devices['Desktop Chrome'], locale: 'da-DK' },
+    },
+    {
       name: 'applicants-chromium',
       testDir: './tests/applicants/e2e',
       fullyParallel: false,
@@ -54,7 +63,13 @@ export default defineConfig({
       name: 'road-permit-chromium',
       testDir: './tests',
       testMatch: '**/*.spec.{ts,tsx}',
-      testIgnore: ['**/actors/**', '**/applicants/e2e/**', '**/navigation/**'],
+      testIgnore: [
+        '**/actors/**',
+        '**/applicants/e2e/**',
+        '**/navigation/**',
+        '**/case-workers/**',
+        '**/municipalities/**',
+      ],
       use: {
         ...devices['Desktop Chrome'],
         actionTimeout: 8_000,

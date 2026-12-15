@@ -42,12 +42,21 @@ describe('AppModule (e2e)', () => {
     expect(prisma.$queryRaw).toHaveBeenCalledOnce();
   });
 
-  it('serves municipality choices through the shared Prisma provider', async () => {
-    const municipalities = [{ id: 1, name: 'Odense' }];
-    prisma.municipality.findMany.mockResolvedValue(municipalities);
+  it('serves municipality choices through the shared Prisma provider' /**
+   * Checks that public callers receive only sorted municipality choices.
+   * @returns A promise that resolves after checking the response
+   */, async () => {
+    const municipalities = [
+      { id: 1, name: 'Odense' },
+      { id: 2, name: 'Ærø' },
+    ];
+    prisma.municipality.findMany.mockResolvedValue(
+      [...municipalities].reverse(),
+    );
 
     await request(app.getHttpServer())
       .get('/api/municipalities')
+      .set('Host', 'app.example.test')
       .expect(200)
       .expect(municipalities);
     expect(prisma.municipality.findMany).toHaveBeenCalledExactlyOnceWith({

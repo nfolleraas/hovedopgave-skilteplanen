@@ -4,7 +4,7 @@ import {
   Injectable,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { MunicipalityService } from '../municipality/municipality.service.js';
+import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
 import { developmentApplicantId } from './development-applicant.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
@@ -15,9 +15,15 @@ import {
 
 @Injectable()
 export class RoadPermitService {
+  /**
+   * Connects road-permit persistence and municipality lookup.
+   * @param roadPermitRepository - The road-permit data repository
+   * @param municipalities - The municipality lookup service
+   * @returns Nothing
+   */
   constructor(
     private readonly roadPermitRepository: RoadPermitRepository,
-    private readonly municipalities: MunicipalityService,
+    private readonly municipalities: MunicipalitiesService,
   ) {}
 
   /** Starts a blank road-permit application. */

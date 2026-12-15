@@ -7,7 +7,7 @@ import {
   TrafficChange,
   Usage,
 } from '../../generated/prisma/enums.js';
-import { MunicipalityService } from '../municipality/municipality.service.js';
+import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
 import { developmentApplicantId } from './development-applicant.js';
 import { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
@@ -34,7 +34,7 @@ describe('RoadPermitService', () => {
       providers: [
         RoadPermitService,
         { provide: RoadPermitRepository, useValue: repository },
-        { provide: MunicipalityService, useValue: municipalities },
+        { provide: MunicipalitiesService, useValue: municipalities },
       ],
     }).compile();
 
