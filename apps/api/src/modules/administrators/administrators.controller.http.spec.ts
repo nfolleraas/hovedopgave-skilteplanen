@@ -49,12 +49,10 @@ describe('Administrator creation over HTTP' /**
           {
             provide: AuthorizationService,
             useValue: {
-              principal: vi
-                .fn()
-                .mockReturnValue({
-                  actor: 'ADMINISTRATOR',
-                  subject: actor.uuid,
-                }),
+              principal: vi.fn().mockReturnValue({
+                actor: 'ADMINISTRATOR',
+                subject: actor.uuid,
+              }),
             },
           },
           AdministratorsService,
