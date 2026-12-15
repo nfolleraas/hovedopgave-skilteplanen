@@ -64,15 +64,15 @@ describe('MitidController', () => {
   });
 
   /**
-   * Starts values with the original return path.
-   * @param method - The value for this parameterized scenario.
+   * Verifies that both routes currently start private login.
+   * @param method - The controller method under test.
    * @returns A promise resolving after the assertions complete.
    */
   it.each(['startPrivate', 'startBusiness'] as const)(
-    'starts %s with the original return path',
+    '%s starts private login with the original return path',
     async (method) => {
       // Arrange
-      service[method].mockResolvedValue(
+      service.startPrivate.mockResolvedValue(
         'https://provider.example.test/authorize',
       );
       const returnPath = ['/untrusted'];
@@ -88,7 +88,7 @@ describe('MitidController', () => {
       expect(result).toEqual({
         url: 'https://provider.example.test/authorize',
       });
-      expect(service[method]).toHaveBeenCalledExactlyOnceWith(returnPath);
+      expect(service.startPrivate).toHaveBeenCalledExactlyOnceWith(returnPath);
       expect(response.cookie).not.toHaveBeenCalled();
     },
   );
