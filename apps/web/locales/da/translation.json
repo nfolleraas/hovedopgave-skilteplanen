@@ -8,6 +8,7 @@
     "addressPlaceholder": "Vejnavn, nr., postnr. og by",
     "addressSearchHint": "Skriv mindst 3 tegn for at søge.",
     "addressSearching": "Søger efter adresser…",
+    "companySearchFailed": "Virksomhedssøgningen mislykkedes. Prøv igen eller indtast CVR-nummeret.",
     "contacts": "Kontaktpersoner",
     "create": "Opret aktør",
     "cvrLookupHint": "Indtast 8 cifre.",

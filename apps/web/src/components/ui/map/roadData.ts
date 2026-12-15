@@ -77,6 +77,8 @@ export async function readRoads(
     });
 }
 
+type DrawnRoad = { road: Feature; line: LineString };
+
 /**
  * Matches the drawing to a connected official road using offsets along its length.
  * @param start - First drawing point.
@@ -94,7 +96,7 @@ export async function findDrawnRoad(
   projection: string,
   signal: AbortSignal,
   highlighted: Feature[],
-) {
+): Promise<DrawnRoad | undefined> {
   const extent = buffer(boundingExtent([start, end]), radius * 2);
   const roads = await readRoads(extent, projection, signal).catch((error) => {
     if (signal.aborted || !highlighted.length) throw error;
@@ -110,7 +112,7 @@ export async function findDrawnRoad(
   }
 
   const drawing = new LineString([start, end]);
-  let best: { road: Feature; line: LineString } | undefined;
+  let best: DrawnRoad | undefined;
   let bestScore = Infinity;
   for (const group of groups.values()) {
     const line = snapRoadLine(group, start, end, radius);

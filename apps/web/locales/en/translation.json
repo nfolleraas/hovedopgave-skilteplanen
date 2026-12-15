@@ -8,6 +8,7 @@
     "addressPlaceholder": "Street, number, postal code and city",
     "addressSearchHint": "Enter at least 3 characters to search.",
     "addressSearching": "Searching for addresses…",
+    "companySearchFailed": "Company search failed. Try again or enter the CVR number.",
     "contacts": "Contact persons",
     "create": "Create actor",
     "cvrLookupHint": "Enter 8 digits.",

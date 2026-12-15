@@ -93,8 +93,10 @@ export function ActorForm({
       try {
         const matches = await searchCompanies(query, controller.signal);
         if (!controller.signal.aborted) setSuggestions(matches);
-      } catch {
-        if (!controller.signal.aborted) setSearchFailed(true);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        reportError('Company search failed', error);
+        setSearchFailed(true);
       }
     }, 250);
     return () => {
@@ -426,7 +428,7 @@ export function ActorForm({
                     helperText={
                       errors.name ??
                       (searchFailed
-                        ? 'Virksomhedssøgningen mislykkedes. Prøv igen eller indtast CVR-nummeret.'
+                        ? t('actors.companySearchFailed')
                         : undefined)
                     }
                     label="Navn"
