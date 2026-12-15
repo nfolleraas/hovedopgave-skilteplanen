@@ -34,6 +34,15 @@ describe('CreateActorDto', () => {
     ).rejects.toThrow();
   });
 
+  it.each([undefined, ''])(
+    'accepts an optional department (%s)',
+    async (department) => {
+      await expect(
+        pipe.transform({ ...validActor, department }, metadata),
+      ).resolves.toBeDefined();
+    },
+  );
+
   it.each([
     ['applicationCaseNumber', undefined],
     ['applicationCaseNumber', '   '],
@@ -47,8 +56,7 @@ describe('CreateActorDto', () => {
     ['email', 'invalid'],
     ['cvrNumber', undefined],
     ['cvrNumber', 'abcdefgh'],
-    ['department', undefined],
-    ['department', '   '],
+    ['department', 123],
     ['address', null],
     ['address', []],
   ])('rejects invalid %s: %j', async (field, value) => {

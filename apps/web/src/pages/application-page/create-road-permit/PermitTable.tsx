@@ -12,7 +12,7 @@ import { visuallyHidden } from '../../../components/ui/visuallyHidden';
 
 type PermitTableProps = {
   label: string;
-  columns: { label: string; align?: 'right' }[];
+  columns: { label: string; align?: 'right'; width?: string }[];
   rows: { id: string; cells: ReactNode[] }[];
   outlined?: boolean;
 };
@@ -37,7 +37,7 @@ export function PermitTable({
         role="table"
         size="small"
         sx={{
-          overflowWrap: 'anywhere',
+          overflowWrap: 'break-word',
           border: '1px solid grey',
           '& .MuiTableCell-root': { verticalAlign: 'top' },
           '@media (max-width: 699px)': {
@@ -57,15 +57,25 @@ export function PermitTable({
       >
         <TableHead
           role="rowgroup"
-          sx={outlined ? { bgcolor: '#F7F9FC' } : undefined}
+          sx={{
+            ...(outlined ? { bgcolor: '#F7F9FC' } : {}),
+            '& .MuiTableCell-root': {
+              fontSize: '0.875rem',
+              fontWeight: 600,
+              lineHeight: 1.35,
+              py: 1.5,
+              whiteSpace: 'normal',
+            },
+          }}
         >
           <TableRow role="row">
-            {columns.map(({ label, align }) => (
+            {columns.map(({ label, align, width }) => (
               <TableCell
                 align={align}
                 key={label}
                 role="columnheader"
                 scope="col"
+                sx={{ width }}
               >
                 {label}
               </TableCell>
@@ -76,7 +86,7 @@ export function PermitTable({
           {rows.map(({ id, cells }) => (
             <TableRow key={id} role="row">
               {cells.map((cell, index) => {
-                const { label, align } = columns[index];
+                const { label, align, width } = columns[index];
                 return (
                   <TableCell
                     align={align}
@@ -84,6 +94,11 @@ export function PermitTable({
                     key={label}
                     role={index === 0 ? 'rowheader' : 'cell'}
                     scope={index === 0 ? 'row' : undefined}
+                    sx={{
+                      width,
+                      whiteSpace: 'normal',
+                      wordBreak: 'normal',
+                    }}
                   >
                     {index !== 0 && (
                       <Box

@@ -34,6 +34,15 @@ describe('UpdateActorDto', () => {
     await expect(pipe.transform(input, metadata)).resolves.toMatchObject(input);
   });
 
+  it.each([undefined, ''])(
+    'accepts an optional department (%s)',
+    async (department) => {
+      await expect(
+        pipe.transform({ department }, metadata),
+      ).resolves.toBeDefined();
+    },
+  );
+
   it.each([
     ['name', 123],
     ['name', '   '],
@@ -41,7 +50,7 @@ describe('UpdateActorDto', () => {
     ['phoneNumber', 12345678],
     ['email', 'invalid'],
     ['cvrNumber', 'abcdefgh'],
-    ['department', '   '],
+    ['department', 123],
     ['address', {}],
     ['address', []],
     ['address', { ...address, street: 123 }],
