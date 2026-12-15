@@ -59,11 +59,10 @@ describe('SignicatProvider', () => {
     vi.unstubAllGlobals();
   });
 
-  it('preserves JSON parsing failures as the provider error cause', /**
+  it('preserves JSON parsing failures as the provider error cause' /**
    * Verifies malformed provider JSON retains its original parsing failure.
    * @returns A promise resolving when the error cause is checked.
-   */
-  async (): Promise<void> => {
+   */, async (): Promise<void> => {
     const cause = new SyntaxError('Provider response parsing failed');
     const response = new Response('invalid json');
     vi.spyOn(response, 'json').mockRejectedValue(cause);
