@@ -16,7 +16,11 @@ export default function HomePage(): ReactElement {
     session: AuthSession;
     name: string | null;
   }>();
-  const name = greeting?.session === session ? greeting.name : null;
+  const sameAccount =
+    greeting?.session.actor === session.actor &&
+    greeting?.session.subject === session.subject &&
+    greeting?.session.tokenUse === session.tokenUse;
+  const name = sameAccount ? greeting?.name : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -25,7 +29,7 @@ export default function HomePage(): ReactElement {
         if (!controller.signal.aborted) setGreeting({ session, name });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setGreeting(undefined);
+        // Keep the last known name when this optional profile refresh fails.
       });
     return () => controller.abort();
   }, [session]);

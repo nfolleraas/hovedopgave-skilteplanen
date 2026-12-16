@@ -245,3 +245,58 @@ test(
   'welcomes a case worker and handles missing profile data',
   checkWorkerGreeting,
 );
+
+/**
+ * Keeps the greeting visible while refreshing the same account's profile.
+ * @param options - The browser fixture for the signed-in user.
+ * @returns A promise resolving after checking pending and completed refreshes.
+ */
+async function checkGreetingRefresh({ page }: { page: Page }): Promise<void> {
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({ json: accessSession }),
+  );
+  await page.route('**/api/applicants/me', (route) =>
+    route.fulfill({ json: { name: 'Søren Lund' } }),
+  );
+  await page.goto('/');
+  await expect(page.getByText('Velkommen, Søren Lund!')).toBeVisible();
+
+  let finishRefresh: (() => void) | undefined;
+  const pending = new Promise<void>((resolve) => {
+    finishRefresh = resolve;
+  });
+  await page.route('**/api/applicants/me', async (route) => {
+    await pending;
+    await route.fulfill({ json: { name: 'Søren Jensen' } });
+  });
+  const refresh = page.waitForRequest('**/api/applicants/me');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await refresh;
+  try {
+    await expect(page.getByText('Velkommen, Søren Lund!')).toBeVisible();
+  } finally {
+    finishRefresh?.();
+  }
+  await expect(page.getByText('Velkommen, Søren Jensen!')).toBeVisible();
+
+  await page.route('**/api/applicants/me', (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  const failed = page.waitForResponse('**/api/applicants/me');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await failed;
+  await expect(page.getByText('Velkommen, Søren Jensen!')).toBeVisible();
+
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({ json: { ...accessSession, subject: 'another-account' } }),
+  );
+  const switched = page.waitForResponse('**/api/applicants/me');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await switched;
+  await expect(
+    page.getByText('Velkommen til Ansøgningsplatformen'),
+  ).toBeVisible();
+  await expect(page.getByText('Velkommen, Søren Jensen!')).toHaveCount(0);
+}
+
+test('preserves the greeting during session refreshes', checkGreetingRefresh);
