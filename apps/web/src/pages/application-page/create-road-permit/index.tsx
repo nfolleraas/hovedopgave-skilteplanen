@@ -18,7 +18,7 @@ import {
   getRoadPermitMaterialTypes,
   getRoadPermitTrafficChanges,
 } from '../../../api/roadPermit.api';
-import { routes } from '../../../app/router';
+import { routePaths } from '../../../app/route-paths';
 import {
   type DetailItem,
   MasterDetailGrid,
@@ -67,7 +67,7 @@ function getValidationErrors(errors: Record<string, string | undefined>) {
 export default function CreateRoadPermitPage() {
   const [params] = useSearchParams();
   const caseNumber = params.get('draft');
-  if (!caseNumber) return <Navigate replace to={routes.application} />;
+  if (!caseNumber) return <Navigate replace to={routePaths.application} />;
 
   return <RoadPermitDraftPage caseNumber={caseNumber} key={caseNumber} />;
 }
@@ -122,7 +122,7 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
             <Button
               component={Link}
               sx={{ minHeight: 44 }}
-              to={routes.application}
+              to={routePaths.application}
             >
               {t('permit.draft.backToApplications')}
             </Button>
@@ -252,7 +252,7 @@ function RoadPermitForm({
 
   /** Returns to the application overview after the success animation. */
   const finishSubmission = useCallback(() => {
-    void navigate(routes.application, { replace: true });
+    void navigate(routePaths.application, { replace: true });
   }, [navigate]);
 
   const municipalityErrors = validateMunicipalityAndTitle(

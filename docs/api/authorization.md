@@ -57,7 +57,7 @@ from every update.
 
 ### Frontend integration
 
-1. Reuse the session from [requireSession](../../apps/web/src/app/require-session.ts).
+1. Reuse the session verified by [sessionMiddleware](../../apps/web/src/app/session-middleware.ts).
    On the home route, `useLoaderData<AuthSession>()` provides it directly.
    Routes with a custom loader return that loader's result instead. Pass the
    verified session along explicitly if such a page needs it.

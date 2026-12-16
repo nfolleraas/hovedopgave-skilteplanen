@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMatch } from 'react-router';
-import { routes } from '../../app/router.js';
+import { routePaths } from '../../app/route-paths.js';
 import CaseWorkerLayout from '../../components/layout/app-shell/case-worker-layout.js';
 import UpdateMunicipality from './update-municipality.js';
 
@@ -11,7 +11,7 @@ import UpdateMunicipality from './update-municipality.js';
  */
 export default function CaseworkerMunicipalityPage(): ReactElement {
   const { t } = useTranslation();
-  const editing = Boolean(useMatch(routes.updateMunicipality));
+  const editing = Boolean(useMatch(routePaths.updateMunicipality));
 
   /**
    * Renders the municipality details for the selected municipality.

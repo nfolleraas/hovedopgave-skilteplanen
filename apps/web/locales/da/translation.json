@@ -510,6 +510,8 @@
     }
   },
   "navigation": {
+    "blocked": "Navigationen blev blokeret, fordi du ikke har adgang til siden.",
+    "dismissBlocked": "Luk besked",
     "application": "Ansøgning",
     "danish": "Dansk",
     "english": "Engelsk",

@@ -29,7 +29,7 @@ import {
   useRevalidator,
 } from 'react-router';
 import { logout } from '../../../api/auth.api.js';
-import { routes } from '../../../app/router.js';
+import { routePaths } from '../../../app/route-paths.js';
 
 /**
  * Renders translated navigation, marks the active section, and provides session actions.
@@ -90,13 +90,13 @@ export default function Navbar(): ReactElement {
   }
 
   const navigationItems = [
-    { label: 'Dashboard', path: routes.home },
-    { label: t('navigation.application'), path: routes.application },
+    { label: 'Dashboard', path: routePaths.home },
+    { label: t('navigation.application'), path: routePaths.application },
   ];
   const activeTab = navigationItems.findIndex(
     (item) =>
       matchPath(
-        { path: item.path, end: item.path === routes.home },
+        { path: item.path, end: item.path === routePaths.home },
         pathname,
       ) !== null,
   );
@@ -124,7 +124,7 @@ export default function Navbar(): ReactElement {
           <MenuItem
             component={Link}
             onClick={() => setMenuAnchor(null)}
-            to={routes.profile}
+            to={routePaths.profile}
           >
             {t('navigation.profile')}
           </MenuItem>
@@ -202,7 +202,7 @@ export default function Navbar(): ReactElement {
               maxWidth: { xs: 'calc(100% - 64px)', sm: 'none' },
               width: 280,
             }}
-            to={routes.home}
+            to={routePaths.home}
           >
             <Box
               alt="Skilteplanen"

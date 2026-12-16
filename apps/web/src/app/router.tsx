@@ -1,5 +1,4 @@
-import type { ComponentType } from 'react';
-import { type LoaderFunction, replace } from 'react-router';
+import { type RouteObject, replace } from 'react-router';
 import CreateAdministratorPage from '../pages/admin-administrators-page';
 import CreateMunicipalityPage from '../pages/admin-municipalities-page';
 import ApplicationPage from '../pages/application-page';
@@ -12,64 +11,107 @@ import HomePage from '../pages/home-page';
 import LoginPage from '../pages/login-page';
 import MessagesPage from '../pages/messages-page';
 import ProfilePage from '../pages/profile-page/index.js';
-
-const caseworkerMunicipality = '/sagsbehandler/kommuner/:municipalityId';
-
-export const routes = {
-  home: '/',
-  application: '/ansoegning',
-  createRoadPermit: '/ansoegning/opret-vejtilladelse',
-  messages: '/beskeder',
-  profile: '/profil',
-  login: '/login',
-  createBusinessApplicant: '/opret-erhverv',
-  createPrivateApplicant: '/opret-privat',
-  createMunicipality: '/admin/kommuner/opret',
-  createAdministrator: '/admin/brugere/opret',
-  adminMunicipalities: '/admin/kommuner',
-  caseworkerMunicipality,
-  caseWorkerList: `${caseworkerMunicipality}/sagsbehandlere`,
-  updateMunicipality: `${caseworkerMunicipality}/opdater`,
-} as const;
-
-/**
- * Resolves the registration route for a verified onboarding session.
- * @param applicantType - The type of applicant verified by MitID.
- * @returns The matching applicant registration route.
- */
-export function applicantRegistrationPath(
-  applicantType: 'Private' | 'Business',
-): string {
-  return applicantType === 'Private'
-    ? routes.createPrivateApplicant
-    : routes.createBusinessApplicant;
-}
-
-export const pages: Record<string, ComponentType> = {
-  [routes.home]: HomePage,
-  [routes.application]: ApplicationPage,
-  [routes.createRoadPermit]: CreateRoadPermitPage,
-  [routes.messages]: MessagesPage,
-  [routes.profile]: ProfilePage,
-  [routes.login]: LoginPage,
-  [routes.createMunicipality]: CreateMunicipalityPage,
-  [routes.createAdministrator]: CreateAdministratorPage,
-  [routes.adminMunicipalities]: CreateMunicipalityPage,
-  [routes.caseWorkerList]: CaseWorkersPage,
-  [routes.caseworkerMunicipality]: CaseworkerMunicipalityPage,
-  [routes.updateMunicipality]: CaseworkerMunicipalityPage,
-  [routes.createBusinessApplicant]: BusinessApplicantPage,
-  [routes.createPrivateApplicant]: PrivateApplicantPage,
-} as const;
+import { NotFoundPage } from './App.js';
+import { routePaths } from './route-paths.js';
+import {
+  requireActors,
+  requireMunicipalSuperuser,
+  sessionLoader,
+  sessionMiddleware,
+} from './session-middleware.js';
 
 /**
  * Redirects the former municipality overview route to the creation form.
- * @returns The replacement navigation response
+ * @returns The replacement navigation response.
  */
 function redirectToCreateMunicipality(): Response {
-  return replace(routes.createMunicipality);
+  return replace(routePaths.createMunicipality);
 }
 
-export const pageLoaders: Partial<Record<string, LoaderFunction>> = {
-  [routes.adminMunicipalities]: redirectToCreateMunicipality,
-};
+export const routes = [
+  {
+    path: routePaths.login,
+    Component: LoginPage,
+  },
+  {
+    middleware: [sessionMiddleware],
+    children: [
+      {
+        path: routePaths.home,
+        Component: HomePage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.application,
+        middleware: [requireActors(['APPLICANT'])],
+        Component: ApplicationPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.createRoadPermit,
+        middleware: [requireActors(['APPLICANT'])],
+        Component: CreateRoadPermitPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.messages,
+        Component: MessagesPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.profile,
+        Component: ProfilePage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.createMunicipality,
+        middleware: [requireActors(['ADMINISTRATOR'])],
+        Component: CreateMunicipalityPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.createAdministrator,
+        middleware: [requireActors(['ADMINISTRATOR'])],
+        Component: CreateAdministratorPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.adminMunicipalities,
+        middleware: [requireActors(['ADMINISTRATOR'])],
+        Component: CreateMunicipalityPage,
+        loader: redirectToCreateMunicipality,
+      },
+      {
+        path: routePaths.caseWorkerList,
+        middleware: [requireActors(['CASE_WORKER']), requireMunicipalSuperuser],
+        Component: CaseWorkersPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.caseworkerMunicipality,
+        middleware: [requireActors(['CASE_WORKER']), requireMunicipalSuperuser],
+        Component: CaseworkerMunicipalityPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.updateMunicipality,
+        middleware: [requireActors(['CASE_WORKER']), requireMunicipalSuperuser],
+        Component: CaseworkerMunicipalityPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.createBusinessApplicant,
+        middleware: [requireActors(['APPLICANT'])],
+        Component: BusinessApplicantPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.createPrivateApplicant,
+        middleware: [requireActors(['APPLICANT'])],
+        Component: PrivateApplicantPage,
+        loader: sessionLoader,
+      },
+      { path: '*', Component: NotFoundPage, loader: sessionLoader },
+    ],
+  },
+] satisfies RouteObject[];

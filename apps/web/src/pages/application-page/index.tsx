@@ -10,14 +10,14 @@ import {
   createRoadPermitDraft,
   listApplicationDrafts,
 } from '../../api/roadPermit.api';
-import { routes } from '../../app/router.js';
+import { routePaths } from '../../app/route-paths.js';
 import CTAButton from '../../components/ui/button/CTAButton.js';
 import { visuallyHidden } from '../../components/ui/visuallyHidden';
 
 /** Builds the form URL for a saved or newly created road-permit draft. */
 function draftLocation(caseNumber: string) {
   return {
-    pathname: routes.createRoadPermit,
+    pathname: routePaths.createRoadPermit,
     search: new URLSearchParams({ draft: caseNumber }).toString(),
   };
 }

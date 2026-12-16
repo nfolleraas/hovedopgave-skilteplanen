@@ -171,3 +171,25 @@ export function updateProfile(
     apiClient.patch<unknown>(profilePaths[actor], body),
   );
 }
+
+/**
+ * Reads the current case worker's municipal superuser permission.
+ * @param signal - Cancels the permission check when navigation is superseded.
+ * @returns Whether the current case worker is a municipal superuser.
+ */
+export async function isCurrentCaseWorkerSuperuser(
+  signal: AbortSignal,
+): Promise<boolean> {
+  const profile = await apiClient.get<unknown>('/case-workers/me', signal);
+  if (
+    typeof profile !== 'object' ||
+    profile === null ||
+    !('isSuperUser' in profile) ||
+    typeof profile.isSuperUser !== 'boolean'
+  ) {
+    throw new Error(
+      'Invalid superuser permission in /case-workers/me response.',
+    );
+  }
+  return profile.isSuperUser;
+}

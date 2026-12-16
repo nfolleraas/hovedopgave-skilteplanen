@@ -15,7 +15,10 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router';
-import { applicantRegistrationPath, routes } from '../../app/router.js';
+import {
+  applicantRegistrationPath,
+  routePaths,
+} from '../../app/route-paths.js';
 import { useAuth } from '../../hooks/use-auth.js';
 import type { AuthSession } from '../../types/auth.types.js';
 import {
@@ -78,7 +81,7 @@ export default function LoginPage(): ReactElement {
     const destination =
       session.tokenUse === 'ONBOARDING'
         ? applicantRegistrationPath(session.applicantType)
-        : routes.home;
+        : routePaths.home;
     return <Navigate replace to={destination} />;
   }
 

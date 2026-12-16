@@ -510,6 +510,8 @@
     }
   },
   "navigation": {
+    "blocked": "Navigation was blocked because you do not have access to that page.",
+    "dismissBlocked": "Dismiss notification",
     "application": "Application",
     "danish": "Danish",
     "english": "English",

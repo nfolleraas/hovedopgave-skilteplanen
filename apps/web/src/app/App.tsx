@@ -2,6 +2,7 @@ import { Button, Container, Typography } from '@mui/material';
 import { type ReactElement, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  createPath,
   matchPath,
   Outlet,
   useLocation,
@@ -11,7 +12,9 @@ import {
 import Footer from '../components/layout/footer/footer.js';
 import Navbar from '../components/layout/navbar/navbar.js';
 import { reportError } from '../lib/report-error.js';
-import { routes } from './router.js';
+import { NavigationBlockedToast } from './navigation-blocked-toast.js';
+import { rememberCurrentPage } from './navigation-feedback.js';
+import { routePaths } from './route-paths.js';
 
 /**
  * Renders the translated fallback for routes that do not match a page.
@@ -64,26 +67,31 @@ export function RouteErrorPage(): ReactElement {
  */
 export default function App(): ReactElement {
   const { t } = useTranslation();
-  const { pathname } = useLocation();
-  const isLoginPage = Boolean(matchPath(routes.login, pathname));
+  const location = useLocation();
+  const { pathname } = location;
+  const isLoginPage = Boolean(matchPath(routePaths.login, pathname));
   const { revalidate } = useRevalidator();
   const isCreateApplicantPage =
-    pathname === routes.createPrivateApplicant ||
-    pathname === routes.createBusinessApplicant;
+    pathname === routePaths.createPrivateApplicant ||
+    pathname === routePaths.createBusinessApplicant;
   const previousPath = useRef(pathname);
   const isCaseWorkerPage =
-    matchPath(routes.caseworkerMunicipality, pathname) !== null ||
-    matchPath(routes.caseWorkerList, pathname) !== null ||
-    matchPath(routes.updateMunicipality, pathname) !== null;
+    matchPath(routePaths.caseworkerMunicipality, pathname) !== null ||
+    matchPath(routePaths.caseWorkerList, pathname) !== null ||
+    matchPath(routePaths.updateMunicipality, pathname) !== null;
   const hasSkipTarget =
     isCaseWorkerPage ||
-    pathname === routes.home ||
-    pathname === routes.application ||
-    pathname === routes.login ||
-    pathname === routes.profile ||
-    pathname === routes.createRoadPermit ||
-    pathname === routes.createMunicipality ||
+    pathname === routePaths.home ||
+    pathname === routePaths.application ||
+    pathname === routePaths.login ||
+    pathname === routePaths.profile ||
+    pathname === routePaths.createRoadPermit ||
+    pathname === routePaths.createMunicipality ||
     isCreateApplicantPage;
+
+  useEffect(() => {
+    rememberCurrentPage(createPath(location));
+  }, [location]);
 
   useEffect(() => {
     if (previousPath.current !== pathname && hasSkipTarget) {
@@ -121,6 +129,7 @@ export default function App(): ReactElement {
       )}
       <Navbar />
       <Outlet />
+      <NavigationBlockedToast />
       {!isCreateApplicantPage && <Footer />}
     </>
   );
