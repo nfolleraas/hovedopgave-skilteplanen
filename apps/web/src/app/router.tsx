@@ -9,7 +9,6 @@ import BusinessApplicantPage from '../pages/create-applicant-page/business.js';
 import PrivateApplicantPage from '../pages/create-applicant-page/private.js';
 import HomePage from '../pages/home-page';
 import LoginPage from '../pages/login-page';
-import MessagesPage from '../pages/messages-page';
 import ProfilePage from '../pages/profile-page/index.js';
 import { NotFoundPage } from './App.js';
 import { routePaths } from './route-paths.js';

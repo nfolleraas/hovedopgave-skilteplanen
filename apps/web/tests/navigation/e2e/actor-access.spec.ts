@@ -110,7 +110,16 @@ async function checkPreviousPage({ page }: { page: Page }): Promise<void> {
       },
     }),
   );
-  const previousPath = '/beskeder?folder=inbox#latest';
+  await page.route('**/api/case-workers/me', (route) =>
+    route.fulfill({
+      json: {
+        name: 'Testperson',
+        email: 'worker@example.test',
+        phoneNumber: '12345678',
+      },
+    }),
+  );
+  const previousPath = '/profil?view=details#main-content';
   await page.goto(previousPath);
   const applicationLink = page.getByRole('link', {
     name: 'Ansøgning',

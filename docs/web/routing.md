@@ -35,7 +35,6 @@ including the not-found page.
 | `routePaths.home`             | `/`                               | `HomePage`             |
 | `routePaths.application`      | `/ansoegning`                     | `ApplicationPage`      |
 | `routePaths.createRoadPermit` | `/ansoegning/opret-vejtilladelse` | `CreateRoadPermitPage` |
-| `routePaths.messages`         | `/beskeder`                       | `MessagesPage`         |
 | `routePaths.login`            | `/login`                          | `LoginPage`            |
 
 These page routes are siblings under the session-protected parent. A URL such as
@@ -96,9 +95,9 @@ Add `requireActors` to a protected route's middleware in `router.tsx`:
 
 ```tsx
 {
-  path: routePaths.messages,
-  Component: MessagesPage,
-  middleware: [requireActors(['APPLICANT', 'CASE_WORKER'])],
+  path: routePaths.createAdministrator,
+  Component: CreateAdministratorPage,
+  middleware: [requireActors(['ADMINISTRATOR'])],
   loader: sessionLoader,
 },
 ```
@@ -118,9 +117,9 @@ matching registration form.
 
 Administration routes allow administrators, municipality management routes
 allow municipal superusers, and application and registration routes allow
-applicants. Home, messages and profile remain shared between actors. Municipality
-and resource permissions remain enforced by the API; an actor guard alone does
-not grant those permissions.
+applicants. Home and profile remain shared between actors. Municipality and
+resource permissions remain enforced by the API; an actor guard alone does not
+grant those permissions.
 
 For routes that require an individual permission, add another middleware check:
 

@@ -13,7 +13,7 @@ const accessSession = {
  */
 async function checkSignedOutRedirect({ page }: { page: Page }): Promise<void> {
   await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401 }));
-  await page.goto('/beskeder');
+  await page.goto('/profil');
   await expect(page).toHaveURL('/login');
   await expect(
     page.getByRole('heading', { name: 'Log ind', exact: true }),
@@ -54,7 +54,7 @@ for (const { applicantType, path, heading } of [
       }),
     );
 
-    for (const entryPath of [path, '/login', '/beskeder']) {
+    for (const entryPath of [path, '/login', '/profil']) {
       await page.goto(entryPath);
       await expect(page).toHaveURL(path);
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();

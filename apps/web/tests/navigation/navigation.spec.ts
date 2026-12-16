@@ -119,7 +119,7 @@ test('unknown route displays translated not-found page', async ({ page }) => {
   await expect(dashboard).toHaveAttribute('aria-current', 'page');
 });
 
-for (const path of ['/kontaktpersoner', '/beskeder']) {
+for (const path of ['/kontaktpersoner']) {
   test(`${path} supports direct navigation and reload`, async ({ page }) => {
     await mockAccessSession(page);
     await page.goto(path);
