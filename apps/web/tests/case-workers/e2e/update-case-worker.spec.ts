@@ -1,16 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
 
+test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/worker` });
+
 /**
  * Checks that a caseworker can be edited from the municipality list.
  * @param props - The Playwright fixtures containing the page
  * @returns A promise that resolves when the operation completes
  */
 async function verifyCaseWorkerUpdate({ page }: { page: Page }): Promise<void> {
-  await page.route('**/api/auth/me', (route) =>
-    route.fulfill({
-      json: { actor: 'CASE_WORKER', subject: 'manager', tokenUse: 'ACCESS' },
-    }),
-  );
   const worker = {
     employeeNumber: 'SB001',
     name: 'Anne Müller',
@@ -95,11 +92,6 @@ async function verifyLinkedWorker({ page }: { page: Page }): Promise<void> {
     email: 'anne@example.test',
     phoneNumber: '12345678',
   };
-  await page.route('**/api/auth/me', (route) =>
-    route.fulfill({
-      json: { actor: 'CASE_WORKER', subject: 'manager', tokenUse: 'ACCESS' },
-    }),
-  );
   await page.route('**/api/case-workers', (route) =>
     route.fulfill({ json: [worker] }),
   );
