@@ -9,6 +9,7 @@ import {
   seedMunicipalities,
   seedMunicipality,
 } from './seeders/municipality.seeder.js';
+import { seedDemoNotifications } from './seeders/notification.seeder.js';
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -48,6 +49,11 @@ export async function seed(): Promise<void> {
 
   const superUser = await seedDemoSuperUser(prisma, municipality.id);
   console.log('Demo superuser:', superUser.employeeNumber);
+  await seedDemoNotifications(prisma, superUser, developmentApplicantId);
+  console.log(
+    'Demo dashboard:',
+    `http://localhost:5173/sagsbehandler/kommuner/${superUser.municipalityId}/dashboard`,
+  );
 
   if (localAdministratorEnabled()) {
     await seedLocalAdministrator(prisma);

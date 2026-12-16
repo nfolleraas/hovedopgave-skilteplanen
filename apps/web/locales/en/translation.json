@@ -212,6 +212,30 @@
     }
   },
   "caseworker": {
+    "dashboard": {
+      "overview": "Overview",
+      "heading_one": "Notifications ({{count}} unread)",
+      "heading_other": "Notifications ({{count}} unread)",
+      "case": "Case no. {{number}}",
+      "read": "Read",
+      "unread": "Unread",
+      "message": "New message from applicant",
+      "progress": "Status changed to in progress",
+      "viewMessage": "View message",
+      "viewCase": "View application",
+      "loading": "Loading notifications …",
+      "empty": "You have no notifications.",
+      "error": "Could not load notifications. Try again later.",
+      "saveError": "Could not mark as read. Reopen the notification.",
+      "close": "Close",
+      "reference": "Applicant reference",
+      "status": "Status",
+      "Draft": "Draft",
+      "InProgress": "In progress",
+      "Approved": "Approved",
+      "Rejected": "Rejected",
+      "ChangeRequired": "Changes required"
+    },
     "management": {
       "actions": "Actions",
       "cancel": "Cancel",

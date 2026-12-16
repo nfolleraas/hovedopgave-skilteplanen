@@ -12,6 +12,7 @@ import {
   TrafficChange,
 } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { R2Service } from '../r2/r2.service.js';
 import { CaseWorkersRepository } from './case-workers.repository.js';
 import { CaseWorkersService } from './case-workers.service.js';
 
@@ -73,6 +74,8 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     });
 
     const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(R2Service)
+      .useValue({})
       .overrideProvider(PrismaService)
       .useValue(prisma)
       .compile();
@@ -339,6 +342,40 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       },
       select: { applicantId: true, applicant: { select: { addressId: true } } },
     });
+    const dashboard = `${collectionPath}/notifications/${fixture.id}`;
+    vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', input.employeeNumber);
+    await client.get(dashboard).expect(200, []);
+    await prisma.application.update({
+      where: { caseNumber },
+      data: { status: 'InProgress' },
+    });
+    const incoming = await prisma.feedback.create({
+      data: {
+        applicationId: caseNumber,
+        category: 'Test',
+        message: 'Ny besked',
+      },
+    });
+    const feed = await client.get(dashboard).expect(200);
+    expect(feed.body).toHaveLength(2);
+    expect(feed.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          feedback: { message: 'Ny besked' },
+          isRead: false,
+        }),
+        expect.objectContaining({ feedback: null, isRead: false }),
+      ]),
+    );
+    const readPath = `${dashboard}/${feed.body[0].uuid}/read`;
+    await client.patch(readPath).expect(204);
+    const updatedFeed = await client.get(dashboard).expect(200);
+    expect(updatedFeed.body[0].isRead).toBe(true);
+    expect(updatedFeed.body[1].isRead).toBe(false);
+    vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', actorEmployeeNumber);
+    await client.get(dashboard).expect(200, []);
+    await client.patch(readPath).expect(404);
+    await prisma.feedback.delete({ where: { uuid: incoming.uuid } });
     notificationIds = (
       await prisma.notification.findMany({
         where: { caseWorkerId: input.employeeNumber },

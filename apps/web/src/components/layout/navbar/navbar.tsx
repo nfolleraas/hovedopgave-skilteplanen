@@ -13,7 +13,7 @@ import {
 } from '@mui/material';
 import { type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, matchPath, useLocation } from 'react-router';
+import { generatePath, Link, matchPath, useLocation } from 'react-router';
 import { routes } from '../../../app/router.js';
 
 /**
@@ -33,8 +33,15 @@ export default function Navbar(): ReactElement {
     void i18n.changeLanguage(language);
     setMenuAnchor(null);
   };
+  const municipalityId = matchPath(
+    { path: routes.caseworkerMunicipality, end: false },
+    pathname,
+  )?.params.municipalityId;
+  const dashboardPath = municipalityId
+    ? generatePath(routes.dashboard, { municipalityId })
+    : routes.home;
   const navigationItems = [
-    { label: 'Dashboard', path: routes.home },
+    { label: 'Dashboard', path: dashboardPath },
     { label: t('navigation.application'), path: routes.application },
   ];
   const activeTab = navigationItems.findIndex(
@@ -141,7 +148,7 @@ export default function Navbar(): ReactElement {
             maxWidth: { xs: 'calc(100% - 64px)', sm: 'none' },
             width: 280,
           }}
-          to={routes.home}
+          to={dashboardPath}
         >
           <Box
             alt="Skilteplanen"

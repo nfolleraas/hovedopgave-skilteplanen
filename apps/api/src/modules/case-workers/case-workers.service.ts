@@ -8,6 +8,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
+  type CaseNotification,
   type CaseWorkerDetails,
   CaseWorkersRepository,
 } from './case-workers.repository.js';
@@ -66,6 +67,36 @@ export class CaseWorkersService {
    * @returns Nothing
    */
   constructor(private readonly repository: CaseWorkersRepository) {}
+
+  /**
+   * Loads the acting caseworker's dashboard.
+   * @param municipalityId - The dashboard municipality
+   * @returns The current case notifications
+   */
+  async notifications(municipalityId: number): Promise<CaseNotification[]> {
+    return this.repository.notifications(
+      this.resolveDemoActor(),
+      municipalityId,
+    );
+  }
+
+  /**
+   * Records an opened notification for the acting caseworker.
+   * @param municipalityId - The dashboard municipality
+   * @param uuid - The opened notification
+   * @returns Nothing
+   */
+  async markRead(municipalityId: number, uuid: string): Promise<void> {
+    if (
+      !(await this.repository.markRead(
+        this.resolveDemoActor(),
+        municipalityId,
+        uuid,
+      ))
+    ) {
+      throw new NotFoundException('Notifikationen blev ikke fundet');
+    }
+  }
 
   /**
    * Lists the caseworkers in the acting superuser’s municipality.

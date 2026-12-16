@@ -7,4 +7,10 @@ model Notification {
   applicant    Applicant?  @relation(fields: [applicantId], references: [uuid])
   caseWorkerId String?
   caseWorker   CaseWorker? @relation(fields: [caseWorkerId], references: [employeeNumber])
+  applicationId String?
+  application   Application? @relation(fields: [applicationId], references: [caseNumber], onDelete: Cascade)
+  feedbackId    String?
+  feedback      Feedback?    @relation(fields: [feedbackId], references: [uuid], onDelete: Cascade)
+
+  @@index([caseWorkerId, date])
 }

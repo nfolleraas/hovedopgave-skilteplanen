@@ -6,11 +6,15 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
-import type { CaseWorkerDetails } from './case-workers.repository.js';
+import type {
+  CaseNotification,
+  CaseWorkerDetails,
+} from './case-workers.repository.js';
 import { CaseWorkersService } from './case-workers.service.js';
 import { CreateCaseWorkerDto } from './dto/create-case-worker.dto.js';
 import { UpdateCaseWorkerDto } from './dto/update-case-worker.dto.js';
@@ -25,6 +29,33 @@ export class CaseWorkersController {
    * @returns Nothing
    */
   constructor(private readonly service: CaseWorkersService) {}
+
+  /**
+   * Lists the acting caseworker's notifications.
+   * @param municipalityId - The dashboard municipality
+   * @returns Notifications ordered by date
+   */
+  @Get('notifications/:municipalityId')
+  async notifications(
+    @Param('municipalityId', ParseIntPipe) municipalityId: number,
+  ): Promise<CaseNotification[]> {
+    return this.service.notifications(municipalityId);
+  }
+
+  /**
+   * Marks an opened notification as read.
+   * @param municipalityId - The dashboard municipality
+   * @param uuid - The opened notification
+   * @returns Nothing
+   */
+  @Patch('notifications/:municipalityId/:uuid/read')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async markRead(
+    @Param('municipalityId', ParseIntPipe) municipalityId: number,
+    @Param('uuid') uuid: string,
+  ): Promise<void> {
+    await this.service.markRead(municipalityId, uuid);
+  }
 
   /**
    * Lists caseworkers in the configured superuser’s municipality.

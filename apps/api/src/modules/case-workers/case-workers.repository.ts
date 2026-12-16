@@ -3,6 +3,45 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { UpdateCaseWorkerDto } from './dto/update-case-worker.dto.js';
 
+const notificationFields = {
+  uuid: true,
+  date: true,
+  isRead: true,
+  application: {
+    select: {
+      caseNumber: true,
+      title: true,
+      applicantReference: true,
+      status: true,
+    },
+  },
+  feedback: { select: { message: true } },
+} satisfies Prisma.NotificationSelect;
+
+export type CaseNotification = Prisma.NotificationGetPayload<{
+  select: typeof notificationFields;
+}>;
+
+/**
+ * Restricts notification access to current assignments in the worker's municipality.
+ * @param employeeNumber - The server-selected caseworker
+ * @param municipalityId - The dashboard municipality
+ * @returns The shared read and update filter
+ */
+function notificationScope(
+  employeeNumber: string,
+  municipalityId: number,
+): Prisma.NotificationWhereInput {
+  return {
+    caseWorkerId: employeeNumber,
+    caseWorker: { municipalityId },
+    application: {
+      caseWorkerId: employeeNumber,
+      OR: [{ municipalityId }, { municipalityId: null }],
+    },
+  };
+}
+
 const publicFields = {
   employeeNumber: true,
   name: true,
@@ -99,6 +138,42 @@ export class CaseWorkersRepository {
    * @returns Nothing
    */
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Lists notifications for cases still assigned to the acting worker.
+   * @param employeeNumber - The server-selected caseworker
+   * @param municipalityId - The dashboard municipality
+   * @returns Notifications with their case and optional incoming message
+   */
+  async notifications(
+    employeeNumber: string,
+    municipalityId: number,
+  ): Promise<CaseNotification[]> {
+    return this.prisma.notification.findMany({
+      where: notificationScope(employeeNumber, municipalityId),
+      select: notificationFields,
+      orderBy: [{ date: 'desc' }, { uuid: 'desc' }],
+    });
+  }
+
+  /**
+   * Marks only an accessible notification as read, including repeat opens.
+   * @param employeeNumber - The server-selected caseworker
+   * @param municipalityId - The dashboard municipality
+   * @param uuid - The opened notification
+   * @returns Whether the notification was accessible
+   */
+  async markRead(
+    employeeNumber: string,
+    municipalityId: number,
+    uuid: string,
+  ): Promise<boolean> {
+    const result = await this.prisma.notification.updateMany({
+      where: { ...notificationScope(employeeNumber, municipalityId), uuid },
+      data: { isRead: true },
+    });
+    return result.count === 1;
+  }
 
   /**
    * Looks up the acting caseworker’s permissions and municipality.
