@@ -4,7 +4,6 @@ export const routePaths = {
   home: '/',
   application: '/ansoegning',
   createRoadPermit: '/ansoegning/opret-vejtilladelse',
-  messages: '/beskeder',
   profile: '/profil',
   login: '/login',
   createBusinessApplicant: '/opret-erhverv',

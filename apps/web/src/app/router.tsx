@@ -53,11 +53,6 @@ export const routes = [
         loader: sessionLoader,
       },
       {
-        path: routePaths.messages,
-        Component: MessagesPage,
-        loader: sessionLoader,
-      },
-      {
         path: routePaths.profile,
         Component: ProfilePage,
         loader: sessionLoader,
