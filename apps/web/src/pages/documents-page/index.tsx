@@ -1,7 +1,7 @@
-import { Box, Button, Stack, Typography } from '@mui/material';
-import { type JSX, useState } from 'react';
+import { Box, Button, Divider, Stack, Typography } from '@mui/material';
+import { type JSX, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import AddSignplanDialog from './components/add-signplan-dialog.js';
+import AddDocumentDialog from './components/add-document-dialog.js';
 import DocumentDropZone from './components/document-drop-zone.js';
 import DocumentsTable from './components/documents-table.js';
 import type { DocumentsState } from './hooks/use-documents.js';
@@ -12,14 +12,20 @@ type DocumentsPageProps = {
   listHeadingLevel?: 'h2' | 'h3';
 };
 
-/** Renders document uploads and the application-scoped document table. */
+/**
+ * Renders sign-plan options and the application document list.
+ * @param props - The application, document state and section heading level
+ * @returns The documents page
+ */
 export default function DocumentsPage({
   applicationId,
   documentsState,
   listHeadingLevel = 'h2',
 }: DocumentsPageProps): JSX.Element {
   const { t } = useTranslation();
-  const [isAddSignplanDialogOpen, setIsAddSignplanDialogOpen] = useState(false);
+  const uploadTitleId = useId();
+  const createTitleId = useId();
+  const [isAddDocumentDialogOpen, setIsAddDocumentDialogOpen] = useState(false);
 
   return (
     <Stack spacing={3}>
@@ -27,35 +33,80 @@ export default function DocumentsPage({
         {t('documents.description')}
       </Typography>
 
-      <Stack direction={'column'} spacing={4} sx={{ alignItems: 'stretch' }}>
-        <DocumentDropZone
-          applicationId={applicationId}
-          documentType="Other"
-          onDocumentsUploaded={documentsState.addDocuments}
-        />
-        <Box
-          sx={{
-            alignItems: 'center',
-            display: 'flex',
-            flex: 1,
-          }}
-        >
+      <Box aria-labelledby={uploadTitleId} component="section">
+        <Stack spacing={2}>
+          <Box>
+            <Typography
+              component={listHeadingLevel}
+              id={uploadTitleId}
+              variant="h6"
+            >
+              {t('documents.uploadExistingSignplanTitle')}
+            </Typography>
+            <Typography color="text.secondary" variant="body2">
+              {t('documents.uploadExistingSignplanDescription')}
+            </Typography>
+          </Box>
+
+          <DocumentDropZone
+            applicationId={applicationId}
+            documentType="SignPlan"
+            onDocumentsUploaded={documentsState.addDocuments}
+          />
+        </Stack>
+      </Box>
+
+      <Box aria-labelledby={createTitleId} component="section">
+        <Stack spacing={2}>
+          <Box>
+            <Typography
+              component={listHeadingLevel}
+              id={createTitleId}
+              variant="h6"
+            >
+              {t('documents.createSignplanTitle')}
+            </Typography>
+            <Typography color="text.secondary" variant="body2">
+              {t('documents.createSignplanDescription')}
+            </Typography>
+          </Box>
+
           <Button
-            fullWidth
-            onClick={() => setIsAddSignplanDialogOpen(true)}
-            variant="outlined"
+            disabled
+            sx={{
+              alignSelf: { xs: 'stretch', sm: 'flex-start' },
+              width: { xs: '100%', sm: 'auto' },
+            }}
+            variant="contained"
           >
-            {t('documents.addSignplan')}
+            {t('signPlan.createSignPlan')}
           </Button>
-        </Box>
+        </Stack>
+      </Box>
+
+      <Divider />
+
+      <Stack spacing={2}>
+        <Typography component={listHeadingLevel} variant="h6">
+          {t('documents.supportingDocuments')}
+        </Typography>
+        <Button
+          fullWidth
+          onClick={() => setIsAddDocumentDialogOpen(true)}
+          variant="outlined"
+        >
+          {t('documents.addDocument')}
+        </Button>
       </Stack>
 
-      <AddSignplanDialog
+      <AddDocumentDialog
         applicationId={applicationId}
-        onClose={() => setIsAddSignplanDialogOpen(false)}
+        onClose={() => setIsAddDocumentDialogOpen(false)}
         onDocumentsUploaded={documentsState.addDocuments}
-        open={isAddSignplanDialogOpen}
+        open={isAddDocumentDialogOpen}
       />
+
+      <Divider />
 
       <DocumentsTable
         documentsState={documentsState}

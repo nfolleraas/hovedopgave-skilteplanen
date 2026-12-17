@@ -347,20 +347,20 @@
     }
   },
   "documents": {
-    "addSignplan": "Tilføj skilteplan",
-    "addSignplanDescription": "Vælg, om du vil uploade en eksisterende skilteplan eller oprette en ny.",
-    "closeAddSignplan": "Luk tilføj skilteplan",
+    "addDocument": "Tilføj dokument",
+    "closeAddDocument": "Luk dokumentupload",
     "createSignplanDescription": "Har du ikke en skilteplan endnu, kan du oprette en her.",
     "createSignplanTitle": "Opret en ny skilteplan",
     "delete": "Slet {{name}}",
     "deleteAction": "Slet",
     "deleteError": "Dokumentet kunne ikke slettes.",
     "deleteSuccess": "{{name}} er slettet.",
-    "description": "Upload og administrer de dokumenter og skilteplaner, der kræves til din ansøgning.",
+    "description": "Din ansøgning kræver en skilteplan. Du kan også tilføje øvrige dokumenter.",
     "documentTypes": {
       "other": "Andet",
       "signPlan": "Skilteplan"
     },
+    "done": "Færdig",
     "dropPrompt": "Træk og slip dokumenter her, eller vælg filer",
     "empty": "Der er ikke uploadet dokumenter endnu.",
     "listTitle": "Uploadede dokumenter og skilteplaner",
@@ -371,6 +371,7 @@
     "openPreview": "Vis {{name}}",
     "previewTitle": "Forhåndsvisning af {{name}}",
     "signPlanDropPrompt": "Træk og slip en skilteplan her, eller vælg en fil",
+    "supportingDocuments": "Upload øvrige dokumenter",
     "supportedFileTypes": "Understøttede formater: PDF, JPG og PNG",
     "table": {
       "actions": "Handlinger",
