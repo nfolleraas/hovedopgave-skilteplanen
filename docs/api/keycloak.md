@@ -93,14 +93,17 @@ Configure the following values in the uncommitted dev-container environment or
 
 ```dotenv
 KEYCLOAK_ENABLED=true
-KEYCLOAK_ISSUER_URL=http://localhost:8080/realms/odense-municipality
-KEYCLOAK_BACKCHANNEL_REALM_URL=http://keycloak:8080/realms/odense-municipality
+KEYCLOAK_BASE_URL=http://localhost:8080
+KEYCLOAK_BACKCHANNEL_BASE_URL=http://keycloak:8080
 KEYCLOAK_CLIENT_ID=municipal-api
 KEYCLOAK_CLIENT_SECRET=<generated-client-secret>
 KEYCLOAK_REDIRECT_URI=http://localhost:5173/api/auth/municipality/callback
 KEYCLOAK_SCOPES=openid profile email
 KEYCLOAK_REQUIRED_ROLE=caseworker
 ```
+
+Set both base URLs without a realm path. The API appends `/realms/<realm>`
+for the selected municipality.
 
 `KEYCLOAK_CLIENT_SECRET` must be identical for the realm import and the API.
 
@@ -132,8 +135,8 @@ Before login, the application database must contain:
 1. A `CaseWorker` assigned to the correct municipality.
 2. A `MunicipalityAuthProvider` with:
    - `provider = KEYCLOAK`
-   - the exact `KEYCLOAK_ISSUER_URL`
-   - `municipalityClaim = 10017`
+   - the full realm issuer, e.g. `http://localhost:8080/realms/odense-municipality`
+   - the municipality ID as `municipalityClaim`, e.g. `10017` for Odense
    - the same municipality as the case worker
 3. A `CaseWorkerExternalIdentity` connecting that provider to the case worker,
    with `subject` equal to the Keycloak user's immutable ID (`sub`).

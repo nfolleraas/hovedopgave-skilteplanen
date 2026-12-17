@@ -19,9 +19,8 @@ const USERINFO_URL = `${BACKCHANNEL}/protocol/openid-connect/userinfo`;
 
 const config: KeycloakConfig = {
   enabled: true,
-  issuerUrl: ISSUER,
-  discoveryUrl: DISCOVERY_URL,
-  backchannelRealmUrl: BACKCHANNEL,
+  baseUrl: 'http://localhost:8080',
+  backchannelBaseUrl: 'http://keycloak:8080',
   clientId: 'municipal-api',
   clientSecret: 'client-secret',
   redirectUri: 'http://localhost:5173/api/auth/municipality/callback',
@@ -83,7 +82,7 @@ describe('KeycloakProvider', () => {
   it('reports a discovery outage during authorization', async () => {
     const cause = new DOMException('Timed out', 'TimeoutError');
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(cause));
-    const provider = new KeycloakProvider(config);
+    const provider = new KeycloakProvider(config).forMunicipality(10_017);
 
     const result = provider.completeAuthorization('code', 'verifier', 'hash');
 
@@ -104,7 +103,7 @@ describe('KeycloakProvider', () => {
       )
       .mockResolvedValueOnce(new Response('Bad gateway', { status: 502 }));
     vi.stubGlobal('fetch', requests);
-    const provider = new KeycloakProvider(config);
+    const provider = new KeycloakProvider(config).forMunicipality(10_017);
 
     const result = provider.completeAuthorization('code', 'verifier', 'hash');
 
@@ -119,7 +118,7 @@ describe('KeycloakProvider', () => {
     const response = new Response('invalid json');
     vi.spyOn(response, 'json').mockRejectedValue(cause);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
-    const provider = new KeycloakProvider(config);
+    const provider = new KeycloakProvider(config).forMunicipality(10_017);
 
     const result = provider.createAuthorizationUrl({
       state: 'state',
@@ -140,7 +139,7 @@ describe('KeycloakProvider', () => {
   it('builds a browser authorization URL from server-controlled settings', async () => {
     // Arrange
     vi.stubGlobal('fetch', discoveryFetch());
-    const provider = new KeycloakProvider(config);
+    const provider = new KeycloakProvider(config).forMunicipality(10_017);
 
     // Act
     const url = new URL(
@@ -219,7 +218,7 @@ describe('KeycloakProvider', () => {
     const nonce = 'expected-nonce';
     const fetchMock = providerFetch(await signedIdToken(nonce));
     vi.stubGlobal('fetch', fetchMock);
-    const provider = new KeycloakProvider(config);
+    const provider = new KeycloakProvider(config).forMunicipality(10_017);
 
     // Act
     const result = await provider.completeAuthorization(
@@ -276,7 +275,7 @@ describe('KeycloakProvider', () => {
   it('rejects a signed token with the wrong nonce', async () => {
     // Arrange
     vi.stubGlobal('fetch', providerFetch(await signedIdToken('wrong-nonce')));
-    const provider = new KeycloakProvider(config);
+    const provider = new KeycloakProvider(config).forMunicipality(10_017);
 
     // Act
     const result = provider.completeAuthorization(
@@ -302,11 +301,9 @@ describe('KeycloakProvider', () => {
       providerFetch(await signedIdToken(nonce), 'keycloak-user-id', false),
     );
     await expect(
-      new KeycloakProvider(config).completeAuthorization(
-        'code',
-        'verifier',
-        sha256Hex(nonce),
-      ),
+      new KeycloakProvider(config)
+        .forMunicipality(10_017)
+        .completeAuthorization('code', 'verifier', sha256Hex(nonce)),
     ).rejects.toThrow('verified email');
   });
 
@@ -319,7 +316,7 @@ describe('KeycloakProvider', () => {
     const nonce = 'expected-nonce';
     const fetchMock = providerFetch(await signedIdToken(nonce), 'other-user');
     vi.stubGlobal('fetch', fetchMock);
-    const provider = new KeycloakProvider(config);
+    const provider = new KeycloakProvider(config).forMunicipality(10_017);
 
     // Act
     const result = provider.completeAuthorization(

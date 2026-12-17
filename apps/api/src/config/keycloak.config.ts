@@ -5,9 +5,8 @@ type KeycloakEnvironment = Record<string, string | undefined>;
 
 type EnabledKeycloakConfig = {
   enabled: true;
-  issuerUrl: string;
-  discoveryUrl: string;
-  backchannelRealmUrl: string;
+  baseUrl: string;
+  backchannelBaseUrl: string;
   clientId: string;
   clientSecret: string;
   redirectUri: string;
@@ -34,14 +33,13 @@ export function createKeycloakConfig(
     return { enabled: false };
   }
 
-  const issuerUrl = requiredUrl(
+  const baseUrl = requiredUrl(environment, 'KEYCLOAK_BASE_URL', true).replace(
+    /\/$/,
+    '',
+  );
+  const backchannelBaseUrl = requiredUrl(
     environment,
-    'KEYCLOAK_ISSUER_URL',
-    true,
-  ).replace(/\/$/, '');
-  const backchannelRealmUrl = requiredUrl(
-    environment,
-    'KEYCLOAK_BACKCHANNEL_REALM_URL',
+    'KEYCLOAK_BACKCHANNEL_BASE_URL',
     false,
   ).replace(/\/$/, '');
   const redirectUri = requiredUrl(environment, 'KEYCLOAK_REDIRECT_URI', true);
@@ -53,35 +51,22 @@ export function createKeycloakConfig(
   }
 
   if (
-    realmName(issuerUrl) === undefined ||
-    realmName(issuerUrl) !== realmName(backchannelRealmUrl)
+    new URL(baseUrl).pathname !== '/' ||
+    new URL(backchannelBaseUrl).pathname !== '/'
   ) {
-    throw new Error(
-      'Keycloak issuer and backchannel URLs must identify the same realm.',
-    );
+    throw new Error('Keycloak base URLs must not include a path.');
   }
 
   return {
     enabled: true,
-    issuerUrl,
-    discoveryUrl: `${backchannelRealmUrl}/.well-known/openid-configuration`,
-    backchannelRealmUrl,
+    baseUrl,
+    backchannelBaseUrl,
     clientId: requiredString(environment, 'KEYCLOAK_CLIENT_ID'),
     clientSecret: requiredString(environment, 'KEYCLOAK_CLIENT_SECRET'),
     redirectUri,
     scopes: requiredScopes(environment, 'KEYCLOAK_SCOPES'),
     requiredRole: requiredString(environment, 'KEYCLOAK_REQUIRED_ROLE'),
   };
-}
-
-/**
- * Extracts the realm name from a Keycloak realm URL.
- * @param value - The absolute Keycloak URL to inspect.
- * @returns The realm name, or undefined when the path is not a realm.
- */
-function realmName(value: string): string | undefined {
-  const match = new URL(value).pathname.match(/^\/realms\/([^/]+)$/);
-  return match?.[1];
 }
 
 /**

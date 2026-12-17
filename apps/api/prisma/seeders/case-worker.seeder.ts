@@ -58,7 +58,7 @@ const municipalities = [
 export async function seedCaseWorkers(
   prisma: PrismaClient,
 ): Promise<CaseWorker[]> {
-  const issuerUrl = process.env.KEYCLOAK_ISSUER_URL || 'http://localhost:8080';
+  const baseUrl = process.env.KEYCLOAK_BASE_URL || 'http://localhost:8080';
   const results: CaseWorker[] = [];
   for (const account of municipalities) {
     const municipality = await prisma.municipality.findUnique({
@@ -76,7 +76,7 @@ export async function seedCaseWorkers(
       municipalityId: municipality.id,
       municipalityClaim: String(municipality.id),
     };
-    const issuer = new URL(`/realms/${account.realm}`, issuerUrl).toString();
+    const issuer = new URL(`/realms/${account.realm}`, baseUrl).toString();
     const provider = await prisma.municipalityAuthProvider.upsert({
       where: { municipalityId_provider_municipalityClaim: providerData },
       update: { issuer },

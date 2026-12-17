@@ -18,6 +18,12 @@ import type {
   VerifiedKeycloakIdentity,
 } from './municipality.types.js';
 
+type RealmConfig = Extract<KeycloakConfig, { enabled: true }> & {
+  issuerUrl: string;
+  backchannelRealmUrl: string;
+  discoveryUrl: string;
+};
+
 type KeycloakDiscovery = {
   authorizationEndpoint: string;
   tokenEndpoint: string;
@@ -37,7 +43,8 @@ export class KeycloakProvider {
   private readonly municipalityProviders = new Map<number, KeycloakProvider>();
 
   constructor(
-    @Inject(KEYCLOAK_CONFIG) private readonly config: KeycloakConfig,
+    @Inject(KEYCLOAK_CONFIG)
+    private readonly config: KeycloakConfig | RealmConfig,
   ) {}
 
   /**
@@ -68,16 +75,16 @@ export class KeycloakProvider {
     const realm = municipalityRealms.get(municipalityId);
     if (!realm) throw new Error('Unsupported municipality.');
 
-    const config = this.enabledConfig();
+    const config = this.config;
+    if (!config.enabled) {
+      throw new Error('Keycloak authentication is disabled.');
+    }
     let provider = this.municipalityProviders.get(municipalityId);
     if (!provider) {
-      const issuerUrl = new URL(
-        `/realms/${realm}`,
-        config.issuerUrl,
-      ).toString();
+      const issuerUrl = new URL(`/realms/${realm}`, config.baseUrl).toString();
       const backchannelRealmUrl = new URL(
         `/realms/${realm}`,
-        config.backchannelRealmUrl,
+        config.backchannelBaseUrl,
       ).toString();
       provider = new KeycloakProvider({
         ...config,
@@ -239,11 +246,14 @@ export class KeycloakProvider {
    * Requires enabled Keycloak configuration.
    * @returns The enabled provider configuration.
    */
-  private enabledConfig(): Extract<KeycloakConfig, { enabled: true }> {
+  private enabledConfig(): RealmConfig {
     if (!this.config.enabled) {
       throw new Error('Keycloak authentication is disabled.');
     }
 
+    if (!('issuerUrl' in this.config)) {
+      throw new Error('Select a municipality before using Keycloak.');
+    }
     return this.config;
   }
 
@@ -339,7 +349,7 @@ function normalizeIssuer(value: unknown): string | undefined {
 function requireFrontendEndpoint(
   value: unknown,
   label: string,
-  config: Extract<KeycloakConfig, { enabled: true }>,
+  config: RealmConfig,
 ): string {
   const endpoint = requiredEndpoint(value, label);
   const issuer = new URL(config.issuerUrl);
@@ -366,7 +376,7 @@ function requireFrontendEndpoint(
 function toBackchannelEndpoint(
   value: unknown,
   label: string,
-  config: Extract<KeycloakConfig, { enabled: true }>,
+  config: RealmConfig,
 ): string {
   const endpoint = requiredEndpoint(value, label);
   const issuer = new URL(config.issuerUrl);

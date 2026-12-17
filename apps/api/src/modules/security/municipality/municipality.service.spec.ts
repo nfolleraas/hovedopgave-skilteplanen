@@ -15,10 +15,8 @@ import type { MunicipalityCaseWorkerRepository } from './municipality-case-worke
 
 const config: KeycloakConfig = {
   enabled: true,
-  issuerUrl: 'http://localhost:8080/realms/odense-municipality',
-  discoveryUrl:
-    'http://keycloak:8080/realms/odense-municipality/.well-known/openid-configuration',
-  backchannelRealmUrl: 'http://keycloak:8080/realms/odense-municipality',
+  baseUrl: 'http://localhost:8080',
+  backchannelBaseUrl: 'http://keycloak:8080',
   clientId: 'municipal-api',
   clientSecret: 'client-secret',
   redirectUri: 'http://localhost:5173/api/auth/municipality/callback',
@@ -67,7 +65,7 @@ describe('MunicipalityService', () => {
         .fn()
         .mockResolvedValue('http://localhost:8080/authorize'),
       completeAuthorization: vi.fn().mockResolvedValue({
-        issuer: config.issuerUrl,
+        issuer: `${config.baseUrl}/realms/odense-municipality`,
         subject: 'keycloak-user-id',
         municipalityClaim: '10017',
         name: 'Anna Jensen',
@@ -333,7 +331,7 @@ describe('MunicipalityService', () => {
   it('denies an employee without the required Keycloak role', async () => {
     // Arrange
     keycloak.completeAuthorization.mockResolvedValue({
-      issuer: config.issuerUrl,
+      issuer: `${config.baseUrl}/realms/odense-municipality`,
       subject: 'keycloak-user-id',
       municipalityClaim: '10017',
       roles: ['municipal-employee'],
