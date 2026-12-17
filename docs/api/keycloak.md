@@ -6,7 +6,7 @@ are fictional. Keycloak replaces the planned Microsoft Entra integration, but
 it does not replace Skilteplanen sessions.
 
 NestJS is the confidential OpenID Connect client. React only navigates to
-`GET /api/auth/municipality/start`; it never receives Keycloak configuration,
+`GET /api/auth/municipality/start?municipalityId=<id>`; it never receives Keycloak configuration,
 client credentials, access tokens, or ID tokens. After a successful callback,
 the API issues the same `HttpOnly` Skilteplanen access and refresh cookies used
 by the other authenticated actors.
@@ -21,7 +21,7 @@ federation, or a source of real municipality-issued permissions.
 | Browser and token issuer    | `http://localhost:8080`                                |
 | API-to-Keycloak backchannel | `http://keycloak:8080`                                 |
 | Realm                       | `odense-municipality`                                  |
-| API login start             | `http://localhost:5173/api/auth/municipality/start`    |
+| API login start             | `http://localhost:5173/api/auth/municipality/start?municipalityId=10017`    |
 | Registered callback         | `http://localhost:5173/api/auth/municipality/callback` |
 
 The browser-facing issuer and Compose backchannel deliberately use different
@@ -198,16 +198,20 @@ local setup. Linking an account requires the identity mapping described above.
 
 ## Municipality selection
 
-The login dropdown reads public `GET /api/municipality` (the existing
-`/api/municipalities` route remains available). Selection enables the continue button, which navigates to
-`/api/auth/municipality/start?municipalityId=<id>`.
+The login dropdown reads `GET /api/auth/municipality/choices`. It lists the
+names and IDs of municipalities with valid Keycloak bindings, sorted by name.
+With Keycloak disabled the list is empty. Login requires an explicit selection
+at `/api/auth/municipality/start?municipalityId=<id>`.
 
-The API supports Odense (`10017`, realm `odense-municipality`) and Aarhus
-(`10025`, realm `aarhus-municipality`). Both realms use the configured Keycloak
-hosts, client credentials, scopes, role, and callback. An omitted selection
-keeps the existing Odense default. Other IDs return `503` with
-`Municipality authentication is unavailable.`; browser requests return to the
-login page with the existing provider-unavailable message.
+Development seeds Odense (`10017`) and Aarhus (`10025`). To add a municipality,
+configure its realm with the shared client settings, callback, scopes and role.
+Register a `MunicipalityAuthProvider` for the municipality with provider
+`KEYCLOAK`, issuer `<KEYCLOAK_BASE_URL>/realms/<realm>` and the decimal
+municipality ID as `municipalityClaim`. Use the same ID in the realm's
+`municipality_id` mapper and link the case workers as described above.
+Realm names may contain ASCII letters, digits, underscores, hyphens and
+non-leading dots. The API checks the binding at login start and callback.
+Missing or invalid bindings make login unavailable for that municipality.
 
 The municipality ID is included in the random authorization state before its
 hash is stored. The callback consumes that full hash before selecting a realm,

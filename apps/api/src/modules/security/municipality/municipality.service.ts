@@ -38,25 +38,45 @@ export class MunicipalityService {
    * Lists municipalities configured for case-worker login.
    * @returns Public municipality choices for the login selector.
    */
-  loginChoices(): Promise<MunicipalityLoginChoice[]> {
-    return this.caseWorkers.loginChoices(this.keycloak.loginRealms());
+  async loginChoices(): Promise<MunicipalityLoginChoice[]> {
+    if (!this.config.enabled) return [];
+    const choices: MunicipalityLoginChoice[] = [];
+    for (const binding of await this.caseWorkers.loginRealms()) {
+      if (this.keycloak.supports(binding)) choices.push(binding.municipality);
+    }
+    return choices;
+  }
+
+  /**
+   * Resolves the current provider for the selected municipality.
+   * @param municipalityId - The validated selection from the request or state.
+   * @returns The provider for the registered municipality claim.
+   */
+  private async resolveProvider(
+    municipalityId: number,
+  ): Promise<KeycloakProvider> {
+    this.enabledConfig();
+    const [binding] = await this.caseWorkers.loginRealms(municipalityId);
+    if (!binding || !this.keycloak.supports(binding)) {
+      throw new ServiceUnavailableException(
+        'Municipality authentication is unavailable.',
+      );
+    }
+    return this.keycloak.forMunicipality(binding);
   }
 
   /**
    * Starts login for a supported municipality and validated return path.
    * @param returnPath - The optional untrusted local return path.
-   * @param municipalityId - The optional untrusted municipality ID.
+   * @param municipalityId - The required municipality ID.
    * @returns The selected realm's authorization URL.
    */
   async start(returnPath?: unknown, municipalityId?: unknown): Promise<string> {
     const safeReturnPath = validateReturnPath(returnPath);
-    const selectedId =
-      municipalityId === undefined
-        ? 10_017
-        : parseMunicipalityId(municipalityId);
+    const selectedId = parseMunicipalityId(municipalityId);
 
     try {
-      const provider = this.keycloak.forMunicipality(selectedId);
+      const provider = await this.resolveProvider(selectedId);
       const transaction = await this.transactions.create(
         safeReturnPath,
         selectedId,
@@ -80,11 +100,10 @@ export class MunicipalityService {
   ): Promise<CompletedMunicipalityAuthentication> {
     const transaction = await this.transactions.consume(input.state);
     // The full state hash is consumed before trusting its municipality prefix.
-    // Transactions started before municipality selection used an unprefixed state.
-    const selectedId =
-      typeof input.state === 'string' && input.state.includes('.')
-        ? parseMunicipalityId(input.state.split('.')[0])
-        : 10_017;
+    if (typeof input.state !== 'string' || !input.state.includes('.')) {
+      throw new UnauthorizedException('Invalid municipality state.');
+    }
+    const selectedId = parseMunicipalityId(input.state.split('.')[0]);
 
     if (typeof input.error === 'string' && input.error.length > 0) {
       throw new UnauthorizedException('Identity provider rejected the login.');
@@ -94,16 +113,15 @@ export class MunicipalityService {
       throw new UnauthorizedException('Invalid identity provider response.');
     }
 
+    const provider = await this.resolveProvider(selectedId);
     let identity: VerifiedKeycloakIdentity;
 
     try {
-      identity = await this.keycloak
-        .forMunicipality(selectedId)
-        .completeAuthorization(
-          input.code,
-          transaction.pkceVerifier,
-          transaction.nonceHash,
-        );
+      identity = await provider.completeAuthorization(
+        input.code,
+        transaction.pkceVerifier,
+        transaction.nonceHash,
+      );
     } catch (error: unknown) {
       if (error instanceof ServiceUnavailableException) {
         throw error;
@@ -127,6 +145,7 @@ export class MunicipalityService {
 
     if (
       !linkedIdentity ||
+      linkedIdentity.municipalityProvider.municipalityId !== selectedId ||
       linkedIdentity.caseWorker.municipalityId !==
         linkedIdentity.municipalityProvider.municipalityId
     ) {

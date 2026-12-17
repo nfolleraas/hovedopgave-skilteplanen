@@ -25,18 +25,29 @@ export class MunicipalityCaseWorkerRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Lists municipalities whose stored provider matches an enabled realm.
-   * @param realms - The configured issuer and claim for each supported municipality.
-   * @returns Public login choices ordered by municipality name.
+   * Reads Keycloak bindings in selector order, optionally for one municipality.
+   * @param municipalityId - The selected municipality, or undefined for all.
+   * @returns Stored realm bindings with public municipality details.
    */
-  loginChoices(
-    realms: MunicipalityLoginRealm[],
-  ): Promise<MunicipalityLoginChoice[]> {
-    if (!realms.length) return Promise.resolve([]);
-    return this.prisma.municipality.findMany({
-      where: { authProviders: { some: { provider: 'KEYCLOAK', OR: realms } } },
-      select: { id: true, name: true },
-      orderBy: { name: 'asc' },
+  loginRealms(
+    municipalityId?: number,
+  ): Promise<
+    (MunicipalityLoginRealm & { municipality: MunicipalityLoginChoice })[]
+  > {
+    return this.prisma.municipalityAuthProvider.findMany({
+      where: {
+        provider: 'KEYCLOAK',
+        ...(municipalityId === undefined
+          ? {}
+          : { municipalityId, municipalityClaim: String(municipalityId) }),
+      },
+      select: {
+        municipalityId: true,
+        issuer: true,
+        municipalityClaim: true,
+        municipality: { select: { id: true, name: true } },
+      },
+      orderBy: { municipality: { name: 'asc' } },
     });
   }
 

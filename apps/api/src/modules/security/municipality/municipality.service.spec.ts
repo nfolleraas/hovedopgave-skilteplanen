@@ -29,16 +29,30 @@ const config: KeycloakConfig = {
  * @returns Nothing after registering the tests.
  */
 describe('MunicipalityService', () => {
+  const odense = {
+    municipalityId: 10017,
+    municipalityClaim: '10017',
+    issuer: 'http://localhost:8080/realms/odense-municipality',
+    municipality: { id: 10017, name: 'Odense' },
+  };
+  const aarhus = {
+    municipalityId: 10025,
+    municipalityClaim: '10025',
+    issuer: 'http://localhost:8080/realms/aarhus-municipality',
+    municipality: { id: 10025, name: 'Aarhus' },
+  };
   let transactions: {
     create: ReturnType<typeof vi.fn>;
     consume: ReturnType<typeof vi.fn>;
   };
   let keycloak: {
+    supports: ReturnType<typeof vi.fn>;
     forMunicipality: ReturnType<typeof vi.fn>;
     createAuthorizationUrl: ReturnType<typeof vi.fn>;
     completeAuthorization: ReturnType<typeof vi.fn>;
   };
   let caseWorkers: {
+    loginRealms: ReturnType<typeof vi.fn>;
     syncProfile: ReturnType<typeof vi.fn>;
     findLinkedIdentity: ReturnType<typeof vi.fn>;
   };
@@ -60,6 +74,7 @@ describe('MunicipalityService', () => {
       consume: vi.fn().mockResolvedValue(storedTransaction()),
     };
     keycloak = {
+      supports: vi.fn().mockReturnValue(true),
       forMunicipality: vi.fn().mockReturnThis(),
       createAuthorizationUrl: vi
         .fn()
@@ -74,10 +89,11 @@ describe('MunicipalityService', () => {
       }),
     };
     caseWorkers = {
+      loginRealms: vi.fn().mockResolvedValue([odense]),
       syncProfile: vi.fn().mockResolvedValue(true),
       findLinkedIdentity: vi.fn().mockResolvedValue({
-        caseWorker: { employeeNumber: 'employee-1', municipalityId: 10 },
-        municipalityProvider: { municipalityId: 10 },
+        caseWorker: { employeeNumber: 'employee-1', municipalityId: 10017 },
+        municipalityProvider: { municipalityId: 10017 },
       }),
     };
     audit = { recordLoginSuccess: vi.fn().mockResolvedValue(undefined) };
@@ -99,6 +115,27 @@ describe('MunicipalityService', () => {
   });
 
   /**
+   * Exposes only public fields from eligible provider bindings.
+   * @returns A promise resolving after the choice list is checked.
+   */
+  it('filters invalid bindings and hides issuer details', async () => {
+    caseWorkers.loginRealms.mockResolvedValue([aarhus, odense]);
+    keycloak.supports.mockReturnValueOnce(false);
+    expect(await service.loginChoices()).toEqual([odense.municipality]);
+  });
+
+  /**
+   * Rejects legacy state without selecting a default realm.
+   * @returns A promise resolving after verifying no exchange occurred.
+   */
+  it('rejects state without a municipality prefix', async () => {
+    await expect(
+      service.callback({ state: 'legacy', code: 'code', error: undefined }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(keycloak.completeAuthorization).not.toHaveBeenCalled();
+  });
+
+  /**
    * Starts login with a validated local return path.
    * @returns A promise resolving after the assertions complete.
    */
@@ -107,7 +144,7 @@ describe('MunicipalityService', () => {
     // Use the test fixtures provided by this suite.
 
     // Act
-    const result = await service.start('/cases/123');
+    const result = await service.start('/cases/123', '10017');
 
     // Assert
     expect(result).toBe('http://localhost:8080/authorize');
@@ -145,7 +182,7 @@ describe('MunicipalityService', () => {
     keycloak.createAuthorizationUrl.mockRejectedValue(cause);
 
     // Act
-    const result = service.start();
+    const result = service.start(undefined, '10017');
 
     // Assert
     await expect(result).rejects.toBeInstanceOf(ServiceUnavailableException);
@@ -165,10 +202,12 @@ describe('MunicipalityService', () => {
     // Use the test fixtures provided by this suite.
 
     // Act
+    caseWorkers.loginRealms.mockResolvedValue([aarhus]);
     await service.start('/cases', '10025');
 
     // Assert
-    expect(keycloak.forMunicipality).toHaveBeenCalledWith(10_025);
+    expect(caseWorkers.loginRealms).toHaveBeenCalledWith(10025);
+    expect(keycloak.forMunicipality).toHaveBeenCalledWith(aarhus);
     expect(transactions.create).toHaveBeenCalledWith('/cases', 10_025);
   });
 
@@ -177,14 +216,7 @@ describe('MunicipalityService', () => {
    * @returns A promise resolving after the assertions complete.
    */
   it('rejects unsupported municipalities before creating a transaction', async () => {
-    // Arrange
-    /**
-     * Implements the mocked dependency for this test.
-     * @returns The mock response.
-     */
-    keycloak.forMunicipality.mockImplementation(() => {
-      throw new Error('Unsupported municipality.');
-    });
+    caseWorkers.loginRealms.mockResolvedValue([]);
 
     // Act
     const result = service.start(undefined, '10001');
@@ -201,7 +233,7 @@ describe('MunicipalityService', () => {
    * @param value - The fixture value used by this operation.
    * @returns A promise resolving after the assertions complete.
    */
-  it.each(['', '10025x', ['10025'], 'https://attacker.example'])(
+  it.each([undefined, '', '10025x', ['10025'], 'https://attacker.example'])(
     'rejects a malformed municipality selection (%j)',
     async (value) => {
       // Arrange
@@ -222,6 +254,11 @@ describe('MunicipalityService', () => {
    */
   it('uses the state-bound Aarhus provider on callback', async () => {
     // Arrange
+    caseWorkers.loginRealms.mockResolvedValue([aarhus]);
+    caseWorkers.findLinkedIdentity.mockResolvedValue({
+      caseWorker: { employeeNumber: 'employee-1', municipalityId: 10025 },
+      municipalityProvider: { municipalityId: 10025 },
+    });
     keycloak.completeAuthorization.mockResolvedValue({
       issuer: 'http://localhost:8080/realms/aarhus-municipality',
       subject: 'aarhus-user',
@@ -240,7 +277,8 @@ describe('MunicipalityService', () => {
 
     // Assert
     expect(transactions.consume).toHaveBeenCalledWith('10025.random-state');
-    expect(keycloak.forMunicipality).toHaveBeenCalledWith(10_025);
+    expect(caseWorkers.loginRealms).toHaveBeenCalledWith(10025);
+    expect(keycloak.forMunicipality).toHaveBeenCalledWith(aarhus);
     expect(refreshTokens.issue).toHaveBeenCalled();
   });
 
@@ -274,7 +312,7 @@ describe('MunicipalityService', () => {
 
     // Act
     const result = await service.callback({
-      state: 'returned-state',
+      state: '10017.returned-state',
       code: 'authorization-code',
       error: undefined,
     });
@@ -292,7 +330,7 @@ describe('MunicipalityService', () => {
       'stored-nonce-hash',
     );
     expect(caseWorkers.syncProfile).toHaveBeenCalledWith(
-      { employeeNumber: 'employee-1', municipalityId: 10 },
+      { employeeNumber: 'employee-1', municipalityId: 10017 },
       expect.objectContaining({
         name: 'Anna Jensen',
         email: 'anna@example.test',
@@ -316,7 +354,7 @@ describe('MunicipalityService', () => {
     caseWorkers.syncProfile.mockResolvedValue(false);
     await expect(
       service.callback({
-        state: 'returned-state',
+        state: '10017.returned-state',
         code: 'authorization-code',
         error: undefined,
       }),
@@ -339,7 +377,7 @@ describe('MunicipalityService', () => {
 
     // Act
     const result = service.callback({
-      state: 'returned-state',
+      state: '10017.returned-state',
       code: 'authorization-code',
       error: undefined,
     });
@@ -359,7 +397,7 @@ describe('MunicipalityService', () => {
     null,
     {
       caseWorker: { employeeNumber: 'employee-1', municipalityId: 11 },
-      municipalityProvider: { municipalityId: 10 },
+      municipalityProvider: { municipalityId: 10017 },
     },
   ])(
     'denies an unknown or municipality-mismatched identity (%j)',
@@ -369,7 +407,7 @@ describe('MunicipalityService', () => {
 
       // Act
       const result = service.callback({
-        state: 'returned-state',
+        state: '10017.returned-state',
         code: 'authorization-code',
         error: undefined,
       });
@@ -390,7 +428,7 @@ describe('MunicipalityService', () => {
 
     // Act
     const result = service.callback({
-      state: 'returned-state',
+      state: '10017.returned-state',
       code: undefined,
       error: 'access_denied',
     });
@@ -398,7 +436,7 @@ describe('MunicipalityService', () => {
     // Assert
     await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
     expect(keycloak.completeAuthorization).not.toHaveBeenCalled();
-    expect(transactions.consume).toHaveBeenCalledWith('returned-state');
+    expect(transactions.consume).toHaveBeenCalledWith('10017.returned-state');
   });
 
   /**
@@ -413,7 +451,7 @@ describe('MunicipalityService', () => {
     keycloak.completeAuthorization.mockRejectedValue(error);
 
     const result = service.callback({
-      state: 'returned-state',
+      state: '10017.returned-state',
       code: 'authorization-code',
       error: undefined,
     });
@@ -433,7 +471,7 @@ describe('MunicipalityService', () => {
 
     // Act
     const result = service.callback({
-      state: 'returned-state',
+      state: '10017.returned-state',
       code: 'authorization-code',
       error: undefined,
     });

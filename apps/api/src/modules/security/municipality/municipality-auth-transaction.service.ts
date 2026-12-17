@@ -21,7 +21,7 @@ export class MunicipalityAuthTransactionService {
    */
   async create(
     returnPath: string | null,
-    municipalityId = 10_017,
+    municipalityId: number,
   ): Promise<CreatedMunicipalityAuthTransaction> {
     const state = `${municipalityId}.${randomBytes(RANDOM_VALUE_BYTE_LENGTH).toString('base64url')}`;
     const nonce = randomBytes(RANDOM_VALUE_BYTE_LENGTH).toString('base64url');

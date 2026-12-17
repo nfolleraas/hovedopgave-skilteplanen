@@ -11,6 +11,11 @@ import { KeycloakProvider } from './keycloak.provider.js';
 
 const ISSUER = 'http://localhost:8080/realms/odense-municipality';
 const BACKCHANNEL = 'http://keycloak:8080/realms/odense-municipality';
+const odenseBinding = {
+  municipalityId: 10017,
+  issuer: ISSUER,
+  municipalityClaim: '10017',
+};
 const DISCOVERY_URL = `${BACKCHANNEL}/.well-known/openid-configuration`;
 const AUTHORIZATION_URL = `${ISSUER}/protocol/openid-connect/auth`;
 const TOKEN_URL = `${BACKCHANNEL}/protocol/openid-connect/token`;
@@ -60,19 +65,38 @@ describe('KeycloakProvider', () => {
   });
 
   /**
-   * Restricts login choices to configured realms when Keycloak is enabled.
+   * Accepts new bindings only for the configured host and matching claim.
    * @returns Nothing after checking the eligible provider bindings.
    */
-  it('only lists enabled municipality realms', () => {
-    expect(new KeycloakProvider({ enabled: false }).loginRealms()).toEqual([]);
-    expect(new KeycloakProvider(config).loginRealms()).toEqual([
-      { municipalityId: 10017, issuer: ISSUER, municipalityClaim: '10017' },
-      {
-        municipalityId: 10025,
-        issuer: 'http://localhost:8080/realms/aarhus-municipality',
-        municipalityClaim: '10025',
-      },
-    ]);
+  it('validates database realms before discovery', () => {
+    const binding = {
+      municipalityId: 42,
+      municipalityClaim: '42',
+      issuer: 'http://localhost:8080/realms/new-town',
+    };
+    const provider = new KeycloakProvider(config);
+    expect(new KeycloakProvider({ enabled: false }).supports(binding)).toBe(
+      false,
+    );
+    expect(provider.supports(binding)).toBe(true);
+    const original = provider.forMunicipality(binding);
+    const updated = provider.forMunicipality({
+      ...binding,
+      issuer: 'http://localhost:8080/realms/replacement',
+    });
+    expect(updated).not.toBe(original);
+    expect(provider.supports({ ...binding, municipalityClaim: '43' })).toBe(
+      false,
+    );
+    for (const issuer of [
+      'https://other.example/realms/new-town',
+      `${ISSUER}/extra`,
+      `${ISSUER}?x`,
+      `${ISSUER}#fragment`,
+      'http://localhost:8080/realms/..',
+    ]) {
+      expect(provider.supports({ ...binding, issuer })).toBe(false);
+    }
   });
 
   /**
@@ -82,7 +106,9 @@ describe('KeycloakProvider', () => {
   it('reports a discovery outage during authorization', async () => {
     const cause = new DOMException('Timed out', 'TimeoutError');
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(cause));
-    const provider = new KeycloakProvider(config).forMunicipality(10_017);
+    const provider = new KeycloakProvider(config).forMunicipality(
+      odenseBinding,
+    );
 
     const result = provider.completeAuthorization('code', 'verifier', 'hash');
 
@@ -103,7 +129,9 @@ describe('KeycloakProvider', () => {
       )
       .mockResolvedValueOnce(new Response('Bad gateway', { status: 502 }));
     vi.stubGlobal('fetch', requests);
-    const provider = new KeycloakProvider(config).forMunicipality(10_017);
+    const provider = new KeycloakProvider(config).forMunicipality(
+      odenseBinding,
+    );
 
     const result = provider.completeAuthorization('code', 'verifier', 'hash');
 
@@ -118,7 +146,9 @@ describe('KeycloakProvider', () => {
     const response = new Response('invalid json');
     vi.spyOn(response, 'json').mockRejectedValue(cause);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
-    const provider = new KeycloakProvider(config).forMunicipality(10_017);
+    const provider = new KeycloakProvider(config).forMunicipality(
+      odenseBinding,
+    );
 
     const result = provider.createAuthorizationUrl({
       state: 'state',
@@ -139,7 +169,9 @@ describe('KeycloakProvider', () => {
   it('builds a browser authorization URL from server-controlled settings', async () => {
     // Arrange
     vi.stubGlobal('fetch', discoveryFetch());
-    const provider = new KeycloakProvider(config).forMunicipality(10_017);
+    const provider = new KeycloakProvider(config).forMunicipality(
+      odenseBinding,
+    );
 
     // Act
     const url = new URL(
@@ -184,9 +216,17 @@ describe('KeycloakProvider', () => {
     const provider = new KeycloakProvider(config);
 
     // Act
-    const aarhus = provider.forMunicipality(10_025);
-    const cachedAarhus = provider.forMunicipality(10_025);
-    const odense = provider.forMunicipality(10_017);
+    const aarhus = provider.forMunicipality({
+      municipalityId: 10025,
+      municipalityClaim: '10025',
+      issuer,
+    });
+    const cachedAarhus = provider.forMunicipality({
+      municipalityId: 10025,
+      municipalityClaim: '10025',
+      issuer,
+    });
+    const odense = provider.forMunicipality(odenseBinding);
     const url = await aarhus.createAuthorizationUrl({
       state: 'state',
       nonce: 'nonce',
@@ -196,7 +236,11 @@ describe('KeycloakProvider', () => {
      * Invokes the operation expected to reject invalid authentication.
      * @returns The operation result, if authentication succeeds.
      */
-    const action = () => provider.forMunicipality(10_001);
+    const action = () =>
+      provider.forMunicipality({
+        ...odenseBinding,
+        issuer: 'https://other.example/realms/test',
+      });
 
     // Assert
     expect(aarhus).toBe(cachedAarhus);
@@ -218,7 +262,9 @@ describe('KeycloakProvider', () => {
     const nonce = 'expected-nonce';
     const fetchMock = providerFetch(await signedIdToken(nonce));
     vi.stubGlobal('fetch', fetchMock);
-    const provider = new KeycloakProvider(config).forMunicipality(10_017);
+    const provider = new KeycloakProvider(config).forMunicipality(
+      odenseBinding,
+    );
 
     // Act
     const result = await provider.completeAuthorization(
@@ -275,7 +321,9 @@ describe('KeycloakProvider', () => {
   it('rejects a signed token with the wrong nonce', async () => {
     // Arrange
     vi.stubGlobal('fetch', providerFetch(await signedIdToken('wrong-nonce')));
-    const provider = new KeycloakProvider(config).forMunicipality(10_017);
+    const provider = new KeycloakProvider(config).forMunicipality(
+      odenseBinding,
+    );
 
     // Act
     const result = provider.completeAuthorization(
@@ -302,7 +350,7 @@ describe('KeycloakProvider', () => {
     );
     await expect(
       new KeycloakProvider(config)
-        .forMunicipality(10_017)
+        .forMunicipality(odenseBinding)
         .completeAuthorization('code', 'verifier', sha256Hex(nonce)),
     ).rejects.toThrow('verified email');
   });
@@ -316,7 +364,9 @@ describe('KeycloakProvider', () => {
     const nonce = 'expected-nonce';
     const fetchMock = providerFetch(await signedIdToken(nonce), 'other-user');
     vi.stubGlobal('fetch', fetchMock);
-    const provider = new KeycloakProvider(config).forMunicipality(10_017);
+    const provider = new KeycloakProvider(config).forMunicipality(
+      odenseBinding,
+    );
 
     // Act
     const result = provider.completeAuthorization(

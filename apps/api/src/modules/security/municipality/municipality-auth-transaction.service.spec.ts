@@ -50,7 +50,7 @@ describe('MunicipalityAuthTransactionService', () => {
     // Use the test fixtures provided by this suite.
 
     // Act
-    const result = await service.create('/cases');
+    const result = await service.create('/cases', 10_017);
     const stored = repository.create.mock.calls[0][0];
 
     // Assert

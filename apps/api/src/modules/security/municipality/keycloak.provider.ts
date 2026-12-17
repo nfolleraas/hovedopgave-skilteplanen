@@ -31,16 +31,11 @@ type KeycloakDiscovery = {
   userInfoEndpoint: string;
 };
 
-const municipalityRealms = new Map([
-  [10_017, 'odense-municipality'],
-  [10_025, 'aarhus-municipality'],
-]);
-
 @Injectable()
 export class KeycloakProvider {
   private discoveryPromise?: Promise<KeycloakDiscovery>;
   private jwks?: JWTVerifyGetKey;
-  private readonly municipalityProviders = new Map<number, KeycloakProvider>();
+  private readonly municipalityProviders = new Map<string, KeycloakProvider>();
 
   constructor(
     @Inject(KEYCLOAK_CONFIG)
@@ -48,42 +43,38 @@ export class KeycloakProvider {
   ) {}
 
   /**
-   * Lists enabled realms using the same issuer configuration as login.
-   * @returns The provider bindings eligible for municipality login.
+   * Checks that the stored issuer names a single realm on the configured host.
+   * @param binding - The stored municipality and issuer claims.
+   * @returns Whether this binding can be used for municipal login.
    */
-  loginRealms(): MunicipalityLoginRealm[] {
-    if (!this.config.enabled) return [];
-
-    const realms: MunicipalityLoginRealm[] = [];
-    for (const municipalityId of municipalityRealms.keys()) {
-      const provider = this.forMunicipality(municipalityId);
-      realms.push({
-        municipalityId,
-        issuer: provider.enabledConfig().issuerUrl,
-        municipalityClaim: String(municipalityId),
-      });
-    }
-    return realms;
+  supports(binding: MunicipalityLoginRealm): boolean {
+    if (
+      !this.config.enabled ||
+      binding.municipalityClaim !== String(binding.municipalityId)
+    )
+      return false;
+    const prefix = `${this.config.baseUrl}/realms/`;
+    const realm = binding.issuer.slice(prefix.length);
+    return (
+      binding.issuer.startsWith(prefix) &&
+      /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(realm)
+    );
   }
 
   /**
-   * Resolves a supported realm using only server-controlled municipality mappings.
-   * @param municipalityId - The stable seeded municipality ID.
+   * Resolves a validated database binding without reusing another issuer's keys.
+   * @param binding - The selected municipality's stored Keycloak binding.
    * @returns A cached provider with isolated discovery and signing keys.
    */
-  forMunicipality(municipalityId: number): KeycloakProvider {
-    const realm = municipalityRealms.get(municipalityId);
-    if (!realm) throw new Error('Unsupported municipality.');
-
+  forMunicipality(binding: MunicipalityLoginRealm): KeycloakProvider {
     const config = this.config;
-    if (!config.enabled) {
-      throw new Error('Keycloak authentication is disabled.');
-    }
-    let provider = this.municipalityProviders.get(municipalityId);
+    if (!config.enabled || !this.supports(binding))
+      throw new Error('Unsupported municipality.');
+    const issuerUrl = binding.issuer;
+    let provider = this.municipalityProviders.get(issuerUrl);
     if (!provider) {
-      const issuerUrl = new URL(`/realms/${realm}`, config.baseUrl).toString();
       const backchannelRealmUrl = new URL(
-        `/realms/${realm}`,
+        new URL(issuerUrl).pathname,
         config.backchannelBaseUrl,
       ).toString();
       provider = new KeycloakProvider({
@@ -92,7 +83,7 @@ export class KeycloakProvider {
         backchannelRealmUrl,
         discoveryUrl: `${backchannelRealmUrl}/.well-known/openid-configuration`,
       });
-      this.municipalityProviders.set(municipalityId, provider);
+      this.municipalityProviders.set(issuerUrl, provider);
     }
     return provider;
   }

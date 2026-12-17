@@ -7,32 +7,31 @@ import { MunicipalityCaseWorkerRepository } from './municipality-case-worker.rep
  */
 describe('MunicipalityCaseWorkerRepository', () => {
   /**
-   * Checks that each listed municipality has a matching provider binding.
-   * @returns A promise resolving after checking the public projection.
+   * Limits selected provider queries to the matching ID and claim.
+   * @returns A promise resolving after both query shapes are checked.
    */
-  it('restricts login choices to matching Keycloak realms', async () => {
-    const findMany = vi.fn().mockResolvedValue([{ id: 10017, name: 'Odense' }]);
+  it('loads all or one Keycloak binding in municipality order', async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
     const repository = new MunicipalityCaseWorkerRepository({
-      municipality: { findMany },
+      municipalityAuthProvider: { findMany },
     } as unknown as PrismaService);
-    const realms = [
-      {
-        municipalityId: 10017,
-        issuer: 'https://id.test',
-        municipalityClaim: '10017',
-      },
-    ];
-
-    await expect(repository.loginChoices([])).resolves.toEqual([]);
-    expect(findMany).not.toHaveBeenCalled();
-    await expect(repository.loginChoices(realms)).resolves.toEqual([
-      { id: 10017, name: 'Odense' },
-    ]);
-    expect(findMany).toHaveBeenCalledExactlyOnceWith({
-      where: { authProviders: { some: { provider: 'KEYCLOAK', OR: realms } } },
-      select: { id: true, name: true },
-      orderBy: { name: 'asc' },
-    });
+    await repository.loginRealms();
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { provider: 'KEYCLOAK' },
+        orderBy: { municipality: { name: 'asc' } },
+      }),
+    );
+    await repository.loginRealms(42);
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: {
+          provider: 'KEYCLOAK',
+          municipalityId: 42,
+          municipalityClaim: '42',
+        },
+      }),
+    );
   });
 
   /**

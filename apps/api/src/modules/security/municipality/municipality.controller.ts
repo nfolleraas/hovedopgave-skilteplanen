@@ -41,7 +41,7 @@ export class MunicipalityController {
    * Starts corporate login with the selected municipality.
    * @param request - The incoming login-start request.
    * @param response - The response receiving any temporary login notice.
-   * @param municipalityId - The optional untrusted municipality selection.
+   * @param municipalityId - The required municipality selection.
    * @param returnPath - An optional untrusted local return path query value.
    * @returns The location to redirect the client to.
    */
