@@ -54,9 +54,10 @@ export class ProfileError extends Error {
    * Creates a profile request error with any fields reported by the API.
    * @param status - HTTP status of the failed request
    * @param fields - Field names associated with the failure
+   * @param cause - Original Axios request error
    */
-  constructor(status: number, fields: readonly string[]) {
-    super('Profile request failed');
+  constructor(status: number, fields: readonly string[], cause: unknown) {
+    super('Profile request failed', { cause });
     this.status = status;
     this.fields = fields;
   }
@@ -130,7 +131,7 @@ async function requestProfile(
         : [];
     const status = error.response?.status ?? 503;
     if (status === 409 && !fields.length) fields.push('email');
-    throw new ProfileError(status, fields);
+    throw new ProfileError(status, fields, error);
   }
   return parseProfile(actor, profile);
 }

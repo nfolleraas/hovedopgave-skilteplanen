@@ -20,15 +20,17 @@ describe('applicant profile requests', () => {
     expect(get).toHaveBeenCalledExactlyOnceWith('/applicants/me', signal);
   });
 
-  it('preserves the status and validated fields from a failed profile update', async () => {
-    const patch = vi.spyOn(apiClient, 'patch').mockRejectedValue({
+  it('preserves the cause, status and validated fields from a failed profile update', async () => {
+    const cause = {
       isAxiosError: true,
       response: { status: 409, data: { fields: ['email', 42] } },
-    });
+    };
+    const patch = vi.spyOn(apiClient, 'patch').mockRejectedValue(cause);
 
     await expect(
       updateProfile('APPLICANT', profileInput),
     ).rejects.toMatchObject({
+      cause,
       status: 409,
       fields: ['email'],
     });
