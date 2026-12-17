@@ -13,7 +13,7 @@ import {
 
 export type CreateRoadPermitData = Omit<
   Prisma.ApplicationCreateInput,
-  'roadUsePermit'
+  'roadUsePermit' | 'applicant'
 > & {
   roadUsePermit: {
     create: Omit<
@@ -24,15 +24,13 @@ export type CreateRoadPermitData = Omit<
 };
 
 /**
- * Maps a permit submission to persistence data with authenticated ownership.
+ * Maps a permit submission to persistence data without modifying draft ownership.
  * @param dto - The validated submitted form values.
- * @param applicantId - The authenticated applicant identifier.
  * @param municipalityId - The selected supported municipality identifier.
  * @returns The application and permit persistence data.
  */
 export function mapCreateRoadPermit(
   dto: CreateRoadPermitDto,
-  applicantId: string,
   municipalityId: number,
 ): CreateRoadPermitData {
   const { usageDetails } = dto;
@@ -51,7 +49,6 @@ export function mapCreateRoadPermit(
       : ApplicationType.RoadUsePermit,
     trafficChanges: [...new Set(selectedTrafficChanges)],
     accessWays: dto.roadMarking.accessWays.trim() || null,
-    applicant: { connect: { uuid: applicantId } },
     municipality: { connect: { id: municipalityId } },
     // The areas are already saved on the draft through the areas API.
     // Contact persons belong to an actor and are saved through

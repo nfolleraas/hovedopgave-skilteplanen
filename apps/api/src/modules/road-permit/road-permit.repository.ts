@@ -30,29 +30,50 @@ export class RoadPermitRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Creates a draft owned by the authenticated applicant.
-   * @param applicantId - The authenticated applicant identifier.
-   * @returns The created draft identifier and status.
+   * Selects only the fields needed to identify an active applicant.
+   * @returns Applicant choices sorted by name and email.
    */
-  create(applicantId: string) {
-    return this.prisma.application.create({
-      data: {
-        applicantId,
-        title: '',
-        applicantReference: '',
-        type: ApplicationType.RoadUsePermit,
-        status: Status.Draft,
-        roadPermitDraft: {},
-      },
-      select: { caseNumber: true, status: true },
+  listApplicants() {
+    return this.prisma.applicant.findMany({
+      where: { isActive: true },
+      select: { uuid: true, name: true, email: true },
+      orderBy: [{ name: 'asc' }, { email: 'asc' }],
     });
   }
 
   /**
-   * Finalizes an owned draft and creates its linked records atomically.
+   * Creates a draft for an applicant who is still active at creation time.
+   * @param applicantId - The validated session or selected applicant identifier.
+   * @returns The created draft identifier and status.
+   */
+  async create(applicantId: string) {
+    try {
+      return await this.prisma.application.create({
+        data: {
+          applicant: { connect: { uuid: applicantId, isActive: true } },
+          title: '',
+          applicantReference: '',
+          type: ApplicationType.RoadUsePermit,
+          status: Status.Draft,
+          roadPermitDraft: {},
+        },
+        select: { caseNumber: true, status: true },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      )
+        throw new NotFoundException('Applicant unavailable.');
+      throw error;
+    }
+  }
+
+  /**
+   * Finalizes an accessible draft and creates its linked records atomically.
    * @param id - The draft case number.
-   * @param data - The validated permit and authenticated applicant linkage.
-   * @param scope - The current applicant ownership filter.
+   * @param data - The validated permit and municipality linkage.
+   * @param scope - The caller's application access filter.
    * @returns The submitted application identifier and status.
    */
   async submit(
@@ -62,7 +83,13 @@ export class RoadPermitRepository {
   ) {
     return this.prisma.$transaction(async (prisma) => {
       const draft = await prisma.application.updateMany({
-        where: { AND: [scope, editableDraft, { caseNumber: id }] },
+        where: {
+          AND: [
+            scope,
+            editableDraft,
+            { caseNumber: id, applicant: { isActive: true } },
+          ],
+        },
         data: { status: Status.InProgress },
       });
       if (!draft.count) {
@@ -93,8 +120,9 @@ export class RoadPermitRepository {
       }
 
       const { roadUsePermit, ...applicationData } = data;
+      // The scoped update above locked this row and moved it out of Draft.
       const application = await prisma.application.update({
-        where: { caseNumber: id, AND: [scope] },
+        where: { caseNumber: id, status: Status.InProgress },
         data: {
           ...applicationData,
           roadPermitDraft: Prisma.DbNull,
@@ -114,7 +142,7 @@ export class RoadPermitRepository {
 
   /**
    * Lists only draft summaries within the caller's resource scope.
-   * @param scope - The current applicant ownership filter.
+   * @param scope - The caller's application access filter.
    * @returns The accessible draft summaries.
    */
   async findAll(scope: Prisma.ApplicationWhereInput) {
@@ -141,7 +169,7 @@ export class RoadPermitRepository {
   /**
    * Loads an editable draft within the caller's scope.
    * @param id - The draft case number.
-   * @param scope - The current applicant ownership filter.
+   * @param scope - The caller's application access filter.
    * @returns The saved draft snapshot.
    */
   async findOne(id: string, scope: Prisma.ApplicationWhereInput) {
@@ -162,7 +190,7 @@ export class RoadPermitRepository {
    * Stores unfinished form values only for an owned editable draft.
    * @param id - The draft case number.
    * @param dto - The validated unfinished form values.
-   * @param scope - The current applicant ownership filter.
+   * @param scope - The caller's application access filter.
    * @returns The saved draft identifier and status.
    */
   async update(

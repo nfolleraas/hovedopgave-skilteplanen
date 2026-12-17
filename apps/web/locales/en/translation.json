@@ -89,6 +89,14 @@
     }
   },
   "application": {
+    "picker": {
+      "title": "Select an applicant",
+      "loading": "Loading applicants…",
+      "empty": "There are no active applicants.",
+      "loadError": "Could not load applicants. Close the dialog and try again.",
+      "cancel": "Cancel",
+      "confirm": "Create draft"
+    },
     "createDraftError": "The application draft could not be created. Try again.",
     "creatingDraft": "Creating draft…",
     "drafts": {

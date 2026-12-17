@@ -6,7 +6,6 @@ import {
 import type { AuthenticatedRequest } from '../auth-request.types.js';
 import type { AuthorizationRepository } from './authorization.repository.js';
 import { AuthorizationService } from './authorization.service.js';
-import type { Principal } from './authorization.types.js';
 
 /**
  * Defines the AuthorizationService unit tests.
@@ -118,28 +117,22 @@ describe('AuthorizationService', () => {
   );
 
   /**
-   * Does not give administrators applicant or application access.
-   * @returns Nothing after the assertions complete.
+   * Applies the same draft scope to every linked administrator resource.
+   * @returns A promise resolving after checking the repository filters.
    */
-  it('does not give administrators applicant or application access', () => {
-    // Arrange
+  it('allows administrators to work on drafts without becoming applicants', async () => {
     request.principal = { actor: 'ADMINISTRATOR', subject: 'admin-1' };
-
-    // Act
-    /**
-     * Invokes the operation expected to reject invalid authentication.
-     * @returns The operation result, if authentication succeeds.
-     */
-    const action = () => service.applicationScope();
-    /**
-     * Invokes the operation expected to reject invalid authentication.
-     * @returns The operation result, if authentication succeeds.
-     */
-    const action1 = () => service.applicantId();
-
-    // Assert
-    expect(action).toThrow(ForbiddenException);
-    expect(action1).toThrow(ForbiddenException);
+    repository.applicationAllowed.mockResolvedValue(true);
+    repository.documentAllowed.mockResolvedValue(true);
+    repository.actorAllowed.mockResolvedValue(true);
+    await service.requireApplication('case-1');
+    await service.requireDocument('doc-1');
+    await service.requireActor('actor-1');
+    const scope = { status: 'Draft' };
+    expect(repository.applicationAllowed).toHaveBeenCalledWith('case-1', scope);
+    expect(repository.documentAllowed).toHaveBeenCalledWith('doc-1', scope);
+    expect(repository.actorAllowed).toHaveBeenCalledWith('actor-1', scope);
+    expect(() => service.applicantId()).toThrow(ForbiddenException);
   });
 
   /**
@@ -208,34 +201,24 @@ describe('AuthorizationService', () => {
   );
 
   /**
-   * Rejects resource checks before repository access for values.
-   * @param principal - The value for this parameterized scenario.
-   * @returns A promise resolving after the assertions complete.
+   * Rejects unauthenticated resource checks before repository access.
+   * @returns A promise resolving after checking the rejected requests.
    */
-  it.each([
-    undefined,
-    { actor: 'ADMINISTRATOR', subject: 'admin-1' },
-  ] satisfies (Principal | undefined)[])(
-    'rejects resource checks before repository access for %j',
-    async (principal) => {
-      // Arrange
-      request.principal = principal;
-      const error = principal ? ForbiddenException : UnauthorizedException;
+  it('rejects missing principals before repository access', async () => {
+    request.principal = undefined;
+    // Act
+    const result = service.requireApplication('case-1');
+    const result1 = service.requireDocument('document-1');
+    const result2 = service.requireActor('actor-1');
 
-      // Act
-      const result = service.requireApplication('case-1');
-      const result1 = service.requireDocument('document-1');
-      const result2 = service.requireActor('actor-1');
-
-      // Assert
-      await expect(result).rejects.toBeInstanceOf(error);
-      await expect(result1).rejects.toBeInstanceOf(error);
-      await expect(result2).rejects.toBeInstanceOf(error);
-      expect(repository.applicationAllowed).not.toHaveBeenCalled();
-      expect(repository.documentAllowed).not.toHaveBeenCalled();
-      expect(repository.actorAllowed).not.toHaveBeenCalled();
-    },
-  );
+    // Assert
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(result1).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(result2).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(repository.applicationAllowed).not.toHaveBeenCalled();
+    expect(repository.documentAllowed).not.toHaveBeenCalled();
+    expect(repository.actorAllowed).not.toHaveBeenCalled();
+  });
 
   /**
    * Returns null for an unsupported municipality and its ID for a match.

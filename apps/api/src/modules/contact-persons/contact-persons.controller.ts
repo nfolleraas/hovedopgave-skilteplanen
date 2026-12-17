@@ -16,7 +16,7 @@ import { CreateContactPersonDto } from './dto/create-contact-person.dto.js';
 import { FindContactPersonsQueryDto } from './dto/find-contact-persons-query.dto.js';
 import { UpdateContactPersonDto } from './dto/update-contact-person.dto.js';
 
-@RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER'] })
+@RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
 @Controller('contact-persons')
 export class ContactPersonsController {
   constructor(private readonly contactPersonsService: ContactPersonsService) {}

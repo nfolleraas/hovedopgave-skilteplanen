@@ -15,7 +15,7 @@ import { ActorsService } from './actors.service.js';
 import { CreateActorDto } from './dto/create-actor.dto.js';
 import { UpdateActorDto } from './dto/update-actor.dto.js';
 
-@RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER'] })
+@RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
 @Controller('actors')
 export class ActorsController {
   constructor(private readonly actorsService: ActorsService) {}

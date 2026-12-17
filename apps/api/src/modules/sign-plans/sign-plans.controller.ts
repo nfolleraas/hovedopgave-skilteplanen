@@ -20,7 +20,7 @@ import { CreateSignPlanDto } from './dto/create-sign-plan.dto.js';
 import { SignPlansService } from './sign-plans.service.js';
 
 @ApiExtraModels(CreateSignPlanDto)
-@RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER'] })
+@RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
 @Controller('sign-plans')
 export class SignPlansController {
   constructor(private readonly signPlansService: SignPlansService) {}

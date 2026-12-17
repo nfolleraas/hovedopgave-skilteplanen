@@ -89,6 +89,14 @@
     }
   },
   "application": {
+    "picker": {
+      "title": "Vælg ansøger",
+      "loading": "Indlæser ansøgere…",
+      "empty": "Der er ingen aktive ansøgere.",
+      "loadError": "Ansøgerne kunne ikke indlæses. Luk vinduet, og prøv igen.",
+      "cancel": "Annuller",
+      "confirm": "Opret kladde"
+    },
     "createDraftError": "Ansøgningskladden kunne ikke oprettes. Prøv igen.",
     "creatingDraft": "Opretter kladde…",
     "drafts": {

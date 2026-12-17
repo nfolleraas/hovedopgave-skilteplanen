@@ -16,7 +16,7 @@ import {
 @Injectable()
 export class RoadPermitService {
   /**
-   * Creates the service for authenticated applicant draft operations.
+   * Creates the service for authorized draft operations.
    * @param roadPermitRepository - The repository for scoped application writes.
    * @param municipalities - The service validating supported municipality choices.
    * @param authorization - The current request's ownership and municipality checks.
@@ -29,22 +29,39 @@ export class RoadPermitService {
   ) {}
 
   /**
-   * Starts a draft owned by the authenticated applicant.
+   * Lists active applicants for the administrator's draft dialog.
+   * @returns The available applicant choices.
+   */
+  listApplicants() {
+    return this.roadPermitRepository.listApplicants();
+  }
+
+  /**
+   * Starts a draft for the signed-in applicant or an administrator's selection.
+   * @param applicantId - The applicant selected by an administrator.
    * @returns The created draft identifier and status.
    */
-  create() {
+  create(applicantId?: unknown) {
+    if (this.authorization.principal().actor === 'ADMINISTRATOR') {
+      if (typeof applicantId !== 'string' || !applicantId.trim())
+        throw new BadRequestException('Select an applicant.');
+      return this.roadPermitRepository.create(applicantId);
+    }
+    if (applicantId !== undefined)
+      throw new BadRequestException(
+        'Only administrators can select an applicant.',
+      );
     return this.roadPermitRepository.create(this.authorization.applicantId());
   }
 
   /**
-   * Submits an owned draft linked to the selected supported municipality.
+   * Submits an accessible draft linked to the selected supported municipality.
    * @param id - The draft case number.
    * @param input - The untrusted submitted form values.
    * @returns The submitted application identifier and status.
    */
   async submit(id: string, input: unknown) {
     const dto = parseRoadPermitSubmission(input);
-    const applicantId = this.authorization.applicantId();
     const municipalityId = await this.authorization.municipalityId(
       dto.municipalityName,
     );
@@ -59,7 +76,7 @@ export class RoadPermitService {
         code: 'MUNICIPALITY_UNAVAILABLE',
       });
     }
-    const data = mapCreateRoadPermit(dto, applicantId, municipalityId);
+    const data = mapCreateRoadPermit(dto, municipalityId);
     return this.roadPermitRepository.submit(
       id,
       data,
@@ -68,7 +85,7 @@ export class RoadPermitService {
   }
 
   /**
-   * Lists draft summaries belonging to the current applicant.
+   * Lists all drafts for administrators and owned drafts for applicants.
    * @returns The accessible draft summaries.
    */
   findAll() {
@@ -78,7 +95,7 @@ export class RoadPermitService {
   }
 
   /**
-   * Loads and validates an owned draft snapshot.
+   * Loads and validates an accessible draft snapshot.
    * @param id - The draft case number.
    * @returns The accessible draft and its parsed form values.
    */
@@ -102,7 +119,7 @@ export class RoadPermitService {
   }
 
   /**
-   * Saves unfinished values within the authenticated applicant's draft scope.
+   * Saves unfinished values within the current user's draft scope.
    * @param id - The draft case number.
    * @param input - The untrusted unfinished form values.
    * @returns The saved draft identifier and status.

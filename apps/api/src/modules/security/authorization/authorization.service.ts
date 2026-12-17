@@ -36,7 +36,7 @@ export class AuthorizationService {
   }
 
   /**
-   * Restricts application queries to current applicant ownership or municipality.
+   * Restricts application queries by ownership, municipality or draft status.
    * @returns The mandatory resource scope for a domain query.
    */
   applicationScope(): Prisma.ApplicationWhereInput {
@@ -45,9 +45,8 @@ export class AuthorizationService {
       return { applicantId: principal.subject };
     if (principal.actor === 'CASE_WORKER')
       return { municipalityId: principal.municipalityId };
-    throw new ForbiddenException(
-      'This operation is unavailable for administrators.',
-    );
+    if (principal.actor === 'ADMINISTRATOR') return { status: 'Draft' };
+    throw new ForbiddenException('Application access denied.');
   }
 
   /**

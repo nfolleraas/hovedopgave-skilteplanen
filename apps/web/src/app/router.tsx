@@ -42,13 +42,13 @@ export const routes = [
       },
       {
         path: routePaths.application,
-        middleware: [requireActors(['APPLICANT'])],
+        middleware: [requireActors(['APPLICANT', 'ADMINISTRATOR'])],
         Component: ApplicationPage,
         loader: sessionLoader,
       },
       {
         path: routePaths.createRoadPermit,
-        middleware: [requireActors(['APPLICANT'])],
+        middleware: [requireActors(['APPLICANT', 'ADMINISTRATOR'])],
         Component: CreateRoadPermitPage,
         loader: sessionLoader,
       },

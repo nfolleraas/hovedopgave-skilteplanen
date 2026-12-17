@@ -95,21 +95,26 @@ permissions independently of the frontend.
   their existence. Scoped draft writes retain the existing `409` response for
   a draft that cannot be edited or submitted.
 
-Draft creation binds `Application.applicantId` to the authenticated applicant.
-Submission connects that same applicant rather than creating an account from
-form fields, and persists the selected supported `municipalityId`.
+Applicants create drafts under their own UUID. Administrators can use
+`GET /api/road-permit/applicants` and send the selected active applicant's
+`applicantId` to `POST /api/road-permit`. The applicant owns the draft.
+Administrators can list all drafts, work with their actors, contacts, areas,
+documents and sign plans, and submit editable road permits on behalf of the
+active applicant. Submission preserves the stored applicant and saves the
+selected supported `municipalityId`. Administrator access through the draft
+workflow ends when the application leaves Draft status.
 Existing applications retain a nullable municipality assignment; no municipality
 is guessed from an assigned employee or unverified form snapshot. Such records
 are unavailable to case workers until their assignment is verified. Applicants
 can continue accessing records already linked to their account.
 
-The road-permit routes are applicant operations. Municipal employees can use
+Municipal employees can use
 implemented actor/document/sign-plan operations within their municipality;
 application-processing operations must add explicit policies when implemented.
-Contact-person routes require applicant or case-worker access to the owning
+Contact-person routes require access to the owning
 application, and contact creation also checks the actor's resource scope.
 Generated application placeholder routes remain denied.
-The existing development-only draft overview remains development-only.
+The applicant draft overview remains development-only.
 
 ## Onboarding integration
 

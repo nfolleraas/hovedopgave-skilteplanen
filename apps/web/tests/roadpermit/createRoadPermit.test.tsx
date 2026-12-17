@@ -23,6 +23,7 @@ import {
   getRoadPermitMaterialTypes,
   getRoadPermitTrafficChanges,
   listApplicationDrafts,
+  listDraftApplicants,
   saveRoadPermitDraft,
   submitRoadPermitApplication,
 } from '../../src/api/roadPermit.api';
@@ -40,6 +41,7 @@ vi.mock('../../src/api/roadPermit.api', () => ({
   getRoadPermitMaterialTypes: vi.fn(),
   getRoadPermitTrafficChanges: vi.fn(),
   listApplicationDrafts: vi.fn(),
+  listDraftApplicants: vi.fn(),
   saveRoadPermitDraft: vi.fn(),
   submitRoadPermitApplication: vi.fn(),
 }));
@@ -439,6 +441,53 @@ describe('Road permit application', () => {
     );
     await user.click(button('Review & submission'));
     expect(screen.getByText('87654321')).toBeTruthy();
+  });
+
+  /**
+   * Checks that an administrator confirms a selection before creating a draft.
+   * @returns A promise resolving after keyboard selection and confirmation.
+   */
+  it('creates a draft for the applicant selected by an administrator', async () => {
+    const user = userEvent.setup();
+    vi.mocked(listDraftApplicants).mockResolvedValue([
+      { uuid: 'first', name: 'Anna', email: 'a@example.com' },
+      { uuid: 'second', name: 'Bo', email: 'b@example.com' },
+    ]);
+    listDrafts.mockResolvedValueOnce([
+      { caseNumber: 'existing', title: 'Existing draft', canResume: true },
+    ]);
+    const router = createMemoryRouter(
+      [
+        { path: '/', element: <ApplicationPage /> },
+        {
+          path: routePaths.createRoadPermit,
+          loader: () => ({ actor: 'ADMINISTRATOR' }),
+          element: <CreateRoadPermitPage />,
+        },
+      ],
+      { hydrationData: { loaderData: { '0': { actor: 'ADMINISTRATOR' } } } },
+    );
+    await renderWithTranslations(<RouterProvider router={router} />, 'en');
+    const existing = await screen.findByRole('link', {
+      name: 'Existing draft',
+    });
+    expect(existing.getAttribute('href')).toContain('draft=existing');
+    await user.click(button('Apply for a road occupancy permit'));
+    await screen.findByRole('radio', { name: /Anna/ });
+    expect(createDraft).not.toHaveBeenCalled();
+    await user.tab();
+    await user.keyboard(' {ArrowDown}');
+    await user.click(button('Create draft'));
+    expect(createDraft).toHaveBeenCalledExactlyOnceWith('second');
+    await screen.findByRole('heading', { name: 'Municipality & title' });
+    expect(getActors).toHaveBeenCalledWith(expect.any(AbortSignal), draftId);
+    expect(loadContacts).toHaveBeenCalledWith(draftId);
+    expect(loadDocuments).toHaveBeenCalledWith(draftId);
+    await user.click(button('Review & submission'));
+    expect(
+      screen.getByRole('heading', { name: 'Review & submission' }),
+    ).toBeTruthy();
+    expect(loadDraft).toHaveBeenCalledExactlyOnceWith(draftId);
   });
 
   it('creates the draft from the application overview before opening the form', async () => {

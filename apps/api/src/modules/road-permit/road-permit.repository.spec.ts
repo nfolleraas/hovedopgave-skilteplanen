@@ -17,7 +17,6 @@ const applicationData = {
   applicantReference: 'ref-1',
   type: ApplicationType.RoadUsePermit,
   trafficChanges: [TrafficChange.SpeedLimitWorkZone],
-  applicant: { connect: { uuid: 'applicant-1', isActive: true } },
 } satisfies Omit<CreateRoadPermitData, 'roadUsePermit'>;
 
 const permitData = {
@@ -91,7 +90,7 @@ describe('RoadPermitRepository', () => {
     await expect(repository.create('test-applicant')).resolves.toEqual(draft);
     expect(prisma.application.create).toHaveBeenCalledExactlyOnceWith({
       data: {
-        applicantId: 'test-applicant',
+        applicant: { connect: { uuid: 'test-applicant', isActive: true } },
         title: '',
         applicantReference: '',
         type: ApplicationType.RoadUsePermit,
@@ -238,7 +237,7 @@ describe('RoadPermitRepository', () => {
             status: Status.Draft,
             roadUsePermit: null,
           },
-          { caseNumber: application.caseNumber },
+          { caseNumber: application.caseNumber, applicant: { isActive: true } },
         ],
       },
       data: { status: Status.InProgress },
@@ -247,7 +246,7 @@ describe('RoadPermitRepository', () => {
       expect.any(Function),
     );
     expect(transaction.application.update).toHaveBeenCalledExactlyOnceWith({
-      where: { caseNumber: application.caseNumber, AND: [applicationScope] },
+      where: { caseNumber: application.caseNumber, status: Status.InProgress },
       data: { ...applicationData, roadPermitDraft: Prisma.DbNull },
     });
     expect(transaction.roadUsePermit.create).toHaveBeenCalledExactlyOnceWith({

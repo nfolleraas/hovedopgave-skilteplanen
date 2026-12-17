@@ -31,9 +31,9 @@ describe('ContactPersonsController', () => {
     controller = module.get(ContactPersonsController);
   });
 
-  it('permits applicants and case workers through the global role guard', () => {
+  it('permits applicants, case workers and administrators through the global role guard', () => {
     expect(Reflect.getMetadata(ROLE_POLICY, ContactPersonsController)).toEqual({
-      actors: ['APPLICANT', 'CASE_WORKER'],
+      actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'],
     });
   });
 
