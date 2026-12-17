@@ -126,32 +126,32 @@ async function checkPreviousPage({ page }: { page: Page }): Promise<void> {
     exact: true,
   });
 
+  const blockedAlert = page
+    .getByRole('alert')
+    .filter({ hasText: 'Navigationen blev blokeret' });
+
   // Use keyboard activation to verify that the toast does not take focus.
   await applicationLink.focus();
   await applicationLink.press('Enter');
 
   await expect(page).toHaveURL(previousPath);
-  await expect(page.getByRole('alert')).toContainText(
-    'Navigationen blev blokeret',
-  );
+  await expect(blockedAlert).toBeVisible();
   await expect(applicationLink).toBeFocused();
   await page.getByRole('button', { name: 'Luk besked' }).click();
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(blockedAlert).toHaveCount(0);
 
   await applicationLink.click();
   await expect(page).toHaveURL(previousPath);
-  await expect(page.getByRole('alert')).toContainText(
-    'Navigationen blev blokeret',
-  );
+  await expect(blockedAlert).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(blockedAlert).toHaveCount(0);
 
   // A blocked attempt must not add another history entry.
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await expect(page).toHaveURL('/');
   await page.goBack();
   await expect(page).toHaveURL(previousPath);
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(blockedAlert).toHaveCount(0);
 }
 
 test(
