@@ -4,7 +4,6 @@ import {
   Injectable,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
@@ -18,13 +17,11 @@ export class RoadPermitService {
   /**
    * Creates the service for authorized draft operations.
    * @param roadPermitRepository - The repository for scoped application writes.
-   * @param municipalities - The service validating supported municipality choices.
    * @param authorization - The current request's ownership and municipality checks.
    * @returns The road-permit service.
    */
   constructor(
     private readonly roadPermitRepository: RoadPermitRepository,
-    private readonly municipalities: MunicipalitiesService,
     private readonly authorization: AuthorizationService,
   ) {}
 
@@ -65,10 +62,7 @@ export class RoadPermitService {
     const municipalityId = await this.authorization.municipalityId(
       dto.municipalityName,
     );
-    if (
-      municipalityId === null ||
-      !(await this.municipalities.exists(dto.municipalityName))
-    ) {
+    if (municipalityId === null) {
       throw new BadRequestException({
         statusCode: HttpStatus.BAD_REQUEST,
         error: 'Bad Request',

@@ -11,14 +11,12 @@ import {
   TrafficChange,
   Usage,
 } from '../../generated/prisma/enums.js';
-import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
 import { RoadPermitService } from './road-permit.service.js';
 
 describe('RoadPermitService', () => {
-  const municipalities = { exists: vi.fn() };
   const repository = {
     create: vi.fn(),
     submit: vi.fn(),
@@ -33,13 +31,11 @@ describe('RoadPermitService', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     authorization = createAuthorizationMock();
-    municipalities.exists.mockResolvedValue(true);
     const module = await Test.createTestingModule({
       providers: [
         { provide: AuthorizationService, useValue: authorization },
         RoadPermitService,
         { provide: RoadPermitRepository, useValue: repository },
-        { provide: MunicipalitiesService, useValue: municipalities },
       ],
     }).compile();
 
@@ -342,12 +338,12 @@ describe('RoadPermitService', () => {
     ).rejects.toThrow(
       'roadMarking.trafficPrecautions must contain at least one traffic measure',
     );
-    expect(municipalities.exists).not.toHaveBeenCalled();
+    expect(authorization.municipalityId).not.toHaveBeenCalled();
     expect(repository.submit).not.toHaveBeenCalled();
   });
 
   it('rejects a municipality outside the supported list before writing', async () => {
-    municipalities.exists.mockResolvedValue(false);
+    authorization.municipalityId.mockResolvedValue(null);
     await expect(service.submit('permit-1', application)).rejects.toMatchObject(
       {
         response: {
@@ -357,7 +353,9 @@ describe('RoadPermitService', () => {
         },
       },
     );
-    expect(municipalities.exists).toHaveBeenCalledExactlyOnceWith('Odense');
+    expect(authorization.municipalityId).toHaveBeenCalledExactlyOnceWith(
+      'Odense',
+    );
     expect(repository.submit).not.toHaveBeenCalled();
   });
 
