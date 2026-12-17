@@ -104,13 +104,13 @@ export const routes = [
       },
       {
         path: routePaths.createBusinessApplicant,
-        middleware: [requireActors(['APPLICANT'])],
+        middleware: [requireActors(['APPLICANT', 'ADMINISTRATOR'])],
         Component: BusinessApplicantPage,
         loader: sessionLoader,
       },
       {
         path: routePaths.createPrivateApplicant,
-        middleware: [requireActors(['APPLICANT'])],
+        middleware: [requireActors(['APPLICANT', 'ADMINISTRATOR'])],
         Component: PrivateApplicantPage,
         loader: sessionLoader,
       },
