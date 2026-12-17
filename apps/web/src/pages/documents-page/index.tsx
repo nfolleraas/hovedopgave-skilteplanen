@@ -107,7 +107,7 @@ export default function DocumentsPage({
         onClose={() => setIsAddDocumentDialogOpen(false)}
         onDocumentsUploaded={documentsState.addDocuments}
         onUploadStateChange={documentsState.onUploadStateChange}
-        open={isAddSignplanDialogOpen}
+        open={isAddDocumentDialogOpen}
       />
 
       <Divider />
