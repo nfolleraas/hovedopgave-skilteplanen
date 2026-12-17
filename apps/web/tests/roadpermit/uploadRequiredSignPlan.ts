@@ -1,6 +1,5 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
-import { expect } from 'vitest';
 import type { DocumentUploadResult } from '../../src/api/document-upload.api';
 import type { Document } from '../../src/pages/documents-page/document.types';
 
@@ -17,7 +16,7 @@ type UploadRequiredSignPlanOptions = {
 /**
  * Uploads the sign plan required before a permit can be submitted.
  * @param options - The application, upload mock, and user-event instance
- * @returns A promise that resolves after the upload dialog closes
+ * @returns A promise that resolves after the sign plan appears in the list
  */
 export async function uploadRequiredSignPlan({
   applicationId,
@@ -37,19 +36,12 @@ export async function uploadRequiredSignPlan({
     status: 'fulfilled',
   });
 
-  await user.click(screen.getByRole('button', { name: 'Add signplan' }));
-  const dialog = screen.getByRole('dialog', { name: 'Add signplan' });
-  const input = dialog.querySelector<HTMLInputElement>('input[type="file"]');
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]');
   if (!input) throw new Error('Sign-plan input was not rendered.');
 
   await user.upload(
     input,
     new File(['plan'], signPlan.name, { type: 'application/pdf' }),
   );
-  await user.click(
-    within(dialog).getByRole('button', { name: 'Close add signplan' }),
-  );
-  await waitFor(() =>
-    expect(screen.queryByRole('dialog', { name: 'Add signplan' })).toBeNull(),
-  );
+  await screen.findByRole('button', { name: `Preview ${signPlan.name}` });
 }
