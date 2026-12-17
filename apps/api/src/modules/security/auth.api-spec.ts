@@ -219,24 +219,22 @@ describe('Authentication API', () => {
   });
 
   /**
-   * Revokes the current refresh token and clears both cookies.
-   * @returns A promise resolving after the assertions complete.
+   * Verifies logout uses the refresh cookie independently of access validity.
+   * @param cookies - The session cookies supplied by the browser.
+   * @returns A promise resolving after revocation and cookie removal checks.
    */
-  it('revokes the current refresh token and clears both cookies', async () => {
-    // Arrange
-    // Use the test fixtures provided by this suite.
-
-    // Act
+  it.each([
+    'sk_access=access-token; sk_refresh=current-refresh-token',
+    'sk_access=expired-token; sk_refresh=current-refresh-token',
+    'sk_refresh=current-refresh-token',
+  ])('revokes the current refresh token with %s', async (cookies) => {
     const response = await request(app.getHttpServer())
       .post('/api/auth/logout')
-      .set(
-        'Cookie',
-        'sk_access=access-token; sk_refresh=current-refresh-token',
-      );
+      .set('Cookie', cookies);
 
-    // Assert
     expect(response.status).toBe(204);
-    expect(refreshTokenService.revoke).toHaveBeenCalledWith(
+    expect(jwtService.verify).not.toHaveBeenCalled();
+    expect(refreshTokenService.revoke).toHaveBeenCalledExactlyOnceWith(
       'current-refresh-token',
     );
     expect(response.headers['set-cookie']).toEqual(
@@ -245,6 +243,40 @@ describe('Authentication API', () => {
         expect.stringContaining('sk_refresh=; Path=/api/auth;'),
       ]),
     );
+  });
+
+  /**
+   * Checks that repeated logout clears both cookies even without a session.
+   * @returns A promise resolving after both requests complete.
+   */
+  it('allows repeated logout without cookies', async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const response = await request(app.getHttpServer()).post(
+        '/api/auth/logout',
+      );
+
+      expect(response.status).toBe(204);
+      expect(response.headers['set-cookie']).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('sk_access=; Path=/api;'),
+          expect.stringContaining('sk_refresh=; Path=/api/auth;'),
+        ]),
+      );
+    }
+    expect(refreshTokenService.revoke).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Requires authentication before revoking all sessions.
+   * @returns A promise resolving after the rejected request is checked.
+   */
+  it('rejects logout-all with only a refresh cookie', async () => {
+    await request(app.getHttpServer())
+      .post('/api/auth/logout-all')
+      .set('Cookie', 'sk_refresh=current-refresh-token')
+      .expect(401);
+
+    expect(refreshTokenService.revokeAll).not.toHaveBeenCalled();
   });
 
   /**

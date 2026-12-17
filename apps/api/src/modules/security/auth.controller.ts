@@ -51,7 +51,7 @@ export class AuthController {
    * @param response - The response used to clear the session cookies.
    * @returns A promise resolving after revocation and cookie removal.
    */
-  @AllowAnyAuthenticated()
+  @Public()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
