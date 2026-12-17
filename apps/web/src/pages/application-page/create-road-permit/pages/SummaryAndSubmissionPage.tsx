@@ -15,7 +15,7 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ReactNode, useEffect, useId, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { visuallyHidden } from '../../../../components/ui/visuallyHidden';
 import type { SavedActor } from '../../../actors-page/actor.types';
@@ -46,6 +46,14 @@ type SummaryAndSubmissionPageProps = {
   materials: MaterialEntry[];
   usageDetails: UsageDetails;
   actors: SavedActor[];
+  contactPersons: {
+    id: string;
+    name: string;
+    actorName: string;
+    availability: string;
+    phoneNumber: string;
+    email: string;
+  }[];
   roadMarking: RoadMarkingDetails;
   applicant: CompanyInformation;
   documentsState: DocumentsState;
@@ -54,6 +62,7 @@ type SummaryAndSubmissionPageProps = {
   validationErrors?: {
     municipality: ReturnType<typeof validateMunicipalityAndTitle>;
     usage: ReturnType<typeof validateUsageDetails>;
+    contact: string[];
     actors?: string;
     materials: string[];
     trafficChange?: string;
@@ -209,6 +218,7 @@ export function SummaryAndSubmissionPage({
   materials,
   usageDetails,
   actors,
+  contactPersons,
   roadMarking,
   applicant,
   confirmed,
@@ -248,6 +258,7 @@ export function SummaryAndSubmissionPage({
   const trafficChanges = getTrafficChangeLabels(t);
   const trafficMeasures = getTrafficMeasureLabels(t);
   const materialError = validationErrors?.materials.join(' ');
+  const contactError = validationErrors?.contact.join(' ');
   const hasValidationErrors =
     validationErrors &&
     (Boolean(materialError) ||
@@ -255,11 +266,16 @@ export function SummaryAndSubmissionPage({
       Boolean(validationErrors.trafficMeasure) ||
       Object.values(validationErrors.municipality).some(Boolean) ||
       Object.values(validationErrors.usage).some(Boolean) ||
+      Boolean(contactError) ||
       Boolean(validationErrors.actors));
-  const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
-    dateStyle: 'medium',
-    timeZone: 'UTC',
-  });
+  const dateFormat = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+        dateStyle: 'medium',
+        timeZone: 'UTC',
+      }),
+    [i18n.resolvedLanguage],
+  );
   /** Formats a valid date in the selected language using UTC to preserve the calendar day. */
   const formatDate = (date: string) => {
     if (!date) return '';
@@ -355,6 +371,29 @@ export function SummaryAndSubmissionPage({
             key={actor.uuid}
           />
         ))}
+        {contactPersons.length > 0 && (
+          <PermitTable
+            columns={[
+              { label: t('permit.contact.name') },
+              { label: t('permit.contact.actor') },
+              { label: t('permit.contact.availability') },
+              { label: t('permit.contact.phone') },
+              { label: t('permit.contact.email') },
+            ]}
+            label={t('actors.contacts')}
+            rows={contactPersons.map((person) => ({
+              id: person.id,
+              cells: [
+                person.name,
+                person.actorName || '—',
+                person.availability,
+                person.phoneNumber,
+                person.email,
+              ],
+            }))}
+          />
+        )}
+        {contactError && <SummaryIssue message={contactError} />}
         {validationErrors?.actors && (
           <SummaryIssue message={validationErrors.actors} />
         )}

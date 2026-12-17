@@ -1,6 +1,5 @@
 import type { Prisma } from '../../../generated/prisma/client.js';
 import {
-  ApplicantType,
   ApplicationType,
   TrafficCalmingMeasureType,
 } from '../../../generated/prisma/enums.js';
@@ -36,8 +35,6 @@ export function mapCreateRoadPermit(
   const startDate = new Date(usageDetails.startDate);
   const endDate = new Date(usageDetails.endDate);
   const isEvent = usageDetails.usage === 'Arrangement';
-  const applicantAddress = dto.applicant.address1?.trim();
-  const addressParts = applicantAddress?.match(/^(.*?)\s+(\d+\S*)$/);
   const selectedTrafficChanges = dto.roadMarking.trafficChanges.flatMap(
     (selection) => trafficChanges[selection],
   );
@@ -111,6 +108,7 @@ export function mapCreateRoadPermit(
         },
       },
     },
-    // Municipality, confirmation and extra company details have no matching columns.
+    // Municipality, confirmation and extra company details have no matching
+    // columns.
   };
 }

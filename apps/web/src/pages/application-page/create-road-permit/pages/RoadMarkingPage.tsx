@@ -45,6 +45,7 @@ export function RoadMarkingPage({
   const trafficChangeLabels = getTrafficChangeLabels(t);
   const labels = getTrafficMeasureLabels(t);
   const { trafficChanges, accessWays, trafficPrecautions } = value;
+  const selectedTrafficChanges = new Set(trafficChanges);
 
   /** Adds a selected safety measure with its details or removes it by type. */
   function changeMeasure(measure: TrafficMeasure, checked: boolean) {
@@ -112,7 +113,7 @@ export function RoadMarkingPage({
               }}
               value={option}
             >
-              {trafficChanges.includes(option) ? (
+              {selectedTrafficChanges.has(option) ? (
                 <CheckBoxIcon color="primary" />
               ) : (
                 <CheckBoxOutlineBlankIcon />
@@ -199,11 +200,26 @@ export function RoadMarkingPage({
         </Typography>
         <PermitTable
           columns={[
-            { label: t('permit.roadMarking.measureColumn') },
-            { label: t('permit.roadMarking.protectionColumn') },
-            { label: t('permit.roadMarking.scopeColumn') },
-            { label: t('permit.roadMarking.descriptionColumn') },
-            { label: t('permit.roadMarking.choiceColumn') },
+            {
+              label: t('permit.roadMarking.measureColumn'),
+              width: '10%',
+            },
+            {
+              label: t('permit.roadMarking.protectionColumn'),
+              width: '18%',
+            },
+            {
+              label: t('permit.roadMarking.scopeColumn'),
+              width: '18%',
+            },
+            {
+              label: t('permit.roadMarking.descriptionColumn'),
+              width: '46%',
+            },
+            {
+              label: t('permit.roadMarking.choiceColumn'),
+              width: '8%',
+            },
           ]}
           label={t('permit.roadMarking.measures')}
           rows={trafficMeasures.map((measure) => {

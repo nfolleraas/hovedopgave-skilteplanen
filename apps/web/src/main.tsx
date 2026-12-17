@@ -1,9 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import App, { NotFoundPage } from './app/App.js';
+import App, { NotFoundPage, RouteErrorPage } from './app/App.js';
 import { Providers } from './app/providers.js';
-import { pages } from './app/router.js';
+import { pageLoaders, pages } from './app/router.js';
 import { i18nReady } from './config/i18n.js';
 import './index.css';
 
@@ -17,11 +17,20 @@ if (!root) {
 const router = createBrowserRouter([
   {
     Component: App,
+    ErrorBoundary: RouteErrorPage,
     children: [
-      ...Object.entries(pages).map(([path, Component]) => ({
-        path,
-        Component,
-      })),
+      ...Object.entries(pages).map(
+        /**
+         * Registers a page and its optional route loader.
+         * @param options - The route path and page component
+         * @returns The router configuration for the page
+         */
+        ([path, Component]) => ({
+          path,
+          Component,
+          loader: pageLoaders[path],
+        }),
+      ),
       { path: '*', Component: NotFoundPage },
     ],
   },

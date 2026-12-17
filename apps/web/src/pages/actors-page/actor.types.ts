@@ -34,7 +34,6 @@ export type ActorDraft = {
   email: string;
   cvrNumber: string;
   department: string;
-  contactPerson?: ContactPersonDraft;
   address: {
     street: string;
     houseNumber: string;
@@ -99,7 +98,6 @@ export type ActorSubmission = {
   address: VerifiedAddress;
   cvrNumber?: string;
   department?: string;
-  contactPerson?: ContactPersonDraft;
 };
 
 export type CreateActorErrors = Partial<

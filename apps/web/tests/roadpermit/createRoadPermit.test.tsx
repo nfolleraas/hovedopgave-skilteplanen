@@ -10,10 +10,13 @@ import { AxiosError } from 'axios';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getActors, updateActor } from '../../src/api/actors.api';
+import { createArea, getApplicationAreas } from '../../src/api/areas.api';
 import { apiClient } from '../../src/api/client.api';
+import { getApplicationContactPersons } from '../../src/api/contact-persons.api';
 import { uploadDocumentFile } from '../../src/api/document-upload.api';
 import { getDocuments } from '../../src/api/documents.api';
 import { getMunicipalities } from '../../src/api/municipalities.api';
+import { roadSearchService } from '../../src/api/road-search.api';
 import {
   createRoadPermitDraft,
   getRoadPermitDraft,
@@ -27,6 +30,7 @@ import { routes } from '../../src/app/router';
 import ApplicationPage from '../../src/pages/application-page';
 import CreateRoadPermitPage from '../../src/pages/application-page/create-road-permit';
 import type { Document } from '../../src/pages/documents-page/document.types';
+import type { Area } from '../../src/types/area.types';
 import { renderWithTranslations } from '../renderWithTranslations';
 import { uploadRequiredSignPlan } from './uploadRequiredSignPlan';
 
@@ -38,6 +42,20 @@ vi.mock('../../src/api/roadPermit.api', () => ({
   listApplicationDrafts: vi.fn(),
   saveRoadPermitDraft: vi.fn(),
   submitRoadPermitApplication: vi.fn(),
+}));
+
+vi.mock('../../src/api/areas.api', () => ({
+  createArea: vi.fn(),
+  deleteArea: vi.fn(),
+  getApplicationAreas: vi.fn(),
+  updateArea: vi.fn(),
+}));
+
+vi.mock('../../src/api/contact-persons.api', () => ({
+  getApplicationContactPersons: vi.fn(),
+  createContactPerson: vi.fn(),
+  updateContactPerson: vi.fn(),
+  deleteContactPerson: vi.fn(),
 }));
 
 vi.mock('../../src/api/actors.api', () => ({
@@ -66,12 +84,19 @@ vi.mock('../../src/api/municipalities.api', () => ({
   getMunicipalities: vi.fn(),
 }));
 
-vi.mock('../../src/components/ui/map/DataforsyningenMap', () => ({
-  /** Replaces the map so the workflow tests can enter the address manually. */
-  DataforsyningenMap: () => null,
+vi.mock('../../src/components/ui/map/DataforsyningenMap', async () => ({
+  /** Replaces the map: the searched road is drawn without the real map. */
+  DataforsyningenMap: (await import('../areas/drawn-road-map')).DrawnRoadMap,
+}));
+
+vi.mock('../../src/components/ui/map/AreaMapExcerpt', () => ({
+  /** Keeps the area cards from looking up map data. */
+  AreaMapExcerpt: () => null,
 }));
 
 const createDraft = vi.mocked(createRoadPermitDraft);
+const loadAreas = vi.mocked(getApplicationAreas);
+const createAreaRequest = vi.mocked(createArea);
 const loadMunicipalities = vi.mocked(getMunicipalities);
 const loadMaterialTypes = vi.mocked(getRoadPermitMaterialTypes);
 const loadTrafficChanges = vi.mocked(getRoadPermitTrafficChanges);
@@ -79,10 +104,78 @@ const loadDraft = vi.mocked(getRoadPermitDraft);
 const listDrafts = vi.mocked(listApplicationDrafts);
 const saveDraft = vi.mocked(saveRoadPermitDraft);
 const submitApplication = vi.mocked(submitRoadPermitApplication);
+const loadContacts = vi.mocked(getApplicationContactPersons);
 const loadDocuments = vi.mocked(getDocuments);
 const uploadDocument = vi.mocked(uploadDocumentFile);
 const deleteResource = vi.mocked(apiClient.delete);
 const draftId = 'draft-123';
+const testActor = {
+  uuid: 'actor-123',
+  role: 'Private',
+  name: 'Test Contact',
+  phoneNumber: '12345678',
+  email: 'test@example.com',
+  cvrNumber: null,
+  department: null,
+  address: {
+    uuid: 'address-123',
+    street: 'Testvej',
+    houseNumber: '1',
+    postalCode: '5000',
+    city: 'Odense',
+  },
+  contactPersons: [],
+} as const;
+
+/** Opens the actor's section; actor sections start collapsed. */
+async function openActor(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    await screen.findByRole('button', { name: testActor.name, exact: true }),
+  );
+}
+const siteContact = {
+  uuid: 'contact-1',
+  applicationId: draftId,
+  actorId: testActor.uuid,
+  name: 'Site Contact',
+  availability: 'AllDay',
+  phoneNumber: '12345678',
+  email: 'site@example.com',
+} as const;
+
+/** The contact persons API answer for the draft, with one saved contact. */
+function contactPersonsAnswer(contactPersons = [siteContact]) {
+  return {
+    application: {
+      caseNumber: draftId,
+      type: 'RoadUsePermit',
+      status: 'Draft',
+    },
+    actors: [],
+    contactPersons,
+  } as unknown as Awaited<ReturnType<typeof getApplicationContactPersons>>;
+}
+
+/** An area with every field the road-permit area form requires. */
+const completeArea: Area = {
+  uuid: 'area-1',
+  applicationId: draftId,
+  roadName: 'Adamsgade',
+  roadOwnership: 'Municipality',
+  postalCode: '5000',
+  houseNumberFrom: '5',
+  houseNumberTo: '31',
+  alternativeDescription: null,
+  isManual: false,
+  roadSection: 'Pavement',
+  roadSectionDescription: null,
+  roadSide: 'Right',
+  direction: null,
+  lengthInMeters: 18,
+  widthInMeters: 0.6,
+  depthInMeters: null,
+  areaInSquareMeters: 10.8,
+};
 
 const existingDocument: Document = {
   applicationId: draftId,
@@ -179,22 +272,28 @@ async function advanceToUsage(user: UserEvent) {
 async function fillRequiredDetails(user: UserEvent) {
   await advanceToUsage(user);
 
-  await user.click(screen.getByRole('combobox', { name: /type of use/i }));
-  await user.click(screen.getByRole('option', { name: 'Construction work' }));
-  fireEvent.change(screen.getByLabelText(/start date/i), {
-    target: { value: '2026-11-16' },
-  });
-  fireEvent.change(screen.getByLabelText(/end date/i), {
-    target: { value: '2026-11-18' },
-  });
   await user.type(
-    screen.getByRole('combobox', { name: /^road\b/i }),
+    await screen.findByRole('combobox', { name: 'Search road' }),
     'Adamsgade',
   );
-  await user.type(screen.getByLabelText(/house number from/i), '5');
-  await user.type(screen.getByLabelText(/house number to/i), '31');
-  await user.type(screen.getByLabelText(/postal code/i), '5000');
-  await user.type(screen.getByLabelText(/^city\b/i), 'Odense C');
+  await user.click(await screen.findByRole('option', { name: /Adamsgade/ }));
+  const dialog = within(
+    screen.getByRole('dialog', { name: 'Add road as an area' }),
+  );
+  await user.type(dialog.getByLabelText(/house number from/i), '5');
+  await user.type(dialog.getByLabelText(/house number to/i), '31');
+  await user.click(dialog.getByRole('combobox', { name: /road status/i }));
+  await user.click(screen.getByRole('option', { name: 'Municipal road' }));
+  await user.click(dialog.getByRole('combobox', { name: /type of use/i }));
+  await user.click(screen.getByRole('option', { name: 'Construction work' }));
+  fireEvent.change(dialog.getByLabelText(/start date/i), {
+    target: { value: '2026-11-16' },
+  });
+  fireEvent.change(dialog.getByLabelText(/end date/i), {
+    target: { value: '2026-11-18' },
+  });
+  await user.click(dialog.getByRole('button', { name: 'Save area' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   await next(user);
 
   await user.click(screen.getByRole('combobox', { name: /material type/i }));
@@ -202,7 +301,10 @@ async function fillRequiredDetails(user: UserEvent) {
   await user.click(button('Add material'));
   await next(user);
 
+  // The draft already has a saved contact person.
   expect(screen.getByRole('heading', { name: 'Actor' })).toBeTruthy();
+  await openActor(user);
+  await screen.findByText('Site Contact');
   await next(user);
   await user.click(screen.getByRole('combobox', { name: 'Traffic changes' }));
   await user.click(
@@ -229,25 +331,7 @@ describe('Road permit application', () => {
     );
     vi.mocked(getActors)
       .mockReset()
-      .mockResolvedValue([
-        {
-          uuid: 'actor-123',
-          role: 'Private',
-          name: 'Test Contact',
-          phoneNumber: '12345678',
-          email: 'test@example.com',
-          cvrNumber: null,
-          department: null,
-          address: {
-            uuid: 'address-123',
-            street: 'Testvej',
-            houseNumber: '1',
-            postalCode: '5000',
-            city: 'Odense',
-          },
-          contactPersons: [],
-        },
-      ]);
+      .mockResolvedValue([{ ...testActor, contactPersons: [] }]);
     loadMaterialTypes
       .mockReset()
       .mockResolvedValue([
@@ -277,6 +361,23 @@ describe('Road permit application', () => {
       { id: 3, name: 'Odense' },
     ]);
     createDraft.mockReset().mockResolvedValue({ caseNumber: draftId });
+    loadAreas.mockReset().mockResolvedValue({
+      application: {
+        caseNumber: draftId,
+        type: 'RoadUsePermit',
+        status: 'Draft',
+      },
+      areas: [],
+    });
+    createAreaRequest.mockReset().mockResolvedValue(completeArea);
+    roadSearchService.search = async () => [
+      {
+        id: 'road-1',
+        roadName: 'Adamsgade',
+        postalCode: '5000',
+        city: 'Odense C',
+      },
+    ];
     loadDraft.mockReset().mockResolvedValue({
       status: 'loaded',
       applicationType: 'RoadUsePermit',
@@ -285,6 +386,7 @@ describe('Road permit application', () => {
     listDrafts.mockReset().mockResolvedValue([]);
     saveDraft.mockReset().mockResolvedValue(undefined);
     submitApplication.mockReset();
+    loadContacts.mockReset().mockResolvedValue(contactPersonsAnswer());
     loadDocuments.mockReset().mockResolvedValue([]);
     uploadDocument.mockReset();
     deleteResource.mockReset().mockResolvedValue(undefined);
@@ -880,6 +982,44 @@ describe('Road permit application', () => {
     expect(screen.getByRole('heading', { name: 'Actor' })).toBeTruthy();
   });
 
+  it('requires a saved contact person before advancing from the contact step', async () => {
+    const user = userEvent.setup();
+    loadContacts.mockResolvedValue(contactPersonsAnswer([]));
+    await renderPermitFlow();
+    await user.click(button('Actor'));
+    await openActor(user);
+
+    expect(
+      await screen.findByText(
+        'There are no contact persons for this actor yet.',
+      ),
+    ).toBeTruthy();
+    expect(button('Create contact at Test Contact')).toBeTruthy();
+    await next(user);
+    expect(
+      within(screen.getByRole('alert')).getByText(
+        'Add at least one contact person.',
+      ),
+    ).toBeTruthy();
+    expect(loadContacts).toHaveBeenCalledExactlyOnceWith(draftId);
+  });
+
+  it('retries loading the contact persons after a failure', async () => {
+    const user = userEvent.setup();
+    loadContacts
+      .mockRejectedValueOnce(new AxiosError('Network Error'))
+      .mockResolvedValueOnce(contactPersonsAnswer());
+    await renderPermitFlow();
+    await user.click(button('Actor'));
+
+    expect(
+      await screen.findByText('The contact persons could not be loaded.'),
+    ).toBeTruthy();
+    await user.click(button('Try again'));
+    await openActor(user);
+    expect(await screen.findByText('Site Contact')).toBeTruthy();
+  });
+
   it('requires an explicit traffic measure before advancing', async () => {
     const user = userEvent.setup();
     await renderPermitFlow();
@@ -906,112 +1046,12 @@ describe('Road permit application', () => {
     ).toBeTruthy();
   });
 
-  it('suggests roads with their postal districts and fills the selected location', async () => {
-    const user = userEvent.setup();
-    const lookup = vi.fn(async () =>
-      Response.json({
-        status: 'ok',
-        fund: [
-          {
-            type: 'husnummer',
-            id: '1',
-            titel: 'Parkvej 12, 5260 Odense S',
-            vejnavn: 'Parkvej',
-          },
-          {
-            type: 'navngivenvejpostnummer',
-            titel: 'Parkvej, 5260 Odense S',
-            vejnavn: 'Parkvej',
-            postnr: '5260',
-            postdistrikt: 'Odense S',
-          },
-          {
-            type: 'navngivenvejpostnummer',
-            titel: 'Parkvej, 2750 Ballerup',
-            vejnavn: 'Parkvej',
-            postnr: '2750',
-            postdistrikt: 'Ballerup',
-          },
-        ],
-      }),
-    );
-    vi.stubGlobal('fetch', lookup);
-    await renderPermitFlow();
-    await advanceToUsage(user);
-
-    const road = screen.getByRole<HTMLInputElement>('combobox', {
-      name: /^road\b/i,
-    });
-    await user.type(road, 'Parkvej');
-    const option = await screen.findByRole('option', {
-      name: 'Parkvej, 5260 Odense S',
-    });
-    expect(screen.getAllByRole('option')).toHaveLength(2);
-    expect(lookup).toHaveBeenCalledWith(
-      expect.stringContaining('maal=navngivenvejpostnummer'),
-      expect.objectContaining({ signal: expect.any(AbortSignal) }),
-    );
-    await user.click(option);
-
-    expect(road.value).toBe('Parkvej');
-    expect(screen.getByLabelText<HTMLInputElement>(/postal code/i).value).toBe(
-      '5260',
-    );
-    expect(screen.getByLabelText<HTMLInputElement>(/^city\b/i).value).toBe(
-      'Odense S',
-    );
-    expect(
-      screen.getByLabelText<HTMLInputElement>(/house number from/i).value,
-    ).toBe('');
-  });
-
-  it('keeps a road suggestion available after typing a full address', async () => {
-    const user = userEvent.setup();
-    const fullAddress = 'Parkvej 12, 5260 Odense S';
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) =>
-        Response.json({
-          status: 'ok',
-          fund:
-            new URL(url).searchParams.get('tekst') === fullAddress
-              ? [
-                  {
-                    type: 'husnummer',
-                    id: '1',
-                    titel: 'Parkvej 12, Hjallese, 5260 Odense S',
-                    vejnavn: 'Parkvej',
-                    husnummer: '12',
-                  },
-                ]
-              : [],
-        }),
-      ),
-    );
-    await renderPermitFlow();
-    await advanceToUsage(user);
-
-    const road = screen.getByRole<HTMLInputElement>('combobox', {
-      name: /^road\b/i,
-    });
-    await user.type(road, fullAddress);
-    await screen.findByRole('option', { name: 'Parkvej, 5260 Odense S' });
-    await user.keyboard('{ArrowDown}{Enter}');
-
-    expect(road.value).toBe('Parkvej');
-    expect(screen.getByLabelText<HTMLInputElement>(/postal code/i).value).toBe(
-      '5260',
-    );
-    expect(screen.getByLabelText<HTMLInputElement>(/^city\b/i).value).toBe(
-      'Odense S',
-    );
-  });
-
   it('highlights incomplete summary fields and only scrolls when requested', async () => {
     vi.mocked(getActors).mockResolvedValueOnce([]);
     const user = userEvent.setup();
     const scrollIntoView = vi.mocked(HTMLElement.prototype.scrollIntoView);
     scrollIntoView.mockClear();
+    loadContacts.mockResolvedValue(contactPersonsAnswer([]));
     await renderPermitFlow();
     await user.click(button('Review & submission'));
     const confirmation = screen.getByRole('checkbox', { name: /I declare/i });
@@ -1025,6 +1065,7 @@ describe('Road permit application', () => {
       'Select a municipality from the list.',
       'Add at least one material to the list.',
       'Select a start date.',
+      'Add at least one contact person.',
       'Select at least one traffic measure.',
     ]) {
       expect(screen.getByText(message)).toBeTruthy();
@@ -1218,8 +1259,7 @@ describe('Road permit application', () => {
     ).toBeTruthy();
   });
 
-  it('allows submission without actors and redirects after confirmation and success', async () => {
-    vi.mocked(getActors).mockResolvedValueOnce([]);
+  it('allows submission with a contact person and redirects after confirmation and success', async () => {
     const user = userEvent.setup();
     /**
      * Keeps the request pending until the test has checked the spinner and disabled submit button.
@@ -1257,9 +1297,9 @@ describe('Road permit application', () => {
         municipalityName: 'Odense',
         confirmed: true,
         contactInformation: {
-          name: '',
-          phone: '',
-          email: '',
+          name: 'Test Contact',
+          phone: '12345678',
+          email: 'test@example.com',
         },
         roadMarking: expect.objectContaining({
           trafficChanges: ['NoStoppingAndParking'],
@@ -1273,6 +1313,15 @@ describe('Road permit application', () => {
         }),
       }),
     );
+    expect(createAreaRequest).toHaveBeenCalledExactlyOnceWith(draftId, {
+      roadName: 'Adamsgade',
+      roadOwnership: 'Municipality',
+      postalCode: '5000',
+      houseNumberFrom: '5',
+      houseNumberTo: '31',
+      alternativeDescription: null,
+      isManual: false,
+    });
 
     await act(async () => finishRequest());
     const success = await screen.findByRole('dialog', {

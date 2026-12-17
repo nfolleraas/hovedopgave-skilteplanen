@@ -9,7 +9,8 @@ import {
 } from '../../generated/prisma/enums.js';
 import { ActorsService } from '../actors/actors.service.js';
 import { DocumentsService } from '../documents/documents.service.js';
-import { MunicipalityService } from '../municipality/municipality.service.js';
+import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
+import { developmentApplicantId } from './development-applicant.js';
 import { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
 import { RoadPermitService } from './road-permit.service.js';
@@ -28,6 +29,8 @@ describe('RoadPermitService', () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('DEV_PROFILE_APPLICANT_ID', undefined);
     municipalities.exists.mockResolvedValue(true);
     const module = await Test.createTestingModule({
       providers: [
@@ -38,11 +41,15 @@ describe('RoadPermitService', () => {
           useValue: { attach: vi.fn(), saveDraft: vi.fn() },
         },
         { provide: RoadPermitRepository, useValue: repository },
-        { provide: MunicipalityService, useValue: municipalities },
+        { provide: MunicipalitiesService, useValue: municipalities },
       ],
     }).compile();
 
     service = module.get(RoadPermitService);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it('creates a blank draft without mapping form fields', async () => {
@@ -64,27 +71,8 @@ describe('RoadPermitService', () => {
         type: ApplicationType.RoadUsePermit,
         trafficChanges: [],
         accessWays: null,
-        areas: {
-          create: {
-            roadName: 'Adamsgade',
-            houseNumberFrom: '5',
-            houseNumberTo: '31',
-            postalCode: '5000',
-            city: 'Odense C',
-            alternativeDescription: 'Along the pavement',
-          },
-        },
         applicant: {
-          create: expect.objectContaining({
-            address: {
-              create: {
-                street: 'Testvej',
-                houseNumber: '12B',
-                postalCode: '8000',
-                city: 'Aarhus C',
-              },
-            },
-          }),
+          connect: { uuid: developmentApplicantId, isActive: true },
         },
         roadUsePermit: {
           create: expect.objectContaining({
@@ -106,6 +94,8 @@ describe('RoadPermitService', () => {
       }),
       expect.any(Function),
     );
+    // The areas are saved on the draft before submission, not from the form.
+    expect(repository.submit.mock.calls[0][1]).not.toHaveProperty('areas');
   });
 
   it.each([
@@ -175,11 +165,12 @@ describe('RoadPermitService', () => {
     },
   );
 
-  it('maps an event permit and omits a blank applicant address', async () => {
+  it('maps an event permit using the configured development applicant', async () => {
+    const uuid = 'fb2e0cd3-a79b-45ed-a6fa-19f82ad03dcf';
+    vi.stubEnv('DEV_PROFILE_APPLICANT_ID', uuid);
     const eventApplication = {
       ...application,
       usageDetails: { ...application.usageDetails, usage: 'Arrangement' },
-      applicant: { ...application.applicant, address1: ' ' },
     };
     await service.submit('permit-1', eventApplication);
 
@@ -187,7 +178,7 @@ describe('RoadPermitService', () => {
       'permit-1',
       expect.objectContaining({
         type: ApplicationType.RoadUsePermitEvent,
-        applicant: { create: expect.objectContaining({ address: undefined }) },
+        applicant: { connect: { uuid, isActive: true } },
         roadUsePermit: {
           create: expect.objectContaining({
             isEvent: true,

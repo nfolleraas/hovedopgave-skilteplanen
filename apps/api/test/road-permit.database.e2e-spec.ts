@@ -1,25 +1,27 @@
+import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { DocumentType, Status } from '../src/generated/prisma/enums.js';
+import {
+  ApplicantType,
+  DocumentType,
+  Status,
+} from '../src/generated/prisma/enums.js';
 import { PrismaService } from '../src/modules/prisma/prisma.service.js';
 import { R2Service } from '../src/modules/r2/r2.service.js';
 import { mapCreateRoadPermit } from '../src/modules/road-permit/mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from '../src/modules/road-permit/road-permit.repository.js';
+import { addContactPerson } from './fixtures/contact-person.js';
 import { roadPermitSubmission } from './fixtures/road-permit.js';
 
-// This suite writes to PostgreSQL. Use a disposable database with migrations applied.
-const databaseUrl = process.env.DATABASE_URL;
-
-describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
+describe('Road permit transactions (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let permits: RoadPermitRepository;
 
   beforeAll(async () => {
-    vi.stubEnv('DATABASE_URL', databaseUrl);
     const fixture = await Test.createTestingModule({
       imports: [AppModule],
     })
@@ -35,13 +37,41 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
 
   afterAll(async () => {
     await app?.close();
-    vi.unstubAllEnvs();
+  });
+
+  /**
+   * Saves an area on the draft, which submission requires (UC-034).
+   * @param applicationId - The case number of the draft
+   * @returns A promise that resolves when the area is saved
+   */
+  async function saveArea(applicationId: string): Promise<void> {
+    await prisma.area.create({
+      data: { applicationId, roadName: 'Adamsgade', postalCode: '5000' },
+    });
+  }
+
+  it('rejects a submission without a contact person and keeps the draft', async () => {
+    const { caseNumber } = await permits.create();
+    await saveArea(caseNumber);
+    await request(app.getHttpServer())
+      .post(`/api/road-permit/${caseNumber}/submit`)
+      .send(roadPermitSubmission)
+      .expect(400)
+      .expect(({ body }) => expect(body.code).toBe('CONTACT_PERSON_REQUIRED'));
+    await expect(
+      prisma.application.findUniqueOrThrow({
+        where: { caseNumber },
+        select: { status: true },
+      }),
+    ).resolves.toEqual({ status: Status.Draft });
   });
 
   it('rolls back the application update when the linked permit write fails', async () => {
     const { caseNumber } = await permits.create();
     const original = { title: 'Draft before submission' };
     await permits.update(caseNumber, original);
+    await saveArea(caseNumber);
+    await addContactPerson(prisma, caseNumber);
     const data = mapCreateRoadPermit(roadPermitSubmission);
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
 
@@ -77,6 +107,8 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
 
   it('preserves documents linked to a draft when it is submitted', async () => {
     const { caseNumber } = await permits.create();
+    await saveArea(caseNumber);
+    await addContactPerson(prisma, caseNumber);
     const document = await prisma.document.create({
       data: {
         applicationId: caseNumber,
@@ -98,5 +130,37 @@ describe.skipIf(!databaseUrl)('Road permit transactions (PostgreSQL)', () => {
         select: { status: true },
       }),
     ).resolves.toEqual({ status: Status.InProgress });
+  });
+  it('links two submitted permits to the same test applicant', async () => {
+    const { uuid } = await prisma.applicant.create({
+      data: {
+        type: ApplicantType.Private,
+        name: 'Testansøger',
+        email: `road-permit-transaction-${randomUUID()}@example.test`,
+        phoneNumber: '00000000',
+      },
+    });
+    const first = await permits.create();
+    const second = await permits.create();
+    const caseNumbers = [first.caseNumber, second.caseNumber];
+    await Promise.all(caseNumbers.map(saveArea));
+    await Promise.all(
+      caseNumbers.map((caseNumber) => addContactPerson(prisma, caseNumber)),
+    );
+
+    const data = mapCreateRoadPermit(roadPermitSubmission);
+    data.applicant = { connect: { uuid, isActive: true } };
+    await Promise.all(
+      caseNumbers.map((caseNumber) => permits.submit(caseNumber, data)),
+    );
+
+    const applications = await prisma.application.findMany({
+      where: { caseNumber: { in: caseNumbers } },
+      select: { status: true, applicantId: true },
+    });
+    expect(applications).toEqual([
+      { status: Status.InProgress, applicantId: uuid },
+      { status: Status.InProgress, applicantId: uuid },
+    ]);
   });
 });

@@ -376,6 +376,26 @@ describe('Adressevælger response mapping', () => {
     expect(url.searchParams.get('maksimum')).toBe('200');
   });
 
+  it('returns road names from broad searches so the search can be narrowed', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          status: 'ok',
+          fund: [
+            { type: 'vejnavn', titel: 'Skov Alle', vejNavn: 'Skov Alle' },
+            { type: 'vejnavn', titel: 'Skovager', vejNavn: 'Skovager' },
+          ],
+        }),
+      ),
+    );
+
+    await expect(findRoadSuggestions('skov')).resolves.toEqual([
+      { road: 'Skov Alle' },
+      { road: 'Skovager' },
+    ]);
+  });
+
   it('rejects the whole road search for invalid responses or individual results', async () => {
     const road = {
       type: 'navngivenvejpostnummer',
@@ -388,7 +408,6 @@ describe('Adressevælger response mapping', () => {
       null,
       {},
       { ...road, type: 'unknown' },
-      { ...road, type: 'vejnavn' },
       { ...road, titel: '   ' },
       { ...road, vejnavn: '   ' },
       { ...road, postnr: '500' },

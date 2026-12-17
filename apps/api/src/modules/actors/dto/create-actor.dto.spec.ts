@@ -23,27 +23,25 @@ describe('CreateActorDto', () => {
       postalCode: '5000',
       city: 'Odense',
     },
-    contactPerson: {
-      name: 'Jane Doe',
-      email: 'jane@example.com',
-      phoneNumber: '87654321',
-    },
   };
 
-  it('accepts the frontend payload through the global validation settings', async () => {
+  it('accepts the frontend payload and rejects contact persons through the global validation settings', async () => {
     await expect(pipe.transform(validActor, metadata)).resolves.toMatchObject(
       validActor,
     );
     await expect(
-      pipe.transform(
-        {
-          ...validActor,
-          contactPerson: { ...validActor.contactPerson, email: 'invalid' },
-        },
-        metadata,
-      ),
+      pipe.transform({ ...validActor, contactPerson: {} }, metadata),
     ).rejects.toThrow();
   });
+
+  it.each([undefined, ''])(
+    'accepts an optional department (%s)',
+    async (department) => {
+      await expect(
+        pipe.transform({ ...validActor, department }, metadata),
+      ).resolves.toBeDefined();
+    },
+  );
 
   it.each([
     ['applicationCaseNumber', undefined],
@@ -58,8 +56,7 @@ describe('CreateActorDto', () => {
     ['email', 'invalid'],
     ['cvrNumber', undefined],
     ['cvrNumber', 'abcdefgh'],
-    ['department', undefined],
-    ['department', '   '],
+    ['department', 123],
     ['address', null],
     ['address', []],
   ])('rejects invalid %s: %j', async (field, value) => {
@@ -83,8 +80,8 @@ describe('CreateActorDto', () => {
     },
   );
 
-  it('supports private actors without business fields or contact person', async () => {
-    const { cvrNumber, department, contactPerson, ...actor } = validActor;
+  it('supports private actors without business fields', async () => {
+    const { cvrNumber, department, ...actor } = validActor;
     const dto = Object.assign(new CreateActorDto(), {
       ...actor,
       role: ActorRole.Private,

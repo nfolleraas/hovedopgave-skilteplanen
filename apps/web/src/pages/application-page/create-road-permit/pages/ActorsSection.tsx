@@ -1,36 +1,55 @@
 import { Dialog, DialogContent, DialogTitle } from '@mui/material';
-import type { ReactElement } from 'react';
-import { useState } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import type { ApplicationType } from '../../../../types/application.types.js';
-import type { SavedActor } from '../../../actors-page/actor.types.js';
+import {
+  ActorRole,
+  type SavedActor,
+} from '../../../actors-page/actor.types.js';
 import { ActorForm } from '../../../actors-page/actor-form.js';
 import type { ActorsPageContext } from '../../../actors-page/actors-page.context.js';
 import ActorsPage from '../../../actors-page/index.js';
 
-/** Keeps actor creation and editing inside the application's fourth step. */
+/**
+ * Keeps actor creation and editing inside the application's fourth step.
+ * A new actor that is not private is expanded with a new contact person form
+ * open, since such an actor needs a contact person.
+ * @param props - The actors, how to render their contact persons and the
+ * handler that opens a new contact person form
+ * @returns The actor list and the actor editor dialog
+ */
 export function ActorsSection({
   context,
+  renderContacts,
   applicationType,
+  onAddContact,
 }: {
   context: ActorsPageContext;
+  renderContacts: (actor: SavedActor) => ReactNode;
   applicationType?: ApplicationType;
+  /** Opens a new contact person form for the actor. */
+  onAddContact?: (actorId: string) => void;
 }): ReactElement {
   const [editor, setEditor] = useState<SavedActor | 'create' | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const [createdActorId, setCreatedActorId] = useState<string | null>(null);
+  // Read only in handlers, so it does not need to rerender the dialog.
+  const isSaving = useRef(false);
 
   return (
     <>
       <ActorsPage
         context={context}
+        expandActorId={createdActorId}
         onCreate={() => setEditor('create')}
         onEdit={setEditor}
+        renderContacts={renderContacts}
       />
       <Dialog
         aria-labelledby="application-actor-editor-title"
         fullWidth
         maxWidth="md"
         onClose={() => {
-          if (!isSaving) setEditor(null);
+          if (!isSaving.current) setEditor(null);
         }}
         open={editor !== null}
       >
@@ -45,16 +64,20 @@ export function ActorsSection({
               key={editor === 'create' ? 'create' : editor.uuid}
               onCancel={() => setEditor(null)}
               onSave={async (values) => {
-                setIsSaving(true);
+                isSaving.current = true;
                 try {
                   if (editor === 'create') {
-                    await context.createActor(values);
+                    const saved = await context.createActor(values);
+                    if (saved.role !== ActorRole.Private) {
+                      setCreatedActorId(saved.uuid);
+                      onAddContact?.(saved.uuid);
+                    }
                   } else {
                     await context.updateActor(editor.uuid, values);
                   }
                   setEditor(null);
                 } finally {
-                  setIsSaving(false);
+                  isSaving.current = false;
                 }
               }}
             />

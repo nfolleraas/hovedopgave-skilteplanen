@@ -1,4 +1,4 @@
-import { ActorRole, Availability } from '../../../generated/prisma/enums.js';
+import { ActorRole } from '../../../generated/prisma/enums.js';
 import type { CreateActorDto } from '../dto/create-actor.dto.js';
 import { ActorMapper } from './actor.mapper.js';
 
@@ -21,12 +21,6 @@ describe('ActorMapper', () => {
         houseNumber: ' 12A ',
         postalCode: ' 5000 ',
         city: ' Odense ',
-      },
-      contactPerson: {
-        name: ' Jane Doe ',
-        email: ' jane@example.com ',
-        phoneNumber: '23456789',
-        availability: Availability.Day,
       },
     };
   });
@@ -87,7 +81,6 @@ describe('ActorMapper', () => {
         ...dto,
         cvrNumber: undefined,
         department: undefined,
-        contactPerson: undefined,
       });
 
       expect(input.cvrNumber).toBeUndefined();
@@ -184,20 +177,10 @@ describe('ActorMapper', () => {
       });
     });
 
-    it('omits contact details from actor updates', () => {
-      expect(
-        mapper.toUpdateInput({
-          name: ' Updated Actor ',
-          contactPerson: dto.contactPerson,
-        }),
-      ).toEqual({ name: 'Updated Actor' });
-    });
-
     it('does not mutate the update DTO', () => {
       const update = {
         name: dto.name,
         address: dto.address,
-        contactPerson: dto.contactPerson,
       };
       const original = structuredClone(update);
 

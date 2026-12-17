@@ -28,5 +28,6 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-  "exclude": ["src/tests"]
+  // Test files and helpers run under Vitest and stay out of the app build.
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test", "src/tests"]
 }

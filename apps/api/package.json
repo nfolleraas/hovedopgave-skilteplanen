@@ -10,7 +10,7 @@
     "build": "bun run db:generate && nest build",
     "deploy": "nest deploy",
     "start": "nest start",
-    "start:dev": "NODE_ENV=development nest start --watch",
+    "start:dev": "bun run dev",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "lint": "biome lint .",

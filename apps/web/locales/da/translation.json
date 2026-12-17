@@ -8,20 +8,16 @@
     "addressPlaceholder": "Vejnavn, nr., postnr. og by",
     "addressSearchHint": "Skriv mindst 3 tegn for at søge.",
     "addressSearching": "Søger efter adresser…",
-    "contactEmail": "E-mail: {{email}}",
-    "contactPhone": "Telefonnummer: {{phoneNumber}}",
+    "companySearchFailed": "Virksomhedssøgningen mislykkedes. Prøv igen eller indtast CVR-nummeret.",
     "contacts": "Kontaktpersoner",
     "create": "Opret aktør",
-    "createContact": "Opret kontakt",
-    "createContactHint": "Kontaktoprettelse kommer senere.",
-    "createContactLabel": "Opret kontakt for {{name}}",
-    "cvrLookupHint": "Bekræft CVR-nummeret for at hente virksomhedens oplysninger.",
-    "cvrLookupSearch": "Søg",
+    "cvrLookupHint": "Indtast 8 cifre.",
+    "cvrLookupSearch": "Søg på CVR-nummer",
     "cvrNumber": "CVR-nummer",
     "delete": "Slet",
-    "deleted": "{{name}} er slettet.",
     "deleteDescription": "Er du sikker på, at du vil slette {{name}}? Aktørens kontaktpersoner bliver også slettet.",
     "deleteLabel": "Slet {{name}}",
+    "deleted": "{{name}} er slettet.",
     "department": "Afdeling",
     "email": "E-mail",
     "empty": "Der er endnu ingen aktører på ansøgningen.",
@@ -48,6 +44,50 @@
     "update": "Opdater",
     "updateLabel": "Opdater {{name}}"
   },
+  "address": {
+    "label": "Adresse"
+  },
+  "applicantRegistration": {
+    "businessTitle": "Opret erhvervsansøger",
+    "privateTitle": "Opret privatansøger",
+    "type": "Ansøgertype",
+    "business": "Erhverv",
+    "private": "Privat",
+    "name": "Navn",
+    "businessName": "Virksomhedens navn",
+    "fullName": "Fulde navn",
+    "businessNameHint": "Fx Eksempel A/S.",
+    "privateNameHint": "Brug bogstaver og mellemrum mellem ord.",
+    "phoneNumber": "Telefonnummer",
+    "eightDigits": "8 cifre",
+    "email": "E-mail",
+    "emailPlaceholder": "E-mailadresse",
+    "cvrLookup": "Slår CVR-nummeret op…",
+    "cvrNumber": "CVR-nummer",
+    "addressPlaceholder": "Søg efter adresse med husnummer",
+    "addressSearching": "Søger efter adresser…",
+    "addressHint": "Søg med vejnavn og husnummer, fx Vestergade 1.",
+    "received": "Du er oprettet i systemet",
+    "backHome": "Til forsiden",
+    "cancel": "Annuller",
+    "saving": "Gemmer…",
+    "save": "Gem ansøger",
+    "errors": {
+      "businessNameRequired": "Indtast virksomhedens navn.",
+      "privateNameRequired": "Indtast dit fulde navn.",
+      "businessNameInvalid": "Indtast et gyldigt virksomhedsnavn, fx Eksempel A/S.",
+      "privateNameInvalid": "Brug kun bogstaver og mellemrum i dit navn.",
+      "phoneInvalid": "Indtast et telefonnummer med præcis 8 cifre.",
+      "emailInvalid": "Indtast en gyldig e-mailadresse, fx navn@eksempel.dk.",
+      "addressRequired": "Vælg en adresse med husnummer fra listen.",
+      "addressSearch": "Adressesøgningen kunne ikke gennemføres. Prøv igen om lidt.",
+      "addressNoMatches": "Ingen adresser fundet. Kontrollér vejnavn, husnummer eller postnummer.",
+      "cvrInvalid": "Indtast et CVR-nummer med præcis 8 cifre.",
+      "cvrUnconfirmed": "CVR-nummeret skal bekræftes. Kontrollér nummeret, og prøv igen.",
+      "cvrLookup": "CVR-nummeret kunne ikke bekræftes. Prøv igen.",
+      "save": "Kunne ikke gemme ansøgeren. Prøv igen senere eller kontakt support."
+    }
+  },
   "application": {
     "createDraftError": "Ansøgningskladden kunne ikke oprettes. Prøv igen.",
     "creatingDraft": "Opretter kladde…",
@@ -62,8 +102,232 @@
     "title": "Vælg ansøgningstype",
     "unavailable": "Kommer senere"
   },
+  "applicationWizard": {
+    "caseNotFound": "Ansøgningen blev ikke fundet."
+  },
+  "areas": {
+    "addManually": "+ Indtast vej manuelt",
+    "areaCalculated": "Beregnes ud fra længde × bredde",
+    "areaNumber": "Område {{number}}",
+    "cancel": "Annuller",
+    "cardTitle": "Område {{number}} {{road}}",
+    "characterCount": "{{length}} af {{max}} tegn",
+    "delete": "Slet område",
+    "deleteAreaFor": "Slet {{area}}",
+    "deleteDialog": {
+      "confirm": "Slet",
+      "description": "Beskrivelse: {{value}}",
+      "houseNumbers": "Husnr.: {{value}}",
+      "none": "Ingen beskrivelse",
+      "title": "Slet område?",
+      "warning": "Området og dets oplysninger slettes permanent."
+    },
+    "deleteError": "Området kunne ikke slettes, prøv igen senere eller kontakt supporten.",
+    "deleted": "Området på {{road}} er slettet.",
+    "edit": "Redigér",
+    "editArea": "Redigér {{area}}",
+    "errors": {
+      "houseNumberOrDescription": "Udfyld husnr. fra og til eller en alternativ beskrivelse",
+      "positiveNumber": "Skal være et tal større end 0. Brug komma til decimaler, fx 0,6",
+      "postalCode": "Skal være 4 cifre",
+      "required": "Skal udfyldes"
+    },
+    "fields": {
+      "alternativeDescription": "Alternativ beskrivelse",
+      "areaInSquareMeters": "Areal (m²)",
+      "depthInMeters": "Dybde (m)",
+      "direction": "Retning",
+      "houseNumberFrom": "Husnr. fra",
+      "houseNumberTo": "Husnr. til",
+      "lengthInMeters": "Længde (m)",
+      "postalCode": "Postnr.",
+      "roadName": "Vejnavn",
+      "roadOwnership": "Vejstatus",
+      "roadSection": "Vejelement",
+      "roadSectionDescription": "Beskriv vejelement",
+      "roadSide": "Vejside",
+      "widthInMeters": "Bredde (m)"
+    },
+    "houseNumberOrDescriptionHint": "Udfyld husnr. fra og til eller en alternativ beskrivelse.",
+    "labels": {
+      "applicationType": {
+        "ExcavationPermit": "Gravetilladelse",
+        "RoadUsePermit": "Råden over vejareal"
+      },
+      "direction": {
+        "Across": "På tværs",
+        "Along": "På langs"
+      },
+      "roadOwnership": {
+        "Municipality": "Kommunevej",
+        "Private": "Privat fællesvej"
+      },
+      "roadSection": {
+        "BikeLane": "Cykelsti",
+        "EmergencyLane": "Nødspor",
+        "Lane": "Kørebane",
+        "Other": "Andet",
+        "Pavement": "Fortov",
+        "RoadVerge": "Rabat",
+        "Roundabout": "Rundkørsel"
+      },
+      "roadSide": {
+        "Both": "Begge",
+        "Left": "Venstre",
+        "Middle": "Midt",
+        "Right": "Højre"
+      },
+      "source": {
+        "manual": "Indtastet manuelt",
+        "search": "Fundet på kortet"
+      }
+    },
+    "lastAreaError": "Der skal være mindst ét område på ansøgningen.",
+    "loadError": "Områderne kunne ikke hentes, prøv igen senere eller kontakt supporten.",
+    "loading": "Henter områderne",
+    "mapExcerpt": {
+      "caption": "Kort: © Klimadatastyrelsen og Vejdirektoratet",
+      "failed": "Kortudsnittet kunne ikke hentes lige nu. Prøv igen senere.",
+      "loading": "Henter kortudsnit…",
+      "unavailable": "Kortudsnittet kan ikke vises for denne vej."
+    },
+    "missingInfo": "mangler oplysninger",
+    "newRoad": "Ny vej",
+    "notEditable": "Områder kan kun ændres, mens ansøgningen er en kladde eller kræver rettelser.",
+    "or": "eller",
+    "save": "Gem område",
+    "saveError": "Området kunne ikke gemmes, prøv igen senere eller kontakt supporten.",
+    "saved": "{{area}} er gemt.",
+    "summary": {
+      "missingFields": "{{area}} mangler: {{fields}}",
+      "noAreas": "Der skal være mindst ét område på ansøgningen.",
+      "unsaved": "{{area}} har ændringer, der ikke er gemt."
+    },
+    "title": "Områder",
+    "unsavedDialog": {
+      "discard": "Kassér ændringer",
+      "save": "Gem",
+      "text": "{{area}} har ændringer, der ikke er gemt.",
+      "title": "Gem ændringerne?"
+    }
+  },
+  "caseworker": {
+    "management": {
+      "actions": "Handlinger",
+      "cancel": "Annuller",
+      "create": "Opret sagsbehandler",
+      "created": "Sagsbehandleren {{name}} er oprettet.",
+      "delete": "Slet",
+      "deleteNamed": "Slet {{name}}",
+      "deleted": "Sagsbehandleren {{name}} er slettet.",
+      "deleting": "Sletter…",
+      "deleteConfirmation": "Er du sikker på, at du vil slette {{name}}?",
+      "deleteConflict": "Sagsbehandleren kan ikke slettes, fordi det ville bryde en regel.",
+      "deleteForbidden": "Du har ikke tilladelse til at slette denne sagsbehandler.",
+      "deleteSave": "Sagsbehandleren kunne ikke slettes. Prøv igen.",
+      "deleteTitle": "Slet sagsbehandler",
+      "duplicateEmail": "E-mailadressen er allerede i brug.",
+      "duplicateEmployeeNumber": "Medarbejdernummeret er allerede i brug.",
+      "email": "E-mail",
+      "employeeNumber": "Medarbejdernummer",
+      "employeeNumberHelp": "Brug 1–10 bogstaver (A–Z) eller cifre.",
+      "empty": "Der er ingen sagsbehandlere i kommunen.",
+      "grantSuperUser": "Giv sagsbehandleren superbrugerrettigheder",
+      "invalidEmail": "Indtast en gyldig e-mailadresse.",
+      "invalidName": "Indtast et navn med bogstaver, eventuelt med mellemrum, bindestreg eller apostrof.",
+      "invalidPhoneNumber": "Indtast præcis 8 cifre.",
+      "lastSuperUser": "Kommunen skal have mindst én superbruger.",
+      "loadError": "Sagsbehandlerne kunne ikke hentes for denne kommune.",
+      "loading": "Henter sagsbehandlere…",
+      "name": "Navn",
+      "no": "Nej",
+      "phoneNumber": "Telefonnummer",
+      "retry": "Prøv igen",
+      "save": "Gem ændringer",
+      "saveError": "Sagsbehandleren kunne ikke oprettes. Prøv igen.",
+      "saveForbidden": "Du skal være superbruger for at gemme sagsbehandlere.",
+      "saveNotFound": "Sagsbehandleren findes ikke længere. Luk formularen og genindlæs listen.",
+      "saveUnavailable": "API’et kan ikke identificere den aktive sagsbehandler. Kontrollér udviklingsopsætningen.",
+      "saving": "Opretter…",
+      "submit": "Opret",
+      "superUser": "Superbruger",
+      "title": "Sagsbehandlere",
+      "update": "Opdater sagsbehandler",
+      "updateAction": "Opdater",
+      "updateNamed": "Opdater {{name}}",
+      "updated": "{{name}} er opdateret.",
+      "updateSaveError": "Sagsbehandleren kunne ikke opdateres. Prøv igen.",
+      "yes": "Ja"
+    },
+    "openMenu": "Åbn sagsbehandlermenu",
+    "title": "Sagsbehandling"
+  },
   "common": {
     "brandName": "Skilteplanen"
+  },
+  "contacts": {
+    "actorNotFound": "Aktøren findes ikke længere på ansøgningen. Genindlæs siden.",
+    "addContact": "Opret kontakt",
+    "addContactFor": "Opret kontakt hos {{name}}",
+    "alreadyDeleted": "Kontaktpersonen {{name}} var allerede slettet.",
+    "cancel": "Annuller",
+    "cannotSaveYet": "Kontaktpersonen kan ikke gemmes endnu. Ret felterne markeret med rødt.",
+    "created": "Kontaktpersonen {{name}} er oprettet.",
+    "delete": "Slet",
+    "deleteContactFor": "Slet {{name}}",
+    "deleteDialog": {
+      "confirm": "Slet",
+      "title": "Slet kontaktperson?",
+      "warning": "Kontaktpersonen slettes fra ansøgningen og kan ikke gendannes."
+    },
+    "deleteError": "Kontaktpersonen kunne ikke slettes. Prøv igen senere eller kontakt supporten.",
+    "deleted": "Kontaktpersonen {{name}} er slettet.",
+    "duplicate": "Telefonnummeret eller e-mailen bruges allerede af en anden kontaktperson på ansøgningen.",
+    "edit": "Redigér",
+    "editContactFor": "Redigér {{name}}",
+    "editTitle": "Rediger kontaktperson",
+    "emailLine": "E-mail: {{email}}",
+    "errors": {
+      "availability": {
+        "required": "Vælg en tilgængelighed"
+      },
+      "email": {
+        "email": "Indtast en gyldig e-mailadresse, fx navn@firma.dk",
+        "required": "E-mail skal udfyldes"
+      },
+      "name": {
+        "name": "Navn må kun indeholde bogstaver, mellemrum, bindestreg og apostrof",
+        "required": "Navn skal udfyldes"
+      },
+      "phoneNumber": {
+        "phoneNumber": "Telefonnummer skal være 8 cifre",
+        "required": "Telefonnummer skal udfyldes"
+      }
+    },
+    "fields": {
+      "availability": "Tilgængelighed",
+      "email": "E-mail",
+      "name": "Navn",
+      "phoneNumber": "Telefonnummer"
+    },
+    "intro": "Tilføj de personer, kommunen kan kontakte om ansøgningen. Der skal være mindst én kontaktperson.",
+    "lastContactError": "Der skal være mindst én kontaktperson på ansøgningen. Opret en ny kontaktperson, før du sletter denne.",
+    "newContact": "Ny kontaktperson",
+    "notEditable": "Kontaktpersoner kan kun ændres, mens ansøgningen er en kladde eller kræver rettelser.",
+    "notFound": "Kontaktpersonen findes ikke længere. Den kan være slettet i en anden fane. Genindlæs siden.",
+    "openInForm": "Redigeres i formularen",
+    "phoneLine": "Telefonnummer: {{phone}}",
+    "rejectedByServer": "Oplysningerne blev afvist. Kontrollér felterne, og prøv igen.",
+    "save": "Gem kontaktperson",
+    "saveChanges": "Gem ændringer",
+    "saveError": "Kontaktpersonen kunne ikke gemmes. Prøv igen senere eller kontakt supporten.",
+    "unsavedDialog": {
+      "discard": "Kassér ændringer",
+      "save": "Gem",
+      "text": "{{contact}} har ændringer, der ikke er gemt.",
+      "title": "Gem ændringerne?"
+    },
+    "updated": "Ændringerne til {{name}} er gemt."
   },
   "dialogs": {
     "deleteConfirmation": {
@@ -93,9 +357,9 @@
     "empty": "Der er ikke uploadet dokumenter endnu.",
     "listTitle": "Uploadede dokumenter og skilteplaner",
     "loadError": "Dokumenterne kunne ikke hentes.",
-    "loading": "Henter dokumenter",
     "loadSuccess_one": "Dokumentlisten er indlæst med 1 dokument.",
     "loadSuccess_other": "Dokumentlisten er indlæst med {{count}} dokumenter.",
+    "loading": "Henter dokumenter",
     "openPreview": "Vis {{name}}",
     "previewTitle": "Forhåndsvisning af {{name}}",
     "signPlanDropPrompt": "Træk og slip en skilteplan her, eller vælg en fil",
@@ -114,11 +378,11 @@
     "uploadExistingSignplanTitle": "Upload en eksisterende skilteplan",
     "uploadFailure_one": "1 fil kunne ikke uploades: {{reason}}",
     "uploadFailure_other": "{{count}} filer kunne ikke uploades: {{reason}}",
-    "uploading": "Uploader...",
-    "uploadingSignPlan": "Uploader skilteplan...",
     "uploadSignPlan": "Upload skilteplan",
     "uploadSuccess_one": "Uploaden er færdig. 1 fil er uploadet.",
-    "uploadSuccess_other": "Uploaden er færdig. {{count}} filer er uploadet."
+    "uploadSuccess_other": "Uploaden er færdig. {{count}} filer er uploadet.",
+    "uploading": "Uploader...",
+    "uploadingSignPlan": "Uploader skilteplan..."
   },
   "footer": {
     "aboutUs": "Om os",
@@ -147,6 +411,72 @@
     "formPlaceholder": "Her kommer loginformularen.",
     "title": "Log ind"
   },
+  "mapStep": {
+    "noResults": "Ingen veje fundet",
+    "ownershipRequired": "Vælg om vejen er en kommunevej eller privat fællesvej.",
+    "resultCount_one": "{{count}} vej fundet. Brug pil op og ned og tryk Enter for at vælge en vej.",
+    "resultCount_other": "{{count}} veje fundet. Brug pil op og ned og tryk Enter for at vælge en vej.",
+    "roadDialogTitle": "Tilføj vej som område",
+    "searchError": "Vejsøgningen virker ikke lige nu. Prøv igen senere, eller tilføj vejen manuelt.",
+    "searchLabel": "Søg vej",
+    "searchPlaceholder": "Fx Strandvej eller Strandvej 5000",
+    "searchResults": "Søgeresultater",
+    "showPostalDistricts": "Vælg for at se postnumre",
+    "title": "Kort"
+  },
+  "municipality": {
+    "update": {
+      "title": "Opdater kommuneoplysninger",
+      "loadError": "Kommunen kunne ikke hentes. Kontroller adressen eller prøv igen.",
+      "notFound": "Kommunen blev ikke fundet. Gå tilbage, og vælg kommunen igen.",
+      "loadConnectionError": "Denne side kunne ikke få forbindelse til systemet. Genindlæs om lidt for at hente kommuneoplysningerne.",
+      "loadResponseError": "Systemet sendte ufuldstændige kommuneoplysninger. Genindlæs siden. Kontakt support, hvis fejlen fortsætter.",
+      "loading": "Henter kommuneoplysninger…",
+      "connectionError": "Ændringerne kunne ikke gemmes på grund af et forbindelsesproblem. Prøv igen om lidt.",
+      "saveResponseError": "Svaret fra systemet var ufuldstændigt. Kontrollér de gemte kommuneoplysninger i et nyt faneblad, før du prøver igen.",
+      "invalidEmail": "Indtast en gyldig e-mailadresse.",
+      "emailInUse": "E-mailadressen bruges allerede af en anden kommune.",
+      "addressInUse": "Adressen bruges allerede af en anden kommune. Vælg en anden adresse.",
+      "phoneNumberInUse": "Telefonnummeret bruges allerede af en anden kommune.",
+      "invalidPhoneNumber": "Telefonnummeret skal bestå af 8 cifre.",
+      "invalidPostalCode": "Vælg en adresse med et postnummer på 4 cifre.",
+      "success": "Kommuneoplysningerne er gemt.",
+      "saveError": "Ændringerne kunne ikke gemmes. Dine indtastninger står stadig i formularen. Klik på Gem ændringer igen om lidt. Kontakt support, hvis fejlen fortsætter.",
+      "staleMunicipality": "De samme oplysninger er ændret, siden du åbnede formularen. Kopiér dine indtastninger, og genindlæs siden for at se de nyeste oplysninger, før du prøver igen.",
+      "noChanges": "Der er ingen ændringer at gemme.",
+      "saving": "Gemmer…",
+      "save": "Gem ændringer",
+      "addressError": "Vælg en gyldig adresse med husnummer.",
+      "cancel": "Annuller",
+      "email": "E-mail",
+      "phoneNumber": "Telefonnummer"
+    },
+    "create": {
+      "title": "Opret kommune",
+      "phoneNumber": "Telefonnummer",
+      "email": "E-mail",
+      "invalidName": "Indtast kommunens navn med bogstaver og mellemrum.",
+      "requiredName": "Indtast kommunens navn.",
+      "nameInUse": "Der findes allerede en kommune med det navn. Gå til den eksisterende kommune for at ændre dens oplysninger.",
+      "invalidRegion": "Vælg kommunens region fra listen.",
+      "addressError": "Søg efter vejnavn og husnummer, og vælg den fulde adresse fra listen.",
+      "cancel": "Annuller",
+      "connectionError": "Kommunen kunne ikke oprettes på grund af et forbindelsesproblem. Prøv igen om lidt.",
+      "saveResponseError": "Svaret fra systemet var ufuldstændigt. Kontrollér, om kommunen allerede findes, før du prøver igen.",
+      "saveUnavailable": "Systemet kunne ikke finde funktionen til at oprette kommunen. Genindlæs siden. Kontakt support, hvis fejlen fortsætter.",
+      "error": "Systemet kunne ikke bekræfte oprettelsen. Dine indtastninger står stadig i formularen. Kontakt support, hvis fejlen fortsætter.",
+      "success": "Kommunen er oprettet",
+      "name": "Kommunens navn",
+      "nameFormat": "Brug kun bogstaver og mellemrum mellem ord.",
+      "region": "Region",
+      "createAnother": "Opret en anden kommune",
+      "firstSuperUser": "Opret første superbruger",
+      "superUserCreated": "Superbrugeren er oprettet.",
+      "superUserExists": "Kommunen har allerede en superbruger.",
+      "superUserUnavailable": "Oprettelse af første superbruger er kun tilgængelig i aktiveret lokal udvikling. Kontakt den, der kører udviklingsserveren.",
+      "save": "Opret kommune"
+    }
+  },
   "navigation": {
     "application": "Ansøgning",
     "danish": "Dansk",
@@ -155,6 +485,7 @@
     "logOut": "Log af",
     "main": "Hovednavigation",
     "openUserMenu": "Åbn brugermenu",
+    "profile": "Profil",
     "settings": "Indstillinger",
     "skipToMain": "Spring til hovedindhold"
   },
@@ -175,6 +506,16 @@
       "loadError": "Aktørerne kunne ikke hentes. Prøv igen i trin 4.",
       "loading": "Henter aktører…"
     },
+    "contact": {
+      "actor": "Aktør",
+      "availability": "Tilgængelighed",
+      "email": "E-mail",
+      "loadError": "Kontaktpersonerne kunne ikke hentes.",
+      "loading": "Henter kontaktpersoner…",
+      "name": "Navn",
+      "phone": "Telefonnummer",
+      "retry": "Prøv igen"
+    },
     "draft": {
       "backToApplications": "Tilbage til ansøgninger",
       "conflictError": "Kladden kan ikke længere redigeres. Gå til ansøgningsoversigten for at se dens status.",
@@ -186,9 +527,9 @@
       "notFound": "Kladden blev ikke fundet. Gå til ansøgningsoversigten for at åbne en anden kladde.",
       "retryLoad": "Prøv at indlæse kladden igen",
       "saveAndLeave": "Gem og forlad",
-      "saved": "Kladden er gemt.",
       "saveError": "Kladden kunne ikke gemmes. Prøv igen.",
       "saveNetworkError": "Vi kunne ikke bekræfte, at kladden blev gemt. Tjek forbindelsen, og prøv at gemme igen.",
+      "saved": "Kladden er gemt.",
       "saving": "Gemmer kladde…",
       "unsavedDescription": "Vil du gemme dine ændringer, før du forlader ansøgningen?",
       "unsavedTitle": "Ikke-gemte ændringer"
@@ -196,6 +537,8 @@
     "errors": {
       "city": "Angiv en by.",
       "confirmation": "Bekræft oplysningerne, før du indsender ansøgningen.",
+      "contactRequired": "Tilføj mindst én kontaktperson.",
+      "contactUnsaved": "Gem eller annullér den åbne kontaktperson.",
       "dateOrder": "Slutdatoen må ikke ligge før startdatoen.",
       "endDate": "Vælg en slutdato.",
       "heading": "Ret følgende, før du fortsætter",
@@ -205,9 +548,9 @@
       "houseNumberTo": "Angiv et gyldigt husnummer i feltet Til, f.eks. 12 eller 12A.",
       "materialDraft": "Tilføj materialet, gem ændringerne eller annuller kladden.",
       "materialQuantity": "Angiv et helt tal på mindst 1.",
-      "materialsRequired": "Tilføj mindst ét materiale til listen.",
       "materialType": "Vælg en materialetype.",
       "materialUnavailable": "Det valgte materiale er ikke længere tilgængeligt. Fjern det fra listen, eller vælg et andet.",
+      "materialsRequired": "Tilføj mindst ét materiale til listen.",
       "municipality": "Vælg en kommune fra listen.",
       "municipalityUnavailable": "Den valgte kommune er ikke længere tilgængelig. Vælg en anden kommune.",
       "postalCode": "Angiv et postnummer med fire cifre.",
@@ -245,9 +588,9 @@
         "confirm": "Bekræft",
         "confirmRange": "Bekræft vej og husnumre",
         "drawEnd": "Vælg slutpunktet på vejen.",
-        "drawHelp": "Vælg start og slut på samme vej. Brug musen, eller flyt sigtekrydset med piletasterne og tryk Enter ved hvert punkt. Tryk Escape for at afslutte.",
-        "drawn": "Vejstrækningen er bekræftet, og steddetaljerne er opdateret.",
+        "drawHelp": "Vælg start og slut nær vejen. Du behøver ikke ramme den præcist – kortet finder vejen tæt på dine punkter. Brug musen, eller flyt sigtekrydset med piletasterne og tryk Enter ved hvert punkt. Tryk Escape for at afslutte.",
         "drawRoad": "Tegn vejstrækning",
+        "drawn": "Vejstrækningen er bekræftet, og steddetaljerne er opdateret.",
         "enterName": "Vejnavnet blev ikke fundet. Indtast det her.",
         "error": "Vejdata kunne ikke indlæses. Prøv igen.",
         "loading": "Finder vej…",
@@ -267,6 +610,12 @@
         "searching": "Søger efter adresser…",
         "submit": "Søg",
         "title": "Søg på kortet"
+      },
+      "searchedRoad": {
+        "error": "Vejen kunne ikke vises på kortet. Prøv igen.",
+        "found": "{{road}} er vist på kortet. Tegn strækningen på vejen.",
+        "locating": "Finder vejen på kortet…",
+        "notFound": "Vejen kunne ikke findes på kortet. Find den med kortets adressesøgning, eller tilføj den manuelt."
       },
       "streetNamesLayer": "Vejnavne",
       "title": "Kort over anvendelsesområdet",
@@ -290,17 +639,17 @@
       "intro": "Tilføj de materialer, der skal placeres på vejarealet.",
       "lift": "Lift",
       "list": "Materialeliste",
+      "loadTypesError": "Materialetyperne kunne ikke indlæses.",
       "loadingTower": "Læssetårn",
       "loadingTypes": "Indlæser materialetyper…",
-      "loadTypesError": "Materialetyperne kunne ikke indlæses.",
       "notes": "Bemærkninger (valgfrit)",
       "officeCabin": "Kontorvogn",
       "other": "Andet",
       "permanentSign": "Permanent skilt",
       "quantity": "Antal",
       "reliningUnit": "Relininganlæg",
-      "removed": "{{material}} blev fjernet.",
       "removeItem": "Fjern {{material}}, materiale {{number}}",
+      "removed": "{{material}} blev fjernet.",
       "retryTypes": "Prøv igen",
       "save": "Gem ændringer",
       "scaffolding": "Stillads",
@@ -360,9 +709,9 @@
       "scopeBoth": "Begge",
       "scopeColumn": "Virkeområde",
       "scopePassing": "Forbipasserende trafik",
+      "selectedChangesLabel": "Valgte trafikale ændringer",
       "selectedChanges_one": "{{count}} ændring valgt",
       "selectedChanges_other": "{{count}} ændringer valgt",
-      "selectedChangesLabel": "Valgte trafikale ændringer",
       "selectedMeasures": "Valgte trafikforanstaltninger",
       "speedRoadUsers": "Hastighedsbegrænsning af hensyn til trafikanter",
       "speedWorkers": "Hastighedsbegrænsning af hensyn til vejarbejdere"
@@ -429,11 +778,67 @@
       "startDate": "Startdato"
     }
   },
+  "profile": {
+    "cancel": "Annuller",
+    "connectionError": "Ændringerne kunne ikke gemmes på grund af et forbindelsesproblem. Prøv igen om lidt.",
+    "cvrNumber": "CVR-nr.",
+    "duplicateEmail": "Den angivne e-mailadresse kan ikke bruges. Indtast en anden e-mailadresse.",
+    "edit": "Redigér profil",
+    "email": "E-mail",
+    "invalidField": "Indtast en gyldig værdi for {{field}}.",
+    "loadError": "Profilen kunne ikke hentes. Prøv igen senere.",
+    "loading": "Henter profil…",
+    "name": "Navn",
+    "phoneNumber": "Telefonnummer",
+    "save": "Gem",
+    "saved": "Profilen er opdateret.",
+    "saveError": "Ændringerne kunne ikke gemmes. Prøv igen.",
+    "unavailable": "Der er ingen aktiv testprofil tilgængelig."
+  },
+  "routeError": {
+    "description": "Siden kunne ikke vises. Gå til forsiden, og prøv igen.",
+    "home": "Gå til forsiden",
+    "title": "Der opstod en fejl"
+  },
   "signPlan": {
     "createSignPlan": "Opret skilteplan"
   },
   "urlPreview": {
     "close": "Luk forhåndsvisning",
     "openInNewTab": "Åbn i en ny fane"
+  },
+  "wizard": {
+    "enums": {
+      "Availability": {
+        "AllDay": "Døgn",
+        "Day": "Dag",
+        "Evening": "Aften",
+        "Night": "Nat"
+      }
+    }
+  },
+  "admin": {
+    "createAdministrator": {
+      "title": "Opret administrator",
+      "name": "Navn",
+      "nameHelp": "Brug kun bogstaver og mellemrum mellem navne.",
+      "email": "E-mail",
+      "cancel": "Annuller",
+      "save": "Gem",
+      "saving": "Gemmer…",
+      "success": "Administratoren er oprettet.",
+      "error": "Kunne ikke gemme administratoren. Se loggen for fejl.",
+      "requiredName": "Indtast et navn.",
+      "invalidEmail": "Indtast en gyldig e-mailadresse.",
+      "connectionError": "Administratoren kunne ikke oprettes på grund af et forbindelsesproblem. Prøv igen om lidt.",
+      "invalid": "Kontrollér navn og e-mail, og prøv igen.",
+      "duplicate": "E-mailadressen bruges allerede af en administrator.",
+      "unauthorized": "Du skal være logget ind som administrator for at oprette en administrator."
+    },
+    "openMenu": "Åbn administrationsmenu",
+    "overview": "Oversigt",
+    "users": "Brugere",
+    "caseworkers": "Sagsbehandlere",
+    "title": "Administration"
   }
 }

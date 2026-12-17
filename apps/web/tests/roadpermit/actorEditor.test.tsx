@@ -37,12 +37,12 @@ async function submitPendingVerification() {
     isLoading: false,
     loadFailed: false,
     retry: vi.fn(),
-    createActor: vi.fn(async () => {}),
+    createActor: vi.fn(async () => actor),
     updateActor: vi.fn(async () => {}),
   };
   await renderWithTranslations(
     <StrictMode>
-      <ActorsSection caseNumber="test-case" context={context} />
+      <ActorsSection context={context} renderContacts={() => null} />
     </StrictMode>,
     'da',
   );
