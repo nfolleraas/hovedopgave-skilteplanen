@@ -300,20 +300,14 @@ test('validates, reviews and submits a road permit against its existing draft', 
       },
     }),
   );
-  await page.getByRole('button', { name: 'Add signplan' }).click();
-  const signPlanDialog = page.getByRole('dialog', { name: 'Add signplan' });
-  await signPlanDialog.locator('input[type="file"]').setInputFiles({
+  await page.locator('input[type="file"]').setInputFiles({
     name: 'required-sign-plan.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.4\n%%EOF'),
   });
   await expect(
-    signPlanDialog.getByText('Upload complete. 1 file was uploaded.'),
+    page.getByText('Upload complete. 1 file was uploaded.'),
   ).toBeVisible();
-  await signPlanDialog
-    .getByRole('button', { name: 'Close add signplan' })
-    .click();
-  await expect(signPlanDialog).toBeHidden();
   await next.click();
 
   await expect(

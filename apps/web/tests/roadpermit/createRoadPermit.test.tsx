@@ -1136,12 +1136,20 @@ describe('Road permit application', () => {
       }),
     ).toBeTruthy();
 
+    await user.click(button('Add document'));
+    const dialog = screen.getByRole('dialog', { name: 'Add document' });
     const documentInput =
-      container.querySelector<HTMLInputElement>('input[type="file"]');
+      dialog.querySelector<HTMLInputElement>('input[type="file"]');
     if (!documentInput) throw new Error('Document input was not rendered.');
     await user.upload(
       documentInput,
       new File(['permit'], 'work-zone-photo.jpg', { type: 'image/jpeg' }),
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Close document upload' }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Add document' })).toBeNull(),
     );
     expect(
       await screen.findByRole('button', {
@@ -1149,26 +1157,14 @@ describe('Road permit application', () => {
       }),
     ).toBeTruthy();
 
-    await user.click(button('Add signplan'));
-    const signPlanDialogElement = screen.getByRole('dialog', {
-      name: 'Add signplan',
-    });
-    const signPlanDialog = within(signPlanDialogElement);
     const signPlanInput =
-      signPlanDialogElement.querySelector<HTMLInputElement>(
-        'input[type="file"]',
-      );
+      container.querySelector<HTMLInputElement>('input[type="file"]');
     if (!signPlanInput) throw new Error('Sign-plan input was not rendered.');
     await user.upload(
       signPlanInput,
       new File(['plan'], 'sign-plan.pdf', { type: 'application/pdf' }),
     );
-    await user.click(
-      signPlanDialog.getByRole('button', { name: 'Close add signplan' }),
-    );
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Add signplan' })).toBeNull(),
-    );
+    await screen.findByRole('button', { name: 'Preview sign-plan.pdf' });
 
     await user.click(button('Review & submission'));
     for (const name of [

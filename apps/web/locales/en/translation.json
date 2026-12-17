@@ -339,20 +339,20 @@
     }
   },
   "documents": {
-    "addSignplan": "Add signplan",
-    "addSignplanDescription": "Choose whether to upload an existing sign plan or create a new one.",
-    "closeAddSignplan": "Close add signplan",
+    "addDocument": "Add document",
+    "closeAddDocument": "Close document upload",
     "createSignplanDescription": "If you do not have a sign plan yet, you can create one here.",
     "createSignplanTitle": "Create a new sign plan",
     "delete": "Delete {{name}}",
     "deleteAction": "Delete",
     "deleteError": "The document could not be deleted.",
     "deleteSuccess": "{{name}} was deleted.",
-    "description": "Upload and manage the documents and sign plans required for your application.",
+    "description": "A sign plan is required for your application. You can also add other documents.",
     "documentTypes": {
       "other": "Other",
       "signPlan": "Sign plan"
     },
+    "done": "Done",
     "dropPrompt": "Drag and drop documents here, or choose files",
     "empty": "No documents have been uploaded yet.",
     "listTitle": "Uploaded documents",
@@ -363,6 +363,7 @@
     "openPreview": "Preview {{name}}",
     "previewTitle": "Preview of {{name}}",
     "signPlanDropPrompt": "Drag and drop a sign plan here, or choose a file",
+    "supportingDocuments": "Upload other documents",
     "supportedFileTypes": "Supported formats: PDF, JPG, and PNG",
     "table": {
       "actions": "Actions",
