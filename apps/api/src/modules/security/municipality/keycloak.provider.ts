@@ -1,11 +1,17 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { isEmail } from 'class-validator';
-import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from 'jose';
+import {
+  createRemoteJWKSet,
+  customFetch,
+  type JWTVerifyGetKey,
+  jwtVerify,
+} from 'jose';
 import {
   KEYCLOAK_CONFIG,
   type KeycloakConfig,
 } from '../../../config/keycloak.config.js';
+import { fetchProvider, readJsonObject } from '../provider-http.utils.js';
 import type {
   MunicipalityAuthorizationRequest,
   VerifiedKeycloakIdentity,
@@ -102,7 +108,7 @@ export class KeycloakProvider {
   ): Promise<VerifiedKeycloakIdentity> {
     const config = this.enabledConfig();
     const discovery = await this.getDiscovery();
-    const response = await fetch(discovery.tokenEndpoint, {
+    const response = await fetchProvider(discovery.tokenEndpoint, {
       method: 'POST',
       signal: AbortSignal.timeout(5_000),
       headers: {
@@ -191,7 +197,7 @@ export class KeycloakProvider {
     accessToken: string,
     expectedSubject: string,
   ): Promise<Record<string, unknown>> {
-    const response = await fetch(endpoint, {
+    const response = await fetchProvider(endpoint, {
       headers: {
         accept: 'application/json',
         authorization: `Bearer ${accessToken}`,
@@ -242,7 +248,7 @@ export class KeycloakProvider {
    */
   private async fetchDiscovery(): Promise<KeycloakDiscovery> {
     const config = this.enabledConfig();
-    const response = await fetch(config.discoveryUrl, {
+    const response = await fetchProvider(config.discoveryUrl, {
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(5_000),
     });
@@ -283,36 +289,13 @@ export class KeycloakProvider {
    */
   private getJwks(discovery: KeycloakDiscovery): JWTVerifyGetKey {
     if (!this.jwks) {
-      this.jwks = createRemoteJWKSet(new URL(discovery.jwksUri));
+      this.jwks = createRemoteJWKSet(new URL(discovery.jwksUri), {
+        [customFetch]: fetchProvider,
+      });
     }
 
     return this.jwks;
   }
-}
-
-/**
- * Reads a provider JSON object.
- * @param response - The provider HTTP response.
- * @returns The parsed JSON object.
- */
-async function readJsonObject(
-  response: Response,
-): Promise<Record<string, unknown>> {
-  let value: unknown;
-
-  try {
-    value = await response.json();
-  } catch (error: unknown) {
-    throw new Error('Identity provider returned invalid JSON.', {
-      cause: error,
-    });
-  }
-
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error('Identity provider returned an invalid document.');
-  }
-
-  return value as Record<string, unknown>;
 }
 
 /**

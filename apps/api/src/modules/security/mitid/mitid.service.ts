@@ -110,6 +110,10 @@ export class MitidService {
           transaction.nonceHash,
         );
       } catch (error: unknown) {
+        if (error instanceof ServiceUnavailableException) {
+          throw error;
+        }
+
         throw new UnauthorizedException('Invalid identity provider response.', {
           cause: error,
         });

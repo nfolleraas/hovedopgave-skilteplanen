@@ -1,11 +1,17 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from 'jose';
+import {
+  createRemoteJWKSet,
+  customFetch,
+  type JWTVerifyGetKey,
+  jwtVerify,
+} from 'jose';
 import { validate as validateUuid } from 'uuid';
 import {
   SIGNICAT_CONFIG,
   type SignicatConfig,
 } from '../../../config/signicat.config.js';
+import { fetchProvider, readJsonObject } from '../provider-http.utils.js';
 import type {
   MitidLoginType,
   OidcAuthorizationRequest,
@@ -78,7 +84,7 @@ export class SignicatProvider {
     this.logger.debug('Loading Signicat discovery.');
     const discovery = await this.getDiscovery();
     this.logger.debug('Exchanging Signicat authorization code.');
-    const response = await fetch(discovery.tokenEndpoint, {
+    const response = await fetchProvider(discovery.tokenEndpoint, {
       method: 'POST',
       signal: AbortSignal.timeout(5_000),
       headers: {
@@ -185,7 +191,7 @@ export class SignicatProvider {
     accessToken: string,
     expectedSubject: string,
   ): Promise<Record<string, unknown>> {
-    const response = await fetch(endpoint, {
+    const response = await fetchProvider(endpoint, {
       headers: {
         accept: 'application/json',
         authorization: `Bearer ${accessToken}`,
@@ -255,7 +261,7 @@ export class SignicatProvider {
    */
   private async fetchDiscovery(): Promise<OidcDiscovery> {
     const config = this.enabledConfig();
-    const response = await fetch(config.discoveryUrl, {
+    const response = await fetchProvider(config.discoveryUrl, {
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(5_000),
     });
@@ -290,37 +296,13 @@ export class SignicatProvider {
    */
   private getJwks(discovery: OidcDiscovery): JWTVerifyGetKey {
     if (!this.jwks) {
-      this.jwks = createRemoteJWKSet(new URL(discovery.jwksUri));
+      this.jwks = createRemoteJWKSet(new URL(discovery.jwksUri), {
+        [customFetch]: fetchProvider,
+      });
     }
 
     return this.jwks;
   }
-}
-
-/**
- * Parses a provider response while requiring a JSON object body.
- * @param response - The discovery, token, or UserInfo HTTP response.
- * @returns The parsed object without assuming a provider-specific shape.
- * @throws Error when the body is not valid JSON or is not an object.
- */
-async function readJsonObject(
-  response: Response,
-): Promise<Record<string, unknown>> {
-  let value: unknown;
-
-  try {
-    value = await response.json();
-  } catch (error: unknown) {
-    throw new Error('Identity provider returned invalid JSON.', {
-      cause: error,
-    });
-  }
-
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error('Identity provider returned an invalid document.');
-  }
-
-  return value as Record<string, unknown>;
 }
 
 /**

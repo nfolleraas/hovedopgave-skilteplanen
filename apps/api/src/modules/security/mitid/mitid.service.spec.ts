@@ -455,6 +455,27 @@ describe('MitidService', () => {
   });
 
   /**
+   * Verifies an outage preserves the original exception and prevents login.
+   * @returns A promise resolving after the callback is checked.
+   */
+  it('preserves provider outages during callback', async () => {
+    transactions.consume.mockResolvedValue(storedTransaction());
+    const error = new ServiceUnavailableException('Provider unavailable.', {
+      cause: new Error('Connection refused'),
+    });
+    signicat.completeAuthorization.mockRejectedValue(error);
+
+    const result = service.callback({
+      state: 'returned-state',
+      code: 'authorization-code',
+      error: undefined,
+    });
+
+    await expect(result).rejects.toBe(error);
+    expect(refreshTokens.issue).not.toHaveBeenCalled();
+  });
+
+  /**
    * Returns a generic authentication error for invalid provider tokens.
    * @returns A promise resolving after the assertions complete.
    */

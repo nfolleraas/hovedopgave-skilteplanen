@@ -60,6 +60,41 @@ describe('KeycloakProvider', () => {
     vi.unstubAllGlobals();
   });
 
+  /**
+   * Verifies a failed discovery request preserves the transport error.
+   * @returns A promise resolving after the exception is checked.
+   */
+  it('reports a discovery outage during authorization', async () => {
+    const cause = new DOMException('Timed out', 'TimeoutError');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(cause));
+    const provider = new KeycloakProvider(config);
+
+    const result = provider.completeAuthorization('code', 'verifier', 'hash');
+
+    await expect(result).rejects.toMatchObject({ status: 503, cause });
+  });
+
+  /**
+   * Verifies signing-key outages propagate through JWT verification.
+   * @returns A promise resolving after the exception is checked.
+   */
+  it('reports a gateway failure when fetching signing keys', async () => {
+    const token = await signedIdToken('nonce');
+    const requests = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(discoveryDocument()))
+      .mockResolvedValueOnce(
+        jsonResponse({ access_token: 'access', id_token: token }),
+      )
+      .mockResolvedValueOnce(new Response('Bad gateway', { status: 502 }));
+    vi.stubGlobal('fetch', requests);
+    const provider = new KeycloakProvider(config);
+
+    const result = provider.completeAuthorization('code', 'verifier', 'hash');
+
+    await expect(result).rejects.toMatchObject({ status: 503 });
+  });
+
   it('preserves JSON parsing failures as the provider error cause' /**
    * Verifies malformed provider JSON retains its original parsing failure.
    * @returns A promise resolving when the error cause is checked.
