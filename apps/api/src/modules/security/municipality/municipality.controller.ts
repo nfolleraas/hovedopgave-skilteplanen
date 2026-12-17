@@ -18,6 +18,7 @@ import {
 } from '../browser-login.utils.js';
 import { Public } from '../decorators/public.decorator.js';
 import { MunicipalityService } from './municipality.service.js';
+import type { MunicipalityLoginChoice } from './municipality.types.js';
 
 @Controller('auth/municipality')
 export class MunicipalityController {
@@ -25,6 +26,16 @@ export class MunicipalityController {
     private readonly municipalityService: MunicipalityService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
+
+  /**
+   * Supplies the municipality selector before authentication.
+   * @returns The names and IDs of municipalities configured for login.
+   */
+  @Public()
+  @Get('choices')
+  loginChoices(): Promise<MunicipalityLoginChoice[]> {
+    return this.municipalityService.loginChoices();
+  }
 
   /**
    * Starts corporate login with the selected municipality.

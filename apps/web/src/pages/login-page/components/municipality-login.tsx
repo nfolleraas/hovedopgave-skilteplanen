@@ -43,7 +43,7 @@ export function MunicipalityLogin(): ReactElement {
     const controller = new AbortController();
 
     /**
-     * Retrieves the public municipality list and reports loading failures.
+     * Retrieves configured municipality login choices and reports loading failures.
      * @returns A promise that resolves after updating the dropdown state.
      */
     async function loadMunicipalities(): Promise<void> {
@@ -52,7 +52,7 @@ export function MunicipalityLogin(): ReactElement {
       setLoadErrorDismissed(false);
       try {
         const choices = await apiClient.get<unknown>(
-          '/municipalities',
+          '/auth/municipality/choices',
           controller.signal,
         );
         if (!Array.isArray(choices) || !choices.every(isMunicipalityChoice)) {

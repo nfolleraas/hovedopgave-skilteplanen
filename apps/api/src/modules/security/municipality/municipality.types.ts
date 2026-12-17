@@ -1,5 +1,13 @@
 import type { RefreshSessionTokens } from '../refresh-token/refresh-token.types.js';
 
+export type MunicipalityLoginChoice = { id: number; name: string };
+
+export type MunicipalityLoginRealm = {
+  municipalityId: number;
+  issuer: string;
+  municipalityClaim: string;
+};
+
 export type MunicipalityOidcCallbackInput = {
   state: unknown;
   code: unknown;

@@ -14,6 +14,7 @@ import {
 import { fetchProvider, readJsonObject } from '../provider-http.utils.js';
 import type {
   MunicipalityAuthorizationRequest,
+  MunicipalityLoginRealm,
   VerifiedKeycloakIdentity,
 } from './municipality.types.js';
 
@@ -23,6 +24,11 @@ type KeycloakDiscovery = {
   jwksUri: string;
   userInfoEndpoint: string;
 };
+
+const municipalityRealms = new Map([
+  [10_017, 'odense-municipality'],
+  [10_025, 'aarhus-municipality'],
+]);
 
 @Injectable()
 export class KeycloakProvider {
@@ -35,15 +41,31 @@ export class KeycloakProvider {
   ) {}
 
   /**
+   * Lists enabled realms using the same issuer configuration as login.
+   * @returns The provider bindings eligible for municipality login.
+   */
+  loginRealms(): MunicipalityLoginRealm[] {
+    if (!this.config.enabled) return [];
+
+    const realms: MunicipalityLoginRealm[] = [];
+    for (const municipalityId of municipalityRealms.keys()) {
+      const provider = this.forMunicipality(municipalityId);
+      realms.push({
+        municipalityId,
+        issuer: provider.enabledConfig().issuerUrl,
+        municipalityClaim: String(municipalityId),
+      });
+    }
+    return realms;
+  }
+
+  /**
    * Resolves a supported realm using only server-controlled municipality mappings.
    * @param municipalityId - The stable seeded municipality ID.
    * @returns A cached provider with isolated discovery and signing keys.
    */
   forMunicipality(municipalityId: number): KeycloakProvider {
-    const realm = new Map([
-      [10_017, 'odense-municipality'],
-      [10_025, 'aarhus-municipality'],
-    ]).get(municipalityId);
+    const realm = municipalityRealms.get(municipalityId);
     if (!realm) throw new Error('Unsupported municipality.');
 
     const config = this.enabledConfig();

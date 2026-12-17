@@ -7,11 +7,10 @@ import { expect, type Page, test } from '@playwright/test';
  */
 async function openMunicipalityLogin(page: Page): Promise<void> {
   await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401 }));
-  await page.route('**/api/municipalities', (route) =>
+  await page.route('**/api/auth/municipality/choices', (route) =>
     route.fulfill({
       json: [
         { id: 10025, name: 'Aarhus' },
-        { id: 10001, name: 'København' },
         { id: 10017, name: 'Odense' },
       ],
     }),
@@ -43,7 +42,8 @@ async function checkMunicipalitySelection({
   });
   await expect(continueButton).toBeDisabled();
   await search.click();
-  await expect(page.getByRole('option')).toHaveCount(3);
+  await expect(page.getByRole('option')).toHaveCount(2);
+  await expect(page.getByRole('option', { name: 'København' })).toHaveCount(0);
   await search.fill('aar');
   await expect(page.getByRole('option')).toHaveCount(1);
   await page.getByRole('option', { name: 'Aarhus', exact: true }).click();
@@ -72,11 +72,11 @@ async function checkMunicipalityKeyboard({
 }): Promise<void> {
   await openMunicipalityLogin(page);
   const search = page.getByRole('combobox');
-  await search.fill('køben');
+  await search.fill('oden');
   await search.press('ArrowDown');
   await search.press('Enter');
   await expect(page).toHaveURL('/login');
-  await expect(search).toHaveValue('København');
+  await expect(search).toHaveValue('Odense');
   const continueButton = page.getByRole('button', {
     name: 'Fortsæt til kommunens login',
   });
@@ -85,7 +85,7 @@ async function checkMunicipalityKeyboard({
   await expect(continueButton).toBeFocused();
   await continueButton.press('Enter');
   await expect(page).toHaveURL(
-    /\/api\/auth\/municipality\/start\?municipalityId=10001$/,
+    /\/api\/auth\/municipality\/start\?municipalityId=10017$/,
   );
 }
 
@@ -122,14 +122,14 @@ async function checkNamedMunicipalityError({
         },
       }),
   );
-  await page.getByRole('combobox').fill('køben');
-  await page.getByRole('option', { name: 'København', exact: true }).click();
+  await page.getByRole('combobox').fill('oden');
+  await page.getByRole('option', { name: 'Odense', exact: true }).click();
   await page
     .getByRole('button', { name: 'Fortsæt til kommunens login' })
     .click();
   await expect(page).toHaveURL('/login');
   await expect(page.getByRole('alert')).toHaveText(
-    'København Kommune er i øjeblikket utilgængelig. Prøv igen senere.',
+    'Odense Kommune er i øjeblikket utilgængelig. Prøv igen senere.',
   );
   expect(
     (await page.context().cookies()).filter((cookie) =>

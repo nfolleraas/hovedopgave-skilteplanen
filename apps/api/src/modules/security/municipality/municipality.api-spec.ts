@@ -37,6 +37,7 @@ const config: AuthConfig = {
 describe('Municipality authentication API', () => {
   let app: INestApplication<App>;
   let service: {
+    loginChoices: ReturnType<typeof vi.fn>;
     start: ReturnType<typeof vi.fn>;
     callback: ReturnType<typeof vi.fn>;
   };
@@ -47,6 +48,7 @@ describe('Municipality authentication API', () => {
    */
   beforeEach(async () => {
     service = {
+      loginChoices: vi.fn(),
       start: vi
         .fn()
         .mockResolvedValue('http://localhost:8080/realms/demo/authorize'),
@@ -81,6 +83,20 @@ describe('Municipality authentication API', () => {
   afterEach(async () => {
     config.cookies.secure = false;
     await app.close();
+  });
+
+  /**
+   * Loads the configured choices before a municipality is selected.
+   * @returns A promise resolving after verifying the login response.
+   */
+  it('returns login choices without starting authentication', async () => {
+    const choices = [{ id: 10017, name: 'Odense' }];
+    service.loginChoices.mockResolvedValue(choices);
+
+    await request(app.getHttpServer())
+      .get('/api/auth/municipality/choices')
+      .expect(200, choices);
+    expect(service.start).not.toHaveBeenCalled();
   });
 
   /**

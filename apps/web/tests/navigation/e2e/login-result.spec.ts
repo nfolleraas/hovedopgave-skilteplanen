@@ -36,7 +36,7 @@ for (const [result, message] of notices) {
     await page.route('**/api/auth/me', (route) =>
       route.fulfill({ status: 401 }),
     );
-    await page.route('**/api/municipalities', (route) =>
+    await page.route('**/api/auth/municipality/choices', (route) =>
       route.fulfill({ json: [] }),
     );
     await context.addCookies([
@@ -81,7 +81,7 @@ async function checkUnknownNotice({
 }: LoginNoticeFixtures): Promise<void> {
   if (!baseURL) throw new Error('A browser base URL is required.');
   await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401 }));
-  await page.route('**/api/municipalities', (route) =>
+  await page.route('**/api/auth/municipality/choices', (route) =>
     route.fulfill({ json: [] }),
   );
   await context.addCookies([
@@ -123,7 +123,7 @@ for (const [tab, service, label] of [
     await page.route('**/api/auth/me', (route) =>
       route.fulfill({ status: 401 }),
     );
-    await page.route('**/api/municipalities', (route) =>
+    await page.route('**/api/auth/municipality/choices', (route) =>
       route.fulfill({ json: [] }),
     );
     await page.route('**/api/auth/mitid/*/start', (route) =>

@@ -61,6 +61,22 @@ describe('KeycloakProvider', () => {
   });
 
   /**
+   * Restricts login choices to configured realms when Keycloak is enabled.
+   * @returns Nothing after checking the eligible provider bindings.
+   */
+  it('only lists enabled municipality realms', () => {
+    expect(new KeycloakProvider({ enabled: false }).loginRealms()).toEqual([]);
+    expect(new KeycloakProvider(config).loginRealms()).toEqual([
+      { municipalityId: 10017, issuer: ISSUER, municipalityClaim: '10017' },
+      {
+        municipalityId: 10025,
+        issuer: 'http://localhost:8080/realms/aarhus-municipality',
+        municipalityClaim: '10025',
+      },
+    ]);
+  });
+
+  /**
    * Verifies a failed discovery request preserves the transport error.
    * @returns A promise resolving after the exception is checked.
    */

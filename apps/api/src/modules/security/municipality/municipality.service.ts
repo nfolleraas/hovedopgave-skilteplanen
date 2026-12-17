@@ -15,6 +15,7 @@ import { validateReturnPath } from '../return-path.utils.js';
 import { KeycloakProvider } from './keycloak.provider.js';
 import type {
   CompletedMunicipalityAuthentication,
+  MunicipalityLoginChoice,
   MunicipalityOidcCallbackInput,
   VerifiedKeycloakIdentity,
 } from './municipality.types.js';
@@ -32,6 +33,14 @@ export class MunicipalityService {
     private readonly refreshTokens: RefreshTokenService,
     @Inject(KEYCLOAK_CONFIG) private readonly config: KeycloakConfig,
   ) {}
+
+  /**
+   * Lists municipalities configured for case-worker login.
+   * @returns Public municipality choices for the login selector.
+   */
+  loginChoices(): Promise<MunicipalityLoginChoice[]> {
+    return this.caseWorkers.loginChoices(this.keycloak.loginRealms());
+  }
 
   /**
    * Starts login for a supported municipality and validated return path.

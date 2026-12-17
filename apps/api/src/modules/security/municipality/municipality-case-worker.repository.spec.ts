@@ -7,6 +7,35 @@ import { MunicipalityCaseWorkerRepository } from './municipality-case-worker.rep
  */
 describe('MunicipalityCaseWorkerRepository', () => {
   /**
+   * Checks that each listed municipality has a matching provider binding.
+   * @returns A promise resolving after checking the public projection.
+   */
+  it('restricts login choices to matching Keycloak realms', async () => {
+    const findMany = vi.fn().mockResolvedValue([{ id: 10017, name: 'Odense' }]);
+    const repository = new MunicipalityCaseWorkerRepository({
+      municipality: { findMany },
+    } as unknown as PrismaService);
+    const realms = [
+      {
+        municipalityId: 10017,
+        issuer: 'https://id.test',
+        municipalityClaim: '10017',
+      },
+    ];
+
+    await expect(repository.loginChoices([])).resolves.toEqual([]);
+    expect(findMany).not.toHaveBeenCalled();
+    await expect(repository.loginChoices(realms)).resolves.toEqual([
+      { id: 10017, name: 'Odense' },
+    ]);
+    expect(findMany).toHaveBeenCalledExactlyOnceWith({
+      where: { authProviders: { some: { provider: 'KEYCLOAK', OR: realms } } },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+  });
+
+  /**
    * Binds the external subject to its issuer and municipality.
    * @param record - The value for this parameterized scenario.
    * @returns A promise resolving after the assertions complete.

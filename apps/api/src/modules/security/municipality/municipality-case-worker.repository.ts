@@ -4,7 +4,11 @@ import type {
   MunicipalityAuthProvider,
 } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import type { VerifiedKeycloakIdentity } from './municipality.types.js';
+import type {
+  MunicipalityLoginChoice,
+  MunicipalityLoginRealm,
+  VerifiedKeycloakIdentity,
+} from './municipality.types.js';
 
 export type LinkedCaseWorkerIdentity = {
   caseWorker: Pick<CaseWorker, 'employeeNumber' | 'municipalityId'>;
@@ -19,6 +23,22 @@ export class MunicipalityCaseWorkerRepository {
    * @returns The case-worker identity repository.
    */
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Lists municipalities whose stored provider matches an enabled realm.
+   * @param realms - The configured issuer and claim for each supported municipality.
+   * @returns Public login choices ordered by municipality name.
+   */
+  loginChoices(
+    realms: MunicipalityLoginRealm[],
+  ): Promise<MunicipalityLoginChoice[]> {
+    if (!realms.length) return Promise.resolve([]);
+    return this.prisma.municipality.findMany({
+      where: { authProviders: { some: { provider: 'KEYCLOAK', OR: realms } } },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+  }
 
   /**
    * Finds a case-worker identity link matching the verified provider claims.
