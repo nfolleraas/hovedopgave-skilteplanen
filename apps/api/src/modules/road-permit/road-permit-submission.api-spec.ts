@@ -34,7 +34,10 @@ interface SubmissionFixture {
 
 describe.skipIf(!process.env.DATABASE_URL)(
   'Atomic submission with R2 uploads',
-  () => {
+  /**
+   * Registers database tests for atomic submission and private upload retention.
+   * @returns Nothing after registering the integration tests
+   */ () => {
     let app: INestApplication;
     let prisma: PrismaService;
     let permits: RoadPermitRepository;
@@ -49,91 +52,149 @@ describe.skipIf(!process.env.DATABASE_URL)(
       download: vi.fn(),
     };
 
-    beforeAll(async () => {
-      vi.stubEnv('R2_BUCKET_NAME', 'test-private-documents');
-      const module = await Test.createTestingModule({ imports: [AppModule] })
-        .overrideProvider(R2Service)
-        .useValue(r2)
-        .compile();
-      app = module.createNestApplication();
-      app.setGlobalPrefix('api');
-      app.useGlobalPipes(
-        new ValidationPipe({
-          transform: true,
-          whitelist: true,
-          forbidNonWhitelisted: true,
-        }),
-      );
-      await app.init();
-      prisma = module.get(PrismaService);
-      permits = module.get(RoadPermitRepository);
-      uploads = module.get(DocumentsService);
-      actors = module.get(ActorsService);
-      areas = module.get(AreasService);
-    });
+    beforeAll(
+      /**
+       * Starts the API with real database access and isolated object storage.
+       * @returns A promise that resolves when the application is ready
+       */ async () => {
+        vi.stubEnv('R2_BUCKET_NAME', 'test-private-documents');
+        const module = await Test.createTestingModule({ imports: [AppModule] })
+          .overrideProvider(R2Service)
+          .useValue(r2)
+          .compile();
+        app = module.createNestApplication();
+        app.setGlobalPrefix('api');
+        app.useGlobalPipes(
+          new ValidationPipe({
+            transform: true,
+            whitelist: true,
+            forbidNonWhitelisted: true,
+          }),
+        );
+        await app.init();
+        prisma = module.get(PrismaService);
+        permits = module.get(RoadPermitRepository);
+        uploads = module.get(DocumentsService);
+        actors = module.get(ActorsService);
+        areas = module.get(AreasService);
+      },
+    );
 
-    beforeEach(() => {
-      vi.clearAllMocks();
-      r2.upload.mockResolvedValue({});
-      r2.delete.mockResolvedValue({});
-      r2.list.mockResolvedValue({ Contents: [] });
-      r2.download.mockResolvedValue({
-        Body: { transformToByteArray: async () => new Uint8Array([1, 2, 3]) },
-      });
-    });
+    beforeEach(
+      /**
+       * Resets storage mocks to successful upload, download and cleanup responses.
+       * @returns Nothing after restoring the storage responses
+       */ () => {
+        vi.clearAllMocks();
+        r2.upload.mockResolvedValue({});
+        r2.delete.mockResolvedValue({});
+        r2.list.mockResolvedValue({ Contents: [] });
+        r2.download.mockResolvedValue({
+          Body: {
+            transformToByteArray: /**
+             * Returns deterministic file bytes from the mocked storage response.
+             * @returns A promise that resolves with the downloaded fixture bytes
+             */ async () => new Uint8Array([1, 2, 3]),
+          },
+        });
+      },
+    );
 
-    afterEach(async () => {
-      const applicantIds: string[] = [];
-      const addressIds: string[] = [];
-      for (const caseNumber of cases.splice(0)) {
-        const application = await prisma.application.findUnique({
-          where: { caseNumber },
-          include: { actors: true, applicant: true },
-        });
-        if (!application) continue;
-        if (application.applicantId) applicantIds.push(application.applicantId);
-        if (application.applicant?.addressId)
-          addressIds.push(application.applicant.addressId);
-        addressIds.push(...application.actors.map((actor) => actor.addressId));
-        const actorIds = application.actors.map((actor) => actor.uuid);
-        await prisma.contactPerson.deleteMany({
-          where: { applicationId: caseNumber },
-        });
-        await prisma.material.deleteMany({
-          where: { roadUsePermitId: caseNumber },
-        });
-        const storedAreas = await prisma.area.findMany({
-          where: { applicationId: caseNumber },
-        });
-        await prisma.area.deleteMany({ where: { applicationId: caseNumber } });
-        await prisma.areaDetail.deleteMany({
-          where: {
-            uuid: {
-              in: storedAreas.flatMap((area) => area.areaDetailId ?? []),
+    afterEach(
+      /**
+       * Removes each test application and its related fixture records.
+       * @returns A promise that resolves after database cleanup
+       */ async () => {
+        const applicantIds: string[] = [];
+        const addressIds: string[] = [];
+        for (const caseNumber of cases.splice(0)) {
+          const application = await prisma.application.findUnique({
+            where: { caseNumber },
+            include: { actors: true, applicant: true },
+          });
+          if (!application) continue;
+          if (application.applicantId)
+            applicantIds.push(application.applicantId);
+          if (application.applicant?.addressId)
+            addressIds.push(application.applicant.addressId);
+          addressIds.push(
+            ...application.actors.map(
+              /**
+               * Selects the actor address for fixture cleanup.
+               * @param actor - The actor created by the test application
+               * @returns The actor's address identifier
+               */ (actor) => actor.addressId,
+            ),
+          );
+          const actorIds = application.actors.map(
+            /**
+             * Selects the actor identifier for fixture cleanup.
+             * @param actor - The actor created by the test application
+             * @returns The actor identifier
+             */ (actor) => actor.uuid,
+          );
+          await prisma.contactPerson.deleteMany({
+            where: { applicationId: caseNumber },
+          });
+          await prisma.material.deleteMany({
+            where: { roadUsePermitId: caseNumber },
+          });
+          const storedAreas = await prisma.area.findMany({
+            where: { applicationId: caseNumber },
+          });
+          await prisma.area.deleteMany({
+            where: { applicationId: caseNumber },
+          });
+          await prisma.areaDetail.deleteMany({
+            where: {
+              uuid: {
+                in: storedAreas.flatMap(
+                  /**
+                   * Selects an optional area-detail identifier for fixture cleanup.
+                   * @param area - The stored area created by the test
+                   * @returns The detail identifier or an empty list when absent
+                   */ (area) => area.areaDetailId ?? [],
+                ),
+              },
             },
-          },
+          });
+          await prisma.areaSize.deleteMany({
+            where: {
+              uuid: {
+                in: storedAreas.flatMap(
+                  /**
+                   * Selects an optional area-size identifier for fixture cleanup.
+                   * @param area - The stored area created by the test
+                   * @returns The size identifier or an empty list when absent
+                   */ (area) => area.areaSizeId ?? [],
+                ),
+              },
+            },
+          });
+          await prisma.trafficCalmingMeasure.deleteMany({
+            where: { applicationId: caseNumber },
+          });
+          await prisma.application.delete({ where: { caseNumber } });
+          await prisma.actor.deleteMany({ where: { uuid: { in: actorIds } } });
+        }
+        await prisma.applicant.deleteMany({
+          where: { uuid: { in: applicantIds } },
         });
-        await prisma.areaSize.deleteMany({
-          where: {
-            uuid: { in: storedAreas.flatMap((area) => area.areaSizeId ?? []) },
-          },
+        await prisma.address.deleteMany({
+          where: { uuid: { in: addressIds } },
         });
-        await prisma.trafficCalmingMeasure.deleteMany({
-          where: { applicationId: caseNumber },
-        });
-        await prisma.application.delete({ where: { caseNumber } });
-        await prisma.actor.deleteMany({ where: { uuid: { in: actorIds } } });
-      }
-      await prisma.applicant.deleteMany({
-        where: { uuid: { in: applicantIds } },
-      });
-      await prisma.address.deleteMany({ where: { uuid: { in: addressIds } } });
-    });
+      },
+    );
 
-    afterAll(async () => {
-      await app?.close();
-      vi.unstubAllEnvs();
-    });
+    afterAll(
+      /**
+       * Closes the test application and restores stubbed environment values.
+       * @returns A promise that resolves after application shutdown
+       */ async () => {
+        await app?.close();
+        vi.unstubAllEnvs();
+      },
+    );
 
     /**
      * Uploads a sign plan through the application upload boundary.
@@ -238,7 +299,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
       });
     }
 
-    it('saves and restores incomplete actor and contact drafts without creating records', async () => {
+    it('saves and restores incomplete actor and contact drafts without creating records', /**
+     * Checks that incomplete actor snapshots restore without creating records.
+     * @returns A promise that resolves after checking restoration and submission rejection
+     */ async () => {
       const { caseNumber } = await permits.create();
       cases.push(caseNumber);
       const snapshot = {
@@ -272,7 +336,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .expect(400);
     });
 
-    it('restores complete areas and unfinished editor input without creating area records', async () => {
+    it('restores complete areas and unfinished editor input without creating area records', /**
+     * Checks that unfinished area input restores without creating area records.
+     * @returns A promise that resolves after verifying restoration and malformed input rejection
+     */ async () => {
       const { caseNumber, dto } = await fixture();
       const snapshot = {
         ...dto,
@@ -315,7 +382,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
       expect(unchanged.body.roadPermitDraft).toEqual(snapshot);
     });
 
-    it('rejects missing, incomplete, duplicate, or invalid areas before any submission writes', async () => {
+    it('rejects missing, incomplete, duplicate, or invalid areas before any submission writes', /**
+     * Checks that invalid area selections fail before submission writes.
+     * @returns A promise that resolves after verifying validation and unchanged records
+     */ async () => {
       const { caseNumber, dto } = await fixture();
       await request(app.getHttpServer())
         .post(`/api/road-permit/${caseNumber}/submit`)
@@ -349,7 +419,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
       ).toMatchObject({ status: 'Draft' });
     });
 
-    it('restores server-owned preview metadata instead of trusting client-supplied URLs', async () => {
+    it('restores server-owned preview metadata instead of trusting client-supplied URLs', /**
+     * Checks that saved document previews use server-owned upload metadata.
+     * @returns A promise that resolves after verifying the restored document reference
+     */ async () => {
       const { caseNumber, dto, document } = await fixture();
       await request(app.getHttpServer())
         .patch(`/api/road-permit/${caseNumber}`)
@@ -370,7 +443,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
       expect(restored.body.roadPermitDraft.documents).toEqual([document]);
     });
 
-    it('creates only a receipt before submission and previews its private object within the application scope', async () => {
+    it('creates only a receipt before submission and previews its private object within the application scope', /**
+     * Checks that staged uploads create receipts and enforce preview scope.
+     * @returns A promise that resolves after verifying storage metadata and preview access
+     */ async () => {
       const { caseNumber, document } = await fixture();
       expect(
         await prisma.document.count({ where: { applicationId: caseNumber } }),
@@ -395,7 +471,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .expect(404);
     });
 
-    it('rolls back area, detail, size, actor, contact, document and permit writes, restores the snapshot, and safely retries', async () => {
+    it('rolls back area, detail, size, actor, contact, document and permit writes, restores the snapshot, and safely retries', /**
+     * Checks that failed submissions roll back every related write and allow retry.
+     * @returns A promise that resolves after verifying rollback and successful retry
+     */ async () => {
       const { caseNumber, dto, document } = await fixture();
       await request(app.getHttpServer())
         .patch(`/api/road-permit/${caseNumber}`)
@@ -406,31 +485,51 @@ describe.skipIf(!process.env.DATABASE_URL)(
       const invalid = mapCreateRoadPermit(dto);
       invalid.roadUsePermit.create.endDate = new Date(Number.NaN);
       await expect(
-        permits.submit(caseNumber, invalid, async (transaction) => {
-          await uploads.attach(transaction, caseNumber, dto.documents ?? []);
-          await areas.createForSubmission(
-            transaction,
-            areas.prepareSubmission(
+        permits.submit(
+          caseNumber,
+          invalid,
+          /**
+           * Writes related submission records before the deliberately invalid permit.
+           * @param transaction - The transaction shared by all submission writes
+           * @returns A promise that resolves after creating the related records
+           */ async (transaction) => {
+            await uploads.attach(transaction, caseNumber, dto.documents ?? []);
+            await areas.createForSubmission(
+              transaction,
+              areas.prepareSubmission(
+                caseNumber,
+                'RoadUsePermit',
+                dto.areas ?? [],
+              ),
+            );
+            const writtenAreas = await transaction.area.findMany({
+              where: { applicationId: caseNumber },
+            });
+            createdDetailIds.push(
+              ...writtenAreas.flatMap(
+                /**
+                 * Selects optional detail identifiers to verify transaction rollback.
+                 * @param area - An area created inside the submission transaction
+                 * @returns The detail identifier or an empty list when absent
+                 */ (area) => area.areaDetailId ?? [],
+              ),
+            );
+            createdSizeIds.push(
+              ...writtenAreas.flatMap(
+                /**
+                 * Selects optional size identifiers to verify transaction rollback.
+                 * @param area - An area created inside the submission transaction
+                 * @returns The size identifier or an empty list when absent
+                 */ (area) => area.areaSizeId ?? [],
+              ),
+            );
+            await actors.createForSubmission(
+              transaction,
               caseNumber,
-              'RoadUsePermit',
-              dto.areas ?? [],
-            ),
-          );
-          const writtenAreas = await transaction.area.findMany({
-            where: { applicationId: caseNumber },
-          });
-          createdDetailIds.push(
-            ...writtenAreas.flatMap((area) => area.areaDetailId ?? []),
-          );
-          createdSizeIds.push(
-            ...writtenAreas.flatMap((area) => area.areaSizeId ?? []),
-          );
-          await actors.createForSubmission(
-            transaction,
-            caseNumber,
-            dto.actors ?? [],
-          );
-        }),
+              dto.actors ?? [],
+            );
+          },
+        ),
       ).rejects.toThrow('Invalid Date');
       expect(createdDetailIds).toHaveLength(2);
       expect(createdSizeIds).toHaveLength(2);
@@ -551,7 +650,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await request(app.getHttpServer()).get(document.url).expect(200);
     });
 
-    it('keeps saved documents beyond seven days and resets the grace period when a reference is removed', async () => {
+    it('keeps saved documents beyond seven days and resets the grace period when a reference is removed', /**
+     * Checks that saved references protect uploads and removal resets retention.
+     * @returns A promise that resolves after verifying retention and later submission
+     */ async () => {
       const { caseNumber, dto } = await fixture();
       await request(app.getHttpServer())
         .patch(`/api/road-permit/${caseNumber}`)
@@ -584,7 +686,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .expect(201);
     });
 
-    it('rejects foreign, incomplete and duplicate upload references without submission records', async () => {
+    it('rejects foreign, incomplete and duplicate upload references without submission records', /**
+     * Checks that foreign, incomplete and duplicate upload references are rejected.
+     * @returns A promise that resolves after verifying rejection without submission records
+     */ async () => {
       const first = await fixture();
       const second = await fixture();
       for (const references of [
@@ -618,7 +723,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
       ).toBe(0);
     });
 
-    it('commits explicit contacts and multiple documents exactly once under concurrent submission', async () => {
+    it('commits explicit contacts and multiple documents exactly once under concurrent submission', /**
+     * Checks that concurrent submissions commit contacts and documents once.
+     * @returns A promise that resolves after verifying the single successful submission
+     */ async () => {
       const { caseNumber, dto } = await fixture();
       const other = await uploads.upload(
         {
@@ -648,7 +756,17 @@ describe.skipIf(!process.env.DATABASE_URL)(
           .post(`/api/road-permit/${caseNumber}/submit`)
           .send(dto),
       ]);
-      expect(results.map((result) => result.status).sort()).toEqual([201, 409]);
+      expect(
+        results
+          .map(
+            /**
+             * Selects the HTTP status for each concurrent submission response.
+             * @param result - The response from a submission request
+             * @returns The response status code
+             */ (result) => result.status,
+          )
+          .sort(),
+      ).toEqual([201, 409]);
       expect(
         await prisma.document.count({ where: { applicationId: caseNumber } }),
       ).toBe(2);
@@ -660,7 +778,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
       expect(r2.upload).toHaveBeenCalledTimes(2);
     });
 
-    it('retains failed cleanup receipts for retry and never cleans attached files', async () => {
+    it('retains failed cleanup receipts for retry and never cleans attached files', /**
+     * Checks that failed cleanup remains retryable and protects attached files.
+     * @returns A promise that resolves after verifying cleanup retry and attached records
+     */ async () => {
       const orphan = await fixture();
       const submitted = await fixture();
       await request(app.getHttpServer())
@@ -694,7 +815,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
       ).toBe(1);
     });
 
-    it('cleans an old object after its application is deleted', async () => {
+    it('cleans an old object after its application is deleted', /**
+     * Checks that cleanup removes old uploads after their application is deleted.
+     * @returns A promise that resolves after verifying the storage deletion
+     */ async () => {
       const { caseNumber } = await fixture();
       const [upload] = await receipts(caseNumber);
       await prisma.application.delete({ where: { caseNumber } });
