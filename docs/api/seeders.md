@@ -121,32 +121,22 @@ for its first administrator.
 
 The applicant seeder creates an active private applicant and an active business
 applicant so existing-account login can be tested before registration is
-integrated. The defaults are fictional fixture identities, not pre-created
-Signicat users:
+integrated. The seeder uses these fixed identities.
 
 | Applicant | Name                         | Lookup identity                                   |
 | --------- | ---------------------------- | ------------------------------------------------- |
 | Private   | Philip Poulsen (testansøger) | `mitIdKey = 0f14d45d-cbec-49a4-b666-7805cc4a7cb5` |
-| Business  | Testfirma (testansøger)      | `cvrNumber = 95338926`                            |
+| Business  | Testorganisation nr. 99674321 | `cvrNumber = 99674321`                            |
 
-To use your Signicat sandbox test users, set these values in the uncommitted
-`apps/api/.env` file, then run `bun run --cwd apps/api db:seed`:
-
-```dotenv
-SEED_PRIVATE_APPLICANT_MITID_UUID=<private-test-user-mitid_uuid>
-SEED_BUSINESS_APPLICANT_CVR=<business-test-user-eight-digit-mitid_organisation_cvr>
-```
+Run `bun run --cwd apps/api db:seed` to seed both applicants.
 
 The private UUID must match the verified `mitid_uuid` exactly, and the business
 CVR must match the verified `mitid_organisation_cvr`. The employee UUID is not
 the business account's identity key; business applicants have `mitIdKey = null`.
-The private applicant has `cvrNumber = null`. Both seed identities are validated
-before either applicant is written.
+The private applicant has `cvrNumber = null`.
 
 The seeder upserts by the login identity and activates matching applicants.
-Repeated runs with the same identities preserve their applicant UUIDs and
-existing profile details. Changing an identity creates or selects another
-applicant; previous applicants are retained.
+Repeated runs preserve applicant UUIDs and existing profile details.
 
 Seeding creates Skilteplanen database records only. Configure Signicat and its
 sandbox test users as described in [Signicat setup](signicat.md). Start private
