@@ -2,6 +2,7 @@ import {
   BadRequestException,
   HttpStatus,
   Injectable,
+  NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { ApplicationType } from '../../generated/prisma/enums.js';
@@ -59,6 +60,18 @@ export class RoadPermitService {
         message: 'municipalityName must be a supported municipality.',
         code: 'MUNICIPALITY_UNAVAILABLE',
       });
+    }
+    if (
+      dto.applicantId !== undefined &&
+      !(await this.roadPermitRepository.applicantExists(dto.applicantId))
+    ) {
+      throw new NotFoundException('Applicant not found.');
+    }
+    if (
+      dto.caseWorkerId !== undefined &&
+      !(await this.roadPermitRepository.caseWorkerExists(dto.caseWorkerId))
+    ) {
+      throw new NotFoundException('Caseworker not found.');
     }
     const areaData = this.areas.prepareSubmission(
       id,

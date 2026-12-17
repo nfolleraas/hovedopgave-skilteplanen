@@ -27,6 +27,32 @@ export class RoadPermitRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
+   * Checks whether a submitted applicant identifier refers to an existing record.
+   * @param uuid - The applicant identifier supplied for submission
+   * @returns Whether the applicant exists
+   */
+  async applicantExists(uuid: string): Promise<boolean> {
+    const applicant = await this.prisma.applicant.findUnique({
+      where: { uuid },
+      select: { uuid: true },
+    });
+    return applicant !== null;
+  }
+
+  /**
+   * Checks whether a submitted employee number refers to an existing caseworker.
+   * @param employeeNumber - The caseworker identifier supplied for submission
+   * @returns Whether the caseworker exists
+   */
+  async caseWorkerExists(employeeNumber: string): Promise<boolean> {
+    const caseWorker = await this.prisma.caseWorker.findUnique({
+      where: { employeeNumber },
+      select: { employeeNumber: true },
+    });
+    return caseWorker !== null;
+  }
+
+  /**
    * Creates an application before its permit, applicant, or location details exist.
    * @returns The operation result
    */
