@@ -6,7 +6,10 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import type { Principal } from '../security/authorization/authorization.types.js';
+import type {
+  MunicipalityManager,
+  Principal,
+} from '../security/authorization/authorization.types.js';
 import {
   type CaseWorkerCreator,
   type CaseWorkerDetails,
@@ -113,6 +116,15 @@ export class CaseWorkersService {
   async findAll(actorEmployeeNumber: string): Promise<CaseWorkerDetails[]> {
     const municipalityId =
       await this.resolveSuperUserMunicipality(actorEmployeeNumber);
+    return this.listByMunicipality(municipalityId);
+  }
+
+  /**
+   * Lists caseworkers for an authorized municipality.
+   * @param municipalityId - The municipality selected by an administrator or verified for a superuser.
+   * @returns The caseworkers in this municipality.
+   */
+  listByMunicipality(municipalityId: number): Promise<CaseWorkerDetails[]> {
     return this.repository.findAllByMunicipality(municipalityId);
   }
 
@@ -140,20 +152,24 @@ export class CaseWorkersService {
   }
 
   /**
-   * Validates and creates a caseworker in the superuser’s municipality.
-   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * Validates and creates a caseworker in the selected municipality.
+   * @param manager - The authenticated administrator or municipal superuser.
    * @param data - The submitted caseworker details
    * @returns The created caseworker
    */
   async create(
-    actorEmployeeNumber: string,
+    manager: MunicipalityManager,
     data: CreateCaseWorkerDto,
   ): Promise<CaseWorkerDetails> {
-    const municipalityId =
-      await this.resolveSuperUserMunicipality(actorEmployeeNumber);
+    if (typeof manager !== 'string')
+      return this.saveNewCaseWorker(manager.municipalityId, data, {
+        administratorId: manager.administratorId,
+        firstSuperUser: false,
+      });
+    const municipalityId = await this.resolveSuperUserMunicipality(manager);
 
     return this.saveNewCaseWorker(municipalityId, data, {
-      employeeNumber: actorEmployeeNumber,
+      employeeNumber: manager,
     });
   }
 
@@ -175,7 +191,7 @@ export class CaseWorkersService {
         ...data,
         isSuperUser: true,
       },
-      { administratorId },
+      { administratorId, firstSuperUser: true },
     );
   }
 
@@ -247,14 +263,14 @@ export class CaseWorkersService {
   }
 
   /**
-   * Updates a caseworker in the actor’s municipality and logs the change.
-   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * Updates a caseworker in the selected municipality and logs the change.
+   * @param manager - The authenticated administrator or municipal superuser.
    * @param employeeNumber - The selected caseworker’s employee number
    * @param data - The submitted caseworker details
    * @returns The updated caseworker
    */
   async update(
-    actorEmployeeNumber: string,
+    manager: MunicipalityManager,
     employeeNumber: string,
     data: UpdateCaseWorkerDto,
   ): Promise<CaseWorkerDetails> {
@@ -264,7 +280,7 @@ export class CaseWorkersService {
     }
 
     const result = await this.repository.update(
-      actorEmployeeNumber,
+      manager,
       employeeNumber,
       details,
     );
@@ -272,7 +288,9 @@ export class CaseWorkersService {
       if (result.changed) {
         this.logger.log({
           action: 'caseWorker.updated',
-          actorEmployeeNumber,
+          ...(typeof manager === 'string'
+            ? { actorEmployeeNumber: manager }
+            : manager),
           employeeNumber,
           timestamp: new Date().toISOString(),
         });
@@ -304,24 +322,23 @@ export class CaseWorkersService {
   }
 
   /**
-   * Deletes another caseworker in the actor’s municipality and logs the outcome.
-   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * Deletes another caseworker in the selected municipality and logs the outcome.
+   * @param manager - The authenticated administrator or municipal superuser.
    * @param employeeNumber - The selected caseworker’s employee number
    * @returns Nothing
    */
   async delete(
-    actorEmployeeNumber: string,
+    manager: MunicipalityManager,
     employeeNumber: string,
   ): Promise<void> {
     const audit = {
-      actorEmployeeNumber,
+      ...(typeof manager === 'string'
+        ? { actorEmployeeNumber: manager }
+        : manager),
       employeeNumber,
     };
     try {
-      const result = await this.repository.delete(
-        actorEmployeeNumber,
-        employeeNumber,
-      );
+      const result = await this.repository.delete(manager, employeeNumber);
       if ('releasedCases' in result) {
         this.logger.log({
           action: 'caseWorker.deleted',

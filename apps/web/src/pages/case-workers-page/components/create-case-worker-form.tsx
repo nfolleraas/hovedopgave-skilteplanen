@@ -28,6 +28,7 @@ import type {
 type Field = 'name' | 'employeeNumber' | 'email' | 'phoneNumber';
 
 interface Props {
+  administratorMunicipalityId?: number;
   onCancel: () => void;
   onSaved: (worker: CaseWorker) => void;
   worker?: CaseWorker;
@@ -69,6 +70,7 @@ function validateCaseWorker(
  * Saves a caseworker through the endpoint that matches the dialog mode.
  * @param input - The validated caseworker fields
  * @param worker - The existing worker when editing
+ * @param administratorMunicipalityId - The municipality selected for management.
  * @param firstSuperUserMunicipalityId - The municipality receiving its first superuser
  * @returns The saved caseworker
  */
@@ -76,22 +78,27 @@ async function saveCaseWorker(
   input: CaseWorkerInput,
   worker: CaseWorker | undefined,
   firstSuperUserMunicipalityId: number | undefined,
+  administratorMunicipalityId: number | undefined,
 ): Promise<CaseWorker> {
   if (worker) {
-    return updateCaseWorker(worker.employeeNumber, {
-      ...(worker.identityManaged
-        ? {}
-        : { name: input.name, email: input.email }),
-      phoneNumber: input.phoneNumber,
-      isSuperUser: input.isSuperUser,
-    });
+    return updateCaseWorker(
+      worker.employeeNumber,
+      {
+        ...(worker.identityManaged
+          ? {}
+          : { name: input.name, email: input.email }),
+        phoneNumber: input.phoneNumber,
+        isSuperUser: input.isSuperUser,
+      },
+      administratorMunicipalityId,
+    );
   }
 
   if (firstSuperUserMunicipalityId !== undefined) {
     return createFirstSuperUser(firstSuperUserMunicipalityId, input);
   }
 
-  return createCaseWorker(input);
+  return createCaseWorker(input, administratorMunicipalityId);
 }
 
 /**
@@ -114,6 +121,7 @@ function saveErrorCode(
  * @returns The caseworker form dialog
  */
 export default function CreateCaseWorkerForm({
+  administratorMunicipalityId,
   firstSuperUserMunicipalityId,
   municipalityName,
   municipalityDetails,
@@ -172,7 +180,12 @@ export default function CreateCaseWorkerForm({
     setSaving(true);
     try {
       onSaved(
-        await saveCaseWorker(input, worker, firstSuperUserMunicipalityId),
+        await saveCaseWorker(
+          input,
+          worker,
+          firstSuperUserMunicipalityId,
+          administratorMunicipalityId,
+        ),
       );
     } catch (error) {
       setFailure(saveErrorCode(error, Boolean(worker)));

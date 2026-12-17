@@ -10,6 +10,11 @@ export type Principal =
     }
   | { actor: 'ADMINISTRATOR'; subject: string };
 
+// A municipal superuser is identified by employee number. Administrators select a municipality explicitly.
+export type MunicipalityManager =
+  | string
+  | { administratorId: string; municipalityId: number };
+
 export interface RolePolicy {
   actors: JwtClaims['actor'][];
   municipalSuperuser?: boolean;

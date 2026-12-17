@@ -56,15 +56,17 @@ export function requireActors(
 }
 
 /**
- * Requires the current case worker to have municipal superuser permission.
+ * Allows administrators and verifies municipal superuser permission for case workers.
  * @param options - The verified session and cancellable navigation request.
- * @returns A promise resolving when the current case worker is a superuser.
+ * @returns A promise resolving when the session can manage the municipality.
  */
 export async function requireMunicipalSuperuser({
   context,
   request,
 }: Parameters<MiddlewareFunction>[0]): Promise<void> {
   const session = context.get(sessionContext);
+  if (session.actor === 'ADMINISTRATOR' && session.tokenUse === 'ACCESS')
+    return;
   if (session.actor !== 'CASE_WORKER' || session.tokenUse !== 'ACCESS') {
     throw replace(blockNavigation(request.url));
   }

@@ -18,6 +18,33 @@ for (const { path, heading } of [
     heading: 'Opdater kommuneoplysninger',
   },
 ]) {
+  /**
+   * Verifies administrators enter each municipality page without a worker profile.
+   * @param options - The browser fixture for the administrator.
+   * @returns A promise resolving after checking the route and profile requests.
+   */
+  test(`administrator access to ${path}`, async ({ page }) => {
+    await page.route('**/api/auth/me', (route) =>
+      route.fulfill({ json: { ...workerSession, actor: 'ADMINISTRATOR' } }),
+    );
+    let checkedWorker = false;
+    await page.route('**/api/case-workers/me', (route) => {
+      checkedWorker = true;
+      return route.fulfill({ status: 403 });
+    });
+    await page.route('**/api/municipalities/1', (route) =>
+      route.fulfill({ json: { ...municipality, id: 1 } }),
+    );
+    await page.route('**/api/municipalities/1/case-workers', (route) =>
+      route.fulfill({ json: [] }),
+    );
+    await page.goto(path);
+    await expect(
+      page.getByRole('heading', { name: heading, exact: true, level: 1 }),
+    ).toBeVisible();
+    expect(checkedWorker).toBe(false);
+  });
+
   for (const isSuperUser of [false, true]) {
     /**
      * Verifies municipal management routes require the current superuser flag.

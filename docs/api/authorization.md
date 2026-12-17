@@ -17,7 +17,11 @@ receive `401`, even if their JWT has not expired. Case-worker municipality and
 administrators. `RequireRoles({ actors: ['CASE_WORKER'], municipalSuperuser:
 true })` additionally requires the current `isSuperUser` flag. Municipal superusers manage case workers and
 municipality details within their own municipality. Administrators create
-municipalities and their first superuser. The municipality list is public.
+municipalities and their first superuser. They can also read and update any
+municipality and manage its staff through `/api/municipalities/:id/case-workers`.
+The URL determines the administrator's target municipality. Municipal superusers
+continue to use `/api/case-workers` within their own municipality. Both paths
+preserve managed identities and the last superuser. The municipality list is public.
 
 ## Reading the signed-in user's profile
 

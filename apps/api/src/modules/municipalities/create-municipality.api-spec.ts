@@ -304,6 +304,52 @@ describe('Municipality creation API' /**
     expect(audit?.details).toMatchObject({ administratorId: marker });
     expect(second.status).toBe(409);
     expect(second.body).toMatchObject({ code: 'superUserExists' });
+    const municipalityPath = `/api/municipalities/${created.body.id}`;
+    const directory = `${municipalityPath}/case-workers`;
+    await client.get(municipalityPath).expect(200);
+    await client
+      .patch(municipalityPath)
+      .send({
+        email: `updated-${marker}@example.test`,
+        expected: { email: initial.email },
+      })
+      .expect(200);
+    const list = await client.get(directory).expect(200);
+    expect(list.body).toMatchObject([
+      { employeeNumber: first.body.employeeNumber },
+    ]);
+    const worker =
+      first.body.employeeNumber === firstSuperUserNumber
+        ? secondSuperUserNumber
+        : firstSuperUserNumber;
+    await client
+      .post(directory)
+      .send({
+        ...superUser,
+        employeeNumber: worker,
+        email: `worker-${worker}@example.test`,
+      })
+      .expect(201);
+    await client
+      .delete(`${directory}/${first.body.employeeNumber}`)
+      .expect(409);
+    const promoted = await client
+      .patch(`${directory}/${worker}`)
+      .send({
+        phoneNumber: superUser.phoneNumber,
+        isSuperUser: true,
+      })
+      .expect(200);
+    expect(promoted.body.isSuperUser).toBe(true);
+    await prisma.notification.deleteMany({ where: { caseWorkerId: worker } });
+    await client.delete(`${directory}/${worker}`).expect(204);
+    const deletion = await prisma.auditLog.findFirst({
+      where: { targetEmployeeNumber: worker, action: 'caseWorker.deleted' },
+    });
+    expect(deletion?.details).toMatchObject({
+      administratorId: marker,
+      municipalityId: created.body.id,
+    });
     const publicList = await request(app.getHttpServer())
       .get('/api/municipalities')
       .expect(200);

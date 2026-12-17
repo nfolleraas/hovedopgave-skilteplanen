@@ -1,8 +1,12 @@
 import {
   Body,
   Controller,
+  Delete,
   ForbiddenException,
   Get,
+  Header,
+  HttpCode,
+  HttpStatus,
   NotFoundException,
   Param,
   ParseIntPipe,
@@ -12,7 +16,9 @@ import {
 import type { CaseWorkerDetails } from '../case-workers/case-workers.repository.js';
 import { CaseWorkersService } from '../case-workers/case-workers.service.js';
 import { CreateCaseWorkerDto } from '../case-workers/dto/create-case-worker.dto.js';
+import { UpdateCaseWorkerDto } from '../case-workers/dto/update-case-worker.dto.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
+import type { MunicipalityManager } from '../security/authorization/authorization.types.js';
 import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { Public } from '../security/decorators/public.decorator.js';
 import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
@@ -50,18 +56,68 @@ export class MunicipalitiesController {
   }
 
   /**
-   * Returns the superuser’s municipality and address for the ID in the route.
-   * Returns HTTP 404 for municipality IDs outside the superuser’s scope.
-   * @param id - The municipality identifier
-   * @returns The authorized municipality with its address
+   * Returns a municipality to an administrator or its own superuser.
+   * @param id - The requested municipality identifier.
+   * @returns The authorized municipality with its address.
    */
-  @RequireRoles({ actors: ['CASE_WORKER'], municipalSuperuser: true })
+  @RequireRoles({ actors: ['CASE_WORKER', 'ADMINISTRATOR'] })
   @Get(':id')
   findById(
     @Param('id', ParseIntPipe) id: number,
   ): Promise<MunicipalityWithAddress> {
-    this.requireOwnMunicipality(id);
+    this.requireManager(id);
     return this.municipalitiesService.findById(id);
+  }
+
+  /**
+   * Lists the selected municipality's caseworkers for an administrator.
+   * @param id - The municipality selected in the route.
+   * @returns The caseworkers belonging to that municipality.
+   */
+  @RequireRoles({ actors: ['ADMINISTRATOR'] })
+  @Header('Cache-Control', 'no-store')
+  @Get(':id/case-workers')
+  async listCaseWorkers(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<CaseWorkerDetails[]> {
+    await this.municipalitiesService.findById(id);
+    return this.caseWorkersService.listByMunicipality(id);
+  }
+
+  @RequireRoles({ actors: ['ADMINISTRATOR'] })
+  @Post(':id/case-workers')
+  createCaseWorker(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() data: CreateCaseWorkerDto,
+  ): Promise<CaseWorkerDetails> {
+    return this.caseWorkersService.create(this.requireManager(id), data);
+  }
+
+  @RequireRoles({ actors: ['ADMINISTRATOR'] })
+  @Patch(':id/case-workers/:employeeNumber')
+  updateCaseWorker(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('employeeNumber') employeeNumber: string,
+    @Body() data: UpdateCaseWorkerDto,
+  ): Promise<CaseWorkerDetails> {
+    return this.caseWorkersService.update(
+      this.requireManager(id),
+      employeeNumber,
+      data,
+    );
+  }
+
+  @RequireRoles({ actors: ['ADMINISTRATOR'] })
+  @Delete(':id/case-workers/:employeeNumber')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  deleteCaseWorker(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('employeeNumber') employeeNumber: string,
+  ): Promise<void> {
+    return this.caseWorkersService.delete(
+      this.requireManager(id),
+      employeeNumber,
+    );
   }
 
   /**
@@ -98,29 +154,30 @@ export class MunicipalitiesController {
   }
 
   /**
-   * Updates the contact details and address of the superuser’s municipality.
+   * Updates the contact details and address of an authorized municipality.
    * Returns the saved municipality details.
    * @param id - The municipality identifier
    * @param data - The submitted contact details and address
    * @returns The saved municipality with its address
    */
-  @RequireRoles({ actors: ['CASE_WORKER'], municipalSuperuser: true })
+  @RequireRoles({ actors: ['CASE_WORKER', 'ADMINISTRATOR'] })
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() data: UpdateMunicipalityDto,
   ): Promise<MunicipalityWithAddress> {
-    const employeeNumber = this.requireOwnMunicipality(id);
-    return this.municipalitiesService.update(id, data, employeeNumber);
+    return this.municipalitiesService.update(id, data, this.requireManager(id));
   }
 
   /**
-   * Limits municipality access to the signed-in superuser's municipality.
+   * Allows administrators across municipalities and superusers within their own.
    * @param id - Municipality requested by the caller.
-   * @returns The employee number for the update audit log.
+   * @returns The verified manager for this municipality.
    */
-  private requireOwnMunicipality(id: number): string {
+  private requireManager(id: number): MunicipalityManager {
     const principal = this.authorization.principal();
+    if (principal.actor === 'ADMINISTRATOR')
+      return { administratorId: principal.subject, municipalityId: id };
     if (principal.actor !== 'CASE_WORKER' || !principal.isSuperUser)
       throw new ForbiddenException();
     if (principal.municipalityId !== id)

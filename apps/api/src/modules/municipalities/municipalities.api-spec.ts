@@ -162,6 +162,7 @@ function describeMunicipalitiesApi(): void {
     client.set('Cookie', `sk_access=${token}`);
     await client.post('/api/municipalities').send(initial).expect(403);
     await client.post(`${path}/first-superuser`).send({}).expect(403);
+    await client.get(`${path}/case-workers`).expect(403);
 
     const updated = {
       email: `updated-${marker}@example.test`,

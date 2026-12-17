@@ -77,19 +77,28 @@ export const routes = [
       },
       {
         path: routePaths.caseWorkerList,
-        middleware: [requireActors(['CASE_WORKER']), requireMunicipalSuperuser],
+        middleware: [
+          requireActors(['CASE_WORKER', 'ADMINISTRATOR']),
+          requireMunicipalSuperuser,
+        ],
         Component: CaseWorkersPage,
         loader: sessionLoader,
       },
       {
         path: routePaths.caseworkerMunicipality,
-        middleware: [requireActors(['CASE_WORKER']), requireMunicipalSuperuser],
+        middleware: [
+          requireActors(['CASE_WORKER', 'ADMINISTRATOR']),
+          requireMunicipalSuperuser,
+        ],
         Component: CaseworkerMunicipalityPage,
         loader: sessionLoader,
       },
       {
         path: routePaths.updateMunicipality,
-        middleware: [requireActors(['CASE_WORKER']), requireMunicipalSuperuser],
+        middleware: [
+          requireActors(['CASE_WORKER', 'ADMINISTRATOR']),
+          requireMunicipalSuperuser,
+        ],
         Component: CaseworkerMunicipalityPage,
         loader: sessionLoader,
       },

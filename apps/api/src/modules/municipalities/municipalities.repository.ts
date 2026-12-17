@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { MunicipalityManager } from '../security/authorization/authorization.types.js';
 import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import type { MunicipalityAddressDto } from './dto/municipality-address.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
@@ -203,13 +204,13 @@ export class MunicipalitiesRepository {
    * returned field names describe the saved update.
    * @param id - The municipality identifier
    * @param data - The submitted changes
-   * @param employeeNumber - The acting caseworker’s employee number
+   * @param manager - The authenticated administrator or municipal superuser.
    * @returns The updated municipality and the changed field names
    */
   update(
     id: number,
     data: UpdateMunicipalityDto,
-    employeeNumber: string,
+    manager: MunicipalityManager,
   ): Promise<MunicipalityUpdateResult> {
     return this.prisma.$transaction(
       /**
@@ -222,17 +223,27 @@ export class MunicipalitiesRepository {
         // Match the lock order used when changing caseworker roles.
         await tx.$executeRaw`SELECT id FROM "Municipality"
           WHERE id = ${id} FOR NO KEY UPDATE`;
-        const [actor] = await tx.$queryRaw<
-          { isSuperUser: boolean; municipalityId: number }[]
-        >`SELECT "isSuperUser", "municipalityId" FROM "CaseWorker"
-          WHERE "employeeNumber" = ${employeeNumber} FOR SHARE`;
-        if (!actor?.isSuperUser) {
-          throw new ForbiddenException('Superuser access is required');
+        if (typeof manager !== 'string') {
+          if (
+            manager.municipalityId !== id ||
+            !(await tx.administrator.findUnique({
+              where: { uuid: manager.administratorId },
+              select: { uuid: true },
+            }))
+          )
+            throw new ForbiddenException();
+        } else {
+          const [actor] = await tx.$queryRaw<
+            { isSuperUser: boolean; municipalityId: number }[]
+          >`SELECT "isSuperUser", "municipalityId" FROM "CaseWorker"
+          WHERE "employeeNumber" = ${manager} FOR SHARE`;
+          if (!actor?.isSuperUser) {
+            throw new ForbiddenException('Superuser access is required');
+          }
+          if (actor.municipalityId !== id) {
+            throw new NotFoundException('Kommunen blev ikke fundet');
+          }
         }
-        if (actor.municipalityId !== id) {
-          throw new NotFoundException('Kommunen blev ikke fundet');
-        }
-
         const current = await tx.municipality.findUnique({
           where: { id },
           include: { address: true },
