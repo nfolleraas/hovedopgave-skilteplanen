@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test } from 'vitest';
+import { getActors } from '../../../../api/actors.api.js';
 import {
   buildActor,
   buildContactPerson,
@@ -11,6 +12,7 @@ import type { ContactPersonApplication } from '../../../../types/contact-person.
 import { ActorRole } from '../../../actors-page/actor.types.js';
 import { useApplicationActors } from '../../../actors-page/use-application-actors.js';
 import { ContactPersonsPage } from '../../create-road-permit/pages/ContactPersonsPage.js';
+import type { ApplicationActorDraft } from '../../create-road-permit/RoadPermitApplication.types.js';
 import { useContactPersons } from '../../create-road-permit/useContactPersons.js';
 
 const contractor = buildActor('actor-1', {
@@ -30,20 +32,21 @@ afterEach(() => {
 });
 
 /**
- * Renders the road-permit actor step for the test application.
- * @returns The contact persons page for APP-1
+ * Exercises the API-backed contact editor with explicitly seeded actors.
+ * @param props - The actor drafts supplied by the test fixture
+ * @returns The API-backed contact editor
  */
-function ContactsForApp1() {
-  const actorContext = useApplicationActors('APP-1');
+function ContactsForApp1({
+  initial = [],
+}: {
+  initial?: ApplicationActorDraft[];
+}) {
+  const actorContext = useApplicationActors(initial);
   const contacts = useContactPersons('APP-1', actorContext);
   return (
     <ContactPersonsPage
       actorContext={actorContext}
-      applicationType={
-        contacts.load.status === 'ready'
-          ? contacts.load.application.type
-          : 'ExcavationPermit'
-      }
+      applicationType="ExcavationPermit"
       contacts={contacts}
     />
   );
@@ -58,7 +61,13 @@ async function waitForLoad() {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/** Opens the contacts step of APP-1 with the fake API. */
+/**
+ * Opens the API-backed contact editor with seeded actors and contact responses.
+ * @param setup - Configures the fake API fixture
+ * @param application - Overrides the fixture application
+ * @param options - Controls whether actor sections start expanded
+ * @returns The user interaction helper and installed fake API
+ */
 async function renderStep(
   setup: (api: FakeContactPersonsApi) => void = () => {},
   application?: ContactPersonApplication,
@@ -67,7 +76,8 @@ async function renderStep(
   api = new FakeContactPersonsApi(application).install();
   setup(api);
   const user = userEvent.setup();
-  renderWithProviders(<ContactsForApp1 />);
+  const initial = await getActors(undefined, 'APP-1');
+  renderWithProviders(<ContactsForApp1 initial={initial} />);
   await waitForLoad();
   if (expand) await expandActors(user);
   return { user, api };

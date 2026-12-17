@@ -145,6 +145,62 @@ test('saves and reopens a draft after retrying failed requests on mobile', async
   ).toBeChecked();
 });
 
+test('saves and restores unfinished areas without separate area requests', /**
+ * Checks real-browser draft restoration without loading or persisting areas separately.
+ * @param options - The browser page and API client for persisted-state checks
+ * @returns A promise that resolves after verifying saved input across a reload
+ */ async ({ page, request }): Promise<void> => {
+  await mockMapServices(page);
+  const areaRequests: string[] = [];
+  page.on(
+    'request',
+    /**
+     * Tracks area requests issued by the browser during the draft lifecycle.
+     * @param pending - The request sent by the application
+     * @returns Nothing after recording an area request
+     */ (pending): void => {
+      if (new URL(pending.url()).pathname === '/api/areas') {
+        areaRequests.push(pending.method());
+      }
+    },
+  );
+  const caseNumber = await startDraft(page);
+  await page
+    .getByRole('button', { name: 'Usage details', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: '+ Add road manually', exact: true })
+    .click();
+  await page.getByLabel(/^street name/i).fill('Unfinished road');
+  await page.getByLabel(/^length/i).fill('1,');
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/road-permit/${caseNumber}`) &&
+      response.request().method() === 'PATCH',
+  );
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  expect((await saved).status()).toBe(200);
+  const snapshot = await (
+    await request.get(`/api/road-permit/${caseNumber}`)
+  ).json();
+  expect(snapshot.roadPermitDraft.areaDraft.draft).toMatchObject({
+    roadName: 'Unfinished road',
+    lengthInMeters: '1,',
+  });
+  expect(snapshot.roadPermitDraft.areas).toEqual([]);
+  const stored = await (
+    await request.get(`/api/areas?applicationId=${caseNumber}`)
+  ).json();
+  expect(stored.areas).toEqual([]);
+  await page.reload();
+  await page
+    .getByRole('button', { name: 'Usage details', exact: true })
+    .click();
+  await expect(page.getByLabel(/^street name/i)).toHaveValue('Unfinished road');
+  await expect(page.getByLabel(/^length/i)).toHaveValue('1,');
+  expect(areaRequests).toEqual([]);
+});
+
 test('validates, reviews and submits a road permit against its existing draft', async ({
   page,
   request,
@@ -241,11 +297,17 @@ test('validates, reviews and submits a road permit against its existing draft', 
       }),
   );
   await page.getByRole('button', { name: 'Create actor', exact: true }).click();
+  await page.route('https://apicvr.dk/api/v1/12345678', (route) =>
+    route.fulfill({ json: { vat: '12345678', name: 'Test Contact' } }),
+  );
   const actorEditor = page.getByRole('dialog', { name: 'Opret aktør' });
   await actorEditor
     .getByRole('combobox', { name: 'Role', exact: false })
     .click();
-  await page.getByRole('option', { name: 'Private', exact: true }).click();
+  await page.getByRole('option', { name: 'Contractor', exact: true }).click();
+  await actorEditor
+    .getByRole('textbox', { name: 'CVR number', exact: false })
+    .fill('12345678');
   await actorEditor.getByLabel(/^Navn\b/).fill('Test Contact');
   await actorEditor
     .getByLabel('Telefonnummer', { exact: false })
@@ -266,11 +328,7 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await expect(
     page.getByRole('button', { name: 'Test Contact', exact: true }),
   ).toBeVisible();
-  // A contact person belongs to an actor; the actor's card starts collapsed.
-  await page.getByRole('button', { name: 'Test Contact', exact: true }).click();
-  await page
-    .getByRole('button', { name: 'Create contact at Test Contact' })
-    .click();
+  // Non-private actors open their contact form immediately after creation.
   await page.getByLabel(/^name\b/i).fill('Site Contact');
   await page.getByLabel('Phone number').fill('87654321');
   await page.getByLabel(/^email\b/i).fill('site@example.com');
@@ -363,6 +421,15 @@ test('validates, reviews and submits a road permit against its existing draft', 
   expect(snapshots[1]).toMatchObject({
     actors: [expect.objectContaining({ name: 'Test Contact' })],
     documents: [expect.objectContaining({ uuid: signPlanDocumentId })],
+    areas: [
+      expect.objectContaining({
+        roadName: 'Parkvej',
+        roadSection: 'Pavement',
+        roadSide: 'Right',
+        lengthInMeters: 18,
+        widthInMeters: 0.6,
+      }),
+    ],
   });
 });
 

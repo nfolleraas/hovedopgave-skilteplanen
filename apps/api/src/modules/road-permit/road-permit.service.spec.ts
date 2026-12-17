@@ -2,15 +2,16 @@ import { Test } from '@nestjs/testing';
 import { vi } from 'vitest';
 import { roadPermitSubmission as application } from '../../../test/fixtures/road-permit.js';
 import {
+  ActorRole,
   ApplicationType,
   MaterialType,
   TrafficChange,
   Usage,
 } from '../../generated/prisma/enums.js';
 import { ActorsService } from '../actors/actors.service.js';
+import { AreasService } from '../areas/areas.service.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
-import { developmentApplicantId } from './development-applicant.js';
 import { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
 import { RoadPermitService } from './road-permit.service.js';
@@ -29,12 +30,17 @@ describe('RoadPermitService', () => {
 
   beforeEach(async () => {
     vi.resetAllMocks();
-    vi.stubEnv('NODE_ENV', 'development');
-    vi.stubEnv('DEV_PROFILE_APPLICANT_ID', undefined);
     municipalities.exists.mockResolvedValue(true);
     const module = await Test.createTestingModule({
       providers: [
         RoadPermitService,
+        {
+          provide: AreasService,
+          useValue: {
+            prepareSubmission: vi.fn().mockReturnValue([]),
+            createForSubmission: vi.fn(),
+          },
+        },
         { provide: ActorsService, useValue: { createForSubmission: vi.fn() } },
         {
           provide: DocumentsService,
@@ -48,10 +54,6 @@ describe('RoadPermitService', () => {
     service = module.get(RoadPermitService);
   });
 
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it('creates a blank draft without mapping form fields', async () => {
     const draft = { caseNumber: 'permit-1', status: 'Draft' };
     repository.create.mockResolvedValue(draft);
@@ -59,7 +61,39 @@ describe('RoadPermitService', () => {
     expect(repository.create).toHaveBeenCalledExactlyOnceWith();
   });
 
-  it('maps a completed road permit and submits the existing case number', async () => {
+  it('rejects a business actor without a contact before submission writes', /**
+   * Checks that missing contacts fail before entering the submission transaction.
+   * @returns A promise that resolves after verifying no persistence was requested
+   */ async (): Promise<void> => {
+    await expect(
+      service.submit('permit-1', {
+        ...application,
+        actors: [
+          {
+            uuid: 'local-actor',
+            role: ActorRole.Contractor,
+            name: 'Contractor',
+            email: 'contractor@example.com',
+            phoneNumber: '12345678',
+            cvrNumber: '12345678',
+            address: {
+              street: 'Testvej',
+              houseNumber: '1',
+              postalCode: '5000',
+              city: 'Odense',
+            },
+          },
+        ],
+      }),
+    ).rejects.toThrow('A contact person is required for non-private actors.');
+    expect(repository.submit).not.toHaveBeenCalled();
+    expect(municipalities.exists).not.toHaveBeenCalled();
+  });
+
+  it('maps a completed road permit and submits the existing case number', /**
+   * Checks permit mapping without inventing an applicant relation.
+   * @returns A promise that resolves after checking the submission data
+   */ async (): Promise<void> => {
     const result = { caseNumber: 'permit-1' };
     repository.submit.mockResolvedValue(result);
 
@@ -71,9 +105,6 @@ describe('RoadPermitService', () => {
         type: ApplicationType.RoadUsePermit,
         trafficChanges: [],
         accessWays: null,
-        applicant: {
-          connect: { uuid: developmentApplicantId, isActive: true },
-        },
         roadUsePermit: {
           create: expect.objectContaining({
             isEvent: false,
@@ -94,8 +125,9 @@ describe('RoadPermitService', () => {
       }),
       expect.any(Function),
     );
-    // The areas are saved on the draft before submission, not from the form.
+    // Areas are created by the area module through the shared transaction callback.
     expect(repository.submit.mock.calls[0][1]).not.toHaveProperty('areas');
+    expect(repository.submit.mock.calls[0][1]).not.toHaveProperty('applicant');
   });
 
   it.each([
@@ -165,11 +197,14 @@ describe('RoadPermitService', () => {
     },
   );
 
-  it('maps an event permit using the configured development applicant', async () => {
+  it('maps an event permit using the explicitly supplied applicant', /**
+   * Checks that an explicit applicant ID becomes the event permit relation.
+   * @returns A promise that resolves after checking the applicant mapping
+   */ async (): Promise<void> => {
     const uuid = 'fb2e0cd3-a79b-45ed-a6fa-19f82ad03dcf';
-    vi.stubEnv('DEV_PROFILE_APPLICANT_ID', uuid);
     const eventApplication = {
       ...application,
+      applicantId: uuid,
       usageDetails: { ...application.usageDetails, usage: 'Arrangement' },
     };
     await service.submit('permit-1', eventApplication);
@@ -178,7 +213,7 @@ describe('RoadPermitService', () => {
       'permit-1',
       expect.objectContaining({
         type: ApplicationType.RoadUsePermitEvent,
-        applicant: { connect: { uuid, isActive: true } },
+        applicant: { connect: { uuid } },
         roadUsePermit: {
           create: expect.objectContaining({
             isEvent: true,

@@ -1,6 +1,9 @@
+import type { AreaEditorDraftDto } from '../../areas/dto/area-draft.dto.js';
 import type { CreateRoadPermitDto } from './create-road-permit.dto.js';
 
 export class UpdateRoadPermitDto {
+  areas?: CreateRoadPermitDto['areas'];
+  areaDraft?: AreaEditorDraftDto;
   actors?: CreateRoadPermitDto['actors'];
   documents?: CreateRoadPermitDto['documents'];
   applicant?: Partial<CreateRoadPermitDto['applicant']>;

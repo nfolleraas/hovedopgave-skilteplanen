@@ -78,6 +78,12 @@ async function fillActorDetails(
   await lookup;
 }
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/actors?*', (route) =>
+    route.fulfill({ json: [actor] }),
+  );
+});
+
 test('navigation opens actors and expands their details', async ({ page }) => {
   await startApplication(page);
   const toggle = page.getByRole('button', { name: actor.name, exact: true });
@@ -113,6 +119,7 @@ test('empty list allows creation, validates input, and cancels within the actor 
 test('creates an actor for the current application without leaving its step', async ({
   page,
 }) => {
+  await routeAddressLookup(page);
   await routeAddressLookup(page);
   await startApplication(page, []);
   const applicationURL = page.url();

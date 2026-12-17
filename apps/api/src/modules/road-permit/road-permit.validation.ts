@@ -1,6 +1,10 @@
 import { BadRequestException, HttpStatus } from '@nestjs/common';
 import { TrafficCalmingMeasureType } from '../../generated/prisma/enums.js';
 import { validateActorDrafts } from '../actors/actor-draft.validation.js';
+import {
+  validateAreaDrafts,
+  validateAreaEditorDraft,
+} from '../areas/area-draft.validation.js';
 import { validateDraftDocuments } from '../documents/document-uploads.validation.js';
 import type { CreateRoadPermitDto } from './dto/create-road-permit.dto.js';
 import type { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
@@ -142,6 +146,8 @@ const roadMarking = {
 
 const draftShape = object(
   {
+    areas: validateAreaDrafts,
+    areaDraft: validateAreaEditorDraft,
     actors: (value) => validateActorDrafts(value, false),
     documents: validateDraftDocuments,
     applicant: object(
@@ -331,6 +337,7 @@ export function parseRoadPermitSubmission(
 ): CreateRoadPermitDto & { municipalityName: string } {
   submissionShape(value, '');
   const extra = value as CreateRoadPermitDto;
+  validateAreaDrafts(extra.areas ?? []);
   validateActorDrafts(extra.actors ?? [], true);
   validateDraftDocuments(extra.documents ?? []);
   for (const field of ['applicantId', 'caseWorkerId'] as const) {

@@ -1,7 +1,6 @@
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createArea } from '../../../api/areas.api.js';
 import { getApiErrorCode } from '../../../api/client.api.js';
 import {
   DataforsyningenMap,
@@ -10,6 +9,7 @@ import {
 import type {
   Area,
   AreaApplication,
+  AreaCreateInput,
   RoadSearchResult,
 } from '../../../types/area.types.js';
 import type { UsageDetails } from '../../application-page/create-road-permit/formTypes';
@@ -19,6 +19,7 @@ import { RoadAreaDialog, type RoadAreaValues } from './road-area-dialog.js';
 import { RoadSearch } from './road-search.js';
 
 interface MapStepProps {
+  createArea: (input: AreaCreateInput) => Area;
   application: AreaApplication;
   usageDetails: UsageDetails;
   /** Called after a road is saved as an area, with the usage details. */
@@ -35,6 +36,7 @@ interface MapStepProps {
  * @returns The rendered section
  */
 export function MapStep({
+  createArea,
   application,
   usageDetails,
   onAreaCreated,
@@ -50,6 +52,7 @@ export function MapStep({
 
   /**
    * Saves the road as an area and hands the usage details to the form.
+   * @param options - Road ownership and usage values selected in the dialog
    * @returns An error message, or null when the area was created
    */
   async function saveRoad({
@@ -58,7 +61,7 @@ export function MapStep({
   }: RoadAreaValues): Promise<string | null> {
     if (!roadOwnership) return t('mapStep.ownershipRequired');
     try {
-      const area = await createArea(application.caseNumber, {
+      const area = createArea({
         roadName: details.road,
         roadOwnership,
         postalCode: details.postalCode,
@@ -77,7 +80,11 @@ export function MapStep({
     }
   }
 
-  /** Opens the dialog for a road, prefilled with the usage details. */
+  /**
+   * Opens the dialog for a road, prefilled with the usage details.
+   * @param props - Map dialog controls and the suggested location
+   * @returns The road area dialog
+   */
   function renderRoadDialog({
     container,
     suggestedLocation,

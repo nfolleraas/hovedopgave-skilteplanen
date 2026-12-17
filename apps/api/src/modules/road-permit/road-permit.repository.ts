@@ -1,10 +1,7 @@
 import {
-  BadRequestException,
   ConflictException,
-  HttpStatus,
   Injectable,
   NotFoundException,
-  UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { ApplicationType, Status } from '../../generated/prisma/enums.js';
@@ -68,28 +65,6 @@ export class RoadPermitRepository {
           'The application is no longer an editable draft.',
         );
       }
-      // The areas are saved on the draft before submission (UC-034).
-      if (!(await prisma.area.count({ where: { applicationId: id } }))) {
-        throw new UnprocessableEntityException({
-          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-          error: 'Unprocessable Entity',
-          message: 'The application must have at least one area.',
-          code: 'AREAS_REQUIRED',
-        });
-      }
-      // Contact persons are saved separately, through /api/contact-persons.
-      const contactPersons = await prisma.contactPerson.count({
-        where: { applicationId: id },
-      });
-      if (!contactPersons) {
-        throw new BadRequestException({
-          statusCode: HttpStatus.BAD_REQUEST,
-          error: 'Bad Request',
-          message: 'The application must have at least one contact person.',
-          code: 'CONTACT_PERSON_REQUIRED',
-        });
-      }
-
       await writeRelated?.(prisma);
       const { roadUsePermit, ...applicationData } = data;
       const application = await prisma.application.update({

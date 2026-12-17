@@ -48,7 +48,7 @@ import type {
   RoadPermitDraft,
   RoadPermitDraftSnapshot,
 } from './RoadPermitApplication.types';
-import { useContactPersons } from './useContactPersons';
+import { useDraftContactPersons } from './useDraftContactPersons';
 import { exampleApplicant, useRoadPermitWrites } from './useRoadPermitWrites';
 import { useUnsavedDraftNavigation } from './useUnsavedDraftNavigation';
 import {
@@ -227,8 +227,11 @@ function RoadPermitForm({
     ...draft.usageDetails,
   });
   const actorContext = useApplicationActors(draft.actors);
-  // Contact persons are saved one by one through their own API.
-  const contacts = useContactPersons(caseNumber, actorContext);
+  const contacts = useDraftContactPersons(
+    caseNumber,
+    applicationType,
+    actorContext,
+  );
   const [roadMarking, setRoadMarking] = useState<RoadMarkingDetails>({
     trafficChanges: [],
     accessWays: '',
@@ -237,11 +240,20 @@ function RoadPermitForm({
   });
   const documentsState = useDraftDocuments(draft.documents);
 
-  const areas = useApplicationAreas(caseNumber);
+  const areas = useApplicationAreas(
+    caseNumber,
+    applicationType,
+    draft.areaDraft,
+    draft.areas,
+  );
 
   const [applicant] = useState({ ...exampleApplicant, ...draft.applicant });
   const [confirmed, setConfirmed] = useState(draft.confirmed ?? false);
   const currentDraft: RoadPermitDraft = {
+    areas: areas.state.entries.flatMap((entry) =>
+      entry.saved ? [entry.saved] : [],
+    ),
+    areaDraft: areas.state,
     actors: actorContext.actors.map((actor) => ({
       uuid: actor.uuid,
       role: actor.role,

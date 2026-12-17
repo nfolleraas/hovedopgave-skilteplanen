@@ -1,4 +1,6 @@
+import type { Area } from '../../../types/area.types';
 import type { ActorSubmission } from '../../actors-page/actor.types';
+import type { AreaEditState } from '../../areas-page/area-edit-state';
 import type { Document } from '../../documents-page/document.types';
 
 import type {
@@ -13,6 +15,7 @@ import type {
 export type ApplicationActorDraft = ActorSubmission & { uuid: string };
 
 export type RoadPermitApplication = {
+  areas?: Area[];
   actors?: ApplicationActorDraft[];
   documents?: Document[];
   applicantId?: string;
@@ -32,6 +35,8 @@ export type RoadPermitDraft = Pick<
   'title' | 'municipalityName' | 'materials' | 'usageDetails' | 'roadMarking'
 > & {
   materialDraft: MaterialDraft;
+  areas?: Area[];
+  areaDraft?: AreaEditState;
   actors?: ApplicationActorDraft[];
   documents?: Document[];
   applicant?: CompanyInformation;
@@ -41,6 +46,8 @@ export type RoadPermitDraft = Pick<
 };
 
 export type RoadPermitDraftSnapshot = Partial<{
+  areas: Area[];
+  areaDraft: AreaEditState;
   actors: ApplicationActorDraft[];
   documents: Document[];
   applicant: Partial<CompanyInformation>;

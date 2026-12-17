@@ -4,10 +4,11 @@ import {
   Injectable,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import type { ApplicationType } from '../../generated/prisma/enums.js';
 import { ActorsService } from '../actors/actors.service.js';
+import { AreasService } from '../areas/areas.service.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
-import { developmentApplicantId } from './development-applicant.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
 import {
@@ -21,20 +22,16 @@ export class RoadPermitService {
    * Initializes the module dependencies.
    * @param roadPermitRepository - road permit repository
    * @param municipalities - municipalities
+   * @param areas - The area lifecycle service
    * @param actors - actors
    * @param documents - The document lifecycle service
    * @returns The initialized class instance
-   */
-  /**
-   * Connects road-permit persistence and municipality lookup.
-   * @param roadPermitRepository - The road-permit data repository
-   * @param municipalities - The municipality lookup service
-   * @returns Nothing
    */
   constructor(
     private readonly roadPermitRepository: RoadPermitRepository,
     private readonly municipalities: MunicipalitiesService,
     private readonly actors: ActorsService,
+    private readonly areas: AreasService,
     private readonly documents: DocumentsService,
   ) {}
 
@@ -63,15 +60,15 @@ export class RoadPermitService {
         code: 'MUNICIPALITY_UNAVAILABLE',
       });
     }
-    // Use the signed-in applicant here once login is available.
-    if (process.env.NODE_ENV === 'development') {
-      const uuid =
-        process.env.DEV_PROFILE_APPLICANT_ID?.trim() || developmentApplicantId;
-      data.applicant = { connect: { uuid, isActive: true } };
-    }
+    const areaData = this.areas.prepareSubmission(
+      id,
+      data.type as ApplicationType,
+      dto.areas ?? [],
+    );
     return this.roadPermitRepository.submit(id, data, async (transaction) => {
       await this.documents.attach(transaction, id, dto.documents ?? []);
       await this.actors.createForSubmission(transaction, id, dto.actors ?? []);
+      await this.areas.createForSubmission(transaction, areaData);
     });
   }
 
