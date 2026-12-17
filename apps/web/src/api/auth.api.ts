@@ -37,6 +37,9 @@ export async function getSession(
     }
     const { subject, actor, tokenUse } = session;
     if (tokenUse === 'ACCESS') return { subject, actor, tokenUse };
+    if (actor !== 'APPLICANT') {
+      throw new Error('Invalid actor in onboarding session.');
+    }
 
     const applicantType =
       'applicantType' in session ? session.applicantType : undefined;
