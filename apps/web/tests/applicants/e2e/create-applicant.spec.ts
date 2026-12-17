@@ -1,4 +1,20 @@
-import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { expect, type Page, test } from '@playwright/test';
+
+/**
+ * Opens registration with a matching pending MitID session.
+ * @param page - The isolated browser page.
+ * @param route - The registration form path.
+ * @returns A promise that resolves after navigation.
+ */
+async function openRegistration(page: Page, route: string): Promise<void> {
+  const type = route === '/opret-privat' ? 'Private' : 'Business';
+  const state = JSON.parse(
+    await readFile(`${process.env.PLAYWRIGHT_SESSION_DIR}/${type}`, 'utf8'),
+  );
+  await page.context().addCookies(state.cookies);
+  await page.goto(route);
+}
 
 const address = 'Vestergade 1, 8000 Aarhus C';
 
@@ -60,7 +76,7 @@ for (const { route, applicantType, heading } of [
   test(`creates a ${applicantType} applicant from the browser`, async ({
     page,
   }) => {
-    await page.goto(route);
+    await openRegistration(page, route);
     await expect(
       page.getByRole('heading', { level: 1, name: heading }),
     ).toBeVisible();
@@ -125,7 +141,7 @@ test('shows specific messages when no address matches or saving fails', async ({
     }),
   );
 
-  await page.goto('/opret-privat');
+  await openRegistration(page, '/opret-privat');
   const addressField = page.getByRole('combobox', { name: 'Adresse' });
   await addressField.fill('Xyzqvej');
   await expect(addressField).toHaveAccessibleDescription(
@@ -154,7 +170,7 @@ test('shows specific messages when no address matches or saving fails', async ({
 test('shows validation errors beside the applicant fields', async ({
   page,
 }) => {
-  await page.goto('/opret-erhverv');
+  await openRegistration(page, '/opret-erhverv');
   await page.getByRole('button', { name: 'Gem ansøger' }).click();
 
   for (const [label, message] of [
@@ -176,7 +192,7 @@ test('shows validation errors beside the applicant fields', async ({
 test('shows a focus ring when entering applicant details by keyboard', async ({
   page,
 }) => {
-  await page.goto('/opret-privat');
+  await openRegistration(page, '/opret-privat');
   await page.getByRole('textbox', { name: 'Navn', exact: true }).focus();
   await page.keyboard.press('Tab');
 
@@ -194,7 +210,7 @@ test('shows English registration fields and validation messages', async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
-  await page.goto('/opret-erhverv');
+  await openRegistration(page, '/opret-erhverv');
 
   await expect(
     page.getByRole('heading', { name: 'Register as a business applicant' }),

@@ -4,8 +4,7 @@ import {
   Injectable,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
-import { developmentApplicantId } from './development-applicant.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
 import {
@@ -16,31 +15,54 @@ import {
 @Injectable()
 export class RoadPermitService {
   /**
-   * Connects road-permit persistence and municipality lookup.
-   * @param roadPermitRepository - The road-permit data repository
-   * @param municipalities - The municipality lookup service
-   * @returns Nothing
+   * Creates the service for authorized draft operations.
+   * @param roadPermitRepository - The repository for scoped application writes.
+   * @param authorization - The current request's ownership and municipality checks.
+   * @returns The road-permit service.
    */
   constructor(
     private readonly roadPermitRepository: RoadPermitRepository,
-    private readonly municipalities: MunicipalitiesService,
+    private readonly authorization: AuthorizationService,
   ) {}
 
-  /** Starts a blank road-permit application. */
-  create() {
-    return this.roadPermitRepository.create();
+  /**
+   * Lists active applicants for the administrator's draft dialog.
+   * @returns The available applicant choices.
+   */
+  listApplicants() {
+    return this.roadPermitRepository.listApplicants();
   }
 
   /**
-   * Validates and submits an existing road permit draft.
-   * @param id - Case number of the draft
-   * @param input - Submitted road permit form
-   * @returns The submitted case number and status
+   * Starts a draft for the signed-in applicant or an administrator's selection.
+   * @param applicantId - The applicant selected by an administrator.
+   * @returns The created draft identifier and status.
+   */
+  create(applicantId?: unknown) {
+    if (this.authorization.principal().actor === 'ADMINISTRATOR') {
+      if (typeof applicantId !== 'string' || !applicantId.trim())
+        throw new BadRequestException('Select an applicant.');
+      return this.roadPermitRepository.create(applicantId);
+    }
+    if (applicantId !== undefined)
+      throw new BadRequestException(
+        'Only administrators can select an applicant.',
+      );
+    return this.roadPermitRepository.create(this.authorization.applicantId());
+  }
+
+  /**
+   * Submits an accessible draft linked to the selected supported municipality.
+   * @param id - The draft case number.
+   * @param input - The untrusted submitted form values.
+   * @returns The submitted application identifier and status.
    */
   async submit(id: string, input: unknown) {
     const dto = parseRoadPermitSubmission(input);
-    const data = mapCreateRoadPermit(dto);
-    if (!(await this.municipalities.exists(dto.municipalityName))) {
+    const municipalityId = await this.authorization.municipalityId(
+      dto.municipalityName,
+    );
+    if (municipalityId === null) {
       throw new BadRequestException({
         statusCode: HttpStatus.BAD_REQUEST,
         error: 'Bad Request',
@@ -48,23 +70,34 @@ export class RoadPermitService {
         code: 'MUNICIPALITY_UNAVAILABLE',
       });
     }
-    // Use the signed-in applicant here once login is available.
-    if (process.env.NODE_ENV === 'development') {
-      const uuid =
-        process.env.DEV_PROFILE_APPLICANT_ID?.trim() || developmentApplicantId;
-      data.applicant = { connect: { uuid, isActive: true } };
-    }
-    return this.roadPermitRepository.submit(id, data);
+    const data = mapCreateRoadPermit(dto, municipalityId);
+    return this.roadPermitRepository.submit(
+      id,
+      data,
+      this.authorization.applicationScope(),
+    );
   }
 
-  /** Returns the summaries of applications in Draft status. */
+  /**
+   * Lists all drafts for administrators and owned drafts for applicants.
+   * @returns The accessible draft summaries.
+   */
   findAll() {
-    return this.roadPermitRepository.findAll();
+    return this.roadPermitRepository.findAll(
+      this.authorization.applicationScope(),
+    );
   }
 
-  /** Loads the saved form values for the given draft case number. */
+  /**
+   * Loads and validates an accessible draft snapshot.
+   * @param id - The draft case number.
+   * @returns The accessible draft and its parsed form values.
+   */
   async findOne(id: string) {
-    const draft = await this.roadPermitRepository.findOne(id);
+    const draft = await this.roadPermitRepository.findOne(
+      id,
+      this.authorization.applicationScope(),
+    );
     try {
       return {
         ...draft,
@@ -79,12 +112,25 @@ export class RoadPermitService {
     }
   }
 
-  /** Saves an unfinished form without applying submission validation. */
+  /**
+   * Saves unfinished values within the current user's draft scope.
+   * @param id - The draft case number.
+   * @param input - The untrusted unfinished form values.
+   * @returns The saved draft identifier and status.
+   */
   update(id: string, input: unknown) {
-    return this.roadPermitRepository.update(id, parseRoadPermitDraft(input));
+    return this.roadPermitRepository.update(
+      id,
+      parseRoadPermitDraft(input),
+      this.authorization.applicationScope(),
+    );
   }
 
-  /** Passes the numeric permit ID to the repository for removal. */
+  /**
+   * Passes the numeric permit ID to the repository for removal.
+   * @param id - The permit identifier.
+   * @returns The repository removal result.
+   */
   remove(id: number) {
     return this.roadPermitRepository.remove(id);
   }

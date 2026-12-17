@@ -1,5 +1,9 @@
 import { Test } from '@nestjs/testing';
 import { vi } from 'vitest';
+import {
+  applicationScope,
+  createAuthorizationMock,
+} from '../../../test/fixtures/authorization.js';
 import { roadPermitSubmission as application } from '../../../test/fixtures/road-permit.js';
 import {
   ApplicationType,
@@ -7,14 +11,12 @@ import {
   TrafficChange,
   Usage,
 } from '../../generated/prisma/enums.js';
-import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
-import { developmentApplicantId } from './development-applicant.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
 import { RoadPermitService } from './road-permit.service.js';
 
 describe('RoadPermitService', () => {
-  const municipalities = { exists: vi.fn() };
   const repository = {
     create: vi.fn(),
     submit: vi.fn(),
@@ -24,32 +26,43 @@ describe('RoadPermitService', () => {
     remove: vi.fn(),
   };
   let service: RoadPermitService;
+  let authorization: ReturnType<typeof createAuthorizationMock>;
 
   beforeEach(async () => {
     vi.resetAllMocks();
-    vi.stubEnv('NODE_ENV', 'development');
-    vi.stubEnv('DEV_PROFILE_APPLICANT_ID', undefined);
-    municipalities.exists.mockResolvedValue(true);
+    authorization = createAuthorizationMock();
     const module = await Test.createTestingModule({
       providers: [
+        { provide: AuthorizationService, useValue: authorization },
         RoadPermitService,
         { provide: RoadPermitRepository, useValue: repository },
-        { provide: MunicipalitiesService, useValue: municipalities },
       ],
     }).compile();
 
     service = module.get(RoadPermitService);
   });
 
-  afterEach(() => {
-    vi.unstubAllEnvs();
+  /**
+   * Verifies that only administrators can choose an applicant.
+   * @returns Nothing after checking the repository calls.
+   */
+  it('requires an applicant selection exclusively for administrators', () => {
+    expect(() => service.create('other')).toThrow('Only administrators');
+    authorization.principal.mockReturnValue({
+      actor: 'ADMINISTRATOR',
+      subject: 'admin-1',
+    });
+    expect(() => service.create()).toThrow('Select an applicant');
+    expect(repository.create).not.toHaveBeenCalled();
+    service.create('selected');
+    expect(repository.create).toHaveBeenCalledExactlyOnceWith('selected');
   });
 
   it('creates a blank draft without mapping form fields', async () => {
     const draft = { caseNumber: 'permit-1', status: 'Draft' };
     repository.create.mockResolvedValue(draft);
     await expect(service.create()).resolves.toBe(draft);
-    expect(repository.create).toHaveBeenCalledExactlyOnceWith();
+    expect(repository.create).toHaveBeenCalledExactlyOnceWith('test-applicant');
   });
 
   it('maps a completed road permit and submits the existing case number', async () => {
@@ -64,9 +77,7 @@ describe('RoadPermitService', () => {
         type: ApplicationType.RoadUsePermit,
         trafficChanges: [],
         accessWays: null,
-        applicant: {
-          connect: { uuid: developmentApplicantId, isActive: true },
-        },
+        municipality: { connect: { id: 10017 } },
         roadUsePermit: {
           create: expect.objectContaining({
             isEvent: false,
@@ -85,6 +96,7 @@ describe('RoadPermitService', () => {
           }),
         },
       }),
+      applicationScope,
     );
     // The areas are saved on the draft before submission, not from the form.
     expect(repository.submit.mock.calls[0][1]).not.toHaveProperty('areas');
@@ -119,6 +131,7 @@ describe('RoadPermitService', () => {
     expect(repository.submit).toHaveBeenCalledWith(
       'permit-1',
       expect.objectContaining({ trafficChanges: changes }),
+      applicationScope,
     );
   });
 
@@ -156,9 +169,7 @@ describe('RoadPermitService', () => {
     },
   );
 
-  it('maps an event permit using the configured development applicant', async () => {
-    const uuid = 'fb2e0cd3-a79b-45ed-a6fa-19f82ad03dcf';
-    vi.stubEnv('DEV_PROFILE_APPLICANT_ID', uuid);
+  it('maps an event permit using the authenticated applicant', async () => {
     const eventApplication = {
       ...application,
       usageDetails: { ...application.usageDetails, usage: 'Arrangement' },
@@ -169,7 +180,6 @@ describe('RoadPermitService', () => {
       'permit-1',
       expect.objectContaining({
         type: ApplicationType.RoadUsePermitEvent,
-        applicant: { connect: { uuid, isActive: true } },
         roadUsePermit: {
           create: expect.objectContaining({
             isEvent: true,
@@ -177,6 +187,7 @@ describe('RoadPermitService', () => {
           }),
         },
       }),
+      applicationScope,
     );
   });
 
@@ -196,6 +207,7 @@ describe('RoadPermitService', () => {
             }),
           },
         }),
+        applicationScope,
       );
     },
   );
@@ -214,12 +226,46 @@ describe('RoadPermitService', () => {
     expect(repository.submit).not.toHaveBeenCalled();
   });
 
+  /**
+   * Verifies that administrators can resume drafts across applicants.
+   * @returns A promise resolving after checking the list, read and save filters.
+   */
+  it('uses a draft-only scope for administrators', async () => {
+    authorization.principal.mockReturnValue({
+      actor: 'ADMINISTRATOR',
+      subject: 'admin-1',
+    });
+    const scope = { status: 'Draft' } as const;
+    authorization.applicationScope.mockReturnValue(scope);
+    repository.findOne.mockResolvedValue({ roadPermitDraft: {} });
+    service.findAll();
+    await service.findOne('case-1');
+    service.update('case-1', {});
+    await service.submit('case-1', application);
+    expect(repository.findAll).toHaveBeenCalledWith(scope);
+    expect(repository.findOne).toHaveBeenCalledWith('case-1', scope);
+    expect(repository.update).toHaveBeenCalledWith(
+      'case-1',
+      expect.anything(),
+      scope,
+    );
+    expect(repository.submit).toHaveBeenCalledWith(
+      'case-1',
+      expect.anything(),
+      scope,
+    );
+    expect(repository.submit.mock.calls[0][1]).not.toHaveProperty('applicant');
+    expect(authorization.applicantId).not.toHaveBeenCalled();
+  });
+
   it('returns the repository draft list', () => {
     const permits = [{ caseNumber: 'permit-1' }];
     repository.findAll.mockReturnValue(permits);
 
     expect(service.findAll()).toBe(permits);
-    expect(repository.findAll).toHaveBeenCalledExactlyOnceWith();
+    expect(repository.findAll).toHaveBeenCalledExactlyOnceWith(
+      applicationScope,
+    );
   });
 
   it.each([
@@ -234,14 +280,18 @@ describe('RoadPermitService', () => {
         },
       });
 
-      expect(repository.update).toHaveBeenCalledWith('permit-42', {
-        roadMarking: {
-          trafficChanges: [
-            TrafficChange.SpeedLimitWorkZone,
-            TrafficChange.SpeedLimitTrafficSafety,
-          ],
+      expect(repository.update).toHaveBeenCalledWith(
+        'permit-42',
+        {
+          roadMarking: {
+            trafficChanges: [
+              TrafficChange.SpeedLimitWorkZone,
+              TrafficChange.SpeedLimitTrafficSafety,
+            ],
+          },
         },
-      });
+        applicationScope,
+      );
     },
   );
 
@@ -255,7 +305,10 @@ describe('RoadPermitService', () => {
       caseNumber: 'permit-42',
       roadPermitDraft: {},
     });
-    expect(repository.findOne).toHaveBeenCalledExactlyOnceWith('permit-42');
+    expect(repository.findOne).toHaveBeenCalledExactlyOnceWith(
+      'permit-42',
+      applicationScope,
+    );
   });
 
   it('rejects invalid submitted fields before looking up a municipality or writing', async () => {
@@ -285,12 +338,12 @@ describe('RoadPermitService', () => {
     ).rejects.toThrow(
       'roadMarking.trafficPrecautions must contain at least one traffic measure',
     );
-    expect(municipalities.exists).not.toHaveBeenCalled();
+    expect(authorization.municipalityId).not.toHaveBeenCalled();
     expect(repository.submit).not.toHaveBeenCalled();
   });
 
   it('rejects a municipality outside the supported list before writing', async () => {
-    municipalities.exists.mockResolvedValue(false);
+    authorization.municipalityId.mockResolvedValue(null);
     await expect(service.submit('permit-1', application)).rejects.toMatchObject(
       {
         response: {
@@ -300,7 +353,9 @@ describe('RoadPermitService', () => {
         },
       },
     );
-    expect(municipalities.exists).toHaveBeenCalledExactlyOnceWith('Odense');
+    expect(authorization.municipalityId).toHaveBeenCalledExactlyOnceWith(
+      'Odense',
+    );
     expect(repository.submit).not.toHaveBeenCalled();
   });
 
@@ -313,7 +368,11 @@ describe('RoadPermitService', () => {
     repository.update.mockReturnValue(result);
 
     expect(service.update('permit-42', dto)).toBe(result);
-    expect(repository.update).toHaveBeenCalledExactlyOnceWith('permit-42', dto);
+    expect(repository.update).toHaveBeenCalledExactlyOnceWith(
+      'permit-42',
+      dto,
+      applicationScope,
+    );
   });
 
   it('rejects incorrect types in unfinished fields before saving', () => {

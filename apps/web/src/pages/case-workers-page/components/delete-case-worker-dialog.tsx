@@ -12,6 +12,7 @@ import { deleteCaseWorker } from '../../../api/case-workers.api.js';
 import type { CaseWorker } from '../../../types/case-worker.types.js';
 
 interface DeleteCaseWorkerDialogProps {
+  administratorMunicipalityId?: number;
   onClose: () => void;
   onDeleted: (worker: CaseWorker) => void;
   worker: CaseWorker;
@@ -32,6 +33,7 @@ function focusDeleteCancel(button: HTMLButtonElement | null): void {
  * @returns The caseworker deletion dialog
  */
 export default function DeleteCaseWorkerDialog({
+  administratorMunicipalityId,
   onClose,
   onDeleted,
   worker,
@@ -52,7 +54,10 @@ export default function DeleteCaseWorkerDialog({
     setDeleteError(undefined);
     setDeletePending(true);
     try {
-      await deleteCaseWorker(worker.employeeNumber);
+      await deleteCaseWorker(
+        worker.employeeNumber,
+        administratorMunicipalityId,
+      );
     } catch (error) {
       if (error instanceof Error && error.name === 'HttpError403') {
         setDeleteError('forbidden');

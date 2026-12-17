@@ -3,10 +3,12 @@ import { ForbiddenException, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { JwtService } from '../security/jwt/jwt.service.js';
+import { SecurityModule } from '../security/security.module.js';
 import { MunicipalitiesModule } from './municipalities.module.js';
 import { MunicipalitiesRepository } from './municipalities.repository.js';
 
@@ -55,7 +57,7 @@ function describeMunicipalitiesApi(): void {
    */
   async function startTestApplication(): Promise<void> {
     const moduleRef = await Test.createTestingModule({
-      imports: [PrismaModule, MunicipalitiesModule],
+      imports: [PrismaModule, SecurityModule, MunicipalitiesModule],
     }).compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
@@ -72,7 +74,6 @@ function describeMunicipalitiesApi(): void {
    * @returns Nothing
    */
   async function cleanUpTestApplication(): Promise<void> {
-    vi.unstubAllEnvs();
     try {
       if (prisma) {
         await prisma.$transaction(
@@ -137,7 +138,7 @@ function describeMunicipalitiesApi(): void {
    */
   async function verifyMunicipalityAccess(): Promise<void> {
     if (!app || !prisma) throw new Error('The test application did not start');
-    const client = request(app.getHttpServer());
+    const client = request.agent(app.getHttpServer());
     const created = await prisma.municipality.create({
       data: { ...initial, address: { create: initial.address } },
     });
@@ -148,18 +149,20 @@ function describeMunicipalitiesApi(): void {
         name: 'Test Superuser',
         email: `superuser-${marker}@example.test`,
         phoneNumber: '12345678',
-        passwordHash: 'unused',
         isSuperUser: true,
         municipalityId: created.id,
       },
     });
-    vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', actorEmployeeNumber);
-
     const path = `/api/municipalities/${created.id}`;
-    await client
-      .get(path)
-      .set('Host', 'shared-preview.example.test')
-      .expect(403);
+    await client.get(path).expect(401);
+    const token = app.get(JwtService).createAccessToken({
+      actor: 'CASE_WORKER',
+      subject: actorEmployeeNumber,
+    });
+    client.set('Cookie', `sk_access=${token}`);
+    await client.post('/api/municipalities').send(initial).expect(403);
+    await client.post(`${path}/first-superuser`).send({}).expect(403);
+    await client.get(`${path}/case-workers`).expect(403);
 
     const updated = {
       email: `updated-${marker}@example.test`,

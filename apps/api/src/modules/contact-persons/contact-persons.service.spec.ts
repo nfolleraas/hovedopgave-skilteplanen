@@ -1,14 +1,21 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { createAuthorizationMock } from '../../../test/fixtures/authorization.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import {
   ApplicationType,
   Availability,
   Status,
 } from '../../generated/prisma/enums.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { ContactPersonsRepository } from './contact-persons.repository.js';
 import { ContactPersonsService } from './contact-persons.service.js';
 
+/**
+ * Creates an application fixture for contact-person rules.
+ * @param overrides - Optional application type and status overrides.
+ * @returns The application fixture.
+ */
 function buildApplication(
   overrides: Partial<{ type: ApplicationType; status: Status }> = {},
 ) {
@@ -20,6 +27,11 @@ function buildApplication(
   };
 }
 
+/**
+ * Creates a contact-person fixture linked to an application.
+ * @param overrides - Optional contact-person field overrides.
+ * @returns The contact-person fixture.
+ */
 function buildContactPerson(overrides: Record<string, unknown> = {}) {
   return {
     uuid: 'contact-1',
@@ -45,6 +57,10 @@ const createDto = {
   email: 'jens@example.com',
 };
 
+/**
+ * Creates Prisma's missing-record error for repository doubles.
+ * @returns The missing-record error.
+ */
 function recordNotFound(): Prisma.PrismaClientKnownRequestError {
   return new Prisma.PrismaClientKnownRequestError('No record found.', {
     code: 'P2025',
@@ -54,6 +70,7 @@ function recordNotFound(): Prisma.PrismaClientKnownRequestError {
 
 describe('ContactPersonsService', () => {
   let service: ContactPersonsService;
+  let authorization: ReturnType<typeof createAuthorizationMock>;
   let repository: {
     add: ReturnType<typeof vi.fn>;
     getAllByApplication: ReturnType<typeof vi.fn>;
@@ -67,6 +84,7 @@ describe('ContactPersonsService', () => {
   };
 
   beforeEach(async () => {
+    authorization = createAuthorizationMock();
     repository = {
       add: vi.fn(),
       getAllByApplication: vi.fn(),
@@ -82,11 +100,55 @@ describe('ContactPersonsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ContactPersonsService,
+        { provide: AuthorizationService, useValue: authorization },
         { provide: ContactPersonsRepository, useValue: repository },
       ],
     }).compile();
 
     service = module.get(ContactPersonsService);
+  });
+
+  it('rejects listing and creating contacts outside the application scope', async () => {
+    repository.getApplication.mockResolvedValue(buildApplication());
+    authorization.requireApplication.mockRejectedValue(new NotFoundException());
+
+    await expect(service.findByApplication('APP-1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(service.create(createDto)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(repository.getAllByApplication).not.toHaveBeenCalled();
+    expect(repository.add).not.toHaveBeenCalled();
+  });
+
+  it('rejects contact reads, updates and deletion outside the application scope', async () => {
+    repository.getById.mockResolvedValue(buildContactPerson());
+    authorization.requireApplication.mockRejectedValue(new NotFoundException());
+
+    await expect(service.findOne('contact-1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(service.update('contact-1', {})).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(service.remove('contact-1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(authorization.requireApplication).toHaveBeenCalledWith('APP-1');
+    expect(repository.update).not.toHaveBeenCalled();
+    expect(repository.delete).not.toHaveBeenCalled();
+  });
+
+  it('rejects adding a contact to an actor shared outside the resource scope', async () => {
+    repository.getApplication.mockResolvedValue(buildApplication());
+    authorization.requireActor.mockRejectedValue(new NotFoundException());
+
+    await expect(service.create(createDto)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(authorization.requireActor).toHaveBeenCalledWith('actor-1');
+    expect(repository.add).not.toHaveBeenCalled();
   });
 
   describe('findByApplication', () => {

@@ -9,6 +9,7 @@ import type {
   ApplicationType,
   Availability,
 } from '../../generated/prisma/enums.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import {
   type ContactPersonApplication,
   ContactPersonsRepository,
@@ -39,8 +40,16 @@ export interface ApplicationContactPersons {
 
 @Injectable()
 export class ContactPersonsService {
-  constructor(private readonly contactPersons: ContactPersonsRepository) {}
+  constructor(
+    private readonly contactPersons: ContactPersonsRepository,
+    private readonly authorization: AuthorizationService,
+  ) {}
 
+  /**
+   * Lists contact persons on an accessible application.
+   * @param applicationId - The application identifier.
+   * @returns The application and its contact persons.
+   */
   async findByApplication(
     applicationId: string,
   ): Promise<ApplicationContactPersons> {
@@ -54,11 +63,20 @@ export class ContactPersonsService {
     };
   }
 
+  /**
+   * Loads an accessible contact person.
+   * @param id - The contact-person identifier.
+   * @returns The contact person.
+   */
   async findOne(id: string): Promise<ContactPersonResponse> {
     return toContactPersonResponse(await this.getContactPerson(id));
   }
 
-  /** Creates a contact person for an actor on an application (UC-031). */
+  /**
+   * Creates a contact person for an accessible actor and application (UC-031).
+   * @param dto - The validated contact-person details.
+   * @returns The created contact person.
+   */
   async create(dto: CreateContactPersonDto): Promise<ContactPersonResponse> {
     const application = await this.getApplication(dto.applicationId);
     this.assertEditable(application);
@@ -86,7 +104,12 @@ export class ContactPersonsService {
     return toContactPersonResponse(created);
   }
 
-  /** Updates a contact person's details (UC-033). */
+  /**
+   * Updates an accessible contact person's details (UC-033).
+   * @param id - The contact-person identifier.
+   * @param dto - The validated changes.
+   * @returns The updated contact person.
+   */
   async update(
     id: string,
     dto: UpdateContactPersonDto,
@@ -125,7 +148,11 @@ export class ContactPersonsService {
     return toContactPersonResponse(updated);
   }
 
-  /** Deletes a contact person from its application (UC-032). */
+  /**
+   * Deletes an accessible contact person from its application (UC-032).
+   * @param id - The contact-person identifier.
+   * @returns A promise resolving when deletion completes.
+   */
   async remove(id: string): Promise<void> {
     const contactPerson = await this.getContactPerson(id);
     this.assertEditable(contactPerson.application);
@@ -147,8 +174,10 @@ export class ContactPersonsService {
   }
 
   /**
-   * Two contact persons on the same application cannot share a phone
-   * number or an email.
+   * Rejects reused contact phone numbers or emails on the application.
+   * @param fields - The application and contact identity fields.
+   * @param excludeUuid - The optional contact excluded during an update.
+   * @returns A promise resolving when no duplicate exists.
    */
   private async assertNotDuplicate(
     fields: Parameters<ContactPersonsRepository['findDuplicate']>[0],
@@ -168,7 +197,12 @@ export class ContactPersonsService {
     }
   }
 
-  /** UC-031 starts from an actor on the application (UC-040 step 7). */
+  /**
+   * Requires an accessible actor linked to the application (UC-040 step 7).
+   * @param actorId - The actor identifier.
+   * @param caseNumber - The application identifier.
+   * @returns A promise resolving when the actor is accessible and linked.
+   */
   private async assertActorOnApplication(
     actorId: string,
     caseNumber: string,
@@ -183,13 +217,22 @@ export class ContactPersonsService {
         message: `Actor ${actorId} is not on application ${caseNumber}.`,
       });
     }
+    await this.authorization.requireActor(actorId);
   }
 
+  /**
+   * Loads an application and requires access before returning it.
+   * @param applicationId - The application identifier.
+   * @returns The accessible application.
+   */
   private async getApplication(
     applicationId: string,
   ): Promise<ContactPersonApplication> {
     try {
-      return await this.contactPersons.getApplication(applicationId);
+      const application =
+        await this.contactPersons.getApplication(applicationId);
+      await this.authorization.requireApplication(applicationId);
+      return application;
     } catch (error) {
       if (isRecordNotFound(error)) {
         throw new NotFoundException({
@@ -201,9 +244,16 @@ export class ContactPersonsService {
     }
   }
 
+  /**
+   * Loads a contact person and requires access to its application.
+   * @param id - The contact-person identifier.
+   * @returns The accessible contact person.
+   */
   private async getContactPerson(id: string) {
     try {
-      return await this.contactPersons.getById(id);
+      const contactPerson = await this.contactPersons.getById(id);
+      await this.authorization.requireApplication(contactPerson.applicationId);
+      return contactPerson;
     } catch (error) {
       if (isRecordNotFound(error)) {
         throw new NotFoundException({
@@ -215,6 +265,11 @@ export class ContactPersonsService {
     }
   }
 
+  /**
+   * Requires an application status that permits contact changes.
+   * @param application - The contact person's application.
+   * @returns Nothing when the application is editable.
+   */
   private assertEditable(application: ContactPersonApplication): void {
     if (!canEditContactPersons(application.status)) {
       throw new ConflictException({
@@ -227,8 +282,10 @@ export class ContactPersonsService {
   }
 
   /**
-   * Road use applications always use Day, so a chosen availability is
-   * rejected for them (UC-031 A1, UC-033 A1).
+   * Rejects a chosen availability when the application type uses Day.
+   * @param type - The application type.
+   * @param fields - The submitted contact fields.
+   * @returns Nothing when no unused fields are submitted.
    */
   private assertNoUnusedFields(
     type: ApplicationType,
@@ -244,6 +301,12 @@ export class ContactPersonsService {
     }
   }
 
+  /**
+   * Rejects missing or invalid contact details.
+   * @param type - The application type.
+   * @param input - The contact fields to validate.
+   * @returns Nothing when the contact fields are valid.
+   */
   private assertValid(
     type: ApplicationType,
     input: ContactPersonRuleInput,
@@ -260,7 +323,12 @@ export class ContactPersonsService {
     }
   }
 
-  /** Sets availability to Day when the applicant cannot choose one. */
+  /**
+   * Sets availability to Day when the applicant cannot choose one.
+   * @param type - The application type.
+   * @param input - The contact fields to normalize.
+   * @returns The contact fields with resolved availability.
+   */
   private withResolvedAvailability(
     type: ApplicationType,
     input: ContactPersonRuleInput,
@@ -272,7 +340,11 @@ export class ContactPersonsService {
   }
 }
 
-/** Prisma's error code when findUniqueOrThrow finds no record. */
+/**
+ * Identifies Prisma's error for a missing record.
+ * @param error - The caught error.
+ * @returns Whether Prisma reported a missing record.
+ */
 function isRecordNotFound(error: unknown): boolean {
   return (
     error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -280,6 +352,11 @@ function isRecordNotFound(error: unknown): boolean {
   );
 }
 
+/**
+ * Removes omitted properties before merging contact changes.
+ * @param value - The submitted contact changes.
+ * @returns The defined contact changes.
+ */
 function stripUndefined<T extends object>(value: T): Partial<T> {
   return Object.fromEntries(
     Object.entries(value).filter(([, entry]) => entry !== undefined),

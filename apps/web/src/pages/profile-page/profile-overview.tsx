@@ -1,12 +1,12 @@
 import { Box, Button, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ApplicantProfile } from '../../api/applicants.api.js';
+import type { UserProfile } from '../../api/current-user.api.js';
 import { applicantFieldGridStyles } from '../create-applicant-page/applicant-styles.js';
 
 interface ProfileOverviewProps {
   fields: { name: string; label: string; value?: string }[];
-  profile: ApplicantProfile;
+  profile: UserProfile;
   onEdit: () => void;
 }
 

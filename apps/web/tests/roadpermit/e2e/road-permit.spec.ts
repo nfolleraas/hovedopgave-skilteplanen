@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { mapAddress, mockMapServices } from './map-fixtures';
 
+test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/applicant` });
+
 const overviewPath = '/ansoegning';
 const draftsPath = '/api/road-permit/drafts';
 

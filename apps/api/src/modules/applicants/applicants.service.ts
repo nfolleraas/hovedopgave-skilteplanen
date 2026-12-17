@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import type { Applicant } from '../../generated/prisma/client.js';
 import { AddressService } from '../address/address.service.js';
@@ -36,62 +37,49 @@ export class ApplicantsService {
   ) {}
 
   /**
-   * Resolves the configured applicant UUID in development mode.
-   *
-   * @returns The configured applicant UUID.
-   * @throws {NotFoundException} If the development profile is unavailable.
-   */
-  private getProfileApplicantId(): string {
-    // TODO: Use the signed-in applicant once feature-login is merged.
-    const uuid = process.env.DEV_PROFILE_APPLICANT_ID?.trim();
-    if (process.env.NODE_ENV !== 'development' || !uuid) {
-      throw new NotFoundException();
-    }
-    return uuid;
-  }
-
-  /**
    * Loads the editable fields for an active applicant.
    *
    * @param uuid - Identifier of the applicant to load.
    * @returns The active applicant profile.
    * @throws {NotFoundException} If the applicant is missing or inactive.
    */
-  private async findProfile(uuid: string): Promise<ApplicantProfile> {
+  async getProfile(uuid: string): Promise<ApplicantProfile> {
     const profile = await this.applicantsRepository.findActiveProfile(uuid);
     if (!profile) throw new NotFoundException();
     return profile;
   }
 
   /**
-   * Loads the configured development applicant's profile.
-   *
-   * @returns The editable fields of the active applicant.
-   */
-  getProfile(): Promise<ApplicantProfile> {
-    return this.findProfile(this.getProfileApplicantId());
-  }
-
-  /**
    * Validates and saves profile fields using the applicant's existing type.
    *
+   * @param uuid - Signed-in applicant identifier.
    * @param input - Untrusted profile fields to validate.
    * @returns The saved profile fields.
    */
-  async updateProfile(input: UpdateApplicantDto): Promise<ApplicantProfile> {
-    const uuid = this.getProfileApplicantId();
+  async updateProfile(
+    uuid: string,
+    input: UpdateApplicantDto,
+  ): Promise<ApplicantProfile> {
+    if (
+      input.name === undefined &&
+      input.email === undefined &&
+      input.phoneNumber === undefined
+    )
+      throw new BadRequestException('No profile fields supplied');
     try {
-      const profile = await this.findProfile(uuid);
+      const profile = await this.getProfile(uuid);
       const data = {
-        name: input.name.trim(),
-        email: input.email.trim().toLowerCase(),
-        phoneNumber: input.phoneNumber.trim(),
+        name: input.name?.trim(),
+        email: input.email?.trim().toLowerCase(),
+        phoneNumber: input.phoneNumber?.trim(),
       };
-      this.requireValidNameForType(data.name, profile.type === 'Business');
+      if (data.name !== undefined)
+        this.requireValidNameForType(data.name, profile.type === 'Business');
       if (
-        data.name === profile.name &&
-        data.email === profile.email &&
-        data.phoneNumber === profile.phoneNumber
+        (data.name === undefined || data.name === profile.name) &&
+        (data.email === undefined || data.email === profile.email) &&
+        (data.phoneNumber === undefined ||
+          data.phoneNumber === profile.phoneNumber)
       ) {
         return profile;
       }
@@ -122,11 +110,13 @@ export class ApplicantsService {
 
   /**
    * Normalizes the registration and saves it when the applicant is new.
-   * @param data - Validated applicant and address fields
+   * @param data - Validated applicant and address fields.
+   * @param registrationId - The pending registration ID from the onboarding token.
    * @returns The created applicant, or undefined for a duplicate registration
    */
   async createApplicant(
     data: CreateApplicantDto,
+    registrationId: string,
   ): Promise<Applicant | undefined> {
     this.requireValidNameForType(data.name.trim(), data.type === 'business');
 
@@ -134,14 +124,47 @@ export class ApplicantsService {
 
     try {
       return await this.applicantsRepository.withRegistrationTransaction(
+        /**
+         * Consumes the verified registration and creates its applicant atomically.
+         * @param transaction - The open registration transaction.
+         * @returns The authenticated applicant created by the transaction.
+         */
         async (transaction) => {
+          const registration =
+            await this.applicantsRepository.consumePendingRegistration(
+              registrationId,
+              transaction,
+            );
+          if (!registration) {
+            throw new UnauthorizedException('Registration is unavailable.');
+          }
+
+          const isBusiness = data.type === 'business';
+          if (
+            isBusiness
+              ? registration.applicantType !== 'Business' ||
+                !registration.cvrNumber ||
+                registration.cvrNumber !== data.cvrNumber
+              : registration.applicantType !== 'Private' ||
+                !registration.externalIdentityKey
+          ) {
+            throw new BadRequestException(
+              'Applicant type or CVR does not match the verified MitID identity.',
+            );
+          }
+
           const existingAddress =
             await this.addressService.findMatchingForApplicant(
               address,
               transaction,
             );
           return this.applicantsRepository.createApplicant(
-            toApplicantCreateInput(data, address, existingAddress),
+            toApplicantCreateInput(
+              data,
+              address,
+              existingAddress,
+              registration,
+            ),
             transaction,
           );
         },

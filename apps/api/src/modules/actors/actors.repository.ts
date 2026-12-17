@@ -134,13 +134,21 @@ export class ActorsRepository {
   /**
    * Lists all actors with their addresses and contact persons.
    * @param caseNumber - Optional application case number to filter by
+   * @param scope - The current applicant or municipality application scope.
    * @returns The matching actors with their addresses and contact persons
    */
-  getAll(caseNumber?: string): Promise<ActorWithDetails[]> {
+  getAll(
+    caseNumber: string | undefined,
+    scope: Prisma.ApplicationWhereInput,
+  ): Promise<ActorWithDetails[]> {
     return this.client.actor.findMany({
-      ...(caseNumber
-        ? { where: { applications: { some: { caseNumber } } } }
-        : {}),
+      where: {
+        applications: {
+          some: { AND: [scope, ...(caseNumber ? [{ caseNumber }] : [])] },
+          every: scope,
+        },
+        contactPersons: { every: { application: scope } },
+      },
       include: { address: true, contactPersons: true },
     });
   }

@@ -18,7 +18,7 @@ import {
   getRoadPermitMaterialTypes,
   getRoadPermitTrafficChanges,
 } from '../../../api/roadPermit.api';
-import { routes } from '../../../app/router';
+import { routePaths } from '../../../app/route-paths';
 import {
   type DetailItem,
   MasterDetailGrid,
@@ -67,7 +67,7 @@ function getValidationErrors(errors: Record<string, string | undefined>) {
 export default function CreateRoadPermitPage() {
   const [params] = useSearchParams();
   const caseNumber = params.get('draft');
-  if (!caseNumber) return <Navigate replace to={routes.application} />;
+  if (!caseNumber) return <Navigate replace to={routePaths.application} />;
 
   return <RoadPermitDraftPage caseNumber={caseNumber} key={caseNumber} />;
 }
@@ -122,7 +122,7 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
             <Button
               component={Link}
               sx={{ minHeight: 44 }}
-              to={routes.application}
+              to={routePaths.application}
             >
               {t('permit.draft.backToApplications')}
             </Button>
@@ -252,7 +252,7 @@ function RoadPermitForm({
 
   /** Returns to the application overview after the success animation. */
   const finishSubmission = useCallback(() => {
-    void navigate(routes.application, { replace: true });
+    void navigate(routePaths.application, { replace: true });
   }, [navigate]);
 
   const municipalityErrors = validateMunicipalityAndTitle(
@@ -333,7 +333,7 @@ function RoadPermitForm({
     validateRequiredSignPlan(documentsState.documents, t),
   );
 
-  const categories: DetailItem[] = [
+  const steps: DetailItem[] = [
     {
       id: 'municipality-and-title',
       label: t('permit.steps.municipality'),
@@ -471,7 +471,7 @@ function RoadPermitForm({
   const canSubmit =
     saveStatus !== 'saving' &&
     (submissionStatus === 'idle' || submissionStatus === 'error') &&
-    categories.every((step) => !step.validationErrors?.length);
+    steps.every((step) => !step.validationErrors?.length);
 
   return (
     <Box
@@ -525,7 +525,7 @@ function RoadPermitForm({
         </Button>
       </Box>
       <MasterDetailGrid
-        items={categories}
+        items={steps}
         onSubmit={canSubmit ? () => handleSubmit(confirmed) : undefined}
         showStepValidation
       />

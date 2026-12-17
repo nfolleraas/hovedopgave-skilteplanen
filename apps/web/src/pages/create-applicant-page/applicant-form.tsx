@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router';
 import type { VerifiedAddress } from '../../api/addresses.api.js';
 import { createApplicant } from '../../api/applicants.api.js';
 import { type CompanyDetails, lookupCompany } from '../../api/companies.api.js';
-import { routes } from '../../app/router.js';
+import { routePaths } from '../../app/route-paths.js';
 import { reportError } from '../../lib/report-error.js';
 import ApplicantFields, {
   type ApplicantContact,
@@ -215,7 +215,7 @@ export default function ApplicantForm({
           {t('applicantRegistration.received')}
         </Alert>
         <Button
-          onClick={() => navigate(routes.home)}
+          onClick={() => navigate(routePaths.home)}
           sx={{ mt: 3 }}
           variant="outlined"
         >
@@ -267,7 +267,7 @@ export default function ApplicantForm({
           }}
         >
           <Button
-            onClick={() => navigate(routes.home)}
+            onClick={() => navigate(routePaths.home)}
             type="button"
             variant="outlined"
           >

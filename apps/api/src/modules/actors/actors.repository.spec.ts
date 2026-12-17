@@ -1,3 +1,4 @@
+import { applicationScope } from '../../../test/fixtures/authorization.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ActorsRepository } from './actors.repository.js';
@@ -280,8 +281,17 @@ describe('ActorsRepository', () => {
     const actors = [{ uuid: 'actor-id' }];
     findMany.mockResolvedValue(actors);
 
-    await expect(repository.getAll()).resolves.toBe(actors);
+    await expect(repository.getAll(undefined, applicationScope)).resolves.toBe(
+      actors,
+    );
     expect(findMany).toHaveBeenCalledExactlyOnceWith({
+      where: {
+        applications: {
+          some: { AND: [applicationScope] },
+          every: applicationScope,
+        },
+        contactPersons: { every: { application: applicationScope } },
+      },
       include: { address: true, contactPersons: true },
     });
   });
@@ -295,10 +305,16 @@ describe('ActorsRepository', () => {
   it('limits the actor list to the selected application', async () => {
     findMany.mockResolvedValue([]);
 
-    await repository.getAll('CASE-123');
+    await repository.getAll('CASE-123', applicationScope);
 
     expect(findMany).toHaveBeenCalledExactlyOnceWith({
-      where: { applications: { some: { caseNumber: 'CASE-123' } } },
+      where: {
+        applications: {
+          some: { AND: [applicationScope, { caseNumber: 'CASE-123' }] },
+          every: applicationScope,
+        },
+        contactPersons: { every: { application: applicationScope } },
+      },
       include: { address: true, contactPersons: true },
     });
   });
@@ -306,7 +322,9 @@ describe('ActorsRepository', () => {
   it('returns an empty list when there are no actors', async () => {
     findMany.mockResolvedValue([]);
 
-    await expect(repository.getAll()).resolves.toEqual([]);
+    await expect(
+      repository.getAll(undefined, applicationScope),
+    ).resolves.toEqual([]);
   });
 
   it('propagates create failures', async () => {
@@ -331,6 +349,8 @@ describe('ActorsRepository', () => {
     findMany.mockRejectedValue(error);
 
     await expect(repository.get('actor-id')).rejects.toBe(error);
-    await expect(repository.getAll()).rejects.toBe(error);
+    await expect(repository.getAll(undefined, applicationScope)).rejects.toBe(
+      error,
+    );
   });
 });

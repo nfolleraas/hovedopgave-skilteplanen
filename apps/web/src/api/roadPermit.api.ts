@@ -26,7 +26,7 @@ function isApplicationType(value: unknown): value is ApplicationType {
   );
 }
 
-/** Loads the application drafts shown on the development overview. */
+/** Loads the application drafts accessible to the current session. */
 export function listApplicationDrafts() {
   return apiClient.get<ApplicationDraftSummary[]>('/road-permit/drafts');
 }
@@ -40,9 +40,26 @@ export function getRoadPermitTrafficChanges() {
   return apiClient.get<string[]>('/road-permit/traffic-changes');
 }
 
-/** Creates an empty application with Draft status. */
-export function createRoadPermitDraft() {
-  return apiClient.post<{ caseNumber: string }>('/road-permit', {});
+export type ApplicantChoice = { uuid: string; name: string; email: string };
+
+/**
+ * Loads the active applicants available to an administrator.
+ * @returns The applicant choices for a new draft.
+ */
+export function listDraftApplicants() {
+  return apiClient.get<ApplicantChoice[]>('/road-permit/applicants');
+}
+
+/**
+ * Creates an empty application with Draft status.
+ * @param applicantId - The administrator's selection, omitted for applicants.
+ * @returns The new draft's case number.
+ */
+export function createRoadPermitDraft(applicantId?: string) {
+  return apiClient.post<{ caseNumber: string }>(
+    '/road-permit',
+    applicantId ? { applicantId } : {},
+  );
 }
 
 /** Restores the saved values for this case number. */

@@ -7,13 +7,22 @@ import {
 import { DocumentType, SignPlan } from '../../generated/prisma/client.js';
 import { getAllowedDocumentFileExtension } from '../../utils/allowed-document-file-extensions.js';
 import { R2Service } from '../r2/r2.service.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { CreateSignPlanDto } from './dto/create-sign-plan.dto.js';
 import { mapCreateSignPlan } from './mappers/sign-plan.mapper.js';
 import { SignPlansRepository } from './sign-plans.repository.js';
 
 @Injectable()
 export class SignPlansService {
+  /**
+   * Creates the domain service with current-request authorization.
+   * @param authorization - The authorization dependency for authorized resource operations.
+   * @param signPlanRepository - The signPlanRepository dependency for authorized resource operations.
+   * @param r2Service - The r2Service dependency for authorized resource operations.
+   * @returns The domain service.
+   */
   constructor(
+    private readonly authorization: AuthorizationService,
     private readonly signPlanRepository: SignPlansRepository,
     private readonly r2Service: R2Service,
   ) {}
@@ -28,6 +37,7 @@ export class SignPlansService {
     dto: CreateSignPlanDto,
     file: Express.Multer.File,
   ): Promise<SignPlan> {
+    await this.authorization.requireApplication(dto.applicationId);
     if (!file) throw new BadRequestException('A document file is required.');
 
     const extension = getAllowedDocumentFileExtension(
@@ -87,6 +97,7 @@ export class SignPlansService {
    * @returns The matching sign plan
    */
   async findOne(uuid: string): Promise<SignPlan> {
+    await this.authorization.requireDocument(uuid);
     const signPlan = await this.signPlanRepository.get(uuid);
 
     if (!signPlan) {

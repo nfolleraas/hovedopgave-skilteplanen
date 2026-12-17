@@ -1,14 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import type { NextFunction, Request, Response } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
+import { authConfig } from '../../config/auth.config.js';
+import { PrismaModule } from '../prisma/prisma.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { AdministratorsController } from './administrators.controller.js';
-import { AdministratorsRepository } from './administrators.repository.js';
-import { AdministratorsService } from './administrators.service.js';
+import { JwtService } from '../security/jwt/jwt.service.js';
+import { SecurityModule } from '../security/security.module.js';
+import { AdministratorsModule } from './administrators.module.js';
 
 /**
  * Verifies administrator creation and rollback against PostgreSQL.
@@ -20,11 +21,12 @@ function administratorPersistenceSuite(): void {
   const successEmail = `success-${marker}@example.test`;
   const failureEmail = `failure-${marker}@example.test`;
   const duplicateEmail = `duplicate-${marker}@example.test`;
+  let cookie: string;
   let app: INestApplication | undefined;
   let prisma: PrismaService | undefined;
 
   /**
-   * Starts the test API with a real database and a test-only identity.
+   * Starts the test API with a real database and an administrator session.
    * @returns A promise that resolves when the test fixtures are ready
    */
   async function setup(): Promise<void> {
@@ -53,30 +55,20 @@ function administratorPersistenceSuite(): void {
       },
     });
     const moduleRef = await Test.createTestingModule({
-      controllers: [AdministratorsController],
-      providers: [
-        AdministratorsRepository,
-        AdministratorsService,
-        { provide: PrismaService, useValue: client },
-      ],
-    }).compile();
+      imports: [PrismaModule, SecurityModule, AdministratorsModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue(client)
+      .compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     // biome-ignore lint/correctness/useHookAtTopLevel: NestJS configuration method.
     app.useGlobalPipes(createApiValidationPipe());
-    app.use(
-      /**
-       * Supplies the fixture identity only inside this test application.
-       * @param request - The incoming HTTP request
-       * @param response - The response carrying the fixture identity
-       * @param next - The next middleware
-       * @returns Nothing
-       */
-      (_request: Request, response: Response, next: NextFunction) => {
-        response.locals.authenticatedAdministratorId = actor.uuid;
-        next();
-      },
-    );
+    const token = moduleRef.get(JwtService).createAccessToken({
+      actor: 'ADMINISTRATOR',
+      subject: actor.uuid,
+    });
+    cookie = `${authConfig.cookies.accessName}=${token}`;
     await app.init();
     await prisma.administrator.create({
       data: {
@@ -115,6 +107,27 @@ function administratorPersistenceSuite(): void {
   }
 
   /**
+   * Verifies that same-origin requests cannot supply their own administrator identity.
+   * @returns A promise that resolves after the unauthenticated request is rejected.
+   */
+  async function rejectsMissingSession(): Promise<void> {
+    if (!app) throw new Error('Test application is unavailable');
+    await request(app.getHttpServer())
+      .post('/api/administrators')
+      .set('Host', '127.0.0.1:5173')
+      .set('Origin', 'http://127.0.0.1:5173')
+      .set('Sec-Fetch-Site', 'same-origin')
+      .set('x-administrator-id', actor.uuid)
+      .send({ name: 'Søren Jensen', email: successEmail })
+      .expect(401);
+  }
+
+  it(
+    'requires an administrator session even on localhost',
+    rejectsMissingSession,
+  );
+
+  /**
    * Checks that an HTTP save persists the administrator and audit entry.
    * @returns A promise that resolves after the persisted records are verified
    */
@@ -122,6 +135,7 @@ function administratorPersistenceSuite(): void {
     if (!app || !prisma) throw new Error('Test application is unavailable');
     const { body } = await request(app.getHttpServer())
       .post('/api/administrators')
+      .set('Cookie', cookie)
       .send({ name: 'Søren Jensen', email: successEmail })
       .expect(201);
 
@@ -152,6 +166,7 @@ function administratorPersistenceSuite(): void {
     if (!app || !prisma) throw new Error('Test application is unavailable');
     await request(app.getHttpServer())
       .post('/api/administrators')
+      .set('Cookie', cookie)
       .send({ name: 'Søren Jensen', email: failureEmail })
       .expect(500);
 
@@ -177,10 +192,12 @@ function administratorPersistenceSuite(): void {
     const server = app.getHttpServer();
     await request(server)
       .post('/api/administrators')
+      .set('Cookie', cookie)
       .send({ name: 'Søren Jensen', email: duplicateEmail })
       .expect(201);
     await request(server)
       .post('/api/administrators')
+      .set('Cookie', cookie)
       .send({ name: 'Søren Jensen', email: duplicateEmail.toUpperCase() })
       .expect(409);
     expect(

@@ -1,22 +1,30 @@
-import type { PrismaClient } from '../../src/generated/prisma/client.js';
-import { localAdministratorId } from '../../src/modules/administrators/local-administrator.js';
+import type {
+  Administrator,
+  PrismaClient,
+} from '../../src/generated/prisma/client.js';
+import { PasswordService } from '../../src/modules/security/password/password.service.js';
 
 /**
- * Creates the non-login administrator used in local development.
- * @param prisma - The development database client
- * @returns A promise that resolves when the test administrator exists
+ * Seeds the demo administrator for local development and rejects production use.
+ * @param prisma - The shared Prisma client owned by the seed entry point.
+ * @returns The demo administrator available for password login.
  */
-export async function seedLocalAdministrator(
+export async function seedAdministrator(
   prisma: PrismaClient,
-): Promise<void> {
-  await prisma.administrator.upsert({
-    where: { uuid: localAdministratorId },
+): Promise<Administrator> {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('The demo administrator must not be seeded in production.');
+  }
+
+  const passwordHash = await new PasswordService().hash('password');
+
+  return prisma.administrator.upsert({
+    where: { email: 'admin@example.test' },
     update: {},
     create: {
-      uuid: localAdministratorId,
-      name: 'Lokal testadministrator',
-      email: 'local-administrator@example.test',
-      passwordHash: 'unprovisioned',
+      name: 'Demo administrator',
+      email: 'admin@example.test',
+      passwordHash,
     },
   });
 }
