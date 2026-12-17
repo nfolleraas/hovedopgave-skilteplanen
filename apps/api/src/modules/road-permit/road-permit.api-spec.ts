@@ -1,16 +1,11 @@
-<<<<<<< HEAD
 import { randomInt, randomUUID } from 'node:crypto';
-import { type INestApplication, ValidationPipe } from '@nestjs/common';
-=======
 import type { INestApplication } from '@nestjs/common';
->>>>>>> 011a03f0c213306176ad853b673fd20d20ebe6a7
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { addContactPerson } from '../../../test/fixtures/contact-person.js';
 import { roadPermitSubmission } from '../../../test/fixtures/road-permit.js';
 import { AppModule } from '../../app.module.js';
-<<<<<<< HEAD
+import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import {
   DocumentType,
   SignPlanType,
@@ -18,10 +13,6 @@ import {
   TrafficChange,
 } from '../../generated/prisma/enums.js';
 import { DocumentsService } from '../documents/documents.service.js';
-=======
-import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
-import { Status, TrafficChange } from '../../generated/prisma/enums.js';
->>>>>>> 011a03f0c213306176ad853b673fd20d20ebe6a7
 import { PrismaService } from '../prisma/prisma.service.js';
 import { R2Service } from '../r2/r2.service.js';
 
@@ -76,7 +67,6 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
       .expect(201);
     const { caseNumber } = draft;
     const path = `/api/road-permit/${caseNumber}`;
-    await addContactPerson(prisma, caseNumber);
     const accessWays = 'Access from the south via the service road.';
     const dto = {
       ...roadPermitSubmission,
