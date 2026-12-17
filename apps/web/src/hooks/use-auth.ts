@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type Dispatch, type SetStateAction, useEffect, useState } from 'react';
 import { getSession } from '../api/auth.api.js';
 import type { AuthSession } from '../types/auth.types.js';
 
@@ -10,7 +10,10 @@ type AuthState =
  * Checks the cookie-backed session when the login page opens or regains focus.
  * @returns The current session state and a setter for login and logout results.
  */
-export function useAuth() {
+export function useAuth(): {
+  auth: AuthState;
+  setAuth: Dispatch<SetStateAction<AuthState>>;
+} {
   const [auth, setAuth] = useState<AuthState>({ status: 'loading' });
 
   useEffect(
