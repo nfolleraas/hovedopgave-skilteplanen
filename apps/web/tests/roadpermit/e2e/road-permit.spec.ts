@@ -201,10 +201,11 @@ test('saves and restores unfinished areas without separate area requests', /**
   expect(areaRequests).toEqual([]);
 });
 
-test('validates, reviews and submits a road permit against its existing draft', async ({
-  page,
-  request,
-}) => {
+test('validates, reviews and submits a road permit against its existing draft', /**
+ * Validates the permit steps and submits the completed draft after a retry.
+ * @param options - The browser page and API client for draft verification
+ * @returns A promise that resolves after verifying the submitted snapshot
+ */ async ({ page, request }): Promise<void> => {
   await mockMapServices(page);
   const caseNumber = await startDraft(page);
   const draftEndpoint = `/api/road-permit/${caseNumber}`;
@@ -325,14 +326,21 @@ test('validates, reviews and submits a road permit against its existing draft', 
     .getByRole('button', { name: 'Gem aktør', exact: true })
     .click();
   await expect(actorEditor).toBeHidden();
+  // Non-private actors open their contact form immediately after creation.
+  const contactEditor = page.getByRole('dialog', {
+    name: 'New contact person',
+  });
+  await expect(contactEditor).toBeVisible();
+  await contactEditor.getByLabel(/^name\b/i).fill('Site Contact');
+  await contactEditor.getByLabel('Phone number').fill('87654321');
+  await contactEditor.getByLabel(/^email\b/i).fill('site@example.com');
+  await contactEditor
+    .getByRole('button', { name: 'Save contact person' })
+    .click();
+  await expect(contactEditor).toBeHidden();
   await expect(
     page.getByRole('button', { name: 'Test Contact', exact: true }),
   ).toBeVisible();
-  // Non-private actors open their contact form immediately after creation.
-  await page.getByLabel(/^name\b/i).fill('Site Contact');
-  await page.getByLabel('Phone number').fill('87654321');
-  await page.getByLabel(/^email\b/i).fill('site@example.com');
-  await page.getByRole('button', { name: 'Save contact person' }).click();
   await expect(page.getByText('Site Contact').first()).toBeVisible();
   await next.click();
 
