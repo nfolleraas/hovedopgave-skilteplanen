@@ -118,7 +118,7 @@ database. Address and company lookups use fixture responses. These tests do
 not verify actor persistence or external integrations.
 
 Actor tests live in
-[`apps/web/tests/actors/`](../../apps/web/tests/actors/), with separate
+[`apps/web/tests/actors/e2e/`](../../apps/web/tests/actors/e2e/), with separate
 tests for creating, updating, and deleting an actor. Navigation tests live in
 [`apps/web/tests/navigation/`](../../apps/web/tests/navigation/), and configuration is in
 [`playwright.config.ts`](../../apps/web/playwright.config.ts). The test server

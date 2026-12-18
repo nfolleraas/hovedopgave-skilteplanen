@@ -4,7 +4,7 @@ import {
   openActorStep,
   saveApplication,
   startApplication,
-} from './actors.helpers';
+} from '../actors.helpers';
 
 test('delete requires confirmation and restores focus after success', async ({
   page,

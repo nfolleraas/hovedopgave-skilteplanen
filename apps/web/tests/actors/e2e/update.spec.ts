@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import type { SavedActor } from '../../src/pages/actors-page/actor.types.js';
+import type { SavedActor } from '../../../src/pages/actors-page/actor.types.js';
 import {
   actor,
   openActorStep,
   saveApplication,
   startApplication,
-} from './actors.helpers';
+} from '../actors.helpers';
 
 test('edit saves changed details and returns to the actor list', async ({
   page,
