@@ -4,6 +4,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { getDevelopmentApplicantId } from '../../common/development-applicant.js';
 import type { Applicant } from '../../generated/prisma/client.js';
 import { AddressService } from '../address/address.service.js';
 import { ApplicantsRepository } from './applicants.repository.js';
@@ -43,8 +44,8 @@ export class ApplicantsService {
    */
   private getProfileApplicantId(): string {
     // TODO: Use the signed-in applicant once feature-login is merged.
-    const uuid = process.env.DEV_PROFILE_APPLICANT_ID?.trim();
-    if (process.env.NODE_ENV !== 'development' || !uuid) {
+    const uuid = getDevelopmentApplicantId();
+    if (!uuid) {
       throw new NotFoundException();
     }
     return uuid;

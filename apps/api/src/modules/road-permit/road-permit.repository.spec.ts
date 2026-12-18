@@ -57,7 +57,7 @@ describe('RoadPermitRepository', () => {
     application: { updateMany: vi.fn(), update: vi.fn() },
     contactPerson: { count: vi.fn() },
     area: { count: vi.fn() },
-    roadUsePermit: { create: vi.fn() },
+    roadUsePermit: { create: vi.fn(), update: vi.fn() },
   };
   const prisma = {
     application: {
@@ -98,6 +98,78 @@ describe('RoadPermitRepository', () => {
       },
       select: { caseNumber: true, status: true },
     });
+  });
+
+  it('assigns the development applicant when creating an owned draft', async () => {
+    await repository.create('development-owner');
+    expect(prisma.application.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          applicant: { connect: { uuid: 'development-owner', isActive: true } },
+        }),
+      }),
+    );
+  });
+
+  it('saves corrections only for the owner while changes are required', async () => {
+    prisma.application.updateMany.mockResolvedValue({ count: 1 });
+    await expect(
+      repository.update('revision', savedDraft, 'owner'),
+    ).resolves.toMatchObject({ status: Status.ChangeRequired });
+    expect(prisma.application.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          caseNumber: 'revision',
+          applicantId: 'owner',
+          status: Status.ChangeRequired,
+        }),
+      }),
+    );
+  });
+
+  it('resubmits by updating the existing permit and discarding unfinished values', async () => {
+    transaction.application.updateMany.mockResolvedValue({ count: 1 });
+    transaction.area.count.mockResolvedValue(1);
+    transaction.contactPerson.count.mockResolvedValue(1);
+    transaction.application.update.mockResolvedValue({
+      caseNumber: 'revision',
+      status: Status.InProgress,
+    });
+    await repository.submit('revision', data, 'owner');
+    expect(transaction.application.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          applicantId: 'owner',
+          status: Status.ChangeRequired,
+        }),
+        data: { status: Status.InProgress },
+      }),
+    );
+    expect(transaction.application.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          roadPermitDraft: Prisma.DbNull,
+          trafficCalmingMeasures: { deleteMany: {} },
+        }),
+      }),
+    );
+    expect(transaction.roadUsePermit.create).not.toHaveBeenCalled();
+    expect(transaction.roadUsePermit.update).toHaveBeenCalledWith({
+      where: { caseNumber: 'revision' },
+      data: { ...permitData, materials: { deleteMany: {}, create: undefined } },
+    });
+  });
+
+  it('rejects corrections after status or ownership changes', async () => {
+    transaction.application.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      repository.submit('revision', data, 'wrong-owner'),
+    ).rejects.toThrow('The application is no longer an editable draft.');
+    expect(transaction.roadUsePermit.update).not.toHaveBeenCalled();
+    prisma.application.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      repository.update('revision', savedDraft, 'wrong-owner'),
+    ).rejects.toThrow('The application is no longer an editable draft.');
   });
 
   it('saves an incomplete draft against its existing case number', async () => {

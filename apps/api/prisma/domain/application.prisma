@@ -1,4 +1,5 @@
 model Application {
+  createdAt              DateTime?               @default(now())
   caseNumber             String                  @id @default(uuid())
   title                  String
   applicantReference     String

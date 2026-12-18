@@ -28,4 +28,64 @@ export class ApplicationsRepository {
   getAll(): Promise<Application[]> {
     return this.prisma.application.findMany();
   }
+
+  /**
+   * Loads current caseworker membership from persistence.
+   * @param employeeNumber - The authenticated employee identity
+   * @returns The current municipality or null
+   */
+  findCaseworker(employeeNumber: string) {
+    return this.prisma.caseWorker.findUnique({
+      where: { employeeNumber },
+      select: { municipalityId: true },
+    });
+  }
+
+  /**
+   * Looks up an active applicant identity.
+   * @param uuid - The authenticated applicant identity
+   * @returns The active identity or null
+   */
+  findActiveApplicant(uuid: string) {
+    return this.prisma.applicant.findFirst({
+      where: { uuid, isActive: true },
+      select: { uuid: true },
+    });
+  }
+
+  /**
+   * Lists summaries within the service-resolved access scope.
+   * @param where - The service-resolved access scope
+   * @returns Authorized application summaries
+   */
+  list(where: Prisma.ApplicationWhereInput) {
+    return this.prisma.application.findMany({
+      where,
+      select: {
+        caseNumber: true,
+        title: true,
+        type: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+  }
+
+  /**
+   * Loads a case and its relations within an explicit access scope.
+   * @param where - The service-resolved access scope
+   * @param caseNumber - The requested case number
+   * @returns The matching application or null
+   */
+  detail(where: Prisma.ApplicationWhereInput, caseNumber: string) {
+    return this.prisma.application.findFirst({
+      where: { AND: [where, { caseNumber }] },
+      include: {
+        municipality: { select: { name: true } },
+        roadUsePermit: { include: { materials: true } },
+        areas: { orderBy: { uuid: 'asc' } },
+        trafficCalmingMeasures: { orderBy: { id: 'asc' } },
+      },
+    });
+  }
 }

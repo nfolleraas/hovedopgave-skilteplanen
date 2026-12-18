@@ -25,8 +25,12 @@ export class RoadPermitRepository {
   /** Receives the Prisma client that runs road-permit transactions. */
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Creates an application before its permit, applicant, or location details exist. */
-  async create() {
+  /**
+   * Creates an unfinished application with an owner when one is available.
+   * @param applicantId - The development applicant identity, if configured
+   * @returns The created draft identity and status
+   */
+  async create(applicantId?: string) {
     return this.prisma.application.create({
       data: {
         title: '',
@@ -34,16 +38,32 @@ export class RoadPermitRepository {
         type: ApplicationType.RoadUsePermit,
         status: Status.Draft,
         roadPermitDraft: {},
+        ...(applicantId
+          ? { applicant: { connect: { uuid: applicantId, isActive: true } } }
+          : {}),
       },
       select: { caseNumber: true, status: true },
     });
   }
 
-  /** Finalizes the draft and creates its linked records in one transaction. */
-  async submit(id: string, data: CreateRoadPermitData) {
+  /**
+   * Finalizes an editable application and saves its linked permit atomically.
+   * @param id - The application case number
+   * @param data - Validated application data
+   * @param ownerId - The authenticated revision owner, when resubmitting
+   * @returns The submitted application identity and status
+   */
+  async submit(id: string, data: CreateRoadPermitData, ownerId?: string) {
     return this.prisma.$transaction(async (prisma) => {
       const draft = await prisma.application.updateMany({
-        where: { ...editableDraft, caseNumber: id },
+        where: ownerId
+          ? {
+              caseNumber: id,
+              applicantId: ownerId,
+              type: editableDraft.type,
+              status: Status.ChangeRequired,
+            }
+          : { ...editableDraft, caseNumber: id },
         data: { status: Status.InProgress },
       });
       if (!draft.count) {
@@ -78,16 +98,34 @@ export class RoadPermitRepository {
         where: { caseNumber: id },
         data: {
           ...applicationData,
+          ...(ownerId
+            ? {
+                trafficCalmingMeasures: {
+                  deleteMany: {},
+                  ...applicationData.trafficCalmingMeasures,
+                },
+              }
+            : {}),
           roadPermitDraft: Prisma.DbNull,
         },
       });
-      await prisma.roadUsePermit.create({
-        data: {
-          ...roadUsePermit.create,
-          applicationId: application.caseNumber,
-          application: { connect: { caseNumber: application.caseNumber } },
-        },
-      });
+      if (ownerId) {
+        const { materials, ...permitData } = roadUsePermit.create;
+        await prisma.roadUsePermit.update({
+          where: { caseNumber: application.caseNumber },
+          data: {
+            ...permitData,
+            materials: { deleteMany: {}, create: materials?.create },
+          },
+        });
+      } else
+        await prisma.roadUsePermit.create({
+          data: {
+            ...roadUsePermit.create,
+            applicationId: application.caseNumber,
+            application: { connect: { caseNumber: application.caseNumber } },
+          },
+        });
 
       return { caseNumber: application.caseNumber, status: application.status };
     });
@@ -130,8 +168,14 @@ export class RoadPermitRepository {
     return draft;
   }
 
-  /** Stores unfinished form values only while the application is still a draft. */
-  async update(id: string, dto: UpdateRoadPermitDto) {
+  /**
+   * Saves unfinished values while the application remains editable.
+   * @param id - The application case number
+   * @param dto - Validated unfinished form values
+   * @param ownerId - Authenticated owner when saving requested corrections
+   * @returns The application identity and unchanged editable status
+   */
+  async update(id: string, dto: UpdateRoadPermitDto, ownerId?: string) {
     const {
       title,
       municipalityName,
@@ -141,7 +185,14 @@ export class RoadPermitRepository {
       roadMarking,
     } = dto;
     const draft = await this.prisma.application.updateMany({
-      where: { ...editableDraft, caseNumber: id },
+      where: ownerId
+        ? {
+            caseNumber: id,
+            applicantId: ownerId,
+            type: editableDraft.type,
+            status: Status.ChangeRequired,
+          }
+        : { ...editableDraft, caseNumber: id },
       data: {
         title: title?.trim(),
         roadPermitDraft: {
@@ -159,7 +210,10 @@ export class RoadPermitRepository {
         'The application is no longer an editable draft.',
       );
     }
-    return { caseNumber: id, status: Status.Draft };
+    return {
+      caseNumber: id,
+      status: ownerId ? Status.ChangeRequired : Status.Draft,
+    };
   }
 
   /** Returns placeholder text for removal by permit ID. */

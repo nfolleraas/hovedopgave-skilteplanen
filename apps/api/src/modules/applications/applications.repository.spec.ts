@@ -13,6 +13,7 @@ describe('ApplicationsRepository', () => {
   const deleteApplication = vi.fn();
   const findUnique = vi.fn();
   const findMany = vi.fn();
+  const findFirst = vi.fn();
   let repository: ApplicationsRepository;
 
   const data: Prisma.ApplicationCreateInput = {
@@ -46,6 +47,7 @@ describe('ApplicationsRepository', () => {
     deleteApplication.mockReset();
     findUnique.mockReset();
     findMany.mockReset();
+    findFirst.mockReset();
     repository = new ApplicationsRepository({
       application: {
         create,
@@ -53,6 +55,7 @@ describe('ApplicationsRepository', () => {
         delete: deleteApplication,
         findUnique,
         findMany,
+        findFirst,
       },
     } as unknown as PrismaService);
   });
@@ -104,6 +107,37 @@ describe('ApplicationsRepository', () => {
     findUnique.mockResolvedValue(null);
 
     await expect(repository.get('missing-case')).resolves.toBeNull();
+  });
+
+  it('limits lookup summaries to the supplied access scope', async () => {
+    findMany.mockResolvedValue([]);
+    await repository.list({ municipalityId: 7 });
+    expect(findMany).toHaveBeenCalledExactlyOnceWith({
+      where: { municipalityId: 7 },
+      select: {
+        caseNumber: true,
+        title: true,
+        type: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+  });
+
+  it('combines case-number lookup with the supplied ownership scope', async () => {
+    findFirst.mockResolvedValue(null);
+    await expect(
+      repository.detail({ applicantId: 'owner' }, 'case-uuid'),
+    ).resolves.toBeNull();
+    expect(findFirst).toHaveBeenCalledExactlyOnceWith({
+      where: { AND: [{ applicantId: 'owner' }, { caseNumber: 'case-uuid' }] },
+      include: {
+        municipality: { select: { name: true } },
+        roadUsePermit: { include: { materials: true } },
+        areas: { orderBy: { uuid: 'asc' } },
+        trafficCalmingMeasures: { orderBy: { id: 'asc' } },
+      },
+    });
   });
 
   it('gets all applications', async () => {

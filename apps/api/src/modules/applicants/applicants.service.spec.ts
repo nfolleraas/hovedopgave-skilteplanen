@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { developmentApplicantId } from '../../common/development-applicant.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { AddressService } from '../address/address.service.js';
 import { ApplicantsRepository } from './applicants.repository.js';
@@ -182,6 +183,14 @@ describe('ApplicantsService', () => {
       vi.stubEnv('NODE_ENV', 'development');
       vi.stubEnv('DEV_PROFILE_APPLICANT_ID', applicantId);
       repository.findActiveProfile.mockResolvedValue(profile);
+    });
+
+    it('loads the seeded profile when no ID is configured', async () => {
+      vi.stubEnv('DEV_PROFILE_APPLICANT_ID', undefined);
+      await expect(service.getProfile()).resolves.toEqual(profile);
+      expect(repository.findActiveProfile).toHaveBeenCalledExactlyOnceWith(
+        developmentApplicantId,
+      );
     });
 
     it('returns an unchanged profile without saving', async () => {

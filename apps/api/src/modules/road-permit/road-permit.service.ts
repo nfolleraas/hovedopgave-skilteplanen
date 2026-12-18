@@ -4,8 +4,8 @@ import {
   Injectable,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { getDevelopmentApplicantId } from '../../common/development-applicant.js';
 import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
-import { developmentApplicantId } from './development-applicant.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
 import {
@@ -26,8 +26,13 @@ export class RoadPermitService {
     private readonly municipalities: MunicipalitiesService,
   ) {}
 
-  /** Starts a blank road-permit application. */
+  /**
+   * Starts a blank application owned by the active development applicant.
+   * @returns The created draft identity and status
+   */
   create() {
+    const applicantId = getDevelopmentApplicantId();
+    if (applicantId) return this.roadPermitRepository.create(applicantId);
     return this.roadPermitRepository.create();
   }
 
@@ -35,12 +40,21 @@ export class RoadPermitService {
    * Validates and submits an existing road permit draft.
    * @param id - Case number of the draft
    * @param input - Submitted road permit form
+   * @param ownerId - Authenticated revision owner, when resubmitting
    * @returns The submitted case number and status
    */
-  async submit(id: string, input: unknown) {
+  async submit(id: string, input: unknown, ownerId?: string) {
     const dto = parseRoadPermitSubmission(input);
-    const data = mapCreateRoadPermit(dto);
-    if (!(await this.municipalities.exists(dto.municipalityName))) {
+    const municipalities = await this.municipalities.findAll();
+    const municipality = municipalities.find(
+      /**
+       * Matches the selected name to an existing municipality relation.
+       * @param choice - An available municipality
+       * @returns Whether the choice matches the submitted selection
+       */
+      (choice) => choice.name === dto.municipalityName,
+    );
+    if (!municipality) {
       throw new BadRequestException({
         statusCode: HttpStatus.BAD_REQUEST,
         error: 'Bad Request',
@@ -48,12 +62,13 @@ export class RoadPermitService {
         code: 'MUNICIPALITY_UNAVAILABLE',
       });
     }
+    const data = mapCreateRoadPermit(dto, municipality.id);
     // Use the signed-in applicant here once login is available.
-    if (process.env.NODE_ENV === 'development') {
-      const uuid =
-        process.env.DEV_PROFILE_APPLICANT_ID?.trim() || developmentApplicantId;
+    const uuid = getDevelopmentApplicantId();
+    if (!ownerId && uuid) {
       data.applicant = { connect: { uuid, isActive: true } };
     }
+    if (ownerId) return this.roadPermitRepository.submit(id, data, ownerId);
     return this.roadPermitRepository.submit(id, data);
   }
 
@@ -82,6 +97,21 @@ export class RoadPermitService {
   /** Saves an unfinished form without applying submission validation. */
   update(id: string, input: unknown) {
     return this.roadPermitRepository.update(id, parseRoadPermitDraft(input));
+  }
+
+  /**
+   * Saves unfinished corrections while the owner may revise the application.
+   * @param id - The application case number
+   * @param input - The unfinished form values
+   * @param ownerId - The authenticated applicant identity
+   * @returns The saved case identity and unchanged revision status
+   */
+  saveRevision(id: string, input: unknown, ownerId: string) {
+    return this.roadPermitRepository.update(
+      id,
+      parseRoadPermitDraft(input),
+      ownerId,
+    );
   }
 
   /** Passes the numeric permit ID to the repository for removal. */

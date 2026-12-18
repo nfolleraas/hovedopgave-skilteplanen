@@ -1,7 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
+import { developmentApplicantId } from '../src/common/development-applicant.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { ApplicantType } from '../src/generated/prisma/enums.js';
-import { developmentApplicantId } from '../src/modules/road-permit/development-applicant.js';
 import { seedDemoSuperUser } from './seeders/case-worker.seeder.js';
 import {
   seedMunicipalities,

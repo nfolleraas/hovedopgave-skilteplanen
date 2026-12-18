@@ -171,15 +171,23 @@ function usePermitChoices<T>(load: () => Promise<T[]>) {
   return { choices, retry: () => setChoices(undefined) };
 }
 
-/** Owns the editable form values and connects them to the permit steps. */
-function RoadPermitForm({
+/**
+ * Connects saved form values to editable or read-only permit steps.
+ * @param props - The saved application and viewing mode
+ * @returns The application step layout
+ */
+export function RoadPermitForm({
   applicationType,
   caseNumber,
   draft,
+  readOnly = false,
+  revision = false,
 }: {
   applicationType: ApplicationType;
   caseNumber: string;
   draft: RoadPermitDraftSnapshot;
+  readOnly?: boolean;
+  revision?: boolean;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -244,9 +252,14 @@ function RoadPermitForm({
     saveStatus,
     submissionFailure,
     submissionStatus,
-  } = useRoadPermitWrites(caseNumber, currentDraft, actorContext.actors);
+  } = useRoadPermitWrites(
+    caseNumber,
+    currentDraft,
+    actorContext.actors,
+    revision,
+  );
   const { blocker, saveAndLeave } = useUnsavedDraftNavigation(
-    hasUnsavedChanges,
+    readOnly ? false : hasUnsavedChanges,
     handleSave,
   );
 
@@ -503,6 +516,7 @@ function RoadPermitForm({
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'flex-end',
+          ...(readOnly ? { display: 'none' } : {}),
           gap: 1,
           mb: 2,
         }}
@@ -525,9 +539,31 @@ function RoadPermitForm({
         </Button>
       </Box>
       <MasterDetailGrid
-        items={categories}
-        onSubmit={canSubmit ? () => handleSubmit(confirmed) : undefined}
-        showStepValidation
+        items={
+          readOnly
+            ? categories.map((item) => ({
+                ...item,
+                validationErrors: undefined,
+                content: (
+                  <Box
+                    component="fieldset"
+                    disabled
+                    sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}
+                  >
+                    <Box inert>
+                      {typeof item.content === 'function'
+                        ? item.content(false)
+                        : item.content}
+                    </Box>
+                  </Box>
+                ),
+              }))
+            : categories
+        }
+        onSubmit={
+          !readOnly && canSubmit ? () => handleSubmit(confirmed) : undefined
+        }
+        showStepValidation={!readOnly}
       />
       <Dialog
         aria-describedby="permit-unsaved-description"

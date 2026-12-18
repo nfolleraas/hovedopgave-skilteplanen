@@ -134,9 +134,13 @@ bun run --filter web dev
 bun run --filter api dev
 ```
 
-For at afprøve profilredigering lokalt, opret en testansøger, og find dens
-`uuid` i tabellen `Applicant` via pgweb. Start derefter udviklingsserverne fra
-roden med testansøgerens ID:
+For at afprøve profilredigering og ansøgningsoversigten lokalt, opret først
+standardtestansøgeren med `bun run --cwd apps/api db:seed`, og start derefter
+udviklingsserverne fra roden med `bun run dev`. Uden et angivet ansøger-ID
+bruges den seedede **Testansøger** automatisk i udviklingsmiljøet.
+
+Vil du bruge en anden testansøger, find dens `uuid` i tabellen `Applicant`
+via pgweb, og angiv ID'et ved opstart:
 
 ```sh
 NODE_ENV=development DEV_PROFILE_APPLICANT_ID=DIT_TEST_UUID bun run dev
@@ -144,12 +148,13 @@ NODE_ENV=development DEV_PROFILE_APPLICANT_ID=DIT_TEST_UUID bun run dev
 
 Åbn **Profil** i brugermenuen. Alle, der kan tilgå denne udviklingsinstans,
 kan redigere den valgte testansøger, så brug kun syntetiske testdata. API'et
-kræver begge miljøvariabler for at gøre testprofilen tilgængelig.
+bruger kun denne midlertidige profil, når `NODE_ENV=development`.
 
 Når login endnu ikke er tilkoblet, knyttes nye vejbrugsansøgninger i
-udviklingsmiljøet til samme testansøger. Kør `bun run --cwd apps/api db:seed`
-for at oprette standardtestansøgeren. Hvis `DEV_PROFILE_APPLICANT_ID`
-er angivet, bruges i stedet den aktive ansøger med det ID.
+udviklingsmiljøet til samme testansøger allerede ved oprettelse af kladden.
+Den midlertidige adgangsguard bruger også denne identitet til oversigten.
+Hvis `DEV_PROFILE_APPLICANT_ID` er angivet, bruges i stedet den aktive
+ansøger med det ID. Profilen giver ikke automatisk adgang i produktion.
 
 ### Superbrugere for kommuner
 

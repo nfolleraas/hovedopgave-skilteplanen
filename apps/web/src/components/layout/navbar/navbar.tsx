@@ -35,7 +35,8 @@ export default function Navbar(): ReactElement {
   };
   const navigationItems = [
     { label: 'Dashboard', path: routes.home },
-    { label: t('navigation.application'), path: routes.application },
+    { label: 'Ansøgninger', path: routes.applicationOverview },
+    { label: 'Opret ansøgning', path: routes.application },
   ];
   const activeTab = navigationItems.findIndex(
     (item) =>
@@ -57,6 +58,9 @@ export default function Navbar(): ReactElement {
         sx={{ minWidth: 44, minHeight: 44 }}
       >
         <AccountCircleOutlinedIcon fontSize="large" />
+        <Box component="span" sx={{ fontSize: 14, ml: 1 }}>
+          Profil ⌄
+        </Box>
       </IconButton>
       <Menu
         anchorEl={menuAnchor}
@@ -126,7 +130,7 @@ export default function Navbar(): ReactElement {
           columnGap: { xs: 1, md: 3 },
           rowGap: 1,
           flexWrap: { xs: 'wrap', sm: 'nowrap' },
-          minHeight: 72,
+          minHeight: 76,
           justifyContent: 'space-between',
           px: { xs: 2, sm: 3 },
           py: { xs: 1, sm: 0 },
@@ -192,6 +196,8 @@ export default function Navbar(): ReactElement {
                   index === activeTab ? 'common.white' : 'transparent',
                 boxSizing: 'border-box',
                 textDecoration: 'none',
+                bgcolor:
+                  index === activeTab ? 'rgba(255,255,255,.12)' : undefined,
                 '&:hover': {
                   textDecoration: 'underline',
                   textUnderlineOffset: '0.3em',

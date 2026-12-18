@@ -27,10 +27,12 @@ export type CreateRoadPermitData = Omit<
  * Maps the submitted form to application, traffic calming, and permit data.
  * The areas are saved on the draft through the areas API.
  * @param dto - The submitted road permit form
+ * @param municipalityId - The selected municipality's existing identifier
  * @returns The application data and the nested road use permit
  */
 export function mapCreateRoadPermit(
   dto: CreateRoadPermitDto,
+  municipalityId: number,
 ): CreateRoadPermitData {
   const { usageDetails } = dto;
   const startDate = new Date(usageDetails.startDate);
@@ -42,6 +44,7 @@ export function mapCreateRoadPermit(
 
   return {
     title: dto.title,
+    municipality: { connect: { id: municipalityId } },
     applicantReference: '', // TODO: Supply the applicant reference.
     type: isEvent
       ? ApplicationType.RoadUsePermitEvent
@@ -76,7 +79,6 @@ export function mapCreateRoadPermit(
         },
       },
     },
-    // Municipality, confirmation and extra company details have no matching
-    // columns.
+    // Confirmation and extra company details have no matching columns.
   };
 }

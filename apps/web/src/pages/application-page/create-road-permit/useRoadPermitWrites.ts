@@ -1,5 +1,6 @@
 import { AxiosError, isAxiosError } from 'axios';
 import { useRef, useState } from 'react';
+import { apiClient } from '../../../api/client.api';
 import {
   saveRoadPermitDraft,
   submitRoadPermitApplication,
@@ -81,12 +82,14 @@ function getRejectedSelection(
  * @param caseNumber - The application draft's case number
  * @param currentDraft - The current permit form snapshot
  * @param actors - The actors saved for the application
+ * @param revision - Whether this edits an application requiring changes
  * @returns The permit write state and action handlers
  */
 export function useRoadPermitWrites(
   caseNumber: string,
   currentDraft: RoadPermitDraft,
   actors: SavedActor[],
+  revision = false,
 ) {
   const [submissionStatus, setSubmissionStatus] =
     useState<SubmissionStatus>('idle');
@@ -111,7 +114,14 @@ export function useRoadPermitWrites(
     setSaveFailure(undefined);
     setSaveStatus('saving');
     try {
-      await saveRoadPermitDraft(caseNumber, currentDraft);
+      if (revision) {
+        await apiClient.patch(
+          `/applications/${encodeURIComponent(caseNumber)}/revision`,
+          currentDraft,
+        );
+      } else {
+        await saveRoadPermitDraft(caseNumber, currentDraft);
+      }
       setSavedSnapshot(currentSnapshot);
       setSaveStatus('saved');
       return true;
@@ -161,7 +171,14 @@ export function useRoadPermitWrites(
     setSubmissionFailure(undefined);
     setSubmissionStatus('sending');
     try {
-      await submitRoadPermitApplication(caseNumber, application);
+      if (revision) {
+        await apiClient.post(
+          `/applications/${encodeURIComponent(caseNumber)}/resubmit`,
+          application,
+        );
+      } else {
+        await submitRoadPermitApplication(caseNumber, application);
+      }
       setSubmissionStatus('success');
     } catch (error) {
       setSubmissionFailure(
