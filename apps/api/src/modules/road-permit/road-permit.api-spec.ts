@@ -1,13 +1,20 @@
+import { randomInt, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { addContactPerson } from '../../../test/fixtures/contact-person.js';
 import { roadPermitSubmission } from '../../../test/fixtures/road-permit.js';
 import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
-import { Status, TrafficChange } from '../../generated/prisma/enums.js';
+import {
+  DocumentType,
+  SignPlanType,
+  Status,
+  TrafficChange,
+} from '../../generated/prisma/enums.js';
+import { DocumentsService } from '../documents/documents.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { R2Service } from '../r2/r2.service.js';
 
 // This suite writes to PostgreSQL. Use a disposable database with migrations applied.
 const databaseUrl = process.env.DATABASE_URL;
@@ -15,17 +22,23 @@ const databaseUrl = process.env.DATABASE_URL;
 describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  let uploads: DocumentsService;
 
   beforeAll(async () => {
     vi.stubEnv('DATABASE_URL', databaseUrl);
+    vi.stubEnv('R2_BUCKET_NAME', 'test-private-documents');
     const fixture = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(R2Service)
+      .useValue({ upload: vi.fn().mockResolvedValue({}), delete: vi.fn() })
+      .compile();
     app = fixture.createNestApplication();
     app.setGlobalPrefix('api');
     app.useGlobalPipes(createApiValidationPipe());
     await app.init();
     prisma = fixture.get(PrismaService);
+    uploads = fixture.get(DocumentsService);
   });
 
   afterAll(async () => {
@@ -54,10 +67,29 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
       .expect(201);
     const { caseNumber } = draft;
     const path = `/api/road-permit/${caseNumber}`;
-    await addContactPerson(prisma, caseNumber);
     const accessWays = 'Access from the south via the service road.';
     const dto = {
       ...roadPermitSubmission,
+      applicant: {
+        ...roadPermitSubmission.applicant,
+        email: `${randomUUID()}@example.com`,
+        cvr: String(randomInt(10000000, 100000000)),
+      },
+      documents: [
+        await uploads.upload(
+          {
+            name: 'Marking plan',
+            applicationId: caseNumber,
+            documentType: DocumentType.SignPlan,
+            signPlanType: SignPlanType.AttachSpecificMarkingPlan,
+          },
+          {
+            buffer: Buffer.from('drawing'),
+            originalname: 'plan.pdf',
+            mimetype: 'application/pdf',
+          } as Express.Multer.File,
+        ),
+      ],
       roadMarking: {
         ...roadPermitSubmission.roadMarking,
         accessWays,
@@ -72,19 +104,6 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
       .patch(path)
       .send({ roadMarking: dto.roadMarking })
       .expect(200);
-    // Submission uses the areas already saved on the draft.
-    await request(app.getHttpServer())
-      .post('/api/areas')
-      .send({
-        applicationId: caseNumber,
-        roadName: 'Adamsgade',
-        roadOwnership: 'Municipality',
-        postalCode: '5000',
-        houseNumberFrom: '5',
-        houseNumberTo: '31',
-      })
-      .expect(201);
-
     const submissions = await Promise.all([
       request(app.getHttpServer()).post(`${path}/submit`).send(dto),
       request(app.getHttpServer()).post(`${path}/submit`).send(dto),
