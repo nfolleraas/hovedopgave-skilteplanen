@@ -290,7 +290,7 @@ function RoadPermitForm({
     roadMarking,
   };
   const {
-    handleSave,
+    handleSave: saveDraft,
     handleSubmit,
     hasUnsavedChanges,
     isWriting,
@@ -300,8 +300,19 @@ function RoadPermitForm({
     submissionFailure,
     submissionStatus,
   } = useRoadPermitWrites(caseNumber, currentDraft);
+  const isUploading = documentsState.isUploading;
+  const canSave = !isUploading && !isWriting && submissionStatus !== 'success';
+
+  /**
+   * Saves only after pending uploads have been added to the draft.
+   * @returns Whether the draft was saved
+   */
+  async function handleSave(): Promise<boolean> {
+    return canSave && (await saveDraft());
+  }
+
   const { blocker, saveAndLeave } = useUnsavedDraftNavigation(
-    hasUnsavedChanges,
+    hasUnsavedChanges || isUploading,
     handleSave,
   );
 
@@ -521,7 +532,7 @@ function RoadPermitForm({
     },
   ];
   const canSubmit =
-    !documentsState.isUploading &&
+    !isUploading &&
     saveStatus !== 'saving' &&
     (submissionStatus === 'idle' || submissionStatus === 'error') &&
     categories.every((step) => !step.validationErrors?.length);
@@ -561,15 +572,17 @@ function RoadPermitForm({
         }}
       >
         <Typography role="status" sx={{ textAlign: 'end' }}>
-          {saveError ??
-            {
-              idle: '',
-              saving: t('permit.draft.saving'),
-              saved: t('permit.draft.saved'),
-            }[saveStatus]}
+          {isUploading
+            ? t('documents.uploading')
+            : (saveError ??
+              {
+                idle: '',
+                saving: t('permit.draft.saving'),
+                saved: t('permit.draft.saved'),
+              }[saveStatus])}
         </Typography>
         <Button
-          disabled={isWriting || submissionStatus === 'success'}
+          disabled={!canSave}
           onClick={handleSave}
           sx={{ minHeight: 44 }}
           variant="outlined"
@@ -597,9 +610,11 @@ function RoadPermitForm({
           <DialogContentText id="permit-unsaved-description">
             {t('permit.draft.unsavedDescription')}
           </DialogContentText>
-          {saveStatus === 'saving' && (
+          {(isUploading || saveStatus === 'saving') && (
             <Typography role="status" sx={{ mt: 2 }}>
-              {t('permit.draft.saving')}
+              {isUploading
+                ? t('documents.uploading')
+                : t('permit.draft.saving')}
             </Typography>
           )}
           {saveError && (
@@ -622,7 +637,7 @@ function RoadPermitForm({
             {t('permit.draft.leaveWithoutSaving')}
           </Button>
           <Button
-            disabled={isWriting}
+            disabled={!canSave}
             onClick={saveAndLeave}
             variant="contained"
           >

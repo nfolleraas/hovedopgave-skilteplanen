@@ -652,6 +652,55 @@ describe('Road permit application', () => {
     expect(loadMunicipalities).toHaveBeenCalledTimes(2);
   });
 
+  it('waits for uploads before allowing the draft to be saved and left', /**
+   * Checks that saving stays disabled until the uploaded reference can be included.
+   * @returns A promise that resolves after verifying the saved reference
+   */ async () => {
+    const user = userEvent.setup();
+    const uploaded = { ...existingDocument, applicationId: draftId };
+    let finishUpload!: () => void;
+    const pending = new Promise<Awaited<ReturnType<typeof uploadDocumentFile>>>(
+      /**
+       * Holds the upload response until both save actions have been checked.
+       * @param resolve - Completes the mocked upload
+       * @returns Nothing after capturing the completion callback
+       */ (resolve) => {
+        finishUpload = /**
+         * Completes the upload with the document reference to save.
+         * @returns Nothing after completing the mocked request
+         */ () => resolve({ document: uploaded, status: 'fulfilled' });
+      },
+    );
+    uploadDocument.mockReturnValueOnce(pending);
+    const { container } = await renderPermitFlow();
+    await user.click(button('Documents and sign plans'));
+    const input =
+      container.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error('Sign-plan input was not rendered.');
+    await user.upload(
+      input,
+      new File(['plan'], 'sign-plan.pdf', { type: 'application/pdf' }),
+    );
+
+    expect(button('Save draft').disabled).toBe(true);
+    await user.click(
+      screen.getByRole('link', { name: 'Application overview' }),
+    );
+    expect(button('Save and leave').disabled).toBe(true);
+    expect(saveDraft).not.toHaveBeenCalled();
+
+    finishUpload();
+    await waitFor(() => expect(button('Save and leave').disabled).toBe(false));
+    await user.click(button('Save and leave'));
+    await screen.findByRole('button', {
+      name: 'Apply for a road occupancy permit',
+    });
+    expect(saveDraft).toHaveBeenCalledExactlyOnceWith(
+      draftId,
+      expect.objectContaining({ documents: [uploaded] }),
+    );
+  });
+
   it('lets the user keep editing or leave without saving', async () => {
     const user = userEvent.setup();
     await renderPermitFlow();
