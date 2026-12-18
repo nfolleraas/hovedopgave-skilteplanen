@@ -1,0 +1,48 @@
+import { Button, Stack, Typography } from '@mui/material';
+import type { ReactElement, ReactNode } from 'react';
+import { Link } from 'react-router';
+import { routes } from '../../app/router.js';
+
+type OverviewProps = {
+  title: string;
+  list: ReactElement | null;
+  children: ReactNode;
+};
+
+/**
+ * Displays an administration section with navigation, actions, and a list.
+ * @param props - The section title, list, and page-specific content.
+ * @returns The section with a link back to the dashboard.
+ */
+export default function Overview({
+  title,
+  list,
+  children,
+}: OverviewProps): ReactElement {
+  return (
+    <Stack
+      component="main"
+      id="main-content"
+      sx={{
+        width: { xs: '100%', sm: '80%', md: '60%', lg: '40%' },
+        mx: 'auto',
+        boxSizing: 'border-box',
+        px: { xs: 2, sm: 0 },
+        py: 4,
+        gap: 3,
+        alignItems: 'flex-start',
+      }}
+      tabIndex={-1}
+    >
+      <title>{`${title}`}</title>
+      <Button component={Link} to={routes.adminDashboard}>
+        Tilbage til administration
+      </Button>
+      <Typography component="h1" variant="h4">
+        {title}
+      </Typography>
+      {children}
+      {list}
+    </Stack>
+  );
+}

@@ -819,6 +819,9 @@
     }
   },
   "admin": {
+    "close": "Luk",
+    "municipalities": "Kommuner",
+    "administrators": "Administratorer",
     "createAdministrator": {
       "title": "Opret administrator",
       "name": "Navn",

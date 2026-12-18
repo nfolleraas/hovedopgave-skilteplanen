@@ -1,8 +1,8 @@
 import type { ComponentType } from 'react';
-import { type LoaderFunction, replace } from 'react-router';
-import CreateAdministratorPage from '../pages/admin-administrators-page';
-import CreateMunicipalityPage from '../pages/admin-municipalities-page';
-import { adminDashboard } from '../pages/adminDashboard/index.js';
+import AdministratorsPage from '../pages/Admin/pages/administrators';
+import AdminCaseworkersPage from '../pages/Admin/pages/caseworkers';
+import { adminDashboard } from '../pages/Admin/pages/dashboard/index.js';
+import MunicipalitiesPage from '../pages/Admin/pages/municipalities';
 import ApplicationPage from '../pages/application-page';
 import CreateRoadPermitPage from '../pages/application-page/create-road-permit';
 import CaseWorkersPage from '../pages/case-workers-page';
@@ -26,9 +26,9 @@ export const routes = {
   createBusinessApplicant: '/opret-erhverv',
   createPrivateApplicant: '/opret-privat',
   adminDashboard: '/admin',
-  createMunicipality: '/admin/kommuner/opret',
-  createAdministrator: '/admin/brugere/opret',
   adminMunicipalities: '/admin/kommuner',
+  adminAdministrators: '/admin/administratorer',
+  adminCaseworkers: '/admin/sagsbehandlere',
   caseworkerMunicipality,
   caseWorkerList: `${caseworkerMunicipality}/sagsbehandlere`,
   updateMunicipality: `${caseworkerMunicipality}/opdater`,
@@ -42,24 +42,12 @@ export const pages: Record<string, ComponentType> = {
   [routes.profile]: ProfilePage,
   [routes.login]: LoginPage,
   [routes.adminDashboard]: adminDashboard,
-  [routes.createMunicipality]: CreateMunicipalityPage,
-  [routes.createAdministrator]: CreateAdministratorPage,
-  [routes.adminMunicipalities]: CreateMunicipalityPage,
+  [routes.adminMunicipalities]: MunicipalitiesPage,
+  [routes.adminAdministrators]: AdministratorsPage,
+  [routes.adminCaseworkers]: AdminCaseworkersPage,
   [routes.caseWorkerList]: CaseWorkersPage,
   [routes.caseworkerMunicipality]: CaseworkerMunicipalityPage,
   [routes.updateMunicipality]: CaseworkerMunicipalityPage,
   [routes.createBusinessApplicant]: BusinessApplicantPage,
   [routes.createPrivateApplicant]: PrivateApplicantPage,
 } as const;
-
-/**
- * Redirects the former municipality overview route to the creation form.
- * @returns The replacement navigation response
- */
-function redirectToCreateMunicipality(): Response {
-  return replace(routes.createMunicipality);
-}
-
-export const pageLoaders: Partial<Record<string, LoaderFunction>> = {
-  [routes.adminMunicipalities]: redirectToCreateMunicipality,
-};

@@ -1,10 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
-import { axiosClient } from '../../api/client.api.js';
-import i18n, { i18nReady } from '../../config/i18n.js';
-import CreateAdministratorPage from './index.js';
+import { axiosClient } from '../../../../api/client.api.js';
+import i18n, { i18nReady } from '../../../../config/i18n.js';
+import CreateAdministratorDialog from './create-administrator-dialog.js';
 
 afterEach(
   /**
@@ -26,11 +25,7 @@ it('creates an administrator using the keyboard and announces success' /**
     data: { uuid: 'new-administrator' },
   });
   const user = userEvent.setup();
-  render(
-    <MemoryRouter initialEntries={['/admin/brugere/opret']}>
-      <CreateAdministratorPage />
-    </MemoryRouter>,
-  );
+  render(<CreateAdministratorDialog onClose={vi.fn()} onSaved={vi.fn()} />);
 
   const name = screen.getByRole('textbox', { name: 'Navn' });
   name.focus();
@@ -42,7 +37,7 @@ it('creates an administrator using the keyboard and announces success' /**
   await user.keyboard('soeren@example.test');
   await user.tab();
   expect(document.activeElement).toBe(
-    screen.getByRole('link', { name: 'Annuller' }),
+    screen.getByRole('button', { name: 'Annuller' }),
   );
   await user.tab();
   expect(document.activeElement).toBe(
@@ -75,11 +70,7 @@ async function showsFieldErrors(): Promise<void> {
     },
   });
   const user = userEvent.setup();
-  render(
-    <MemoryRouter initialEntries={['/admin/brugere/opret']}>
-      <CreateAdministratorPage />
-    </MemoryRouter>,
-  );
+  render(<CreateAdministratorDialog onClose={vi.fn()} onSaved={vi.fn()} />);
 
   const name = screen.getByRole<HTMLInputElement>('textbox', { name: 'Navn' });
   const email = screen.getByRole<HTMLInputElement>('textbox', {

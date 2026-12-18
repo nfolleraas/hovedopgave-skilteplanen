@@ -1,10 +1,16 @@
 import { Module } from '@nestjs/common';
+import { AdminListsController } from './admin-lists.controller.js';
+import { AdminListsRepository } from './admin-lists.repository.js';
 import { AdministratorsController } from './administrators.controller.js';
 import { AdministratorsRepository } from './administrators.repository.js';
 import { AdministratorsService } from './administrators.service.js';
 
 @Module({
-  controllers: [AdministratorsController],
-  providers: [AdministratorsRepository, AdministratorsService],
+  controllers: [AdministratorsController, AdminListsController],
+  providers: [
+    AdministratorsRepository,
+    AdministratorsService,
+    AdminListsRepository,
+  ],
 })
 export class AdministratorsModule {}

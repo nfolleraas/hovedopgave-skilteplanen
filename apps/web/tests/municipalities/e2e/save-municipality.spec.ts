@@ -32,7 +32,8 @@ test('persists a new municipality through the API' /**
   try {
     await mockAddressSearch(page, address);
 
-    await page.goto('/admin/kommuner/opret');
+    await page.goto('/admin/kommuner');
+    await page.getByRole('button', { name: 'Opret kommune' }).click();
     await page.getByRole('textbox', { name: 'Kommunens navn' }).fill(name);
     await page.getByRole('combobox', { name: 'Region' }).click();
     await page.getByRole('option', { name: municipality.region }).click();
@@ -71,7 +72,7 @@ test('persists a new municipality through the API' /**
     ) {
       throw new Error('Municipality creation did not return a valid ID.');
     }
-    const creation = page.getByRole('region', { name: 'Opret kommune' });
+    const creation = page.getByRole('dialog', { name: 'Opret kommune' });
     await expect(creation.getByRole('alert')).toHaveText(
       'Kommunen er oprettet',
     );

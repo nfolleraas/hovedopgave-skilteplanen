@@ -2,11 +2,10 @@ import AccountBalanceOutlined from '@mui/icons-material/AccountBalanceOutlined';
 import type DashboardOutlined from '@mui/icons-material/DashboardOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import PersonAddOutlined from '@mui/icons-material/PersonAddOutlined';
-import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import { Stack, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
-import { routes } from '../../app/router';
+import { routes } from '../../../../app/router';
 
 type AdminBoxProps = {
   Icon: typeof DashboardOutlined;
@@ -51,8 +50,8 @@ export function AdminCard({
           color: '#124B7A',
           borderColor: '#1562AD',
           boxShadow: '0 6px 18px rgba(18, 75, 122, 0.16)',
-          transform: 'scale(1.2) 10s ease-in',
-          transition: 'scale',
+          transform: 'scale(1.05)',
+          transition: 'transform 0.3s ease-in-out',
         },
         '&:focus-visible': {
           outline: '3px solid #1562AD',
@@ -80,32 +79,28 @@ export function adminDashboard(): ReactElement {
   const AdminCards: AdminBoxProps[] = [
     {
       Icon: AccountBalanceOutlined,
-      Title: 'Opret kommune',
-      Detail: 'Tilføj en ny kommune',
-      Route: routes.createMunicipality,
+      Title: 'Kommuner',
+      Detail: 'Administrer kommuner',
+      Route: routes.adminMunicipalities,
     },
     {
       Icon: PersonAddOutlined,
-      Title: 'Opret administrator',
-      Detail: 'Tilføj en ny administrator',
-      Route: routes.createAdministrator,
+      Title: 'Administratorer',
+      Detail: 'Administrer administratorer',
+      Route: routes.adminAdministrators,
     },
     {
       Icon: GroupsOutlined,
       Title: 'Sagsbehandlere',
       Detail: 'Administrer sagsbehandlere',
-      Route: '/admin/sagsbehandlere',
-    },
-    {
-      Icon: SettingsOutlined,
-      Title: 'Indstillinger',
-      Detail: 'Tilpas dine indstillinger',
-      Route: '/admin/indstillinger',
+      Route: routes.adminCaseworkers,
     },
   ];
 
   return (
     <Stack
+      component="main"
+      id="main-content"
       sx={{
         minHeight: '100vh',
         justifyContent: 'center',
@@ -115,6 +110,7 @@ export function adminDashboard(): ReactElement {
         flexDirection: 'row',
         flexWrap: 'wrap',
       }}
+      tabIndex={-1}
     >
       {AdminCards.map((card) => (
         <AdminCard key={card.Route} {...card} />

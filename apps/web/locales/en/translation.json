@@ -819,6 +819,9 @@
     }
   },
   "admin": {
+    "close": "Close",
+    "municipalities": "Municipalities",
+    "administrators": "Administrators",
     "createAdministrator": {
       "title": "Create administrator",
       "name": "Name",

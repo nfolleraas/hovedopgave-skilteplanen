@@ -17,36 +17,18 @@ test('creates a municipality from the administrator form' /**
     (route) => route.fulfill({ status: 503 }),
   );
 
-  await page.goto('/admin/kommuner');
-  await expect(page).toHaveURL(/\/admin\/kommuner\/opret$/);
-  await expect(
-    page.getByRole('heading', { name: 'Opret kommune', level: 1 }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('link', { name: 'Opret kommune', exact: true }),
-  ).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('table')).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: 'Opret første superbruger' }),
-  ).toHaveCount(0);
-  const dashboard = page.getByRole('link', { name: 'Gå til dashboard' });
-  await dashboard.focus();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/$/);
-  await expect(
-    page.getByRole('heading', { name: 'Ansøgningsplatformen', exact: true }),
-  ).toBeVisible();
-  await page.goBack();
-
-  const main = page.getByRole('main');
-  await expect(main).toBeFocused();
-  const skipLink = page.getByRole('link', { name: 'Spring til hovedindhold' });
-  await expect(skipLink).toHaveAttribute('href', '#main-content');
-  await skipLink.focus();
-  await page.keyboard.press('Enter');
-  await expect(main).toBeFocused();
-
-  const creation = page.getByRole('region', { name: 'Opret kommune' });
+  await page.goto('/admin');
+  await page.getByRole('link', { name: /^Kommuner/ }).click();
+  await expect(page).toHaveURL(/\/admin\/kommuner$/);
+  const open = page.getByRole('button', { name: 'Opret kommune' });
+  const creation = page.getByRole('dialog', { name: 'Opret kommune' });
+  await open.click();
+  await expect(creation).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/kommuner$/);
+  await page.keyboard.press('Escape');
+  await expect(creation).toBeHidden();
+  await expect(open).toBeFocused();
+  await open.click();
 
   const name = page.getByRole('textbox', { name: 'Kommunens navn' });
   const region = page.getByRole('combobox', { name: 'Region' });

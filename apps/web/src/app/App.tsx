@@ -69,8 +69,11 @@ export default function App(): ReactElement {
     pathname === routes.home ||
     pathname === routes.application ||
     pathname === routes.profile ||
+    pathname === routes.adminDashboard ||
+    pathname === routes.adminMunicipalities ||
+    pathname === routes.adminAdministrators ||
+    pathname === routes.adminCaseworkers ||
     pathname === routes.createRoadPermit ||
-    pathname === routes.createMunicipality ||
     isCreateApplicantPage;
 
   useEffect(() => {
