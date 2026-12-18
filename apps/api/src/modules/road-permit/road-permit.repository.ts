@@ -79,37 +79,50 @@ export class RoadPermitRepository {
   async submit(
     id: string,
     data: CreateRoadPermitData,
-    writeRelated?: (transaction: Prisma.TransactionClient) => Promise<void>,
+    writeRelated: (transaction: Prisma.TransactionClient) => Promise<void>,
   ) {
-    return this.prisma.$transaction(async (prisma) => {
-      const draft = await prisma.application.updateMany({
-        where: { ...editableDraft, caseNumber: id },
-        data: { status: Status.InProgress },
-      });
-      if (!draft.count) {
-        throw new ConflictException(
-          'The application is no longer an editable draft.',
-        );
-      }
-      await writeRelated?.(prisma);
-      const { roadUsePermit, ...applicationData } = data;
-      const application = await prisma.application.update({
-        where: { caseNumber: id },
-        data: {
-          ...applicationData,
-          roadPermitDraft: Prisma.DbNull,
-        },
-      });
-      await prisma.roadUsePermit.create({
-        data: {
-          ...roadUsePermit.create,
-          applicationId: application.caseNumber,
-          application: { connect: { caseNumber: application.caseNumber } },
-        },
-      });
+    if (typeof writeRelated !== 'function') {
+      throw new Error('Road-permit submission requires related record writes.');
+    }
+    return this.prisma.$transaction(
+      /**
+       * Claims the draft and persists all submission records atomically.
+       * @param prisma - The transaction client for these writes
+       * @returns The submitted case number and status
+       */
+      async (prisma) => {
+        const draft = await prisma.application.updateMany({
+          where: { ...editableDraft, caseNumber: id },
+          data: { status: Status.InProgress },
+        });
+        if (!draft.count) {
+          throw new ConflictException(
+            'The application is no longer an editable draft.',
+          );
+        }
+        await writeRelated(prisma);
+        const { roadUsePermit, ...applicationData } = data;
+        const application = await prisma.application.update({
+          where: { caseNumber: id },
+          data: {
+            ...applicationData,
+            roadPermitDraft: Prisma.DbNull,
+          },
+        });
+        await prisma.roadUsePermit.create({
+          data: {
+            ...roadUsePermit.create,
+            applicationId: application.caseNumber,
+            application: { connect: { caseNumber: application.caseNumber } },
+          },
+        });
 
-      return { caseNumber: application.caseNumber, status: application.status };
-    });
+        return {
+          caseNumber: application.caseNumber,
+          status: application.status,
+        };
+      },
+    );
   }
 
   /**

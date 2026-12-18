@@ -72,6 +72,7 @@ describe('RoadPermitRepository', () => {
       run(transaction),
     ),
   };
+  const writeRelated = vi.fn<Parameters<RoadPermitRepository['submit']>[2]>();
   let repository: RoadPermitRepository;
 
   beforeEach(async () => {
@@ -254,7 +255,7 @@ describe('RoadPermitRepository', () => {
     transaction.area.count.mockResolvedValue(1);
 
     await expect(
-      repository.submit(application.caseNumber, data),
+      repository.submit(application.caseNumber, data, writeRelated),
     ).resolves.toEqual(application);
     expect(transaction.application.updateMany).toHaveBeenCalledExactlyOnceWith({
       where: {
@@ -273,6 +274,7 @@ describe('RoadPermitRepository', () => {
     expect(prisma.$transaction).toHaveBeenCalledExactlyOnceWith(
       expect.any(Function),
     );
+    expect(writeRelated).toHaveBeenCalledExactlyOnceWith(transaction);
     expect(transaction.application.update).toHaveBeenCalledExactlyOnceWith({
       where: { caseNumber: application.caseNumber },
       data: { ...applicationData, roadPermitDraft: Prisma.DbNull },
@@ -288,12 +290,26 @@ describe('RoadPermitRepository', () => {
 
   it('skips creating a second permit when the draft cannot be claimed', async () => {
     transaction.application.updateMany.mockResolvedValue({ count: 0 });
-    await expect(repository.submit('generated-case', data)).rejects.toThrow(
-      'The application is no longer an editable draft.',
-    );
+    await expect(
+      repository.submit('generated-case', data, writeRelated),
+    ).rejects.toThrow('The application is no longer an editable draft.');
     expect(transaction.application.update).not.toHaveBeenCalled();
     expect(transaction.roadUsePermit.create).not.toHaveBeenCalled();
   });
+
+  /**
+   * Verifies that an invalid runtime caller cannot start a submission.
+   * @returns A promise that resolves after verifying the rejected call
+   */
+  async function verifyMissingRelatedWrites(): Promise<void> {
+    // @ts-expect-error Deliberately omit the required callback at runtime.
+    await expect(repository.submit('generated-case', data)).rejects.toThrow(
+      'Road-permit submission requires related record writes.',
+    );
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  }
+
+  it('rejects submission without related writes', verifyMissingRelatedWrites);
 
   it('rejects the transaction when the permit write fails', async () => {
     const error = new Error('Permit write failed');
@@ -305,6 +321,8 @@ describe('RoadPermitRepository', () => {
     transaction.area.count.mockResolvedValue(1);
     transaction.roadUsePermit.create.mockRejectedValue(error);
 
-    await expect(repository.submit('generated-case', data)).rejects.toBe(error);
+    await expect(
+      repository.submit('generated-case', data, writeRelated),
+    ).rejects.toBe(error);
   });
 });
