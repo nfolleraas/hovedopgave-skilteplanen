@@ -36,8 +36,8 @@ type RejectedSelection =
 
 /**
  * Classifies an application write failure for user-facing feedback.
- * @param error - error
- * @returns The operation result
+ * @param error - The value caught from the application write request
+ * @returns The failure category used to select feedback for the user
  */
 function getWriteFailure(error: unknown): WriteFailure {
   if (!isAxiosError(error)) return 'unexpected';
@@ -56,9 +56,9 @@ function getWriteFailure(error: unknown): WriteFailure {
 
 /**
  * Resolves the API's index against the submitted snapshot, even after edits.
- * @param error - error
- * @param application - application
- * @returns The operation result
+ * @param error - The value caught from the application write request
+ * @param application - The submitted snapshot used to resolve the rejected value
+ * @returns The rejected field and submitted value, or undefined if neither can be resolved
  */
 function getRejectedSelection(
   error: unknown,
@@ -112,7 +112,7 @@ export function useRoadPermitWrites(
 
   /**
    * Saves the current snapshot without requiring a complete application.
-   * @returns The operation result
+   * @returns A promise that resolves to true on save, or false if saving fails or is skipped
    */
   async function handleSave() {
     if (writePending.current || submissionStatus === 'success') return false;

@@ -188,10 +188,10 @@ const existingDocument: Document = {
 
 /**
  * Renders the permit form and its redirect destination in a memory router.
- * @param initialEntry - initial entry
- * @param waitForDraft - wait for draft
- * @param language - language
- * @returns The operation result
+ * @param initialEntry - The initial URL passed to the memory router
+ * @param waitForDraft - Whether to wait until the draft form has loaded
+ * @param language - The locale used to render the form and locate its heading
+ * @returns The rendered view and its test utilities
  */
 async function renderPermitFlow(
   initialEntry = `${routes.createRoadPermit}?draft=${draftId}`,
@@ -227,8 +227,8 @@ async function renderPermitFlow(
 
 /**
  * Finds a button by its accessible name.
- * @param name - name
- * @returns The operation result
+ * @param name - The accessible name or pattern to match
+ * @returns The button whose accessible name matches the query
  */
 function button(name: string | RegExp) {
   return screen.getByRole<HTMLButtonElement>('button', { name });
@@ -236,8 +236,8 @@ function button(name: string | RegExp) {
 
 /**
  * Advances the form through the visible Next button.
- * @param user - user
- * @returns The operation result
+ * @param user - The user-event instance that drives the form
+ * @returns A promise that resolves after clicking Next
  */
 async function next(user: UserEvent) {
   await user.click(button('Next'));
@@ -245,8 +245,8 @@ async function next(user: UserEvent) {
 
 /**
  * Enters a title, filters the municipalities, and selects Odense.
- * @param user - user
- * @returns The operation result
+ * @param user - The user-event instance that drives the form
+ * @returns A promise that resolves after selecting Odense
  */
 async function chooseMunicipality(user: UserEvent) {
   await user.type(screen.getByRole('textbox', { name: /title/i }), 'Road work');
@@ -256,8 +256,8 @@ async function chooseMunicipality(user: UserEvent) {
 
 /**
  * Completes the municipality step and advances to usage details.
- * @param user - user
- * @returns The operation result
+ * @param user - The user-event instance that drives the form
+ * @returns A promise that resolves after advancing to usage details
  */
 async function advanceToUsage(user: UserEvent) {
   await chooseMunicipality(user);
@@ -266,8 +266,8 @@ async function advanceToUsage(user: UserEvent) {
 
 /**
  * Completes the required steps and leaves the form on the submission summary.
- * @param user - user
- * @returns The operation result
+ * @param user - The user-event instance that drives the form
+ * @returns A promise that resolves once the required inputs are filled and the summary is open
  */
 async function fillRequiredDetails(user: UserEvent) {
   await advanceToUsage(user);
@@ -1274,8 +1274,8 @@ describe('Road permit application', () => {
   it('allows submission with a contact person and redirects after confirmation and success', async () => {
     const user = userEvent.setup();
     /**
-     * Keeps the request pending until the test has checked the spinner and disabled submit button.
-     * @returns The operation result
+     * Fails if the test tries to finish submission before the mock request starts.
+     * @returns Nothing; throws if called before the mock request starts
      */
     let finishRequest: () => void = () => {
       throw new Error('Submission request was not started');

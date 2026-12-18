@@ -110,7 +110,7 @@ export default function ActorsPage({
 
   /**
    * Removes the selected actor using the current persistence strategy.
-   * @returns The operation result
+   * @returns A promise that resolves after processing the deletion or skipping it
    */
   async function deleteActor(): Promise<void> {
     if (!actorToDelete || isDeleting) return;

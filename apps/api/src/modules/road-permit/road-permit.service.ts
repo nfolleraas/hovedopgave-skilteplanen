@@ -21,10 +21,10 @@ import {
 export class RoadPermitService {
   /**
    * Initializes the module dependencies.
-   * @param roadPermitRepository - road permit repository
-   * @param municipalities - municipalities
+   * @param roadPermitRepository - Persistence for drafts and submissions
+   * @param municipalities - The lookup service for supported municipalities
    * @param areas - The area lifecycle service
-   * @param actors - actors
+   * @param actors - The service that persists actors on submission
    * @param documents - The document lifecycle service
    * @returns The initialized class instance
    */
@@ -38,7 +38,7 @@ export class RoadPermitService {
 
   /**
    * Starts a blank road-permit application.
-   * @returns The operation result
+   * @returns The assigned case number and Draft status
    */
   create() {
     return this.roadPermitRepository.create();
@@ -46,9 +46,9 @@ export class RoadPermitService {
 
   /**
    * Checks the required submission fields and sends the existing draft for processing.
-   * @param id - id
-   * @param input - input
-   * @returns The operation result
+   * @param id - The draft application's case number
+   * @param input - The unvalidated permit form payload
+   * @returns The submitted case number and InProgress status
    */
   async submit(id: string, input: unknown) {
     const dto = parseRoadPermitSubmission(input);
@@ -87,7 +87,7 @@ export class RoadPermitService {
 
   /**
    * Returns the summaries of applications in Draft status.
-   * @returns The operation result
+   * @returns Draft case numbers and titles, with a flag indicating which drafts can be resumed
    */
   findAll() {
     return this.roadPermitRepository.findAll();
@@ -95,8 +95,8 @@ export class RoadPermitService {
 
   /**
    * Loads the saved form values for the given draft case number.
-   * @param id - id
-   * @returns The operation result
+   * @param id - The draft application's case number
+   * @returns The draft metadata and structurally validated form snapshot
    */
   async findOne(id: string) {
     const draft = await this.roadPermitRepository.findOne(id);
@@ -116,9 +116,9 @@ export class RoadPermitService {
 
   /**
    * Saves an unfinished form without applying submission validation.
-   * @param id - id
-   * @param input - input
-   * @returns The operation result
+   * @param id - The draft application's case number
+   * @param input - The unvalidated permit form payload
+   * @returns The saved case number and Draft status
    */
   update(id: string, input: unknown) {
     const dto = parseRoadPermitDraft(input);
@@ -132,9 +132,9 @@ export class RoadPermitService {
   }
 
   /**
-   * Passes the numeric permit ID to the repository for removal.
-   * @param id - id
-   * @returns The operation result
+   * Returns the removal placeholder without deleting a permit.
+   * @param id - The numeric permit ID included in the message
+   * @returns A placeholder message; no record is deleted
    */
   remove(id: number) {
     return this.roadPermitRepository.remove(id);

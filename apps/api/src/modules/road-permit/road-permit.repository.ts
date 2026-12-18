@@ -54,7 +54,7 @@ export class RoadPermitRepository {
 
   /**
    * Creates an application before its permit, applicant, or location details exist.
-   * @returns The operation result
+   * @returns The assigned case number and Draft status
    */
   async create() {
     return this.prisma.application.create({
@@ -71,10 +71,10 @@ export class RoadPermitRepository {
 
   /**
    * Finalizes the draft and creates its linked records in one transaction.
-   * @param id - id
-   * @param data - data
+   * @param id - The draft application's case number
+   * @param data - The validated application and permit fields to persist
    * @param writeRelated - Related module writes using the same transaction
-   * @returns The operation result
+   * @returns The submitted case number and InProgress status
    */
   async submit(
     id: string,
@@ -114,7 +114,7 @@ export class RoadPermitRepository {
 
   /**
    * Lists draft summaries and identifies drafts that the road-permit form can open.
-   * @returns The operation result
+   * @returns Draft case numbers and titles, with a flag indicating which drafts can be resumed
    */
   async findAll() {
     const drafts = await this.prisma.application.findMany({
@@ -139,8 +139,8 @@ export class RoadPermitRepository {
 
   /**
    * Returns the saved form snapshot for an editable draft.
-   * @param id - id
-   * @returns The operation result
+   * @param id - The draft application's case number
+   * @returns The case number, type, status, and saved JSON snapshot
    */
   async findOne(id: string) {
     const draft = await this.prisma.application.findFirst({
@@ -207,8 +207,8 @@ export class RoadPermitRepository {
 
   /**
    * Returns placeholder text for removal by permit ID.
-   * @param id - id
-   * @returns The operation result
+   * @param id - The numeric permit ID included in the message
+   * @returns A placeholder message; no record is deleted
    */
   remove(id: number) {
     return `This action removes a #${id} roadPermit`;

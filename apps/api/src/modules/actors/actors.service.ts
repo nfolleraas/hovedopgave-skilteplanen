@@ -260,11 +260,11 @@ export class ActorsService {
 
   /**
    * Rejects an actor identity already linked to the selected application.
-   * @param repository - repository
-   * @param identity - identity
-   * @param application - application
-   * @param excludeUuid - exclude uuid
-   * @returns The operation result
+   * @param repository - The actor lookup provider, which may be bound to a transaction
+   * @param identity - The CVR number and email to check
+   * @param application - The application scope for duplicate detection
+   * @param excludeUuid - The existing actor to ignore when updating
+   * @returns A promise that resolves if no matching actor exists
    */
   private async rejectDuplicate(
     repository: Pick<ActorsRepository, 'findDuplicate'>,

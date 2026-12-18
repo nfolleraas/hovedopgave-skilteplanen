@@ -60,8 +60,8 @@ import {
 
 /**
  * Collects the validation messages for the step summary.
- * @param errors - errors
- * @returns The operation result
+ * @param errors - Field-level messages, with undefined for fields without an error
+ * @returns The defined messages to show in the step summary
  */
 function getValidationErrors(errors: Record<string, string | undefined>) {
   return Object.values(errors).filter((error) => error !== undefined);
@@ -69,7 +69,7 @@ function getValidationErrors(errors: Record<string, string | undefined>) {
 
 /**
  * Opens the draft identified in the URL and loads its saved form values.
- * @returns The operation result
+ * @returns The draft page, or a redirect to the application overview if no draft is specified
  */
 export default function CreateRoadPermitPage() {
   const [params] = useSearchParams();
@@ -81,8 +81,8 @@ export default function CreateRoadPermitPage() {
 
 /**
  * Loads a draft before allowing edits so saved data survives a page reload.
- * @param props - The component properties
- * @returns The operation result
+ * @param props - The case number of the draft to load
+ * @returns The loading or error view, or the form populated with the saved draft
  */
 function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
   const { t } = useTranslation();
@@ -156,7 +156,7 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
 /**
  * Loads supported choices and exposes a retry action.
  * @param load - The request that loads supported choices
- * @returns The operation result
+ * @returns The choices and retry action; choices are undefined while loading and null on failure
  */
 function usePermitChoices<T>(load: () => Promise<T[]>) {
   const [choices, setChoices] = useState<T[] | null>();
@@ -183,8 +183,8 @@ function usePermitChoices<T>(load: () => Promise<T[]>) {
 
 /**
  * Owns the editable form values and connects them to the permit steps.
- * @param props - The component properties
- * @returns The operation result
+ * @param props - The application type, case number, and saved draft snapshot
+ * @returns The editable permit wizard, including save and submission controls
  */
 function RoadPermitForm({
   applicationType,

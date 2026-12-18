@@ -36,7 +36,7 @@ export function useDocumentUpload({
   /**
    * Dismisses the upload alert for one failure reason.
    * @param reason - The failure reason to dismiss
-   * @returns The operation result
+   * @returns Nothing after scheduling removal of the matching alert
    */
   const dismissFailure = (reason: DocumentUploadFailureReason) => {
     setFailures((currentFailures) =>
@@ -46,7 +46,7 @@ export function useDocumentUpload({
 
   /**
    * Dismisses the successful upload status.
-   * @returns The operation result
+   * @returns Nothing after resetting the successful upload count
    */
   const dismissSuccess = () => {
     setSuccessfulUploadCount(0);

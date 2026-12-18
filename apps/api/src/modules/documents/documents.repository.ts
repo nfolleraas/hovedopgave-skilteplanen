@@ -24,9 +24,9 @@ export class DocumentsRepository {
 
   /**
    * Persists the supplied document using the selected transaction client.
-   * @param document - document
+   * @param document - The metadata and relations for the new document
    * @param transaction - The shared database transaction client
-   * @returns The operation result
+   * @returns The newly persisted document record
    */
   async add(
     document: Prisma.DocumentCreateInput,
@@ -39,8 +39,8 @@ export class DocumentsRepository {
 
   /**
    * Loads stored documents belonging to the selected application.
-   * @param applicationId - application id
-   * @returns The operation result
+   * @param applicationId - The case number that owns the documents
+   * @returns The application's documents with their sign plans
    */
   async getAll(applicationId: string): Promise<Document[]> {
     return await this.prisma.document.findMany({
@@ -51,8 +51,8 @@ export class DocumentsRepository {
 
   /**
    * Loads one stored document and its related details.
-   * @param uuid - uuid
-   * @returns The operation result
+   * @param uuid - The unique identifier of the document record
+   * @returns The document with its sign plan, or null if not found
    */
   async get(uuid: string): Promise<Document | null> {
     return await this.prisma.document.findUnique({
@@ -63,8 +63,8 @@ export class DocumentsRepository {
 
   /**
    * Deletes the selected document metadata.
-   * @param uuid - uuid
-   * @returns The operation result
+   * @param uuid - The unique identifier of the document record
+   * @returns The deleted document record
    */
   async delete(uuid: string): Promise<Document> {
     return await this.prisma.document.delete({ where: { uuid } });

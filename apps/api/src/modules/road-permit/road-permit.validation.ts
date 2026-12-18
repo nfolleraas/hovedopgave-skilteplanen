@@ -19,11 +19,11 @@ type Check = (value: unknown, path: string) => void;
 
 /**
  * Rejects invalid input with a field-specific validation error.
- * @param valid - valid
- * @param path - path
- * @param rule - rule
- * @param details - details
- * @returns The operation result
+ * @param valid - The condition that must be truthy
+ * @param path - The field path used in validation errors
+ * @param rule - The requirement appended to the field path in the error message
+ * @param details - An optional error code and index for the rejected item
+ * @returns Nothing when the condition is truthy
  */
 function requireValue(
   valid: unknown,
@@ -46,34 +46,34 @@ function requireValue(
 }
 
 /**
- * Handles string.
- * @param value - value
- * @param path - path
- * @returns The operation result
+ * Validates that the field contains a string.
+ * @param value - The field value to validate
+ * @param path - The field path used in validation errors
+ * @returns Nothing when the field is a string
  */
 const string: Check = (value, path) =>
   requireValue(typeof value === 'string', path, 'must be a string');
 /**
- * Handles number.
- * @param value - value
- * @param path - path
- * @returns The operation result
+ * Validates that the field contains a finite number.
+ * @param value - The field value to validate
+ * @param path - The field path used in validation errors
+ * @returns Nothing when the field is a finite number
  */
 const number: Check = (value, path) =>
   requireValue(Number.isFinite(value), path, 'must be a finite number');
 /**
- * Handles boolean.
- * @param value - value
- * @param path - path
- * @returns The operation result
+ * Validates that the field contains a boolean.
+ * @param value - The field value to validate
+ * @param path - The field path used in validation errors
+ * @returns Nothing when the field is a boolean
  */
 const boolean: Check = (value, path) =>
   requireValue(typeof value === 'boolean', path, 'must be a boolean');
 
 /**
  * Allows null values while applying the supplied check to other values.
- * @param check - check
- * @returns The operation result
+ * @param check - The validation to apply to the nested value
+ * @returns A validator that accepts null and otherwise applies the supplied check
  */
 function nullable(check: Check): Check {
   return (value, path) => {
@@ -83,8 +83,8 @@ function nullable(check: Check): Check {
 
 /**
  * Builds a structural check for every member of an input array.
- * @param check - check
- * @returns The operation result
+ * @param check - The validation to apply to the nested value
+ * @returns A validator that requires an array and checks each item by index
  */
 function array(check: Check): Check {
   return (value, path) => {
@@ -97,9 +97,9 @@ function array(check: Check): Check {
 
 /**
  * Builds a structural check for complete or partial request objects.
- * @param fields - fields
- * @param partial - partial
- * @returns The operation result
+ * @param fields - The validators keyed by field name
+ * @param partial - Whether fields with undefined values may be skipped
+ * @returns A validator that requires an object and checks its configured fields
  */
 function object(fields: Record<string, Check>, partial = false): Check {
   return (value, path) => {
@@ -217,8 +217,8 @@ const submissionShape = object({
 
 /**
  * Checks the saved snapshot structure while allowing incomplete field values.
- * @param value - value
- * @returns The operation result
+ * @param value - The untrusted draft payload or saved snapshot
+ * @returns The structurally validated draft, which may still be incomplete
  */
 export function parseRoadPermitDraft(value: unknown): UpdateRoadPermitDto {
   draftShape(value, '');
@@ -244,8 +244,8 @@ export function parseRoadPermitDraft(value: unknown): UpdateRoadPermitDto {
 
 /**
  * Checks that a date string identifies a real calendar date.
- * @param value - value
- * @returns The operation result
+ * @param value - The date text to check
+ * @returns Whether the text denotes a real calendar date in YYYY-MM-DD format
  */
 function isDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -261,8 +261,8 @@ const houseNumberPattern = /^[1-9]\d*[a-zæøå]?$/i;
 
 /**
  * Validates the required road location and optional house-number range.
- * @param usage - usage
- * @returns The operation result
+ * @param usage - The usage details containing the road and house numbers
+ * @returns Nothing when the road and house-number range pass validation
  */
 function validateLocation(usage: CreateRoadPermitDto['usageDetails']) {
   requireValue(usage.road.trim(), 'usageDetails.road', 'is required');
@@ -300,12 +300,12 @@ function validateLocation(usage: CreateRoadPermitDto['usageDetails']) {
 
 /**
  * Validates required contact details before submission.
- * @param name - name
- * @param phone - phone
- * @param email - email
- * @param path - path
- * @param phoneField - phone field
- * @returns The operation result
+ * @param name - The contact name, which must not be blank
+ * @param phone - The contact phone number, optionally formatted with separators
+ * @param email - The contact email address
+ * @param path - The field path used in validation errors
+ * @param phoneField - The phone property name used in the validation error
+ * @returns Nothing when the contact details pass validation
  */
 function validateContact(
   name: string,
@@ -329,8 +329,8 @@ function validateContact(
 
 /**
  * Coordinates complete permit, actor and document-reference validation.
- * @param value - value
- * @returns The operation result
+ * @param value - The untrusted submission payload
+ * @returns The validated submission with a required municipality name
  */
 export function parseRoadPermitSubmission(
   value: unknown,
