@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { DocumentType } from '../../generated/prisma/enums.js';
 import { R2Service } from '../r2/r2.service.js';
+import { parseDocumentUpload } from './document-uploads.validation.js';
 import { DocumentsRepository } from './documents.repository.js';
 import { DocumentsService } from './documents.service.js';
 import { CreateDocumentDto } from './dto/create-document.dto.js';
@@ -53,6 +54,25 @@ describe('DocumentsService', /**
    * @returns Nothing after verifying service creation
    */ () => {
     expect(service).toBeDefined();
+  });
+
+  it('strips sign-plan fields from ordinary upload metadata', /**
+   * Verifies that ordinary uploads retain only their validated fields.
+   * @returns Nothing after verifying the parsed metadata
+   */ () => {
+    const document = {
+      name: 'Photo',
+      applicationId: 'draft',
+      documentType: DocumentType.Other,
+    };
+    expect(
+      parseDocumentUpload({
+        ...document,
+        signPlanType: 'invalid-sign-plan-type',
+        group: 'Group',
+        plan: 'Plan',
+      }),
+    ).toEqual(document);
   });
 
   it.each([

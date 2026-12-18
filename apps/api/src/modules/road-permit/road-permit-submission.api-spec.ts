@@ -686,6 +686,46 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .expect(201);
     });
 
+    it('cleans a saved document omitted at submission without another draft save', /**
+     * Verifies that an omitted saved upload expires while the attached upload remains available.
+     * @returns A promise that resolves after checking retention and both previews
+     */ async () => {
+      const { caseNumber, dto } = await fixture();
+      const omitted = await uploads.upload(
+        {
+          name: 'Photo',
+          applicationId: caseNumber,
+          documentType: DocumentType.Other,
+        },
+        {
+          buffer: Buffer.from('image'),
+          originalname: 'photo.png',
+          mimetype: 'image/png',
+        } as Express.Multer.File,
+      );
+      await request(app.getHttpServer())
+        .patch(`/api/road-permit/${caseNumber}`)
+        .send({ ...dto, documents: [...(dto.documents ?? []), omitted] })
+        .expect(200);
+      await request(app.getHttpServer())
+        .post(`/api/road-permit/${caseNumber}/submit`)
+        .send(dto)
+        .expect(201);
+      const [remaining] = await receipts(caseNumber);
+      expect(remaining).toMatchObject({ uuid: omitted.uuid, saved: false });
+      expect(new Date(remaining.cleanupAfter ?? '').getTime()).toBeGreaterThan(
+        Date.now() + documentRetentionMs - 10000,
+      );
+      await expire(caseNumber);
+      await uploads.cleanup();
+      expect(await receipts(caseNumber)).toEqual([]);
+      await request(app.getHttpServer()).get(omitted.url).expect(404);
+      const attached = await prisma.document.findFirstOrThrow({
+        where: { applicationId: caseNumber },
+      });
+      await request(app.getHttpServer()).get(attached.url).expect(200);
+    });
+
     it('rejects foreign, incomplete and duplicate upload references without submission records', /**
      * Checks that foreign, incomplete and duplicate upload references are rejected.
      * @returns A promise that resolves after verifying rejection without submission records
@@ -733,6 +773,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           name: 'Photo',
           applicationId: caseNumber,
           documentType: DocumentType.Other,
+          signPlanType: 'invalid-sign-plan-type',
         },
         {
           buffer: Buffer.from('image'),
@@ -770,6 +811,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
       expect(
         await prisma.document.count({ where: { applicationId: caseNumber } }),
       ).toBe(2);
+      expect(
+        await prisma.document.findUniqueOrThrow({
+          where: { uuid: other.uuid },
+          include: { signPlan: true },
+        }),
+      ).toMatchObject({ signPlan: null });
       expect(
         await prisma.contactPerson.findFirstOrThrow({
           where: { applicationId: caseNumber },

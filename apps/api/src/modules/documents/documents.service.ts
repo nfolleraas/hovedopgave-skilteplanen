@@ -8,6 +8,7 @@ import type { Document, Prisma } from '../../generated/prisma/client.js';
 import { DocumentType } from '../../generated/prisma/enums.js';
 import { getAllowedDocumentFileExtension } from '../../utils/allowed-document-file-extensions.js';
 import { R2Service } from '../r2/r2.service.js';
+import { CreateSignPlanDto } from '../sign-plans/dto/create-sign-plan.dto.js';
 import { documentFileUrl } from './document-file-url.js';
 import {
   documentRetentionMs,
@@ -227,7 +228,7 @@ export class DocumentsService {
       saved: false,
       cleanupAfter: new Date(Date.now() + documentRetentionMs).toISOString(),
       signPlan:
-        'signPlanType' in dto
+        dto instanceof CreateSignPlanDto
           ? { signPlanType: dto.signPlanType, group: dto.group, plan: dto.plan }
           : null,
     };
@@ -318,7 +319,7 @@ export class DocumentsService {
   }
 
   /**
-   * Creates document and sign-plan records with the same client as every other submission write.
+   * Attaches selected documents and starts retention for omitted saved uploads.
    * @param transaction - The submission transaction client
    * @param applicationId - The application being submitted
    * @param references - The current upload references to attach
@@ -350,16 +351,28 @@ export class DocumentsService {
           r2ObjectKey: upload.r2ObjectKey,
           date: new Date(upload.date),
           application: { connect: { caseNumber: applicationId } },
-          ...(upload.signPlan ? { signPlan: { create: upload.signPlan } } : {}),
+          ...(upload.documentType === DocumentType.SignPlan && upload.signPlan
+            ? { signPlan: { create: upload.signPlan } }
+            : {}),
         },
         transaction,
       );
     }
     const attached = new Set(selected.map((upload) => upload.uuid));
+    const remaining = uploads.filter((upload) => !attached.has(upload.uuid));
+    const cleanupAfter = new Date(
+      Date.now() + documentRetentionMs,
+    ).toISOString();
+    for (const upload of remaining) {
+      if (upload.saved) {
+        upload.saved = false;
+        upload.cleanupAfter = cleanupAfter;
+      }
+    }
     await this.documentsRepository.storeUploads(
       transaction,
       applicationId,
-      uploads.filter((upload) => !attached.has(upload.uuid)),
+      remaining,
     );
   }
 

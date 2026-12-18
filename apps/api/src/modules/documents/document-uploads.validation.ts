@@ -24,7 +24,7 @@ export function parseDocumentUpload(
     'documentType' in input && input.documentType === DocumentType.SignPlan
       ? plainToInstance(CreateSignPlanDto, input)
       : plainToInstance(CreateDocumentDto, input);
-  if (validateSync(dto).length)
+  if (validateSync(dto, { whitelist: true }).length)
     throw new BadRequestException('Document or sign-plan metadata is invalid.');
   return dto;
 }
