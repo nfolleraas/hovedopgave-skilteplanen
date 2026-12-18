@@ -1,23 +1,15 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Paper,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { type ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import {
   type CaseNotification,
   loadNotifications,
   markRead,
 } from '../../api/notifications.api.js';
 import CaseWorkerLayout from '../../components/layout/app-shell/case-worker-layout.js';
+import ApplicationDetails from './application-details.js';
+import NotificationDialog from './notification-dialog.js';
 
 /**
  * Displays the assigned cases with the newest activity first.
@@ -57,6 +49,20 @@ function Notifications({
           );
           if (controller.signal.aborted) return;
           setItems(result);
+          setSelected(
+            /**
+             * Refreshes the open dialog only while the notification is accessible.
+             * @param current - The previously selected notification
+             * @returns The latest notification or no selection
+             */
+            (current) => {
+              if (!current) return undefined;
+              for (const item of result) {
+                if (item.uuid === current.uuid) return item;
+              }
+              return undefined;
+            },
+          );
           setFailed(false);
         } catch {
           if (controller.signal.aborted) return;
@@ -106,6 +112,18 @@ function Notifications({
    */
   function close(): void {
     setSelected(undefined);
+  }
+
+  const [params] = useSearchParams();
+  const caseNumber = params.get('sag');
+  if (caseNumber !== null) {
+    return (
+      <ApplicationDetails
+        caseNumber={caseNumber}
+        failed={failed}
+        items={items}
+      />
+    );
   }
 
   const formatter = new Intl.DateTimeFormat(i18n.language, {
@@ -161,7 +179,11 @@ function Notifications({
         <Button
           aria-label={`${action} – ${label}`}
           onClick={show}
-          sx={{ minWidth: 155, minHeight: 44 }}
+          sx={{
+            minWidth: 155,
+            minHeight: 44,
+            '&.MuiButton-outlined': { borderColor: 'primary.main' },
+          }}
           variant={isRead ? 'outlined' : 'contained'}
         >
           {action}
@@ -187,44 +209,11 @@ function Notifications({
       {saveFailed && !selected && (
         <Alert severity="error">{t('saveError')}</Alert>
       )}
-      <Dialog
-        aria-labelledby="notification-case"
-        fullWidth
-        onClose={close}
-        open={Boolean(selected)}
-        sx={{ overflowWrap: 'anywhere' }}
-      >
-        {selected && (
-          <>
-            <DialogTitle id="notification-case">
-              {t('case', { number: selected.application.caseNumber })}
-            </DialogTitle>
-            <DialogContent>
-              <Typography sx={{ fontWeight: 600 }}>
-                {selected.application.title}
-              </Typography>
-              {selected.feedback ? (
-                <Typography sx={{ whiteSpace: 'pre-wrap' }}>
-                  {selected.feedback.message}
-                </Typography>
-              ) : (
-                <>
-                  <Typography>
-                    {t('reference')}: {selected.application.applicantReference}
-                  </Typography>
-                  <Typography>
-                    {t('status')}: {t(selected.application.status)}
-                  </Typography>
-                </>
-              )}
-              {saveFailed && <Alert severity="error">{t('saveError')}</Alert>}
-            </DialogContent>
-            <DialogActions>
-              <Button onClick={close}>{t('close')}</Button>
-            </DialogActions>
-          </>
-        )}
-      </Dialog>
+      <NotificationDialog
+        close={close}
+        saveFailed={saveFailed}
+        selected={selected}
+      />
     </>
   );
 }
@@ -243,11 +232,14 @@ function renderNotifications(municipalityId: number): ReactElement {
  * @returns The dashboard page
  */
 export default function DashboardPage(): ReactElement {
+  const [params] = useSearchParams();
+  const { t } = useTranslation();
+  const number = params.get('sag');
   return (
     <CaseWorkerLayout
       renderContent={renderNotifications}
       section="dashboard"
-      title="Dashboard"
+      title={number ? t('caseworker.dashboard.case', { number }) : 'Dashboard'}
     />
   );
 }

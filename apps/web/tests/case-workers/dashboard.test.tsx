@@ -24,7 +24,9 @@ async function openMessage(): Promise<void> {
   const request = vi
     .fn()
     .mockResolvedValueOnce(Response.json([item]))
-    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    .mockResolvedValueOnce(Response.json([item]))
+    .mockResolvedValueOnce(Response.json([item]));
   vi.stubGlobal('fetch', request);
   try {
     await renderWithTranslations(
@@ -45,6 +47,17 @@ async function openMessage(): Promise<void> {
       '/api/case-workers/notifications/7/abc/read',
       { method: 'PATCH' },
     );
+    const link = screen.getByRole('link', { name: 'Gå til ansøgning' });
+    expect(link.getAttribute('href')).toBe('/7?sag=2026-0012');
+    fireEvent.click(link);
+    expect(await screen.findByRole('heading', { name: 'Vej' })).toBeTruthy();
+    expect(screen.getByText(/Ansøgers reference: Ref/)).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Tilbage til dashboard' }),
+    );
+    expect(
+      await screen.findByRole('button', { name: /Se besked/ }),
+    ).toBeTruthy();
   } finally {
     vi.unstubAllGlobals();
   }
