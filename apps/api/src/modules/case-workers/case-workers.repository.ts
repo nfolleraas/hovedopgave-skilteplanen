@@ -3,6 +3,44 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { UpdateCaseWorkerDto } from './dto/update-case-worker.dto.js';
 
+const detailFields = {
+  caseNumber: true,
+  accessWays: true,
+  trafficChanges: true,
+  roadUsePermit: {
+    select: {
+      startDate: true,
+      endDate: true,
+      usage: true,
+      isEvent: true,
+      usageDescription: true,
+      materials: {
+        select: { uuid: true, type: true, amount: true, description: true },
+      },
+    },
+  },
+  areas: {
+    select: {
+      uuid: true,
+      roadName: true,
+      houseNumberFrom: true,
+      houseNumberTo: true,
+      postalCode: true,
+      city: true,
+      alternativeDescription: true,
+      areaSize: { select: { areaInSquareMeters: true } },
+    },
+  },
+  contactPersons: {
+    select: { uuid: true, name: true, phoneNumber: true, email: true },
+  },
+  documents: { select: { uuid: true, name: true } },
+} satisfies Prisma.ApplicationSelect;
+
+export type AssignedApplication = Prisma.ApplicationGetPayload<{
+  select: typeof detailFields;
+}>;
+
 const notificationFields = {
   uuid: true,
   date: true,
@@ -138,6 +176,25 @@ export class CaseWorkersRepository {
    * @returns Nothing
    */
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Loads permit details through a notification still assigned to the worker.
+   * @param employeeNumber - The acting worker
+   * @param municipalityId - The dashboard municipality
+   * @param uuid - The notification identifier
+   * @returns The accessible application or null
+   */
+  async assignedApplication(
+    employeeNumber: string,
+    municipalityId: number,
+    uuid: string,
+  ): Promise<AssignedApplication | null> {
+    const item = await this.prisma.notification.findFirst({
+      where: { ...notificationScope(employeeNumber, municipalityId), uuid },
+      select: { application: { select: detailFields } },
+    });
+    return item?.application ?? null;
+  }
 
   /**
    * Lists notifications for cases still assigned to the acting worker.

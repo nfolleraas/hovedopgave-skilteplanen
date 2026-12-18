@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { CaseNotification } from '../../api/notifications.api.js';
+import PermitDetails from './permit-details.js';
 
 /**
  * Shows the requested application and its available applicant messages.
@@ -10,10 +11,12 @@ import type { CaseNotification } from '../../api/notifications.api.js';
  * @returns The application details or a loading, error or unavailable state
  */
 export default function ApplicationDetails({
+  municipalityId,
   caseNumber,
   items,
   failed,
 }: {
+  municipalityId: number;
   caseNumber: string;
   items: CaseNotification[] | undefined;
   failed: boolean;
@@ -29,7 +32,8 @@ export default function ApplicationDetails({
      */
     (item) => item.application.caseNumber === caseNumber,
   );
-  const application = matches?.[0]?.application;
+  const current = matches?.[0];
+  const application = current?.application;
   const messages: ReactElement[] = [];
   for (const item of matches ?? []) {
     if (item.feedback) {
@@ -54,17 +58,24 @@ export default function ApplicationDetails({
       {items && !application && (
         <Alert severity="warning">{t('unavailable')}</Alert>
       )}
-      {application && (
+      {current && application && (
         <Stack component={Paper} spacing={2} sx={{ p: 3, borderRadius: 2 }}>
           <Typography component="h2" variant="h5">
             {application.title}
           </Typography>
-          <Typography>
-            {t('reference')}: {application.applicantReference}
-          </Typography>
+          {application.applicantReference && (
+            <Typography>
+              {t('reference')}: {application.applicantReference}
+            </Typography>
+          )}
           <Typography>
             {t('status')}: {t(application.status)}
           </Typography>
+          <PermitDetails
+            notification={current}
+            key={current.uuid}
+            municipalityId={municipalityId}
+          />
           {messages.length > 0 && (
             <Typography component="h3" variant="h6">
               {t('messages')}

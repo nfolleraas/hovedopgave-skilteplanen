@@ -1,0 +1,167 @@
+import { Alert, Stack, Typography } from '@mui/material';
+import { type ReactElement, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  type AssignedApplication,
+  loadAssignedApplication,
+} from '../../api/assigned-application.api.js';
+import type { CaseNotification } from '../../api/notifications.api.js';
+import {
+  getMaterialTypes,
+  getTrafficChangeLabels,
+} from '../application-page/create-road-permit/permitOptions.js';
+
+/**
+ * Shows the submitted road permit without enabling applicant edits.
+ * @param props - The selected notification, case and municipality
+ * @returns Read-only permit sections or a loading or error message
+ */
+export default function PermitDetails({
+  notification,
+  municipalityId,
+}: {
+  notification: CaseNotification;
+  municipalityId: number;
+}): ReactElement {
+  const { t, i18n } = useTranslation();
+  const [details, setDetails] = useState<
+    AssignedApplication | null | 'error'
+  >();
+  useEffect(
+    /**
+     * Cancels requests when leaving the selected case.
+     * @returns Cleanup for this request
+     */
+    () => {
+      const controller = new AbortController();
+      /**
+       * Loads the selected case and handles absent or invalid data.
+       * @returns Nothing
+       */
+      async function load(): Promise<void> {
+        try {
+          const result = await loadAssignedApplication(
+            municipalityId,
+            notification.uuid,
+            controller.signal,
+          );
+          if (!controller.signal.aborted)
+            setDetails(
+              result?.caseNumber === notification.application.caseNumber
+                ? result
+                : null,
+            );
+        } catch {
+          if (!controller.signal.aborted) setDetails('error');
+        }
+      }
+      void load();
+      /**
+       * Cancels the pending detail request.
+       * @returns Nothing
+       */
+      return () => controller.abort();
+    },
+    [municipalityId, notification],
+  );
+  if (details === undefined)
+    return <output>{t('caseworker.dashboard.detailsLoading')}</output>;
+  if (details === null)
+    return (
+      <Alert severity="warning">{t('caseworker.dashboard.unavailable')}</Alert>
+    );
+  if (details === 'error')
+    return (
+      <Alert severity="error">{t('caseworker.dashboard.detailsError')}</Alert>
+    );
+  const date = new Intl.DateTimeFormat(i18n.language, {
+    dateStyle: 'medium',
+    timeZone: 'Europe/Copenhagen',
+  });
+  const number = new Intl.NumberFormat(i18n.language);
+  const materials = getMaterialTypes(t);
+  const traffic = getTrafficChangeLabels(t);
+  const permit = details.roadUsePermit;
+  const sections: ReactElement[] = [];
+  /**
+   * Groups related fields under an accessible heading when present.
+   * @param title - Localized section name
+   * @param rows - Display values
+   * @returns Nothing
+   */
+  function section(title: string, rows: string[]): void {
+    if (!rows.length) return;
+    const lines: ReactElement[] = [];
+    for (const row of rows)
+      lines.push(<li key={`${lines.length}-${row}`}>{row}</li>);
+    sections.push(
+      <Stack key={title} spacing={0.5}>
+        <Typography component="h3" variant="h6">
+          {title}
+        </Typography>
+        <Stack component="ul" spacing={1} sx={{ pl: 2.5 }}>
+          {lines}
+        </Stack>
+      </Stack>,
+    );
+  }
+  if (permit) {
+    const usage = permit.isEvent
+      ? t('permit.usage.event')
+      : permit.usage === 'Construction'
+        ? t('permit.usage.construction')
+        : permit.usage === 'Other'
+          ? t('permit.usage.other')
+          : permit.usage;
+    section(t('caseworker.dashboard.period'), [
+      [usage, permit.usageDescription].filter(Boolean).join(' – '),
+      date.formatRange(new Date(permit.startDate), new Date(permit.endDate)),
+    ]);
+  }
+  const areas: string[] = [];
+  for (const area of details.areas) {
+    const house = [area.houseNumberFrom, area.houseNumberTo]
+      .filter(Boolean)
+      .join('–');
+    areas.push(
+      [
+        [area.roadName, house].filter(Boolean).join(' '),
+        [area.postalCode, area.city].filter(Boolean).join(' '),
+        area.alternativeDescription,
+        area.areaSize &&
+          `${number.format(area.areaSize.areaInSquareMeters)} m²`,
+      ]
+        .filter(Boolean)
+        .join(', '),
+    );
+  }
+  section(t('caseworker.dashboard.areas'), areas);
+  const equipment: string[] = [];
+  for (const item of permit?.materials ?? [])
+    equipment.push(
+      [
+        `${number.format(item.amount)} × ${materials[item.type] ?? item.type}`,
+        item.description,
+      ]
+        .filter(Boolean)
+        .join(' – '),
+    );
+  section(t('caseworker.dashboard.equipment'), equipment);
+  const changes: string[] = [];
+  for (const change of details.trafficChanges)
+    changes.push(traffic[change] ?? change);
+  if (details.accessWays) changes.push(details.accessWays);
+  section(t('caseworker.dashboard.traffic'), changes);
+  const contacts: string[] = [];
+  for (const person of details.contactPersons)
+    contacts.push(
+      [person.name, person.phoneNumber, person.email]
+        .filter(Boolean)
+        .join(' · '),
+    );
+  section(t('caseworker.dashboard.contacts'), contacts);
+  const files: string[] = [];
+  for (const file of details.documents) files.push(file.name);
+  section(t('caseworker.dashboard.files'), files);
+  return <>{sections}</>;
+}

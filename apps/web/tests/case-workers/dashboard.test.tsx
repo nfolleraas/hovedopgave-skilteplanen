@@ -26,6 +26,17 @@ async function openMessage(): Promise<void> {
     .mockResolvedValueOnce(Response.json([item]))
     .mockResolvedValueOnce(new Response(null, { status: 204 }))
     .mockResolvedValueOnce(Response.json([item]))
+    .mockResolvedValueOnce(
+      Response.json({
+        caseNumber: item.application.caseNumber,
+        roadUsePermit: null,
+        trafficChanges: [],
+        accessWays: null,
+        areas: [],
+        contactPersons: [],
+        documents: [],
+      }),
+    )
     .mockResolvedValueOnce(Response.json([item]));
   vi.stubGlobal('fetch', request);
   try {
@@ -51,6 +62,10 @@ async function openMessage(): Promise<void> {
     expect(link.getAttribute('href')).toBe('/7?sag=2026-0012');
     fireEvent.click(link);
     expect(await screen.findByRole('heading', { name: 'Vej' })).toBeTruthy();
+    expect(request).toHaveBeenCalledWith(
+      '/api/case-workers/notifications/7/abc/application',
+      expect.objectContaining({ cache: 'no-store' }),
+    );
     expect(screen.getByText(/Ansøgers reference: Ref/)).toBeTruthy();
     fireEvent.click(
       screen.getByRole('link', { name: 'Tilbage til dashboard' }),

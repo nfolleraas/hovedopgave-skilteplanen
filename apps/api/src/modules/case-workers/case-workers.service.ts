@@ -8,6 +8,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
+  type AssignedApplication,
   type CaseNotification,
   type CaseWorkerDetails,
   CaseWorkersRepository,
@@ -67,6 +68,26 @@ export class CaseWorkersService {
    * @returns Nothing
    */
   constructor(private readonly repository: CaseWorkersRepository) {}
+
+  /**
+   * Returns read-only details for an assigned application.
+   * @param municipalityId - The dashboard municipality
+   * @param uuid - The notification identifier
+   * @returns The application visible to the acting worker
+   */
+  async assignedApplication(
+    municipalityId: number,
+    uuid: string,
+  ): Promise<AssignedApplication> {
+    const application = await this.repository.assignedApplication(
+      this.resolveDemoActor(),
+      municipalityId,
+      uuid,
+    );
+    if (!application)
+      throw new NotFoundException('Ansøgningen blev ikke fundet');
+    return application;
+  }
 
   /**
    * Loads the acting caseworker's dashboard.

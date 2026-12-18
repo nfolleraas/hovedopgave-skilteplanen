@@ -52,9 +52,11 @@ export default function NotificationDialog({
               </Typography>
             ) : (
               <>
-                <Typography>
-                  {t('reference')}: {selected.application.applicantReference}
-                </Typography>
+                {selected.application.applicantReference.trim() && (
+                  <Typography>
+                    {t('reference')}: {selected.application.applicantReference}
+                  </Typography>
+                )}
                 <Typography>
                   {t('status')}: {t(selected.application.status)}
                 </Typography>

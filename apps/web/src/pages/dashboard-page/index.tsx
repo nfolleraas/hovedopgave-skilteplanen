@@ -122,6 +122,7 @@ function Notifications({
         caseNumber={caseNumber}
         failed={failed}
         items={items}
+        municipalityId={municipalityId}
       />
     );
   }

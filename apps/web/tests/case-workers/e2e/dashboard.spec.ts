@@ -10,7 +10,7 @@ const notification = {
     caseNumber: '2026-0012',
     title: 'Stillads',
     status: 'InProgress',
-    applicantReference: 'Ref',
+    applicantReference: '',
   },
   feedback: { message: 'Ny tegning' },
 };
@@ -21,6 +21,8 @@ const notification = {
  * @returns A promise that resolves after returning to the dashboard
  */
 async function viewApplication({ page }: { page: Page }): Promise<void> {
+  await page.clock.install();
+  let accessWays = 'Fri passage';
   await page.route(
     feed,
     /**
@@ -32,16 +34,83 @@ async function viewApplication({ page }: { page: Page }): Promise<void> {
       await route.fulfill({ json: [{ ...notification, feedback: null }] });
     },
   );
+  await page.route(
+    `${feed}/abc/application`,
+    /**
+     * Supplies a submitted permit with contact and area information.
+     * @param route - The case detail request
+     * @returns Completion of the response
+     */
+    async (route): Promise<void> => {
+      await route.fulfill({
+        json: {
+          caseNumber: notification.application.caseNumber,
+          accessWays,
+          trafficChanges: [],
+          roadUsePermit: {
+            startDate: '2027-01-11',
+            endDate: '2027-01-31',
+            isEvent: false,
+            usage: 'Construction',
+            usageDescription: null,
+            materials: [
+              {
+                uuid: 'mat',
+                type: 'Scaffolding',
+                amount: 1,
+                description: 'Facade',
+              },
+            ],
+          },
+          areas: [
+            {
+              uuid: 'area',
+              roadName: 'Vestergade',
+              houseNumberFrom: '14',
+              houseNumberTo: null,
+              postalCode: '5000',
+              city: 'Odense C',
+              alternativeDescription: null,
+              areaSize: { areaInSquareMeters: 24 },
+            },
+          ],
+          contactPersons: [
+            {
+              uuid: 'person',
+              name: 'Maja Holm',
+              phoneNumber: '00000000',
+              email: 'kontakt@example.test',
+            },
+          ],
+          documents: [{ uuid: 'doc', name: 'Skitse.pdf' }],
+        },
+      });
+    },
+  );
   await page.goto(dashboard);
   const action = page.getByRole('button', { name: /Se ansøgning/ });
   await expect(action).toHaveCSS('border-top-color', 'rgb(21, 98, 173)');
   await action.press('Enter');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Status: Igangværende');
+  await expect(dialog).not.toContainText('Ansøgers reference');
   await dialog.getByRole('link', { name: 'Gå til ansøgning' }).press('Enter');
   await expect(page).toHaveURL(`${dashboard}?sag=2026-0012`);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Stillads' })).toBeVisible();
+  await expect(
+    page.getByText('Vestergade 14, 5000 Odense C, 24 m²'),
+  ).toBeVisible();
+  await expect(page.getByText(/1 × Stillads/)).toBeVisible();
+  await expect(page.getByText(/Maja Holm/)).toBeVisible();
+  await expect(page.getByText('Skitse.pdf')).toBeVisible();
+  await expect(page.getByText('Fri passage')).toBeVisible();
+  await expect(page.getByText('Byggearbejde', { exact: true })).toBeVisible();
+  accessWays = 'Adgang via sidegaden';
+  await page.clock.fastForward(31000);
+  await expect(page.getByText(accessWays)).toBeVisible();
+  await expect(page.getByText('Fri passage')).toHaveCount(0);
+  await expect(page.getByRole('textbox')).toHaveCount(0);
   await page.getByRole('link', { name: 'Tilbage til dashboard' }).click();
   await expect(action).toBeVisible();
 }

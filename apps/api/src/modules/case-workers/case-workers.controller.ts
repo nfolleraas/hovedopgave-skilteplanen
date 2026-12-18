@@ -12,6 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type {
+  AssignedApplication,
   CaseNotification,
   CaseWorkerDetails,
 } from './case-workers.repository.js';
@@ -29,6 +30,20 @@ export class CaseWorkersController {
    * @returns Nothing
    */
   constructor(private readonly service: CaseWorkersService) {}
+
+  /**
+   * Returns read-only details for an assigned application.
+   * @param municipalityId - The dashboard municipality
+   * @param uuid - The notification identifier
+   * @returns The application visible to the acting worker
+   */
+  @Get('notifications/:municipalityId/:uuid/application')
+  async assignedApplication(
+    @Param('municipalityId', ParseIntPipe) municipalityId: number,
+    @Param('uuid') uuid: string,
+  ): Promise<AssignedApplication> {
+    return this.service.assignedApplication(municipalityId, uuid);
+  }
 
   /**
    * Lists the acting caseworker's notifications.
