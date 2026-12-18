@@ -121,27 +121,34 @@ export class DocumentsRepository {
     applicationId: string,
     upload: DocumentUploadTrackingDto,
   ): Promise<void> {
-    await this.prisma.$transaction(async (transaction) => {
-      const application = await this.lockApplication(
-        transaction,
-        applicationId,
-      );
-      if (!application) throw new NotFoundException('Application not found.');
-      if (
-        application.status !== Status.Draft ||
-        ![
-          ApplicationType.RoadUsePermit,
-          ApplicationType.RoadUsePermitEvent,
-        ].some((type) => type === application.type)
-      )
-        throw new ConflictException(
-          'The application is no longer an editable road-permit draft.',
+    await this.prisma.$transaction(
+      /**
+       * Locks the owning draft and records the pending upload.
+       * @param transaction - The transaction client for these writes
+       * @returns A promise that resolves when the receipt is stored
+       */
+      async (transaction) => {
+        const application = await this.lockApplication(
+          transaction,
+          applicationId,
         );
-      await this.storeUploads(transaction, applicationId, [
-        ...readDocumentUploads(application.documentUploads),
-        upload,
-      ]);
-    });
+        if (!application) throw new NotFoundException('Application not found.');
+        if (
+          application.status !== Status.Draft ||
+          ![
+            ApplicationType.RoadUsePermit,
+            ApplicationType.RoadUsePermitEvent,
+          ].some((type) => type === application.type)
+        )
+          throw new ConflictException(
+            'The application is no longer an editable road-permit draft.',
+          );
+        await this.storeUploads(transaction, applicationId, [
+          ...readDocumentUploads(application.documentUploads),
+          upload,
+        ]);
+      },
+    );
   }
 
   /**
@@ -151,19 +158,26 @@ export class DocumentsRepository {
    * @returns A promise that resolves after recording completion
    */
   async completeUpload(applicationId: string, uuid: string): Promise<void> {
-    await this.prisma.$transaction(async (transaction) => {
-      const application = await this.lockApplication(
-        transaction,
-        applicationId,
-      );
-      if (!application) throw new NotFoundException('Application not found.');
-      const uploads = readDocumentUploads(application.documentUploads);
-      const upload = uploads.find((item) => item.uuid === uuid);
-      if (!upload || upload.deleting)
-        throw new ConflictException('The upload is no longer available.');
-      upload.completed = true;
-      await this.storeUploads(transaction, applicationId, uploads);
-    });
+    await this.prisma.$transaction(
+      /**
+       * Marks the receipt complete while holding the application lock.
+       * @param transaction - The transaction client for these writes
+       * @returns A promise that resolves when completion is recorded
+       */
+      async (transaction) => {
+        const application = await this.lockApplication(
+          transaction,
+          applicationId,
+        );
+        if (!application) throw new NotFoundException('Application not found.');
+        const uploads = readDocumentUploads(application.documentUploads);
+        const upload = uploads.find((item) => item.uuid === uuid);
+        if (!upload || upload.deleting)
+          throw new ConflictException('The upload is no longer available.');
+        upload.completed = true;
+        await this.storeUploads(transaction, applicationId, uploads);
+      },
+    );
   }
 
   /**
@@ -207,50 +221,57 @@ export class DocumentsRepository {
     key: string,
     now: Date,
   ): Promise<boolean> {
-    return this.prisma.$transaction(async (transaction) => {
-      const application = await this.lockApplication(
-        transaction,
-        applicationId,
-      );
-      const attached = await transaction.document.findFirst({
-        where: { r2ObjectKey: key },
-        select: { uuid: true },
-      });
-      if (attached) return false;
-      if (!application) return true;
-      const snapshot = application.roadPermitDraft;
-      if (
-        snapshot &&
-        typeof snapshot === 'object' &&
-        !Array.isArray(snapshot) &&
-        Array.isArray(snapshot.documents) &&
-        snapshot.documents.some(
-          (item) =>
-            item &&
-            typeof item === 'object' &&
-            !Array.isArray(item) &&
-            item.uuid === uuid,
+    return this.prisma.$transaction(
+      /**
+       * Checks attachment and retention before claiming the receipt.
+       * @param transaction - The transaction client for these writes
+       * @returns Whether the object can be deleted
+       */
+      async (transaction) => {
+        const application = await this.lockApplication(
+          transaction,
+          applicationId,
+        );
+        const attached = await transaction.document.findFirst({
+          where: { r2ObjectKey: key },
+          select: { uuid: true },
+        });
+        if (attached) return false;
+        if (!application) return true;
+        const snapshot = application.roadPermitDraft;
+        if (
+          snapshot &&
+          typeof snapshot === 'object' &&
+          !Array.isArray(snapshot) &&
+          Array.isArray(snapshot.documents) &&
+          snapshot.documents.some(
+            (item) =>
+              item &&
+              typeof item === 'object' &&
+              !Array.isArray(item) &&
+              item.uuid === uuid,
+          )
         )
-      )
-        return false;
-      const uploads = readDocumentUploads(application.documentUploads);
-      const upload = uploads.find((item) => item.uuid === uuid);
-      if (!upload) return true;
-      if (
-        upload.r2ObjectKey !== key ||
-        (!upload.deleting &&
-          (!upload.cleanupAfter || new Date(upload.cleanupAfter) > now))
-      )
-        return false;
-      upload.deleting = true;
-      await this.storeUploads(
-        transaction,
-        applicationId,
-        uploads,
-        application.updatedAt,
-      );
-      return true;
-    });
+          return false;
+        const uploads = readDocumentUploads(application.documentUploads);
+        const upload = uploads.find((item) => item.uuid === uuid);
+        if (!upload) return true;
+        if (
+          upload.r2ObjectKey !== key ||
+          (!upload.deleting &&
+            (!upload.cleanupAfter || new Date(upload.cleanupAfter) > now))
+        )
+          return false;
+        upload.deleting = true;
+        await this.storeUploads(
+          transaction,
+          applicationId,
+          uploads,
+          application.updatedAt,
+        );
+        return true;
+      },
+    );
   }
 
   /**
@@ -260,20 +281,27 @@ export class DocumentsRepository {
    * @returns A promise that resolves after forgetting the receipt
    */
   async forgetUpload(applicationId: string, uuid: string): Promise<void> {
-    await this.prisma.$transaction(async (transaction) => {
-      const application = await this.lockApplication(
-        transaction,
-        applicationId,
-      );
-      if (application)
-        await this.storeUploads(
+    await this.prisma.$transaction(
+      /**
+       * Removes the receipt while holding the application lock.
+       * @param transaction - The transaction client for these writes
+       * @returns A promise that resolves when the receipt has been removed
+       */
+      async (transaction) => {
+        const application = await this.lockApplication(
           transaction,
           applicationId,
-          readDocumentUploads(application.documentUploads).filter(
-            (upload) => upload.uuid !== uuid,
-          ),
-          application.updatedAt,
         );
-    });
+        if (application)
+          await this.storeUploads(
+            transaction,
+            applicationId,
+            readDocumentUploads(application.documentUploads).filter(
+              (upload) => upload.uuid !== uuid,
+            ),
+            application.updatedAt,
+          );
+      },
+    );
   }
 }

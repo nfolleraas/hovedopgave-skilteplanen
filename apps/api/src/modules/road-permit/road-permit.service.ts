@@ -78,11 +78,24 @@ export class RoadPermitService {
       data.type as ApplicationType,
       dto.areas ?? [],
     );
-    return this.roadPermitRepository.submit(id, data, async (transaction) => {
-      await this.documents.attach(transaction, id, dto.documents ?? []);
-      await this.actors.createForSubmission(transaction, id, dto.actors ?? []);
-      await this.areas.createForSubmission(transaction, areaData);
-    });
+    return this.roadPermitRepository.submit(
+      id,
+      data,
+      /**
+       * Writes the related records as part of the permit submission.
+       * @param transaction - The transaction client for these writes
+       * @returns A promise that resolves when all related records are written
+       */
+      async (transaction) => {
+        await this.documents.attach(transaction, id, dto.documents ?? []);
+        await this.actors.createForSubmission(
+          transaction,
+          id,
+          dto.actors ?? [],
+        );
+        await this.areas.createForSubmission(transaction, areaData);
+      },
+    );
   }
 
   /**
@@ -122,13 +135,22 @@ export class RoadPermitService {
    */
   update(id: string, input: unknown) {
     const dto = parseRoadPermitDraft(input);
-    return this.roadPermitRepository.update(id, dto, async (transaction) => {
-      dto.documents = await this.documents.saveDraft(
-        transaction,
-        id,
-        dto.documents ?? [],
-      );
-    });
+    return this.roadPermitRepository.update(
+      id,
+      dto,
+      /**
+       * Stores canonical document references before the snapshot is saved.
+       * @param transaction - The transaction client for these writes
+       * @returns A promise that resolves when the document references are ready
+       */
+      async (transaction) => {
+        dto.documents = await this.documents.saveDraft(
+          transaction,
+          id,
+          dto.documents ?? [],
+        );
+      },
+    );
   }
 
   /**
