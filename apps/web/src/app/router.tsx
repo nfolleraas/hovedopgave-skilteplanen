@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { type LoaderFunction, replace } from 'react-router';
 import CreateAdministratorPage from '../pages/admin-administrators-page';
 import CreateMunicipalityPage from '../pages/admin-municipalities-page';
+import { adminDashboard } from '../pages/adminDashboard/index.js';
 import ApplicationPage from '../pages/application-page';
 import CreateRoadPermitPage from '../pages/application-page/create-road-permit';
 import CaseWorkersPage from '../pages/case-workers-page';
@@ -24,6 +25,7 @@ export const routes = {
   login: '/login',
   createBusinessApplicant: '/opret-erhverv',
   createPrivateApplicant: '/opret-privat',
+  adminDashboard: '/admin',
   createMunicipality: '/admin/kommuner/opret',
   createAdministrator: '/admin/brugere/opret',
   adminMunicipalities: '/admin/kommuner',
@@ -39,6 +41,7 @@ export const pages: Record<string, ComponentType> = {
   [routes.messages]: MessagesPage,
   [routes.profile]: ProfilePage,
   [routes.login]: LoginPage,
+  [routes.adminDashboard]: adminDashboard,
   [routes.createMunicipality]: CreateMunicipalityPage,
   [routes.createAdministrator]: CreateAdministratorPage,
   [routes.adminMunicipalities]: CreateMunicipalityPage,
