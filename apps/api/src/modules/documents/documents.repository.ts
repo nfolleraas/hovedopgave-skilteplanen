@@ -91,16 +91,19 @@ export class DocumentsRepository {
    * @param transaction - The transaction that holds the application lock
    * @param applicationId - The owning application
    * @param uploads - The complete trusted receipt collection
+   * @param updatedAt - The previous activity time when writing cleanup metadata
    * @returns A promise that resolves after persistence
    */
   async storeUploads(
     transaction: Prisma.TransactionClient,
     applicationId: string,
     uploads: DocumentUploadTrackingDto[],
+    updatedAt?: Date,
   ): Promise<void> {
     await transaction.application.update({
       where: { caseNumber: applicationId },
       data: {
+        updatedAt,
         documentUploads: JSON.parse(
           JSON.stringify(uploads),
         ) as Prisma.InputJsonArray,
@@ -240,7 +243,12 @@ export class DocumentsRepository {
       )
         return false;
       upload.deleting = true;
-      await this.storeUploads(transaction, applicationId, uploads);
+      await this.storeUploads(
+        transaction,
+        applicationId,
+        uploads,
+        application.updatedAt,
+      );
       return true;
     });
   }
@@ -264,6 +272,7 @@ export class DocumentsRepository {
           readDocumentUploads(application.documentUploads).filter(
             (upload) => upload.uuid !== uuid,
           ),
+          application.updatedAt,
         );
     });
   }
