@@ -1,4 +1,3 @@
-import type { Prisma } from '../../../generated/prisma/client.js';
 import type {
   ActorRole,
   ApplicationType,
@@ -18,17 +17,9 @@ import {
   toContactPersonResponse,
 } from '../../contact-persons/mappers/contact-person.mapper.js';
 import type {
-  applicationSummarySelect,
-  reviewApplicationInclude,
+  ApplicationSummary,
+  ReviewApplication,
 } from '../feedback.repository.js';
-
-export type ApplicationSummary = Prisma.ApplicationGetPayload<{
-  select: typeof applicationSummarySelect;
-}>;
-
-export type ReviewApplication = Prisma.ApplicationGetPayload<{
-  include: typeof reviewApplicationInclude;
-}>;
 
 type StoredFeedback = ReviewApplication['feedbacks'][number];
 

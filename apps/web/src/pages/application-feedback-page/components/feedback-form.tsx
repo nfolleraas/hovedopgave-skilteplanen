@@ -9,6 +9,8 @@ import { focusById } from '../../../utils/focus-by-id.js';
 import { getStepLabels } from '../feedback-labels.js';
 import type { FeedbackDraft } from '../use-application-feedback.js';
 
+// The same limit as in
+// apps/api/src/modules/feedback/dto/feedback-comment.dto.ts.
 const maxMessageLength = 3000;
 
 interface FeedbackFormProps {

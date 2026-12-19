@@ -7,7 +7,10 @@ import type { Document } from '../pages/documents-page/document.types.js';
 import type { WizardApplication } from './application.types.js';
 import type { Area } from './area.types.js';
 
-/** The parts of an application a caseworker can comment on. */
+/**
+ * The parts of an application a caseworker can comment on. The API accepts the
+ * values in apps/api/src/modules/feedback/rules/feedback-rules.ts.
+ */
 export const feedbackCategories = [
   'title',
   'areas',

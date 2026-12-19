@@ -8,11 +8,13 @@ import {
 import { Prisma } from '../../generated/prisma/client.js';
 import { CaseWorkersService } from '../case-workers/case-workers.service.js';
 import { SendFeedbackDto } from './dto/send-feedback.dto.js';
-import { FeedbackRepository } from './feedback.repository.js';
+import {
+  FeedbackRepository,
+  type ReviewApplication,
+} from './feedback.repository.js';
 import {
   type ApplicationSummaryResponse,
   type FeedbackResponse,
-  type ReviewApplication,
   type ReviewApplicationResponse,
   toApplicationSummaryResponse,
   toFeedbackResponses,
@@ -105,6 +107,7 @@ export class FeedbackService {
   /**
    * Ensures that the application may be sent back with feedback.
    * @param application - The application the feedback is about
+   * @returns Nothing
    * @throws ConflictException if the status does not allow feedback
    */
   private assertUnderReview(application: ReviewApplication): void {
@@ -120,6 +123,7 @@ export class FeedbackService {
    * Ensures that every commented item is on the application.
    * @param application - The application the feedback is about
    * @param targets - What the comments are about
+   * @returns Nothing
    * @throws BadRequestException if a commented item is not on the application
    */
   private assertTargetsValid(

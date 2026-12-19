@@ -2,10 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { Status } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type {
-  ApplicationSummary,
-  ReviewApplication,
-} from './mappers/feedback.mapper.js';
 
 export const applicationSummarySelect = {
   caseNumber: true,
@@ -34,6 +30,14 @@ export const reviewApplicationInclude = {
     orderBy: [{ createdAt: 'asc' }, { uuid: 'asc' }],
   },
 } as const satisfies Prisma.ApplicationInclude;
+
+export type ApplicationSummary = Prisma.ApplicationGetPayload<{
+  select: typeof applicationSummarySelect;
+}>;
+
+export type ReviewApplication = Prisma.ApplicationGetPayload<{
+  include: typeof reviewApplicationInclude;
+}>;
 
 /** A comment that is ready to be stored. */
 export interface NewFeedback {

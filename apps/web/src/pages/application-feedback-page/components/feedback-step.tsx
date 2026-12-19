@@ -135,7 +135,6 @@ export function FeedbackStep({
   const id = useId();
   const [status, setStatus] = useState('');
   const [sendError, setSendError] = useState('');
-  const [isSending, setIsSending] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const requestFocus = usePendingFocus(dialogOpen);
   const { application, items } = feedback;
@@ -154,7 +153,6 @@ export function FeedbackStep({
     setDialogOpen(false);
     setStatus('');
     setSendError('');
-    setIsSending(true);
     try {
       await feedback.send();
       setStatus(t('applicationFeedback.sent'));
@@ -166,8 +164,6 @@ export function FeedbackStep({
           ? t('applicationFeedback.notInProgress')
           : t('applicationFeedback.sendFailed'),
       );
-    } finally {
-      setIsSending(false);
     }
   }
 
@@ -251,15 +247,16 @@ export function FeedbackStep({
             {t('applicationFeedback.create')}
           </Button>
         )}
-        {feedback.canGiveFeedback && feedback.hasUnsent && (
-          <Button
-            loading={isSending}
-            onClick={() => setDialogOpen(true)}
-            variant="outlined"
-          >
-            {t('applicationFeedback.send')}
-          </Button>
-        )}
+        {(feedback.canGiveFeedback || feedback.isSending) &&
+          feedback.hasUnsent && (
+            <Button
+              loading={feedback.isSending}
+              onClick={() => setDialogOpen(true)}
+              variant="outlined"
+            >
+              {t('applicationFeedback.send')}
+            </Button>
+          )}
       </Box>
       {sendError && <Alert severity="error">{sendError}</Alert>}
       <SendFeedbackDialog

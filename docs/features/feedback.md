@@ -94,7 +94,7 @@ men feedback kan ikke sendes (503).
 
 Nye kommentarer ligger kun i browseren, indtil sagsbehandleren vælger "Send
 feedback" i trinnet **Feedback**. Fejler afsendelsen, bliver de stående (UC-011
-F3).
+F3). Mens der sendes, kan der ikke tilføjes nye kommentarer.
 
 ## Test
 
@@ -103,6 +103,7 @@ F3).
 | API unittest                        | `apps/api/src/modules/feedback/**/*.spec.ts`         |
 | API-test (endpoints mod PostgreSQL) | `apps/api/src/modules/feedback/feedback.api-spec.ts` |
 | Web unittest                        | `apps/web/tests/application-feedback/`               |
+| Web e2e (browser med falsk API)     | `apps/web/tests/application-feedback/e2e/`           |
 
 ## Ikke bygget endnu
 

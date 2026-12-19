@@ -19,9 +19,13 @@ export interface FeedbackEditor {
   application: ReviewApplication;
   /** The sent comments, followed by the ones that are not sent yet. */
   items: Feedback[];
-  /** Feedback is only allowed while the application is being reviewed. */
+  /**
+   * Feedback is only allowed while the application is being reviewed, and not
+   * while sending, because a comment added then would not be sent.
+   */
   canGiveFeedback: boolean;
   hasUnsent: boolean;
+  isSending: boolean;
   /** True when a form holds text that has not been added as a comment. */
   hasUnfinished: boolean;
   drafts: Partial<Record<string, FeedbackDraft>>;
@@ -44,6 +48,7 @@ export function useApplicationFeedback(
   const { t } = useTranslation();
   const [{ application, feedback }, setSaved] = useState(loaded);
   const [unsent, setUnsent] = useState<Feedback[]>([]);
+  const [isSending, setIsSending] = useState(false);
   const [drafts, setDrafts] = useState<FeedbackEditor['drafts']>({});
 
   /**
@@ -93,24 +98,30 @@ export function useApplicationFeedback(
    * @returns A promise that resolves when the feedback is saved
    */
   async function send(): Promise<void> {
-    const saved = await sendFeedback(
-      application.caseNumber,
-      unsent.map(({ category, itemId, message }) => ({
-        category,
-        itemId,
-        message,
-      })),
-    );
-    setSaved(saved);
-    setUnsent([]);
-    setDrafts({});
+    setIsSending(true);
+    try {
+      const saved = await sendFeedback(
+        application.caseNumber,
+        unsent.map(({ category, itemId, message }) => ({
+          category,
+          itemId,
+          message,
+        })),
+      );
+      setSaved(saved);
+      setUnsent([]);
+      setDrafts({});
+    } finally {
+      setIsSending(false);
+    }
   }
 
   return {
     application,
     items: [...feedback, ...unsent],
-    canGiveFeedback: application.status === 'InProgress',
+    canGiveFeedback: application.status === 'InProgress' && !isSending,
     hasUnsent: unsent.length > 0,
+    isSending,
     hasUnfinished: Object.values(drafts).some((draft) => draft?.message.trim()),
     drafts,
     changeDraft,
