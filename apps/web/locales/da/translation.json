@@ -102,8 +102,65 @@
     "title": "Vælg ansøgningstype",
     "unavailable": "Kommer senere"
   },
+  "applicationFeedback": {
+    "backToApplications": "Tilbage til ansøgninger",
+    "cancel": "Annuller",
+    "category": "Kategori",
+    "categoryRequired": "Vælg en kategori.",
+    "characterCount": "{{length}} af {{max}} tegn",
+    "create": "Opret feedback",
+    "empty": "Der er ikke givet feedback endnu.",
+    "give": "Giv feedback",
+    "giveFor": "Giv feedback på {{subject}}",
+    "list": "Feedback på ansøgningen",
+    "loadFailed": "Kunne ikke hente ansøgningen. Prøv igen.",
+    "message": "Besked",
+    "messageRequired": "Skriv en besked.",
+    "noActors": "Der er ingen aktører på ansøgningen.",
+    "noAreas": "Der er ingen områder på ansøgningen.",
+    "notFound": "Ansøgningen blev ikke fundet.",
+    "notInProgress": "Feedbacken blev ikke sendt, fordi ansøgningen ikke længere har status I gang.",
+    "notSent": "Dig (ikke sendt endnu)",
+    "openDocument": "{{name}} (åbner i ny fane)",
+    "post": "Tilføj",
+    "posted": "Feedback på {{subject}} er tilføjet.",
+    "replies": "Svar",
+    "send": "Send feedback",
+    "sendDialog": {
+      "description": "Al feedback sendes samlet, og status ændres fra I gang til Ændringer påkrævet. Det åbner ansøgningen igen for ansøgeren.",
+      "no": "Nej",
+      "title": "Vil du sende feedbacken?",
+      "unfinished": "Du har skrevet en kommentar, som ikke er tilføjet. Den bliver ikke sendt med.",
+      "yes": "Ja"
+    },
+    "sendFailed": "Kunne ikke gemme feedback, prøv igen senere eller kontakt supporten.",
+    "sent": "Feedbacken er sendt, og ansøgningens status er ændret til Ændringer påkrævet.",
+    "step": "Feedback",
+    "summary": "Opsummering",
+    "title": "Feedback på ansøgning",
+    "unknownAuthor": "Ukendt afsender",
+    "wholeStep": "Hele trinnet"
+  },
   "applicationWizard": {
     "caseNotFound": "Ansøgningen blev ikke fundet."
+  },
+  "applications": {
+    "caseNumber": "Sagsnummer",
+    "description": "Vælg en ansøgning for at læse den og give feedback.",
+    "empty": "Der er ingen ansøgninger endnu.",
+    "loadFailed": "Kunne ikke hente ansøgningerne. Prøv igen.",
+    "loading": "Henter…",
+    "retry": "Prøv igen",
+    "status": {
+      "Approved": "Godkendt",
+      "ChangeRequired": "Ændringer påkrævet",
+      "Draft": "Kladde",
+      "InProgress": "I gang",
+      "Rejected": "Afvist"
+    },
+    "statusLabel": "Status",
+    "title": "Ansøgninger",
+    "type": "Ansøgningstype"
   },
   "areas": {
     "addManually": "+ Indtast vej manuelt",
@@ -480,6 +537,7 @@
   },
   "navigation": {
     "application": "Ansøgning",
+    "applications": "Ansøgninger",
     "danish": "Dansk",
     "english": "Engelsk",
     "language": "Sprog",

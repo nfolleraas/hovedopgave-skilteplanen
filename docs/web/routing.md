@@ -29,13 +29,15 @@ including the not-found page.
 
 ### Current routes
 
-| Constant                  | URL                               | Component              |
-| ------------------------- | --------------------------------- | ---------------------- |
-| `routes.home`             | `/`                               | `HomePage`             |
-| `routes.application`      | `/ansoegning`                     | `ApplicationPage`      |
-| `routes.createRoadPermit` | `/ansoegning/opret-vejtilladelse` | `CreateRoadPermitPage` |
-| `routes.messages`         | `/beskeder`                       | `MessagesPage`         |
-| `routes.login`            | `/login`                          | `LoginPage`            |
+| Constant                     | URL                                  | Component                 |
+| ---------------------------- | ------------------------------------ | ------------------------- |
+| `routes.home`                | `/`                                  | `HomePage`                |
+| `routes.application`         | `/ansoegning`                        | `ApplicationPage`         |
+| `routes.applicationOverview` | `/ansoegninger`                      | `ApplicationsPage`        |
+| `routes.applicationFeedback` | `/ansoegninger/:caseNumber/feedback` | `ApplicationFeedbackPage` |
+| `routes.createRoadPermit`    | `/ansoegning/opret-vejtilladelse`    | `CreateRoadPermitPage`    |
+| `routes.messages`            | `/beskeder`                          | `MessagesPage`            |
+| `routes.login`               | `/login`                             | `LoginPage`               |
 
 These are flat route definitions. A URL such as
 `/ansoegning/opret-vejtilladelse` does not automatically render inside

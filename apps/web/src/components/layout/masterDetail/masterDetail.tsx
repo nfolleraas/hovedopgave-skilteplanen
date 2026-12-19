@@ -32,13 +32,23 @@ type MasterDetailGridProps = {
   items: DetailItem[];
   onSubmit?: () => void;
   showStepValidation?: boolean;
+  /** Hides the submit button on the last step, for steps that are only read. */
+  hideSubmit?: boolean;
+  /** Keeps at least 280px free beside the steps' content on large screens. */
+  reserveSideColumn?: boolean;
 };
 
-/** Renders the application steps, their content, and the controls for navigation and submission. */
+/**
+ * Renders the application steps, their content, and the controls for navigation and submission.
+ * @param props - The steps, the submit handler, and display options
+ * @returns The step list next to the selected step
+ */
 export function MasterDetailGrid({
   items,
   onSubmit,
   showStepValidation = false,
+  hideSubmit = false,
+  reserveSideColumn = false,
 }: MasterDetailGridProps) {
   const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState(items[0]?.id);
@@ -125,7 +135,7 @@ export function MasterDetailGrid({
           gridTemplateColumns: {
             xs: 'minmax(0, 1fr)',
             md: 'clamp(280px, 24vw, 360px) minmax(0, 1fr)',
-            lg: 'minmax(clamp(280px, 24vw, 360px), 1fr) minmax(0, 880px) minmax(0, 1fr)',
+            lg: `minmax(clamp(280px, 24vw, 360px), 1fr) minmax(0, 880px) minmax(${reserveSideColumn ? '280px' : '0'}, 1fr)`,
           },
           alignItems: 'start',
           gap: { xs: 2, md: 4 },
@@ -397,15 +407,17 @@ export function MasterDetailGrid({
             >
               {t('permit.actions.back')}
             </Button>
-            <Button
-              disabled={isLastStep && !onSubmit}
-              onClick={handleNext}
-              variant="contained"
-            >
-              {isLastStep
-                ? t('permit.actions.submit')
-                : t('permit.actions.next')}
-            </Button>
+            {!(isLastStep && hideSubmit) && (
+              <Button
+                disabled={isLastStep && !onSubmit}
+                onClick={handleNext}
+                variant="contained"
+              >
+                {isLastStep
+                  ? t('permit.actions.submit')
+                  : t('permit.actions.next')}
+              </Button>
+            )}
           </Box>
         </Paper>
       </Box>

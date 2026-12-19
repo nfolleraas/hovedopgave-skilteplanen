@@ -68,6 +68,8 @@ export default function App(): ReactElement {
     isCaseWorkerPage ||
     pathname === routes.home ||
     pathname === routes.application ||
+    pathname === routes.applicationOverview ||
+    matchPath(routes.applicationFeedback, pathname) !== null ||
     pathname === routes.profile ||
     pathname === routes.createRoadPermit ||
     pathname === routes.createMunicipality ||

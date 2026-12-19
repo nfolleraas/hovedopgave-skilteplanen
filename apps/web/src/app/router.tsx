@@ -2,8 +2,10 @@ import type { ComponentType } from 'react';
 import { type LoaderFunction, replace } from 'react-router';
 import CreateAdministratorPage from '../pages/admin-administrators-page';
 import CreateMunicipalityPage from '../pages/admin-municipalities-page';
+import ApplicationFeedbackPage from '../pages/application-feedback-page';
 import ApplicationPage from '../pages/application-page';
 import CreateRoadPermitPage from '../pages/application-page/create-road-permit';
+import ApplicationsPage from '../pages/applications-page';
 import CaseWorkersPage from '../pages/case-workers-page';
 import CaseworkerMunicipalityPage from '../pages/caseworker-municipality-page';
 import BusinessApplicantPage from '../pages/create-applicant-page/business.js';
@@ -18,6 +20,8 @@ const caseworkerMunicipality = '/sagsbehandler/kommuner/:municipalityId';
 export const routes = {
   home: '/',
   application: '/ansoegning',
+  applicationOverview: '/ansoegninger',
+  applicationFeedback: '/ansoegninger/:caseNumber/feedback',
   createRoadPermit: '/ansoegning/opret-vejtilladelse',
   messages: '/beskeder',
   profile: '/profil',
@@ -35,6 +39,8 @@ export const routes = {
 export const pages: Record<string, ComponentType> = {
   [routes.home]: HomePage,
   [routes.application]: ApplicationPage,
+  [routes.applicationOverview]: ApplicationsPage,
+  [routes.applicationFeedback]: ApplicationFeedbackPage,
   [routes.createRoadPermit]: CreateRoadPermitPage,
   [routes.messages]: MessagesPage,
   [routes.profile]: ProfilePage,

@@ -58,5 +58,7 @@ PostgreSQL and applies migrations before running the API integration suite.
 - [Areas](../features/areas.md): the areas endpoints and their rules.
 - [Contact persons](../features/contact-persons.md): the contact persons
   endpoints and their rules.
+- [Feedback](../features/feedback.md): the feedback endpoints, their rules, and
+  a change to the `Feedback` table that everyone must migrate.
 - [Placeholders](../features/placeholders.md): what the areas depend on
   and how to merge them with the other features.

@@ -1,10 +1,16 @@
 model Feedback {
   uuid          String      @id @default(uuid())
   category      String
+  // The commented area, material or actor. Null covers the whole category.
+  itemId        String?
   IsRead        Boolean     @default(false)
   message       String
-  applicationId String      @unique
+  createdAt     DateTime    @default(now())
+  // Not unique: an application can receive feedback several times (UC-011).
+  applicationId String
   application   Application @relation(fields: [applicationId], references: [caseNumber])
   caseWorkerId  String?
   caseWorker    CaseWorker? @relation(fields: [caseWorkerId], references: [employeeNumber])
+
+  @@index([applicationId])
 }

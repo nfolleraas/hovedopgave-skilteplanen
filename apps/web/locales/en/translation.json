@@ -102,8 +102,65 @@
     "title": "Choose an application type",
     "unavailable": "Coming later"
   },
+  "applicationFeedback": {
+    "backToApplications": "Back to applications",
+    "cancel": "Cancel",
+    "category": "Category",
+    "categoryRequired": "Select a category.",
+    "characterCount": "{{length}} of {{max}} characters",
+    "create": "Create feedback",
+    "empty": "No feedback has been given yet.",
+    "give": "Give feedback",
+    "giveFor": "Give feedback on {{subject}}",
+    "list": "Feedback on the application",
+    "loadFailed": "Could not load the application. Try again.",
+    "message": "Message",
+    "messageRequired": "Write a message.",
+    "noActors": "There are no actors on the application.",
+    "noAreas": "There are no areas on the application.",
+    "notFound": "The application was not found.",
+    "notInProgress": "The feedback was not sent because the application is no longer in progress.",
+    "notSent": "You (not sent yet)",
+    "openDocument": "{{name}} (opens in a new tab)",
+    "post": "Add",
+    "posted": "Feedback on {{subject}} has been added.",
+    "replies": "Replies",
+    "send": "Send feedback",
+    "sendDialog": {
+      "description": "All feedback is sent together, and the status changes from In progress to Changes required. This reopens the application for the applicant.",
+      "no": "No",
+      "title": "Do you want to send the feedback?",
+      "unfinished": "You have written a comment that has not been added. It will not be sent.",
+      "yes": "Yes"
+    },
+    "sendFailed": "Could not save the feedback. Try again later or contact support.",
+    "sent": "The feedback has been sent, and the application status has been changed to Changes required.",
+    "step": "Feedback",
+    "summary": "Summary",
+    "title": "Feedback on application",
+    "unknownAuthor": "Unknown sender",
+    "wholeStep": "The whole step"
+  },
   "applicationWizard": {
     "caseNotFound": "The application was not found."
+  },
+  "applications": {
+    "caseNumber": "Case number",
+    "description": "Select an application to read it and give feedback.",
+    "empty": "There are no applications yet.",
+    "loadFailed": "Could not load the applications. Try again.",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "status": {
+      "Approved": "Approved",
+      "ChangeRequired": "Changes required",
+      "Draft": "Draft",
+      "InProgress": "In progress",
+      "Rejected": "Rejected"
+    },
+    "statusLabel": "Status",
+    "title": "Applications",
+    "type": "Application type"
   },
   "areas": {
     "addManually": "+ Add road manually",
@@ -480,6 +537,7 @@
   },
   "navigation": {
     "application": "Application",
+    "applications": "Applications",
     "danish": "Danish",
     "english": "English",
     "language": "Language",
