@@ -346,7 +346,7 @@ describe('Applicants API', () => {
         })
         .expect(202, { status: 'received' });
 
-      await request(app.getHttpServer())
+      const duplicate = await request(app.getHttpServer())
         .post('/applicants')
         .set('Cookie', await onboardingCookie())
         .send({
@@ -362,6 +362,7 @@ describe('Applicants API', () => {
           },
         })
         .expect(202, { status: 'received' });
+      expect(duplicate.headers['set-cookie']).toBeUndefined();
       expect(
         await prisma.applicant.count({ where: { email: normalizedEmail } }),
       ).toBe(1);
@@ -394,9 +395,21 @@ describe('Applicants API', () => {
     const cvrNumber = String(Math.floor(10000000 + Math.random() * 90000000));
 
     try {
-      await request(app.getHttpServer())
+      const cookie = await onboardingCookie(cvrNumber);
+      const session = await request(app.getHttpServer())
+        .get('/auth/me')
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(session.body).toEqual({
+        subject: expect.any(String),
+        actor: 'APPLICANT',
+        tokenUse: 'ONBOARDING',
+        applicantType: 'Business',
+        cvrNumber,
+      });
+      const created = await request(app.getHttpServer())
         .post('/applicants')
-        .set('Cookie', await onboardingCookie(cvrNumber))
+        .set('Cookie', cookie)
         .send({
           name: 'Test Business Applicant',
           type: 'business',
@@ -413,6 +426,19 @@ describe('Applicants API', () => {
         .expect(202, { status: 'received' });
 
       await request(app.getHttpServer())
+        .get('/auth/me')
+        .set('Cookie', cookie)
+        .expect(401);
+      expect(created.headers['set-cookie']).toEqual([
+        expect.stringContaining(authConfig.cookies.accessName),
+        expect.stringContaining(authConfig.cookies.refreshName),
+      ]);
+      await request(app.getHttpServer())
+        .get('/applicants/me')
+        .set('Cookie', created.headers['set-cookie'][0].split(';')[0])
+        .expect(200);
+
+      const duplicate = await request(app.getHttpServer())
         .post('/applicants')
         .set('Cookie', await onboardingCookie(cvrNumber))
         .send({
@@ -429,6 +455,7 @@ describe('Applicants API', () => {
           },
         })
         .expect(202, { status: 'received' });
+      expect(duplicate.headers['set-cookie']).toBeUndefined();
       expect(await prisma.applicant.count({ where: { cvrNumber } })).toBe(1);
       expect(
         await prisma.applicant.count({ where: { email: `other-${email}` } }),

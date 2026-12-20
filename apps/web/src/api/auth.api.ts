@@ -47,6 +47,13 @@ export async function getSession(
       throw new Error('Invalid applicant type in onboarding session.');
     }
 
+    if (applicantType === 'Business') {
+      const cvrNumber = 'cvrNumber' in session ? session.cvrNumber : undefined;
+      if (typeof cvrNumber !== 'string' || !/^\d{8}$/.test(cvrNumber)) {
+        throw new Error('Invalid CVR in business onboarding session.');
+      }
+      return { subject, actor, tokenUse, applicantType, cvrNumber };
+    }
     return { subject, actor, tokenUse, applicantType };
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 401) return null;

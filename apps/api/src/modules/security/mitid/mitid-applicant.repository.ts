@@ -33,6 +33,25 @@ export class MitidApplicantRepository {
   }
 
   /**
+   * Reads the verified CVR without consuming an active business registration.
+   * @param uuid - Pending registration ID from the onboarding token.
+   * @returns The verified CVR, or null when registration is unavailable.
+   */
+  async findPendingBusinessCvr(uuid: string): Promise<string | null> {
+    const registration = await this.prisma.pendingRegistration.findUnique({
+      where: {
+        uuid,
+        provider: 'SIGNICAT',
+        applicantType: 'Business',
+        consumedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      select: { cvrNumber: true },
+    });
+    return registration?.cvrNumber ?? null;
+  }
+
+  /**
    * Persists the verified identity for an applicant who needs to register.
    * @param data - Verified identity and onboarding expiry.
    * @returns The persisted pending registration.

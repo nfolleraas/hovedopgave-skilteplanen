@@ -1,10 +1,10 @@
 import { Alert, Box, Button, Container, Typography } from '@mui/material';
-import { type ReactElement, useEffect, useRef, useState } from 'react';
+import { type ReactElement, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import type { VerifiedAddress } from '../../api/addresses.api.js';
 import { createApplicant } from '../../api/applicants.api.js';
-import { type CompanyDetails, lookupCompany } from '../../api/companies.api.js';
+import type { CompanyDetails } from '../../api/companies.api.js';
 import { routePaths } from '../../app/route-paths.js';
 import { reportError } from '../../lib/report-error.js';
 import ApplicantFields, {
@@ -13,16 +13,11 @@ import ApplicantFields, {
   type ApplicantField,
 } from './applicant-fields.js';
 import { applicantInputFocusStyles } from './applicant-styles.js';
-import {
-  isEightDigits,
-  validateApplicantForm,
-} from './applicant-validation.js';
+import { validateApplicantForm } from './applicant-validation.js';
 
-type ApplicantType = 'business' | 'private';
-
-interface ApplicantFormProps {
-  applicantType: ApplicantType;
-}
+type ApplicantFormProps =
+  | { applicantType: 'private'; company?: never }
+  | { applicantType: 'business'; company: CompanyDetails };
 
 /**
  * Renders the creation form with fields for the chosen applicant type.
@@ -32,72 +27,27 @@ interface ApplicantFormProps {
  */
 export default function ApplicantForm({
   applicantType,
+  company,
 }: ApplicantFormProps): ReactElement {
   const { t } = useTranslation();
   const isBusiness = applicantType === 'business';
   const title = isBusiness
     ? t('applicantRegistration.businessTitle')
     : t('applicantRegistration.privateTitle');
-  const selectedAddressRef = useRef<VerifiedAddress | null>(null);
-  const [company, setCompany] = useState<CompanyDetails>();
-  const [cvr, setCvr] = useState('');
-  const [lookingUpCompany, setLookingUpCompany] = useState(false);
-  const [addressVersion, setAddressVersion] = useState(0);
+  const selectedAddressRef = useRef<VerifiedAddress | null>(
+    company?.address ?? null,
+  );
+  const cvrNumber = company?.cvrNumber ?? '';
   const [contact, setContact] = useState<ApplicantContact>({
-    name: '',
-    phoneNumber: '',
-    email: '',
+    name: company?.name ?? '',
+    phoneNumber: company?.phoneNumber ?? '',
+    email: company?.email ?? '',
   });
-  const companyController = useRef<AbortController | null>(null);
   const navigate = useNavigate();
   const [errors, setErrors] = useState<ApplicantErrors>({});
   const [isSaving, setIsSaving] = useState(false);
   const [received, setReceived] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-
-  useEffect(() => () => companyController.current?.abort(), []);
-
-  /**
-   * Fetches and fills the company details for the current CVR number.
-   * @param value - CVR number entered in the form.
-   * @returns A promise that resolves after the lookup attempt
-   */
-  async function confirmCvr(value: string): Promise<void> {
-    companyController.current?.abort();
-    companyController.current = null;
-    setLookingUpCompany(false);
-    const cvrNumber = value.trim();
-    if (isSaving || !isEightDigits(cvrNumber)) return;
-    const controller = new AbortController();
-    companyController.current = controller;
-    setLookingUpCompany(true);
-    clearError('cvrNumber');
-    try {
-      const result = await lookupCompany(cvrNumber, controller.signal);
-      if (controller.signal.aborted) return;
-      setCompany(result);
-      setContact({
-        name: result.name,
-        phoneNumber: result.phoneNumber,
-        email: result.email,
-      });
-      selectedAddressRef.current = result.address;
-      setAddressVersion((version) => version + 1);
-      setErrors({});
-    } catch (error: unknown) {
-      if (controller.signal.aborted) return;
-      reportError('Applicant CVR lookup failed', error);
-      setErrors((previous) => ({
-        ...previous,
-        cvrNumber: t('applicantRegistration.errors.cvrLookup'),
-      }));
-    } finally {
-      if (!controller.signal.aborted) {
-        companyController.current = null;
-        setLookingUpCompany(false);
-      }
-    }
-  }
 
   /**
    * Dismisses the validation message when its field changes.
@@ -136,17 +86,6 @@ export default function ApplicantForm({
   }
 
   /**
-   * Updates the CVR field and starts its lookup when the number is complete.
-   * @param value - Current CVR input
-   * @returns Nothing
-   */
-  function handleCvrChange(value: string): void {
-    setCvr(value);
-    clearError('cvrNumber');
-    void confirmCvr(value);
-  }
-
-  /**
    * Validates the form and saves the applicant when all fields are valid.
    *
    * @param event - Submit event for the applicant form.
@@ -156,7 +95,7 @@ export default function ApplicantForm({
     event: React.SubmitEvent<HTMLFormElement>,
   ): Promise<void> {
     event.preventDefault();
-    if (isSaving || companyController.current) return;
+    if (isSaving) return;
 
     const selectedAddress = selectedAddressRef.current;
     const form = event.currentTarget;
@@ -164,7 +103,6 @@ export default function ApplicantForm({
     const name = String(formData.get('name') ?? '').trim();
     const email = String(formData.get('email') ?? '').trim();
     const phoneNumber = String(formData.get('phone') ?? '').trim();
-    const cvrNumber = cvr.trim();
     const nameInput = form.elements.namedItem('name');
     const nextErrors = validateApplicantForm({
       name,
@@ -240,16 +178,13 @@ export default function ApplicantForm({
         </Typography>
 
         <ApplicantFields
-          addressVersion={addressVersion}
           contact={contact}
-          cvr={cvr}
+          cvr={cvrNumber}
           errors={errors}
           initialAddress={company?.address ?? undefined}
           isBusiness={isBusiness}
-          lookingUpCompany={lookingUpCompany}
           onAddressChange={handleAddressChange}
           onContactChange={handleContactChange}
-          onCvrChange={handleCvrChange}
         />
 
         {submitError && (
@@ -274,11 +209,7 @@ export default function ApplicantForm({
             {t('applicantRegistration.cancel')}
           </Button>
 
-          <Button
-            disabled={isSaving || lookingUpCompany}
-            type="submit"
-            variant="contained"
-          >
+          <Button disabled={isSaving} type="submit" variant="contained">
             {isSaving
               ? t('applicantRegistration.saving')
               : t('applicantRegistration.save')}

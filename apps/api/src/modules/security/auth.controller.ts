@@ -41,7 +41,7 @@ export class AuthController {
   @AllowAnyAuthenticated()
   @Get('me')
   @Header('Cache-Control', 'no-store')
-  me(@Req() request: AuthenticatedRequest): CurrentAuthSession {
+  me(@Req() request: AuthenticatedRequest): Promise<CurrentAuthSession> {
     return this.authService.me(this.requireClaims(request));
   }
 

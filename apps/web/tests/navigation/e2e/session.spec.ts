@@ -50,7 +50,12 @@ for (const { applicantType, path, heading } of [
   }): Promise<void> {
     await page.route('**/api/auth/me', (route) =>
       route.fulfill({
-        json: { ...accessSession, tokenUse: 'ONBOARDING', applicantType },
+        json: {
+          ...accessSession,
+          tokenUse: 'ONBOARDING',
+          applicantType,
+          ...(applicantType === 'Business' && { cvrNumber: '93644300' }),
+        },
       }),
     );
 

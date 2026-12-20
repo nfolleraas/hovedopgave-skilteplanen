@@ -24,6 +24,6 @@ import { SignicatProvider } from './signicat.provider.js';
     SignicatProvider,
     { provide: SIGNICAT_CONFIG, useFactory: createSignicatConfig },
   ],
-  exports: [SIGNICAT_CONFIG],
+  exports: [SIGNICAT_CONFIG, MitidApplicantRepository],
 })
 export class MitidModule {}

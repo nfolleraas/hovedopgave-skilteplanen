@@ -1,4 +1,13 @@
-import type { ReactElement } from 'react';
+import { Alert, Button, Container, Typography } from '@mui/material';
+import { type ReactElement, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useLoaderData } from 'react-router';
+import {
+  type CompanyDetails,
+  lookupApplicantCompany,
+} from '../../api/companies.api.js';
+import { reportError } from '../../lib/report-error.js';
+import type { AuthSession } from '../../types/auth.types.js';
 import ApplicantForm from './applicant-form.js';
 
 /**
@@ -7,5 +16,76 @@ import ApplicantForm from './applicant-form.js';
  * @returns The business applicant form with a required CVR field.
  */
 export default function BusinessApplicantPage(): ReactElement {
-  return <ApplicantForm applicantType="business" />;
+  const session = useLoaderData<AuthSession>();
+  if (
+    session.tokenUse !== 'ONBOARDING' ||
+    session.applicantType !== 'Business'
+  ) {
+    throw new Error('Business registration requires a verified CVR.');
+  }
+  return (
+    <BusinessRegistration cvrNumber={session.cvrNumber} key={session.subject} />
+  );
+}
+
+/**
+ * Loads company details before allowing edits to the business registration.
+ * @param props - The verified CVR from the onboarding session.
+ * @returns The registration form, lookup progress or a retry action.
+ */
+function BusinessRegistration({
+  cvrNumber,
+}: {
+  cvrNumber: string;
+}): ReactElement {
+  const { t } = useTranslation();
+  const [company, setCompany] = useState<CompanyDetails>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (failed) return;
+    const controller = new AbortController();
+    lookupApplicantCompany(cvrNumber, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setCompany(result);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        reportError('Applicant CVR lookup failed', error);
+        setFailed(true);
+      });
+    return () => controller.abort();
+  }, [cvrNumber, failed]);
+
+  if (company)
+    return <ApplicantForm applicantType="business" company={company} />;
+
+  const title = t('applicantRegistration.businessTitle');
+  return (
+    <Container component="main" id="main-content" maxWidth="md" tabIndex={-1}>
+      <title>{title}</title>
+      <Typography component="h1" sx={{ mt: 5, mb: 3 }} variant="h4">
+        {title}
+      </Typography>
+      <Typography>
+        {t('applicantRegistration.cvrNumber')} {cvrNumber}
+      </Typography>
+      {failed ? (
+        <Alert
+          action={
+            <Button color="inherit" onClick={() => setFailed(false)}>
+              {t('applicantRegistration.retry')}
+            </Button>
+          }
+          severity="error"
+        >
+          {t('applicantRegistration.errors.cvrLookup')}
+        </Alert>
+      ) : (
+        <Typography role="status">
+          {t('applicantRegistration.cvrLookup')}
+        </Typography>
+      )}
+    </Container>
+  );
 }

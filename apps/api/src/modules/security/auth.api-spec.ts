@@ -9,6 +9,7 @@ import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { JwtService } from './jwt/jwt.service.js';
 import type { JwtClaims } from './jwt/jwt.types.js';
+import { MitidApplicantRepository } from './mitid/mitid-applicant.repository.js';
 import { RefreshTokenService } from './refresh-token/refresh-token.service.js';
 
 /**
@@ -93,6 +94,7 @@ describe('Authentication API', () => {
       controllers: [AuthController],
       providers: [
         AuthService,
+        { provide: MitidApplicantRepository, useValue: {} },
         JwtAuthGuard,
         { provide: JwtService, useValue: jwtService },
         { provide: RefreshTokenService, useValue: refreshTokenService },

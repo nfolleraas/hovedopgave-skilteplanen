@@ -1,6 +1,7 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import type { JwtClaims } from './jwt/jwt.types.js';
+import type { MitidApplicantRepository } from './mitid/mitid-applicant.repository.js';
 import type { RefreshTokenService } from './refresh-token/refresh-token.service.js';
 
 const claims: JwtClaims = {
@@ -24,8 +25,10 @@ describe('AuthService', () => {
     rotate: vi.fn(),
     revokeAll: vi.fn(),
   };
+  const applicants = { findPendingBusinessCvr: vi.fn() };
   const service = new AuthService(
     refreshTokens as unknown as RefreshTokenService,
+    applicants as unknown as MitidApplicantRepository,
   );
 
   /**
@@ -38,14 +41,14 @@ describe('AuthService', () => {
 
   /**
    * Exposes only the public authentication state.
-   * @returns Nothing after the assertions complete.
+   * @returns A promise resolving after the assertions complete.
    */
-  it('exposes only the public authentication state', () => {
+  it('exposes only the public authentication state', async () => {
     // Arrange
     // Use the test fixtures provided by this suite.
 
     // Act
-    const result = service.me(claims);
+    const result = await service.me(claims);
 
     // Assert
     expect(result).toEqual({
@@ -58,16 +61,17 @@ describe('AuthService', () => {
   /**
    * Includes the selected applicant type for onboarding.
    * @param applicantType - The value for this parameterized scenario.
-   * @returns Nothing after the assertions complete.
+   * @returns A promise resolving after the assertions complete.
    */
   it.each(['Private', 'Business'] as const)(
     'includes the %s applicant type for onboarding',
-    (applicantType) => {
+    async (applicantType) => {
       // Arrange
       // Use the test fixtures provided by this suite.
 
       // Act
-      const result = service.me({
+      applicants.findPendingBusinessCvr.mockResolvedValue('93644300');
+      const result = await service.me({
         ...claims,
         tokenUse: 'ONBOARDING',
         pendingRegistrationId: 'pending-1',
@@ -80,7 +84,11 @@ describe('AuthService', () => {
         actor: 'APPLICANT',
         tokenUse: 'ONBOARDING',
         applicantType,
+        ...(applicantType === 'Business' && { cvrNumber: '93644300' }),
       });
+      expect(applicants.findPendingBusinessCvr).toHaveBeenCalledTimes(
+        applicantType === 'Business' ? 1 : 0,
+      );
     },
   );
 

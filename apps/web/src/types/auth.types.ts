@@ -8,6 +8,12 @@ export type AuthSession = {
   | {
       actor: 'APPLICANT';
       tokenUse: 'ONBOARDING';
-      applicantType: 'Private' | 'Business';
+      applicantType: 'Private';
+    }
+  | {
+      actor: 'APPLICANT';
+      tokenUse: 'ONBOARDING';
+      applicantType: 'Business';
+      cvrNumber: string;
     }
 );

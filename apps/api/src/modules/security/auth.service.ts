@@ -1,6 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import type { CurrentAuthSession } from './auth.types.js';
 import type { JwtClaims } from './jwt/jwt.types.js';
+import { MitidApplicantRepository } from './mitid/mitid-applicant.repository.js';
 import { RefreshTokenService } from './refresh-token/refresh-token.service.js';
 import type {
   RefreshSessionTokens,
@@ -12,16 +13,35 @@ export class AuthService {
   /**
    * Creates the authentication application service.
    * @param refreshTokenService - The service managing refresh-token sessions.
+   * @param applicants - Repository for verified MitID registrations.
    */
-  constructor(private readonly refreshTokenService: RefreshTokenService) {}
+  constructor(
+    private readonly refreshTokenService: RefreshTokenService,
+    private readonly applicants: MitidApplicantRepository,
+  ) {}
 
   /**
    * Returns the stable authentication state represented by validated claims.
    * @param claims - The claims attached by the authentication guard.
    * @returns The current principal and token purpose.
    */
-  me(claims: JwtClaims): CurrentAuthSession {
+  async me(claims: JwtClaims): Promise<CurrentAuthSession> {
+    let cvrNumber: string | null = null;
+    if (
+      claims.tokenUse === 'ONBOARDING' &&
+      claims.applicantType === 'Business'
+    ) {
+      cvrNumber = claims.pendingRegistrationId
+        ? await this.applicants.findPendingBusinessCvr(
+            claims.pendingRegistrationId,
+          )
+        : null;
+      if (!cvrNumber) {
+        throw new UnauthorizedException('Registration is unavailable.');
+      }
+    }
     return {
+      ...(cvrNumber && { cvrNumber }),
       subject: claims.subject,
       actor: claims.actor,
       tokenUse: claims.tokenUse,

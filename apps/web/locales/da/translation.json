@@ -48,6 +48,7 @@
     "label": "Adresse"
   },
   "applicantRegistration": {
+    "retry": "Prøv igen",
     "businessTitle": "Opret erhvervsansøger",
     "privateTitle": "Opret privatansøger",
     "type": "Ansøgertype",

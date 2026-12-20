@@ -120,6 +120,12 @@ and unrelated UserInfo claims are not written to the audit event.
 
 ## Completing registration
 
+For business onboarding, `GET /api/auth/me` returns the verified `cvrNumber`
+from the active pending registration. The form looks up the company automatically
+and displays the CVR as read-only. In Vite development, sandbox CVR `93644300`
+uses sample contact details. Select an address from the address suggestions.
+Production builds use APICVR for every CVR.
+
 The applicant form submits to `POST /api/applicants` with its onboarding cookie.
 The API checks the submitted applicant type and, for businesses, the CVR
 against the verified MitID identity. Applicant creation consumes the pending

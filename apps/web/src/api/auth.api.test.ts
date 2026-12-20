@@ -24,7 +24,11 @@ describe('getSession', () => {
   it.each(['Private', 'Business'])(
     'accepts onboarding for a %s applicant',
     async (applicantType) => {
-      const session = { ...onboarding, applicantType };
+      const session = {
+        ...onboarding,
+        applicantType,
+        ...(applicantType === 'Business' && { cvrNumber: '01234567' }),
+      };
       vi.spyOn(apiClient, 'get').mockResolvedValue(session);
 
       await expect(getSession()).resolves.toEqual(session);
@@ -43,6 +47,18 @@ describe('getSession', () => {
       await expect(getSession()).rejects.toThrow(
         'Invalid actor in onboarding session.',
       );
+    },
+  );
+
+  it.each([undefined, 12345678, 'invalid'])(
+    'rejects invalid business CVR %s',
+    async (cvrNumber) => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue({
+        ...onboarding,
+        applicantType: 'Business',
+        cvrNumber,
+      });
+      await expect(getSession()).rejects.toThrow('Invalid CVR');
     },
   );
 

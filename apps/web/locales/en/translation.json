@@ -48,6 +48,7 @@
     "label": "Address"
   },
   "applicantRegistration": {
+    "retry": "Try again",
     "businessTitle": "Register as a business applicant",
     "privateTitle": "Register as a private applicant",
     "type": "Applicant type",
