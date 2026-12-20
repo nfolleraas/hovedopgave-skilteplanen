@@ -45,15 +45,26 @@ function BusinessRegistration({
   useEffect(() => {
     if (failed) return;
     const controller = new AbortController();
-    lookupApplicantCompany(cvrNumber, controller.signal)
-      .then((result) => {
+
+    /**
+     * Loads company details for the verified CVR and ignores cancelled lookups.
+     * @returns A promise resolving after the lookup finishes.
+     */
+    async function loadCompany(): Promise<void> {
+      try {
+        const result = await lookupApplicantCompany(
+          cvrNumber,
+          controller.signal,
+        );
         if (!controller.signal.aborted) setCompany(result);
-      })
-      .catch((error: unknown) => {
+      } catch (error: unknown) {
         if (controller.signal.aborted) return;
         reportError('Applicant CVR lookup failed', error);
         setFailed(true);
-      });
+      }
+    }
+
+    void loadCompany();
     return () => controller.abort();
   }, [cvrNumber, failed]);
 

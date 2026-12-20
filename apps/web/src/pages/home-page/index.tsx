@@ -24,13 +24,21 @@ export default function HomePage(): ReactElement {
 
   useEffect(() => {
     const controller = new AbortController();
-    getCurrentUserName(session, controller.signal)
-      .then((name) => {
+
+    /**
+     * Refreshes the greeting while the current session is active.
+     * @returns A promise resolving after the profile request finishes.
+     */
+    async function refreshGreeting(): Promise<void> {
+      try {
+        const name = await getCurrentUserName(session, controller.signal);
         if (!controller.signal.aborted) setGreeting({ session, name });
-      })
-      .catch(() => {
+      } catch {
         // Keep the last known name when this optional profile refresh fails.
-      });
+      }
+    }
+
+    void refreshGreeting();
     return () => controller.abort();
   }, [session]);
 

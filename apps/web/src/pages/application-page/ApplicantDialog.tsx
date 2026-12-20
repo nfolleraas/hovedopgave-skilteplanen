@@ -39,14 +39,21 @@ export default function ApplicantDialog({
 
   useEffect(() => {
     let active = true;
-    void listDraftApplicants().then(
-      (items) => {
+
+    /**
+     * Loads applicant choices while the dialog is open.
+     * @returns A promise resolving after the request finishes.
+     */
+    async function loadApplicants(): Promise<void> {
+      try {
+        const items = await listDraftApplicants();
         if (active) setChoices(items);
-      },
-      () => {
+      } catch {
         if (active) setError('application.picker.loadError');
-      },
-    );
+      }
+    }
+
+    void loadApplicants();
     return () => {
       active = false;
     };
