@@ -47,18 +47,32 @@ export default function ApplicantFields({
   const { t } = useTranslation();
   return (
     <>
-      <TextField
-        disabled
-        fullWidth
-        label={t('applicantRegistration.type')}
-        sx={{ mb: 3 }}
-        value={
-          isBusiness
-            ? t('applicantRegistration.business')
-            : t('applicantRegistration.private')
-        }
-      />
-
+      {isBusiness && (
+        <TextField
+          error={Boolean(errors.cvrNumber)}
+          fullWidth
+          helperText={
+            lookingUpCompany
+              ? t('applicantRegistration.cvrLookup')
+              : errors.cvrNumber
+          }
+          id="applicant-cvr"
+          label={t('applicantRegistration.cvrNumber')}
+          name="cvr"
+          onChange={(event) => onCvrChange(event.target.value)}
+          placeholder={t('applicantRegistration.eightDigits')}
+          required
+          slotProps={{
+            htmlInput: {
+              inputMode: 'numeric',
+              pattern: '[0-9]{8}',
+              maxLength: 8,
+            },
+          }}
+          sx={{ mb: 3 }}
+          value={cvr}
+        />
+      )}
       <Box sx={applicantFieldGridStyles}>
         <TextField
           autoComplete={isBusiness ? 'organization' : 'name'}
@@ -134,30 +148,6 @@ export default function ApplicantFields({
           onChange={onAddressChange}
           variant="applicant"
         />
-        {isBusiness && (
-          <TextField
-            error={Boolean(errors.cvrNumber)}
-            helperText={
-              lookingUpCompany
-                ? t('applicantRegistration.cvrLookup')
-                : errors.cvrNumber
-            }
-            id="applicant-cvr"
-            label={t('applicantRegistration.cvrNumber')}
-            name="cvr"
-            onChange={(event) => onCvrChange(event.target.value)}
-            placeholder={t('applicantRegistration.eightDigits')}
-            required
-            slotProps={{
-              htmlInput: {
-                inputMode: 'numeric',
-                pattern: '[0-9]{8}',
-                maxLength: 8,
-              },
-            }}
-            value={cvr}
-          />
-        )}
       </Box>
     </>
   );
