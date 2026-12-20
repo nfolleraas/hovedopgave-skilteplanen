@@ -14,7 +14,7 @@ import { RoadPermitRepository } from './road-permit.repository.js';
 import { RoadPermitService } from './road-permit.service.js';
 
 describe('RoadPermitService', () => {
-  const municipalities = { exists: vi.fn() };
+  const municipalities = { findAll: vi.fn() };
   const repository = {
     create: vi.fn(),
     submit: vi.fn(),
@@ -29,7 +29,7 @@ describe('RoadPermitService', () => {
     vi.resetAllMocks();
     vi.stubEnv('NODE_ENV', 'development');
     vi.stubEnv('DEV_PROFILE_APPLICANT_ID', undefined);
-    municipalities.exists.mockResolvedValue(true);
+    municipalities.findAll.mockResolvedValue([{ id: 7, name: 'Odense' }]);
     const module = await Test.createTestingModule({
       providers: [
         RoadPermitService,
@@ -61,6 +61,7 @@ describe('RoadPermitService', () => {
       'permit-1',
       expect.objectContaining({
         title: 'Road work',
+        municipality: { connect: { id: 7 } },
         type: ApplicationType.RoadUsePermit,
         trafficChanges: [],
         accessWays: null,
@@ -285,12 +286,12 @@ describe('RoadPermitService', () => {
     ).rejects.toThrow(
       'roadMarking.trafficPrecautions must contain at least one traffic measure',
     );
-    expect(municipalities.exists).not.toHaveBeenCalled();
+    expect(municipalities.findAll).not.toHaveBeenCalled();
     expect(repository.submit).not.toHaveBeenCalled();
   });
 
   it('rejects a municipality outside the supported list before writing', async () => {
-    municipalities.exists.mockResolvedValue(false);
+    municipalities.findAll.mockResolvedValue([]);
     await expect(service.submit('permit-1', application)).rejects.toMatchObject(
       {
         response: {
@@ -300,7 +301,7 @@ describe('RoadPermitService', () => {
         },
       },
     );
-    expect(municipalities.exists).toHaveBeenCalledExactlyOnceWith('Odense');
+    expect(municipalities.findAll).toHaveBeenCalledExactlyOnceWith();
     expect(repository.submit).not.toHaveBeenCalled();
   });
 

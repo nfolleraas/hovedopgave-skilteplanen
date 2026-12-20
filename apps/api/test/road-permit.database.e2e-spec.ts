@@ -19,6 +19,7 @@ describe('Road permit transactions (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let permits: RoadPermitRepository;
+  let municipalityId: number;
 
   beforeAll(async () => {
     const fixture = await Test.createTestingModule({
@@ -29,6 +30,11 @@ describe('Road permit transactions (PostgreSQL)', () => {
     await app.init();
     prisma = fixture.get(PrismaService);
     permits = fixture.get(RoadPermitRepository);
+    const municipality = await prisma.municipality.findFirstOrThrow({
+      where: { name: 'Odense' },
+      select: { id: true },
+    });
+    municipalityId = municipality.id;
   });
 
   afterAll(async () => {
@@ -68,7 +74,7 @@ describe('Road permit transactions (PostgreSQL)', () => {
     await permits.update(caseNumber, original);
     await saveArea(caseNumber);
     await addContactPerson(prisma, caseNumber);
-    const data = mapCreateRoadPermit(roadPermitSubmission);
+    const data = mapCreateRoadPermit(roadPermitSubmission, municipalityId);
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
 
     await expect(permits.submit(caseNumber, data)).rejects.toThrow(
@@ -115,7 +121,10 @@ describe('Road permit transactions (PostgreSQL)', () => {
       },
     });
 
-    await permits.submit(caseNumber, mapCreateRoadPermit(roadPermitSubmission));
+    await permits.submit(
+      caseNumber,
+      mapCreateRoadPermit(roadPermitSubmission, municipalityId),
+    );
 
     await expect(
       prisma.document.findUniqueOrThrow({ where: { uuid: document.uuid } }),
@@ -123,9 +132,9 @@ describe('Road permit transactions (PostgreSQL)', () => {
     await expect(
       prisma.application.findUniqueOrThrow({
         where: { caseNumber },
-        select: { status: true },
+        select: { status: true, municipalityId: true },
       }),
-    ).resolves.toEqual({ status: Status.InProgress });
+    ).resolves.toEqual({ status: Status.InProgress, municipalityId });
   });
   it('links two submitted permits to the same test applicant', async () => {
     const { uuid } = await prisma.applicant.create({
@@ -144,7 +153,7 @@ describe('Road permit transactions (PostgreSQL)', () => {
       caseNumbers.map((caseNumber) => addContactPerson(prisma, caseNumber)),
     );
 
-    const data = mapCreateRoadPermit(roadPermitSubmission);
+    const data = mapCreateRoadPermit(roadPermitSubmission, municipalityId);
     data.applicant = { connect: { uuid, isActive: true } };
     await Promise.all(
       caseNumbers.map((caseNumber) => permits.submit(caseNumber, data)),

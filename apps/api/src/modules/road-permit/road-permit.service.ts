@@ -39,8 +39,16 @@ export class RoadPermitService {
    */
   async submit(id: string, input: unknown) {
     const dto = parseRoadPermitSubmission(input);
-    const data = mapCreateRoadPermit(dto);
-    if (!(await this.municipalities.exists(dto.municipalityName))) {
+    const municipalities = await this.municipalities.findAll();
+    const municipality = municipalities.find(
+      /**
+       * Matches the submitted name to an existing municipality.
+       * @param choice - An available municipality
+       * @returns Whether the choice has the submitted name
+       */
+      (choice) => choice.name === dto.municipalityName,
+    );
+    if (!municipality) {
       throw new BadRequestException({
         statusCode: HttpStatus.BAD_REQUEST,
         error: 'Bad Request',
@@ -48,6 +56,7 @@ export class RoadPermitService {
         code: 'MUNICIPALITY_UNAVAILABLE',
       });
     }
+    const data = mapCreateRoadPermit(dto, municipality.id);
     // Use the signed-in applicant here once login is available.
     if (process.env.NODE_ENV === 'development') {
       const uuid =

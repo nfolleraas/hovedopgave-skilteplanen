@@ -109,8 +109,7 @@ F3). Mens der sendes, kan der ikke tilføjes nye kommentarer.
 
 - Mail til ansøgeren med link til ansøgningen. API'et skriver kun
   `application.notificationPlaceholder` i konsollen.
-- Login. Alle indsendte ansøgninger vises uanset kommune, fordi kommunen ikke
-  gemmes på ansøgningen ved indsendelse.
+- Login. Alle indsendte ansøgninger vises uanset kommune.
 - Kommentarer, der ikke er sendt, går tabt, hvis siden forlades eller
   genindlæses.
 - Ansøgeren kan endnu ikke åbne og rette en ansøgning med status
