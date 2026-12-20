@@ -43,11 +43,44 @@ export function getRoadPermitTrafficChanges() {
 export type ApplicantChoice = { uuid: string; name: string; email: string };
 
 /**
+ * Checks that a required response field contains text.
+ * @param value - The field returned by the API.
+ * @returns Whether the field is a non-blank string.
+ */
+function isNonBlank(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+/**
+ * Checks the fields used to identify and display a draft applicant.
+ * @param value - An untrusted entry in the applicant list.
+ * @returns Whether the entry can be displayed and selected.
+ */
+function isApplicantChoice(value: unknown): value is ApplicantChoice {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'uuid' in value &&
+    isNonBlank(value.uuid) &&
+    'name' in value &&
+    isNonBlank(value.name) &&
+    'email' in value &&
+    isNonBlank(value.email)
+  );
+}
+
+/**
  * Loads the active applicants available to an administrator.
  * @returns The applicant choices for a new draft.
  */
-export function listDraftApplicants() {
-  return apiClient.get<ApplicantChoice[]>('/road-permit/applicants');
+export async function listDraftApplicants(): Promise<ApplicantChoice[]> {
+  const choices = await apiClient.get<unknown>('/road-permit/applicants');
+  if (!Array.isArray(choices) || !choices.every(isApplicantChoice)) {
+    throw new Error(
+      'Invalid draft applicant list from /road-permit/applicants.',
+    );
+  }
+  return choices;
 }
 
 /**
@@ -55,11 +88,22 @@ export function listDraftApplicants() {
  * @param applicantId - The administrator's selection, omitted for applicants.
  * @returns The new draft's case number.
  */
-export function createRoadPermitDraft(applicantId?: string) {
-  return apiClient.post<{ caseNumber: string }>(
+export async function createRoadPermitDraft(
+  applicantId?: string,
+): Promise<{ caseNumber: string }> {
+  const draft = await apiClient.post<unknown>(
     '/road-permit',
     applicantId ? { applicantId } : {},
   );
+  if (
+    typeof draft !== 'object' ||
+    draft === null ||
+    !('caseNumber' in draft) ||
+    !isNonBlank(draft.caseNumber)
+  ) {
+    throw new Error('Invalid draft case number from /road-permit.');
+  }
+  return { caseNumber: draft.caseNumber };
 }
 
 /** Restores the saved values for this case number. */
