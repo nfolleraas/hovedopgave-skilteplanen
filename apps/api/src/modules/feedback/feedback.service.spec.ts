@@ -3,6 +3,7 @@ import {
   ConflictException,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '../../generated/prisma/client.js';
@@ -94,6 +95,40 @@ describe('FeedbackService', () => {
       expect.any(Function),
     );
     expect(result.application.status).toBe(Status.ChangeRequired);
+  });
+
+  it('sends as the demo caseworker until a caseworker is configured', async () => {
+    caseWorkers.resolveDemoActor.mockImplementation(() => {
+      throw new ServiceUnavailableException();
+    });
+    lockApplication(application);
+
+    await service.send({
+      applicationId,
+      comments: [{ category: 'title', message: 'Uklar titel.' }],
+    });
+
+    expect(repository.send).toHaveBeenCalledWith(
+      expect.objectContaining({ employeeNumber: 'DEMO001' }),
+      expect.any(Function),
+    );
+  });
+
+  it('sends nothing in production without a caseworker', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const error = new ServiceUnavailableException();
+    caseWorkers.resolveDemoActor.mockImplementation(() => {
+      throw error;
+    });
+
+    await expect(
+      service.send({
+        applicationId,
+        comments: [{ category: 'title', message: 'Uklar titel.' }],
+      }),
+    ).rejects.toBe(error);
+    expect(repository.send).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
   });
 
   it('rejects feedback when the application is not under review', async () => {

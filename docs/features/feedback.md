@@ -79,8 +79,10 @@ kommentar med samme kategori og `itemId`.
 
 Endpoints bruger den lokale demosagsbehandler, indtil der er login. Se, hvordan
 API'et startes med `CASE_WORKER_DEMO_EMPLOYEE_NUMBER`, i
-[Kør projektet](../development/run-project.md). Uden den kan ansøgninger læses,
-men feedback kan ikke sendes (503).
+[Kør projektet](../development/run-project.md). Uden den gemmes feedback
+midlertidigt som den seedede demosagsbehandler `DEMO001`, så seedet skal være
+kørt. I produktion afvises afsendelsen i stedet (503). Når der er login, bruges
+den indloggede sagsbehandler.
 
 ## Web
 
@@ -93,7 +95,8 @@ men feedback kan ikke sendes (503).
 | Kommentarer og afsendelse | [`use-application-feedback.ts`](../../apps/web/src/pages/application-feedback-page/use-application-feedback.ts) |
 
 Nye kommentarer ligger kun i browseren, indtil sagsbehandleren vælger "Send
-feedback" i trinnet **Feedback**. Fejler afsendelsen, bliver de stående (UC-011
+feedback" i trinnet **Feedback**. Når feedbacken er gemt, vender siden tilbage
+til listen over ansøgninger og viser en bekræftelse. Fejler afsendelsen, bliver de stående (UC-011
 F3). Mens der sendes, kan der ikke tilføjes nye kommentarer.
 
 ## Test
