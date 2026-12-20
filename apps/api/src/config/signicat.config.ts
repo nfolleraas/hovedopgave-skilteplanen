@@ -16,7 +16,6 @@ type EnabledSignicatConfig = {
   redirectUri: string;
   privateScopes: readonly string[];
   businessScopes: readonly string[];
-  acrValues: 'idp:mitid';
 };
 
 export type SignicatConfig = { enabled: false } | EnabledSignicatConfig;
@@ -73,7 +72,6 @@ export function createSignicatConfig(
       'SIGNICAT_BUSINESS_SCOPES',
       BUSINESS_REQUIRED_SCOPES,
     ),
-    acrValues: 'idp:mitid',
   };
 }
 

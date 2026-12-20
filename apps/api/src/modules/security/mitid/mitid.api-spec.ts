@@ -110,6 +110,23 @@ describe('MitID authentication API', () => {
   });
 
   /**
+   * Routes business login to the business authorization flow.
+   * @returns A promise resolving after the redirect assertions complete.
+   */
+  it('redirects business login using the business provider', async () => {
+    const response = await request(app.getHttpServer()).get(
+      '/api/auth/mitid/business/start?returnPath=%2Fapplications',
+    );
+
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe(
+      'https://signicat.example/authorize-business',
+    );
+    expect(service.startBusiness).toHaveBeenCalledWith('/applications');
+    expect(service.startPrivate).not.toHaveBeenCalled();
+  });
+
+  /**
    * Sets session cookies without exposing provider claims.
    * @returns A promise resolving after the assertions complete.
    */

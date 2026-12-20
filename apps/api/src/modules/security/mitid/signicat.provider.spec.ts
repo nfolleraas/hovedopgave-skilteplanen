@@ -25,7 +25,6 @@ const config: SignicatConfig = {
   redirectUri: 'https://application.example/api/auth/mitid/callback',
   privateScopes: ['openid', 'profile', 'mitid-extra'],
   businessScopes: ['openid', 'profile', 'mitid-extra', 'mitid-business'],
-  acrValues: 'idp:mitid',
 };
 
 /**
@@ -151,9 +150,10 @@ describe('SignicatProvider', () => {
       code_challenge_method: 'S256',
       acr_values: 'idp:mitid',
     });
-    expect(businessUrl.searchParams.get('scope')).toBe(
-      'openid profile mitid-extra mitid-business',
-    );
+    expect(Object.fromEntries(businessUrl.searchParams)).toMatchObject({
+      scope: 'openid profile mitid-extra mitid-business',
+      acr_values: 'idp:mitid-business',
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

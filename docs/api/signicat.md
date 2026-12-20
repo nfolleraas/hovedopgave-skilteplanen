@@ -53,13 +53,14 @@ Signicat remains disabled when `SIGNICAT_ENABLED` is absent or `false`, so the
 API can start before sandbox access is provisioned. When it is `true`, the API
 requires an HTTPS issuer, an HTTPS redirect or HTTP localhost redirect, the
 registered callback path, and all identity scopes needed by each login context.
-It derives the discovery document URL from the issuer and keeps the MitID
-selection value `idp:mitid` server-side. Never commit a real client ID or
-secret.
+It derives the discovery document URL from the issuer. Never commit a real
+client ID or secret.
 
-Business applicants authenticate with MitID Business using the
-`mitid-business` OIDC scope. MitID Private for Business is outside the planned
-login flow.
+The API selects the [Signicat identity provider](https://developer.signicat.com/docs/eid-hub/concepts/idp-scoping/)
+through `acr_values`. Private login uses `idp:mitid`. Business login uses
+`idp:mitid-business` and requests the `mitid-business` scope for the CVR and
+employee UUID. Enable MitID Business in the sandbox account used by the client.
+MitID Private for Business is a separate flow.
 
 ## Authorization transaction and callback
 

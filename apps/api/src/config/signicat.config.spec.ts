@@ -30,7 +30,6 @@ function describeSignicatConfig(): void {
       redirectUri: 'https://application.example/api/auth/mitid/callback',
       privateScopes: ['openid', 'profile', 'mitid-extra'],
       businessScopes: ['openid', 'profile', 'mitid-extra', 'mitid-business'],
-      acrValues: 'idp:mitid',
     });
   }
 

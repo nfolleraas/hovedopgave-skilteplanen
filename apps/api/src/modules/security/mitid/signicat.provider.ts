@@ -13,7 +13,6 @@ import {
 } from '../../../config/signicat.config.js';
 import { fetchProvider, readJsonObject } from '../provider-http.utils.js';
 import type {
-  MitidLoginType,
   OidcAuthorizationRequest,
   VerifiedOidcIdentity,
 } from './mitid.types.js';
@@ -51,17 +50,19 @@ export class SignicatProvider {
     this.logger.debug('Loading Signicat discovery.');
     const discovery = await this.getDiscovery();
     const authorizationUrl = new URL(discovery.authorizationEndpoint);
+    const isBusiness = request.loginType === 'BUSINESS_APPLICANT';
+    const scopes = isBusiness ? config.businessScopes : config.privateScopes;
 
     authorizationUrl.search = new URLSearchParams({
       client_id: config.clientId,
       redirect_uri: config.redirectUri,
       response_type: 'code',
-      scope: this.scopesFor(request.loginType).join(' '),
+      scope: scopes.join(' '),
       state: request.state,
       nonce: request.nonce,
       code_challenge: request.codeChallenge,
       code_challenge_method: 'S256',
-      acr_values: config.acrValues,
+      acr_values: isBusiness ? 'idp:mitid-business' : 'idp:mitid',
     }).toString();
 
     return authorizationUrl.toString();
@@ -223,18 +224,6 @@ export class SignicatProvider {
     }
 
     return this.config;
-  }
-
-  /**
-   * Selects the server-configured scopes for one applicant login context.
-   * @param loginType - The private or business applicant login type.
-   * @returns The configured scopes, including business claims when required.
-   */
-  private scopesFor(loginType: MitidLoginType): readonly string[] {
-    const config = this.enabledConfig();
-    return loginType === 'PRIVATE_APPLICANT'
-      ? config.privateScopes
-      : config.businessScopes;
   }
 
   /**

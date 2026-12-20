@@ -87,7 +87,7 @@ export class MitidController {
        * Creates the business MitID authorization URL for the browser redirect.
        * @returns A promise resolving to the Signicat authorization URL.
        */
-      () => this.mitidService.startPrivate(returnPath),
+      () => this.mitidService.startBusiness(returnPath),
       this.config.cookies.secure,
     );
   }
