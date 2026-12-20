@@ -156,7 +156,7 @@ export function ApplicationDecisionPanel({
             {t('applicationReview.decision.reject')}
           </Button>
           <Button
-            color="success"
+            color="primary"
             onClick={() => openConfirmation('approve')}
             variant="contained"
           >
@@ -199,11 +199,16 @@ export function ApplicationDecisionPanel({
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button autoFocus disabled={isSending} onClick={closeConfirmation}>
+          <Button
+            autoFocus
+            disabled={isSending}
+            onClick={closeConfirmation}
+            variant="outlined"
+          >
             {t('applicationReview.decision.cancel')}
           </Button>
           <Button
-            color={approving ? 'success' : 'error'}
+            color={approving ? 'primary' : 'error'}
             disabled={isSending}
             onClick={() => void confirmDecision()}
             variant="contained"
