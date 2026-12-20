@@ -16,13 +16,13 @@ federation, or a source of real municipality-issued permissions.
 
 ## Local URLs
 
-| Purpose                     | URL                                                    |
-| --------------------------- | ------------------------------------------------------ |
-| Browser and token issuer    | `http://localhost:8080`                                |
-| API-to-Keycloak backchannel | `http://keycloak:8080`                                 |
-| Realm                       | `odense-municipality`                                  |
-| API login start             | `http://localhost:5173/api/auth/municipality/start?municipalityId=10017`    |
-| Registered callback         | `http://localhost:5173/api/auth/municipality/callback` |
+| Purpose                     | URL                                                                      |
+| --------------------------- | ------------------------------------------------------------------------ |
+| Browser and token issuer    | `http://localhost:8080`                                                  |
+| API-to-Keycloak backchannel | `http://keycloak:8080`                                                   |
+| Realm                       | `odense-municipality`                                                    |
+| API login start             | `http://localhost:5173/api/auth/municipality/start?municipalityId=10017` |
+| Registered callback         | `http://localhost:5173/api/auth/municipality/callback`                   |
 
 The browser-facing issuer and Compose backchannel deliberately use different
 hosts. Keycloak is configured with `KC_HOSTNAME=http://localhost:8080`, so its

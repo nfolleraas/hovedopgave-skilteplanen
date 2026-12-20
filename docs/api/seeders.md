@@ -123,9 +123,9 @@ The applicant seeder creates an active private applicant and an active business
 applicant so existing-account login can be tested before registration is
 integrated. The seeder uses these fixed identities.
 
-| Applicant | Name                         | Lookup identity                                   |
-| --------- | ---------------------------- | ------------------------------------------------- |
-| Private   | Philip Poulsen (testansøger) | `mitIdKey = 0f14d45d-cbec-49a4-b666-7805cc4a7cb5` |
+| Applicant | Name                          | Lookup identity                                   |
+| --------- | ----------------------------- | ------------------------------------------------- |
+| Private   | Philip Poulsen (testansøger)  | `mitIdKey = 0f14d45d-cbec-49a4-b666-7805cc4a7cb5` |
 | Business  | Testorganisation nr. 99674321 | `cvrNumber = 99674321`                            |
 
 Run `bun run --cwd apps/api db:seed` to seed both applicants.
