@@ -20,7 +20,27 @@ const loaded: ApplicationFeedback = {
       startDate: '2027-02-01T00:00:00.000Z',
       endDate: '2027-03-15T00:00:00.000Z',
     },
-    areas: [],
+    areas: [
+      {
+        uuid: 'area-1',
+        applicationId: 'APP-1',
+        roadName: 'Vestergade',
+        roadOwnership: 'Municipality',
+        postalCode: '5000',
+        houseNumberFrom: '1',
+        houseNumberTo: '3',
+        alternativeDescription: null,
+        isManual: false,
+        roadSection: 'Other',
+        roadSectionDescription: 'Parking bay',
+        roadSide: 'Right',
+        direction: null,
+        lengthInMeters: 4,
+        widthInMeters: 2,
+        depthInMeters: null,
+        areaInSquareMeters: 8,
+      },
+    ],
     materials: [
       { id: 'material-1', type: 'Container', quantity: 2, notes: '' },
     ],
@@ -205,6 +225,7 @@ test('requires a category in the feedback step and has a read-only summary', asy
 
   await user.click(screen.getByRole('button', { name: 'Summary' }));
   expect(screen.queryByRole('button', { name: /Give feedback/ })).toBeNull();
+  expect(screen.getByText('Parking bay')).toBeTruthy();
   expect(
     screen.getByRole('link', { name: 'plan.pdf (opens in a new tab)' }),
   ).toHaveProperty('href', 'https://files.example.test/plan.pdf');

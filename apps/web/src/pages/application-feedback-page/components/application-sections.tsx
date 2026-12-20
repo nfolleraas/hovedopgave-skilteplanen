@@ -141,6 +141,15 @@ export function UsageSection({
                 t('areas.fields.roadSection'),
                 area.roadSection && t(roadSectionLabelKeys[area.roadSection]),
               ],
+              // The applicant only describes the road element for "Other".
+              ...(area.roadSection === 'Other'
+                ? ([
+                    [
+                      t('areas.fields.roadSectionDescription'),
+                      area.roadSectionDescription,
+                    ],
+                  ] satisfies [string, ReactNode][])
+                : []),
               [
                 t('areas.fields.roadSide'),
                 area.roadSide && t(roadSideLabelKeys[area.roadSide]),
