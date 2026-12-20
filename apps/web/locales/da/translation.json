@@ -105,6 +105,7 @@
   "applicationFeedback": {
     "backToApplications": "Tilbage til ansøgninger",
     "cancel": "Annuller",
+    "caseWorkerNotConfigured": "Feedbacken blev ikke sendt, fordi der ikke er sat en sagsbehandler op i systemet.",
     "category": "Kategori",
     "categoryRequired": "Vælg en kategori.",
     "characterCount": "{{length}} af {{max}} tegn",
@@ -134,7 +135,6 @@
       "yes": "Ja"
     },
     "sendFailed": "Kunne ikke gemme feedback, prøv igen senere eller kontakt supporten.",
-    "sent": "Feedbacken er sendt, og ansøgningens status er ændret til Ændringer påkrævet.",
     "step": "Feedback",
     "summary": "Opsummering",
     "title": "Feedback på ansøgning",
@@ -148,6 +148,7 @@
     "caseNumber": "Sagsnummer",
     "description": "Vælg en ansøgning for at læse den og give feedback.",
     "empty": "Der er ingen ansøgninger endnu.",
+    "feedbackSent": "Feedbacken på \"{{title}}\" er sendt, og status er ændret til Ændringer påkrævet.",
     "loadFailed": "Kunne ikke hente ansøgningerne. Prøv igen.",
     "loading": "Henter…",
     "retry": "Prøv igen",

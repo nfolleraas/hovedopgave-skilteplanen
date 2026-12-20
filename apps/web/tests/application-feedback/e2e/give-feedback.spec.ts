@@ -108,9 +108,14 @@ async function verifyFeedback({ page }: { page: Page }): Promise<void> {
   await send.click();
   await page.getByRole('button', { name: 'Yes' }).click();
 
-  await expect(page.getByText('Status: Changes required')).toBeVisible();
-  await expect(page.getByText(/^Mette Holm: Where will it/)).toBeVisible();
-  await expect(send).toBeHidden();
+  // A saved send returns to the overview, which confirms it.
+  await expect(page).toHaveURL(/\/ansoegninger$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Applications' }),
+  ).toBeFocused();
+  await expect(
+    page.getByText(`The feedback on "${title}" has been sent`),
+  ).toBeVisible();
 }
 
 test('retries and sends feedback on an application', verifyFeedback);

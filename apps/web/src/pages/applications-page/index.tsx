@@ -1,14 +1,25 @@
-import { Box, Link, Typography } from '@mui/material';
-import type { ReactElement } from 'react';
+import { Alert, Box, Link, Typography } from '@mui/material';
+import { type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { generatePath, Link as RouterLink } from 'react-router';
+import { generatePath, Link as RouterLink, useLocation } from 'react-router';
 import { getSubmittedApplications } from '../../api/feedback.api.js';
 import { routes } from '../../app/router.js';
 import { useLoad } from '../../hooks/use-load.js';
+import type { SentFeedbackState } from '../../types/application-feedback.types.js';
 import { formatReadableDate } from '../../utils/format-date.js';
 import { LoadMessage } from '../application-feedback-page/components/load-message.js';
 import { getStatusLabels } from '../application-feedback-page/feedback-labels.js';
 import { PermitTable } from '../application-page/create-road-permit/PermitTable.js';
+
+/**
+ * Reads the title of the application whose feedback was just sent.
+ * @param state - The router state, which can come from any navigation
+ * @returns The title, or undefined when the page was not opened after a send
+ */
+function getSentFeedbackTitle(state: unknown): string | undefined {
+  const title = (state as Partial<SentFeedbackState> | null)?.sentFeedbackTitle;
+  return typeof title === 'string' ? title : undefined;
+}
 
 /**
  * Lists the submitted applications a caseworker can give feedback on.
@@ -19,6 +30,8 @@ export default function ApplicationsPage(): ReactElement {
   const statusLabels = getStatusLabels(t);
   const title = t('applications.title');
   const { state, retry } = useLoad(getSubmittedApplications);
+  const sentFeedbackTitle = getSentFeedbackTitle(useLocation().state);
+  const [confirmationClosed, setConfirmationClosed] = useState(false);
 
   return (
     <Box
@@ -47,6 +60,13 @@ export default function ApplicationsPage(): ReactElement {
       >
         {title}
       </Typography>
+      <Box role="status">
+        {sentFeedbackTitle !== undefined && !confirmationClosed && (
+          <Alert onClose={() => setConfirmationClosed(true)} severity="success">
+            {t('applications.feedbackSent', { title: sentFeedbackTitle })}
+          </Alert>
+        )}
+      </Box>
       <Typography>{t('applications.description')}</Typography>
       {state.status !== 'ready' && (
         <LoadMessage

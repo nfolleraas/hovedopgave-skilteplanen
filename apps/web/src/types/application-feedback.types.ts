@@ -68,6 +68,11 @@ export interface ReviewApplication extends WizardApplication {
   documents: Document[];
 }
 
+/** The router state the application overview shows after a send. */
+export interface SentFeedbackState {
+  sentFeedbackTitle: string;
+}
+
 /** An application together with the feedback on it. */
 export interface ApplicationFeedback {
   application: ReviewApplication;

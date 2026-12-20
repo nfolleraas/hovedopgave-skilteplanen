@@ -10,10 +10,15 @@ import {
 } from '@mui/material';
 import { type ReactElement, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getApiErrorCode } from '../../../api/client.api.js';
+import { useNavigate } from 'react-router';
+import { getApiErrorCode, getApiErrorStatus } from '../../../api/client.api.js';
+import { routes } from '../../../app/router.js';
 import { usePendingFocus } from '../../../hooks/use-pending-focus.js';
 import { reportError } from '../../../lib/report-error.js';
-import type { Feedback } from '../../../types/application-feedback.types.js';
+import type {
+  Feedback,
+  SentFeedbackState,
+} from '../../../types/application-feedback.types.js';
 import { formatReadableDate } from '../../../utils/format-date.js';
 import { getFieldLabel, getStepLabels } from '../feedback-labels.js';
 import type { FeedbackEditor } from '../use-application-feedback.js';
@@ -132,6 +137,7 @@ export function FeedbackStep({
   feedback: FeedbackEditor;
 }): ReactElement {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const id = useId();
   const [status, setStatus] = useState('');
   const [sendError, setSendError] = useState('');
@@ -142,11 +148,10 @@ export function FeedbackStep({
   const draft = feedback.drafts[draftKey];
   const buttonId = `${id}-create`;
   const categoryId = `${id}-category`;
-  const statusId = `${id}-status`;
 
   /**
-   * Sends the feedback and reports the result. The comments are kept when
-   * sending fails.
+   * Sends the feedback and returns to the application overview, which confirms
+   * it. The comments are kept when sending fails.
    * @returns A promise that resolves when the result is shown
    */
   async function send(): Promise<void> {
@@ -155,21 +160,33 @@ export function FeedbackStep({
     setSendError('');
     try {
       await feedback.send();
-      setStatus(t('applicationFeedback.sent'));
-      requestFocus(statusId);
+      const state: SentFeedbackState = { sentFeedbackTitle: application.title };
+      await navigate(routes.applicationOverview, { state });
     } catch (error) {
       reportError('Sending feedback failed.', error);
-      setSendError(
-        getApiErrorCode(error) === 'APPLICATION_NOT_IN_PROGRESS'
-          ? t('applicationFeedback.notInProgress')
-          : t('applicationFeedback.sendFailed'),
-      );
+      setSendError(getSendErrorMessage(error));
     }
+  }
+
+  /**
+   * Explains why the feedback was not sent.
+   * @param error - The error from the request
+   * @returns The message shown to the caseworker
+   */
+  function getSendErrorMessage(error: unknown): string {
+    if (getApiErrorCode(error) === 'APPLICATION_NOT_IN_PROGRESS') {
+      return t('applicationFeedback.notInProgress');
+    }
+    // Until login exists, the API answers 503 when no demo caseworker is set.
+    if (getApiErrorStatus(error) === 503) {
+      return t('applicationFeedback.caseWorkerNotConfigured');
+    }
+    return t('applicationFeedback.sendFailed');
   }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Box id={statusId} role="status" tabIndex={-1}>
+      <Box role="status">
         {status && <Alert severity="success">{status}</Alert>}
       </Box>
       {items.length > 0 ? (

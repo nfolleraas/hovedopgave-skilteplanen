@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AxiosError, type AxiosRequestConfig } from 'axios';
+import { AxiosError, AxiosHeaders, type AxiosRequestConfig } from 'axios';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import { axiosClient } from '../../src/api/client.api';
@@ -161,8 +161,13 @@ test('adds a comment on a material and sends the feedback', async () => {
   expect(screen.queryByText(/has not been added/)).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Yes' }));
 
-  expect(await screen.findByText('Status: Changes required')).toBeTruthy();
-  expect(api).toHaveBeenLastCalledWith({
+  expect(
+    await screen.findByText(
+      'The feedback on "Facade on Vestergade" has been sent, and the status has been changed to Changes required.',
+    ),
+  ).toBeTruthy();
+  screen.getByRole('heading', { level: 1, name: 'Applications' });
+  expect(api).toHaveBeenCalledWith({
     url: '/feedback',
     method: 'POST',
     data: {
@@ -176,9 +181,38 @@ test('adds a comment on a material and sends the feedback', async () => {
       ],
     },
   });
-  expect(screen.getAllByText(/Mette Holm/).length).toBeGreaterThan(0);
-  expect(screen.queryByRole('button', { name: 'Send feedback' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Create feedback' })).toBeNull();
+});
+
+test('says when no caseworker is set up to send the feedback', async () => {
+  vi.spyOn(console, 'error').mockReturnValue(undefined);
+  fakeApi(() =>
+    Promise.reject(
+      new AxiosError(
+        'Service Unavailable',
+        'ERR_BAD_RESPONSE',
+        undefined,
+        {},
+        {
+          status: 503,
+          statusText: 'Service Unavailable',
+          data: {},
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+        },
+      ),
+    ),
+  );
+  const user = await openApplication();
+  await commentOnContainer(user);
+  await user.click(screen.getByRole('button', { name: 'Send feedback' }));
+  await user.click(screen.getByRole('button', { name: 'Yes' }));
+
+  expect(
+    await screen.findByText(
+      'The feedback was not sent because no caseworker is set up in the system.',
+    ),
+  ).toBeTruthy();
+  expect(screen.getByText('Status: In progress')).toBeTruthy();
 });
 
 test('keeps the comments when sending fails and warns about unfinished ones', async () => {
