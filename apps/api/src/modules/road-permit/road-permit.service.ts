@@ -7,6 +7,7 @@ import {
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
+import type { ApplicantChoice } from './road-permit.types.js';
 import {
   parseRoadPermitDraft,
   parseRoadPermitSubmission,
@@ -29,7 +30,7 @@ export class RoadPermitService {
    * Lists active applicants for the administrator's draft dialog.
    * @returns The available applicant choices.
    */
-  listApplicants() {
+  listApplicants(): Promise<ApplicantChoice[]> {
     return this.roadPermitRepository.listApplicants();
   }
 

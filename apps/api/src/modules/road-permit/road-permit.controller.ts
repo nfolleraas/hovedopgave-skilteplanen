@@ -15,6 +15,7 @@ import { MaterialType } from '../../generated/prisma/enums.js';
 import type { AuthenticatedRequest } from '../security/auth-request.types.js';
 import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { RoadPermitService } from './road-permit.service.js';
+import type { ApplicantChoice } from './road-permit.types.js';
 import { roadPermitTrafficChanges } from './road-permit-options.js';
 
 @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
@@ -33,7 +34,7 @@ export class RoadPermitController {
   @Get('applicants')
   @RequireRoles({ actors: ['ADMINISTRATOR'] })
   @Header('Cache-Control', 'no-store')
-  listApplicants() {
+  listApplicants(): Promise<ApplicantChoice[]> {
     return this.roadPermitService.listApplicants();
   }
 

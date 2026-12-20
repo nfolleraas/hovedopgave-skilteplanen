@@ -11,6 +11,7 @@ import { ApplicationType, Status } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import type { CreateRoadPermitData } from './mappers/road-permit.mapper.js';
+import type { ApplicantChoice } from './road-permit.types.js';
 
 const editableDraft = {
   type: {
@@ -33,7 +34,7 @@ export class RoadPermitRepository {
    * Selects only the fields needed to identify an active applicant.
    * @returns Applicant choices sorted by name and email.
    */
-  listApplicants() {
+  listApplicants(): Promise<ApplicantChoice[]> {
     return this.prisma.applicant.findMany({
       where: { isActive: true },
       select: { uuid: true, name: true, email: true },
