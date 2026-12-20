@@ -1,4 +1,5 @@
-import { type RouteObject, replace } from 'react-router';
+import type { ReactElement } from 'react';
+import { Outlet, type RouteObject, replace, useLoaderData } from 'react-router';
 import CreateAdministratorPage from '../pages/admin-administrators-page';
 import CreateMunicipalityPage from '../pages/admin-municipalities-page';
 import ApplicationPage from '../pages/application-page';
@@ -10,6 +11,7 @@ import PrivateApplicantPage from '../pages/create-applicant-page/private.js';
 import HomePage from '../pages/home-page';
 import LoginPage from '../pages/login-page';
 import ProfilePage from '../pages/profile-page/index.js';
+import type { AuthSession } from '../types/auth.types.js';
 import { NotFoundPage } from './App.js';
 import { routePaths } from './route-paths.js';
 import {
@@ -27,6 +29,15 @@ function redirectToCreateMunicipality(): Response {
   return replace(routePaths.createMunicipality);
 }
 
+/**
+ * Resets protected page state when revalidation identifies a different account.
+ * @returns The current page keyed by the verified session identity.
+ */
+function SessionOutlet(): ReactElement {
+  const { actor, subject, tokenUse } = useLoaderData<AuthSession>();
+  return <Outlet key={`${tokenUse}:${actor}:${subject}`} />;
+}
+
 export const routes = [
   {
     path: routePaths.login,
@@ -34,6 +45,10 @@ export const routes = [
   },
   {
     middleware: [sessionMiddleware],
+    Component: SessionOutlet,
+    loader: sessionLoader,
+    // Keep the parent in sync with child loaders using the same session check.
+    shouldRevalidate: () => true,
     children: [
       {
         path: routePaths.home,

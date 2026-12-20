@@ -147,6 +147,74 @@ async function checkFocus({ page }: { page: Page }): Promise<void> {
 test('rechecks the session when the platform regains focus', checkFocus);
 
 /**
+ * Checks that only the original onboarding account retains unsaved edits.
+ * @param options - The browser fixture for the registration form.
+ * @returns A promise resolving after both focus checks complete.
+ */
+async function checkRegistrationSwitch({
+  page,
+}: {
+  page: Page;
+}): Promise<void> {
+  let subject = 'registration-one';
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({
+      json: {
+        ...accessSession,
+        subject,
+        tokenUse: 'ONBOARDING',
+        applicantType: 'Private',
+      },
+    }),
+  );
+  await page.goto('/opret-privat');
+  const name = page.getByRole('textbox', { name: 'Navn', exact: true });
+  await name.fill('Anna Jensen');
+
+  const refreshed = page.waitForResponse('**/api/auth/me');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await refreshed;
+  await expect(name).toHaveValue('Anna Jensen');
+
+  subject = 'registration-two';
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(name).toHaveValue('');
+}
+
+test(
+  'resets private registration when accounts change',
+  checkRegistrationSwitch,
+);
+
+/**
+ * Checks that changing roles reloads drafts even when subject IDs coincide.
+ * @param options - The browser fixture for the application overview.
+ * @returns A promise resolving after the previous drafts disappear.
+ */
+async function checkDraftSwitch({ page }: { page: Page }): Promise<void> {
+  let actor = 'ADMINISTRATOR';
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({ json: { ...accessSession, actor } }),
+  );
+  await page.route('**/api/road-permit/drafts', (route) =>
+    route.fulfill({
+      json: [{ caseNumber: '123', title: actor, canResume: true }],
+    }),
+  );
+  await page.goto('/ansoegning');
+  await expect(page.getByRole('link', { name: 'ADMINISTRATOR' })).toBeVisible();
+
+  actor = 'APPLICANT';
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('link', { name: 'APPLICANT' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'ADMINISTRATOR' })).toHaveCount(
+    0,
+  );
+}
+
+test('reloads drafts when the session actor changes', checkDraftSwitch);
+
+/**
  * Verifies that a provider callback with an access session opens the homepage.
  * @param options - The browser fixture for the test.
  * @returns A promise that resolves after verifying the homepage.
