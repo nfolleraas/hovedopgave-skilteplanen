@@ -54,9 +54,7 @@ async function fillActorDetails(
   editor: Locator,
   details: SavedActor,
 ): Promise<void> {
-  await editor
-    .getByRole('textbox', { name: 'Navn', exact: false })
-    .fill(details.name);
+  await editor.getByLabel(/^Navn/).fill(details.name);
   await editor
     .getByRole('textbox', { name: 'Telefonnummer' })
     .fill(details.phoneNumber);
@@ -176,6 +174,11 @@ test('opens a new contact person form when a non-private actor is created', asyn
   };
   await page.route('**/api/actors?*', (route) => route.fulfill({ json: [] }));
   await routeAddressLookup(page);
+  await page.route('**/api/v1/search/fuzzy/Grav?limit=8', (route) =>
+    route.fulfill({
+      json: [{ name: company.name, cvr_number: company.cvrNumber }],
+    }),
+  );
   await page.route(`https://apicvr.dk/api/v1/${company.cvrNumber}`, (route) =>
     route.fulfill({ json: { vat: company.cvrNumber, name: company.name } }),
   );
@@ -187,9 +190,9 @@ test('opens a new contact person form when a non-private actor is created', asyn
   const editor = page.getByRole('dialog', { name: 'Opret aktør' });
   await editor.getByRole('combobox', { name: 'Rolle' }).click();
   await page.getByRole('option', { name: 'Entreprenør', exact: true }).click();
-  await editor
-    .getByRole('textbox', { name: 'CVR-nummer', exact: false })
-    .fill(company.cvrNumber ?? '');
+  await editor.getByRole('combobox', { name: /^Navn/ }).fill('Grav');
+  await page.getByRole('option', { name: company.name, exact: false }).click();
+  await expect(editor.getByLabel(/^CVR-nummer/)).toHaveValue('12345678');
   await fillActorDetails(page, editor, company);
   await editor
     .getByRole('textbox', { name: 'Afdeling', exact: false })
@@ -197,12 +200,13 @@ test('opens a new contact person form when a non-private actor is created', asyn
   await editor.getByRole('button', { name: 'Gem aktør', exact: true }).click();
   await expect(editor).toHaveCount(0);
 
+  const contactDialog = page.getByRole('dialog', { name: 'Ny kontaktperson' });
+  await expect(contactDialog.getByRole('heading')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(contactDialog).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: company.name, exact: true }),
   ).toHaveAttribute('aria-expanded', 'true');
-  await expect(
-    page.getByRole('heading', { name: 'Ny kontaktperson', exact: true }),
-  ).toBeFocused();
 });
 
 test('placeholder application routes are no longer available', async ({

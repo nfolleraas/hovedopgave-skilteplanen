@@ -74,14 +74,14 @@ describe('create actor form', () => {
     expect(() => toActorSubmission(incomplete)).toThrow(/Vælg en adresse/);
   });
 
-  it('requires all business fields and exactly eight digits', () => {
+  it('requires eight-digit phone and CVR numbers but allows an empty department', () => {
     const errors = validateCreateActor({
       ...privateActor,
       role: 'Contractor',
       phoneNumber: '1234567',
       cvrNumber: '123456789',
-      department: 'abcdefgh',
     });
+    expect(errors.department).toBeUndefined();
     for (const field of ['phoneNumber', 'cvrNumber'] as const) {
       expect(errors[field]).toBeTruthy();
     }

@@ -29,11 +29,24 @@ afterEach(() => {
   api = null;
 });
 
-/** The actor step as the road-permit form shows it for APP-1. */
+/**
+ * Renders the road-permit actor step for the test application.
+ * @returns The contact persons page for APP-1
+ */
 function ContactsForApp1() {
   const actorContext = useApplicationActors('APP-1');
   const contacts = useContactPersons('APP-1', actorContext);
-  return <ContactPersonsPage actorContext={actorContext} contacts={contacts} />;
+  return (
+    <ContactPersonsPage
+      actorContext={actorContext}
+      applicationType={
+        contacts.load.status === 'ready'
+          ? contacts.load.application.type
+          : 'ExcavationPermit'
+      }
+      contacts={contacts}
+    />
+  );
 }
 
 async function waitForLoad() {
@@ -142,13 +155,13 @@ describe('ContactsStep', () => {
       fake.withActors(contractor, networkOperator),
     );
 
+    const actor = actorSection('Fiberselskabet A/S');
     await user.click(button('Opret kontakt hos Fiberselskabet A/S'));
-    // The form opens inside the actor it was started from.
-    expect(
-      within(actorSection('Fiberselskabet A/S')).getByRole('heading', {
-        name: 'Ny kontaktperson',
-      }),
-    ).toBeTruthy();
+
+    const dialog = screen.getByRole('dialog', { name: 'Ny kontaktperson' });
+    expect(within(dialog).getByRole('textbox', { name: /Navn/ })).toBeTruthy();
+    expect(actor.contains(dialog)).toBe(false);
+    expect(document.activeElement).toBe(within(dialog).getByRole('heading'));
     await fillContact(user);
     await user.click(button('Gem kontaktperson'));
 
@@ -247,17 +260,25 @@ describe('ContactsStep', () => {
       fake.withActors(contractor).seed(buildContactPerson('contact-1')),
     );
 
-    await user.click(button('Redigér Jens Jensen'));
-    expect(
-      screen.getByRole('heading', { name: 'Rediger kontaktperson' }),
-    ).toBeTruthy();
-    await user.clear(field(/Telefonnummer/));
+    const edit = button('Redigér Jens Jensen');
+    await user.click(edit);
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Rediger kontaktperson',
+    });
+    const phone = within(dialog).getByRole<HTMLInputElement>('textbox', {
+      name: /Telefonnummer/,
+    });
+    expect(phone.value).toBe('12345678');
+    await user.clear(phone);
     await user.type(field(/Telefonnummer/), '87654321');
     await user.click(button('Gem ændringer'));
 
     expect(
       await screen.findByText('Ændringerne til Jens Jensen er gemt.'),
     ).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(edit);
     expect(api.changes()).toEqual([
       {
         method: 'PATCH',
@@ -272,7 +293,7 @@ describe('ContactsStep', () => {
     ]);
   });
 
-  test('asks before opening another contact person over unsaved changes', async () => {
+  test('keeps focus in the edit dialog until it is dismissed', async () => {
     const { user, api } = await renderStep((fake) =>
       fake
         .withActors(contractor)
@@ -282,18 +303,19 @@ describe('ContactsStep', () => {
         ),
     );
 
-    await user.click(button('Redigér Jens Jensen'));
+    const edit = button('Redigér Jens Jensen');
+    await user.click(edit);
     await user.type(field(/Navn/), ' Junior');
+    expect(
+      screen.queryByRole('button', { name: 'Redigér Mette Hansen' }),
+    ).toBeNull();
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(edit);
     await user.click(button('Redigér Mette Hansen'));
-
-    const dialog = await screen.findByRole('dialog');
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Kassér ændringer' }),
-    );
-
-    // The page is hidden from assistive technology until the dialog closes.
-    const name = await screen.findByRole('textbox', { name: /Navn/ });
-    expect((name as HTMLInputElement).value).toBe('Mette Hansen');
+    expect((field(/Navn/) as HTMLInputElement).value).toBe('Mette Hansen');
     expect(api.changes()).toEqual([]);
   });
 
@@ -534,6 +556,22 @@ describe('ContactsStep', () => {
     // The error goes away while typing the rest of the number.
     await user.type(field(/Telefonnummer/), '5678');
     expect(screen.queryByText('Telefonnummer skal være 8 cifre')).toBeNull();
+  });
+
+  test('does not show format errors while editing a contact person', async () => {
+    const { user } = await renderStep((fake) =>
+      fake.withActors(contractor).seed(buildContactPerson('contact-1')),
+    );
+
+    await user.click(button('Redigér Jens Jensen'));
+    await user.clear(field(/Telefonnummer/));
+    await user.type(field(/Telefonnummer/), '1234');
+    await user.tab();
+
+    expect(screen.queryByText('Telefonnummer skal være 8 cifre')).toBeNull();
+
+    await user.click(button('Gem ændringer'));
+    expect(screen.getByText('Telefonnummer skal være 8 cifre')).toBeTruthy();
   });
 
   test('cleans up a pasted phone number and email', async () => {
