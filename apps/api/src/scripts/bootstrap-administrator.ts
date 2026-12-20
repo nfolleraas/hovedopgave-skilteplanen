@@ -1,4 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
+import { isEmail } from 'class-validator';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { PasswordService } from '../modules/security/password/password.service.js';
 
@@ -19,18 +20,22 @@ function requiredEnvironmentValue(name: string): string {
 }
 
 /**
- * Normalizes an administrator e-mail address before it is stored.
+ * Normalizes and validates the first administrator's e-mail address.
  * @param email - The supplied administrator e-mail address.
  * @returns The trimmed lowercase e-mail address.
  */
 function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
+  const normalized = email.trim().toLowerCase();
+  if (!isEmail(normalized, { allow_utf8_local_part: false })) {
+    throw new Error('BOOTSTRAP_ADMIN_EMAIL must be a valid email address.');
+  }
+  return normalized;
 }
 
 /**
  * Creates the first local administrator from one-time environment values.
  * @returns A promise that resolves when the administrator is stored.
- * @throws Error when required values are missing or any administrator exists.
+ * @throws Error when settings are missing or invalid or an administrator exists.
  */
 async function bootstrapAdministrator(): Promise<void> {
   const connectionString = requiredEnvironmentValue('DATABASE_URL');
