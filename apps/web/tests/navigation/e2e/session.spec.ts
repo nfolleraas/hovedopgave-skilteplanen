@@ -39,6 +39,34 @@ for (const { applicantType, path, heading } of [
   },
 ]) {
   /**
+   * Checks that registered applicants cannot reopen either registration form.
+   * @param options - The browser fixture for the test.
+   * @returns A promise resolving after all route variants redirect home.
+   */
+  async function checkRegistrationRedirect({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> {
+    await page.route('**/api/auth/me', (route) =>
+      route.fulfill({ json: accessSession }),
+    );
+    await page.route('**/api/applicants/me', (route) =>
+      route.fulfill({ json: { name: 'Anna' } }),
+    );
+
+    for (const entryPath of [path, `${path}/`, path.toUpperCase()]) {
+      await page.goto(entryPath);
+      await expect(page).toHaveURL('/');
+    }
+  }
+
+  test(
+    `redirects access sessions home from ${applicantType} registration`,
+    checkRegistrationRedirect,
+  );
+
+  /**
    * Verifies that the onboarding session reaches its matching registration form.
    * @param options - The browser fixture for the test.
    * @returns A promise that resolves after verifying the form on each entry path.
@@ -59,7 +87,13 @@ for (const { applicantType, path, heading } of [
       }),
     );
 
-    for (const entryPath of [path, '/login', '/profil']) {
+    for (const entryPath of [
+      path,
+      `${path}/`,
+      path.toUpperCase(),
+      '/login',
+      '/profil',
+    ]) {
       await page.goto(entryPath);
       await expect(page).toHaveURL(path);
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();

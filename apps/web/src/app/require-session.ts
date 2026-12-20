@@ -1,4 +1,4 @@
-import { type LoaderFunctionArgs, replace } from 'react-router';
+import { type LoaderFunctionArgs, matchPath, replace } from 'react-router';
 import { getSession } from '../api/auth.api.js';
 import type { AuthSession } from '../types/auth.types.js';
 import { setLoginResult } from '../utils/login-result.js';
@@ -22,10 +22,6 @@ export async function requireSession({
   }
 
   const { pathname } = new URL(request.url);
-  const isRegistration =
-    pathname === routePaths.createPrivateApplicant ||
-    pathname === routePaths.createBusinessApplicant;
-
   if (session?.tokenUse === 'ONBOARDING') {
     const registrationPath = applicantRegistrationPath(session.applicantType);
     if (pathname !== registrationPath) throw replace(registrationPath);
@@ -33,6 +29,11 @@ export async function requireSession({
   }
 
   if (session?.tokenUse !== 'ACCESS') throw replace(routePaths.login);
-  if (isRegistration) throw replace(routePaths.home);
+  if (
+    matchPath(routePaths.createPrivateApplicant, pathname) ||
+    matchPath(routePaths.createBusinessApplicant, pathname)
+  ) {
+    throw replace(routePaths.home);
+  }
   return session;
 }
