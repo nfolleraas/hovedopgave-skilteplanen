@@ -77,6 +77,52 @@ function requiredBoolean(name: string): boolean {
 }
 
 /**
+ * Reads a cookie name that can be serialized as an HTTP token.
+ * @param name - The environment variable containing the cookie name.
+ * @returns The validated cookie name.
+ */
+function requiredCookieName(name: string): string {
+  const value = requiredString(name);
+  if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(value)) {
+    throw new Error(`${name} must be a valid HTTP cookie name.`);
+  }
+  return value;
+}
+
+/**
+ * Checks that each session cookie reaches all routes that consume it.
+ * @returns The validated cookie settings.
+ */
+function createCookieConfig(): AuthConfig['cookies'] {
+  const accessName = requiredCookieName('AUTH_ACCESS_COOKIE_NAME');
+  const refreshName = requiredCookieName('AUTH_REFRESH_COOKIE_NAME');
+  if (accessName === refreshName) {
+    throw new Error(
+      'AUTH_ACCESS_COOKIE_NAME and AUTH_REFRESH_COOKIE_NAME must differ.',
+    );
+  }
+
+  const accessPath = requiredString('AUTH_ACCESS_COOKIE_PATH');
+  const refreshPath = requiredString('AUTH_REFRESH_COOKIE_PATH');
+  const apiPaths = ['/', '/api', '/api/'];
+  if (!apiPaths.includes(accessPath)) {
+    throw new Error('AUTH_ACCESS_COOKIE_PATH must cover /api/ routes.');
+  }
+  if (![...apiPaths, '/api/auth', '/api/auth/'].includes(refreshPath)) {
+    throw new Error('AUTH_REFRESH_COOKIE_PATH must cover /api/auth/ routes.');
+  }
+
+  return {
+    accessName,
+    refreshName,
+    accessPath,
+    refreshPath,
+    secure: requiredBoolean('AUTH_COOKIE_SECURE'),
+    sameSite: 'lax',
+  };
+}
+
+/**
  * Builds the validated authentication configuration from the environment.
  * @returns The authentication configuration used by the API.
  * @throws Error when a required setting is missing or invalid.
@@ -107,14 +153,7 @@ function createAuthConfig(): AuthConfig {
         'AUTH_REFRESH_TOKEN_TTL_SECONDS',
       ),
     },
-    cookies: {
-      accessName: requiredString('AUTH_ACCESS_COOKIE_NAME'),
-      refreshName: requiredString('AUTH_REFRESH_COOKIE_NAME'),
-      accessPath: requiredString('AUTH_ACCESS_COOKIE_PATH'),
-      refreshPath: requiredString('AUTH_REFRESH_COOKIE_PATH'),
-      secure: requiredBoolean('AUTH_COOKIE_SECURE'),
-      sameSite: 'lax',
-    },
+    cookies: createCookieConfig(),
   };
 }
 
