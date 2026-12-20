@@ -3,6 +3,7 @@ import { type ReactElement, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLoaderData } from 'react-router';
 import { getCurrentUserName } from '../../api/current-user.api.js';
+import { reportError } from '../../lib/report-error.js';
 import type { AuthSession } from '../../types/auth.types.js';
 
 /**
@@ -33,8 +34,9 @@ export default function HomePage(): ReactElement {
       try {
         const name = await getCurrentUserName(session, controller.signal);
         if (!controller.signal.aborted) setGreeting({ session, name });
-      } catch {
-        // Keep the last known name when this optional profile refresh fails.
+      } catch (error: unknown) {
+        if (controller.signal.aborted) return;
+        reportError('Home page greeting refresh failed', error);
       }
     }
 

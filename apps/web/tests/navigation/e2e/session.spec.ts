@@ -359,6 +359,15 @@ test(
  * @returns A promise resolving after checking pending and completed refreshes.
  */
 async function checkGreetingRefresh({ page }: { page: Page }): Promise<void> {
+  const greetingErrors: string[] = [];
+  page.on('console', (message) => {
+    if (
+      message.type() === 'error' &&
+      message.text().includes('Home page greeting refresh failed')
+    ) {
+      greetingErrors.push(message.text());
+    }
+  });
   await page.route('**/api/auth/me', (route) =>
     route.fulfill({ json: accessSession }),
   );
@@ -385,6 +394,7 @@ async function checkGreetingRefresh({ page }: { page: Page }): Promise<void> {
     finishRefresh?.();
   }
   await expect(page.getByText('Velkommen, Søren Jensen!')).toBeVisible();
+  expect(greetingErrors).toHaveLength(0);
 
   await page.route('**/api/applicants/me', (route) =>
     route.fulfill({ status: 503 }),
@@ -392,6 +402,7 @@ async function checkGreetingRefresh({ page }: { page: Page }): Promise<void> {
   const failed = page.waitForResponse('**/api/applicants/me');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await failed;
+  await expect.poll(() => greetingErrors.length).toBe(1);
   await expect(page.getByText('Velkommen, Søren Jensen!')).toBeVisible();
 
   await page.route('**/api/auth/me', (route) =>
