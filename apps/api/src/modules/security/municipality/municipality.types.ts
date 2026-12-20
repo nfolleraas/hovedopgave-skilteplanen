@@ -35,9 +35,3 @@ export type CompletedMunicipalityAuthentication = {
   status: 'authenticated';
   session: RefreshSessionTokens;
 };
-
-export type CreatedMunicipalityAuthTransaction = {
-  state: string;
-  nonce: string;
-  codeChallenge: string;
-};

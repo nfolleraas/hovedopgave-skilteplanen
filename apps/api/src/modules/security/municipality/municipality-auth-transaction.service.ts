@@ -1,11 +1,11 @@
-import { createHash, randomBytes } from 'node:crypto';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { AuthTransaction } from '../../../generated/prisma/client.js';
-import type { CreatedMunicipalityAuthTransaction } from './municipality.types.js';
+import {
+  type CreatedAuthTransaction,
+  consumeTransaction,
+  prepareTransaction,
+} from '../oidc-transaction.utils.js';
 import { MunicipalityAuthTransactionRepository } from './municipality-auth-transaction.repository.js';
-
-const TRANSACTION_TTL_MILLISECONDS = 10 * 60 * 1_000;
-const RANDOM_VALUE_BYTE_LENGTH = 32;
 
 @Injectable()
 export class MunicipalityAuthTransactionService {
@@ -22,28 +22,13 @@ export class MunicipalityAuthTransactionService {
   async create(
     returnPath: string | null,
     municipalityId: number,
-  ): Promise<CreatedMunicipalityAuthTransaction> {
-    const state = `${municipalityId}.${randomBytes(RANDOM_VALUE_BYTE_LENGTH).toString('base64url')}`;
-    const nonce = randomBytes(RANDOM_VALUE_BYTE_LENGTH).toString('base64url');
-    const pkceVerifier = randomBytes(RANDOM_VALUE_BYTE_LENGTH).toString(
-      'base64url',
-    );
-
-    await this.repository.create({
-      stateHash: hashValue(state),
-      nonceHash: hashValue(nonce),
-      pkceVerifier,
+  ): Promise<CreatedAuthTransaction> {
+    const { redirect, record } = prepareTransaction(
       returnPath,
-      expiresAt: new Date(Date.now() + TRANSACTION_TTL_MILLISECONDS),
-    });
-
-    return {
-      state,
-      nonce,
-      codeChallenge: createHash('sha256')
-        .update(pkceVerifier)
-        .digest('base64url'),
-    };
+      `${municipalityId}.`,
+    );
+    await this.repository.create(record);
+    return redirect;
   }
 
   /**
@@ -51,37 +36,7 @@ export class MunicipalityAuthTransactionService {
    * @param state - The untrusted returned state.
    * @returns The stored authentication transaction.
    */
-  async consume(state: unknown): Promise<AuthTransaction> {
-    if (typeof state !== 'string' || state.length === 0) {
-      throw invalidTransaction();
-    }
-
-    const transaction = await this.repository.consume(
-      hashValue(state),
-      new Date(),
-    );
-
-    if (!transaction) {
-      throw invalidTransaction();
-    }
-
-    return transaction;
+  consume(state: unknown): Promise<AuthTransaction> {
+    return consumeTransaction(this.repository, state);
   }
-}
-
-/**
- * Hashes authentication state with SHA-256.
- * @param value - The value to hash.
- * @returns The hexadecimal hash.
- */
-function hashValue(value: string): string {
-  return createHash('sha256').update(value).digest('hex');
-}
-
-/**
- * Creates the public error for an invalid authentication transaction.
- * @returns The unauthorized transaction error.
- */
-function invalidTransaction(): UnauthorizedException {
-  return new UnauthorizedException('Invalid or expired login transaction.');
 }

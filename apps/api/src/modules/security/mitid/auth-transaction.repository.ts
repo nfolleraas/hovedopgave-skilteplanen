@@ -1,15 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthTransaction } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { claimTransaction } from '../oidc-transaction.repository.js';
+import type { TransactionRecord } from '../oidc-transaction.utils.js';
 import type { MitidLoginType } from './mitid.types.js';
 
-type CreateAuthTransactionInput = {
+type CreateAuthTransactionInput = TransactionRecord & {
   loginType: MitidLoginType;
-  stateHash: string;
-  nonceHash: string;
-  pkceVerifier: string;
-  returnPath: string | null;
-  expiresAt: Date;
 };
 
 @Injectable()
@@ -27,15 +24,7 @@ export class AuthTransactionRepository {
    */
   create(input: CreateAuthTransactionInput): Promise<AuthTransaction> {
     return this.prisma.authTransaction.create({
-      data: {
-        provider: 'SIGNICAT',
-        loginType: input.loginType,
-        stateHash: input.stateHash,
-        nonceHash: input.nonceHash,
-        pkceVerifier: input.pkceVerifier,
-        returnPath: input.returnPath,
-        expiresAt: input.expiresAt,
-      },
+      data: { ...input, provider: 'SIGNICAT' },
     });
   }
 
@@ -49,31 +38,8 @@ export class AuthTransactionRepository {
     stateHash: string,
     consumedAt: Date,
   ): Promise<AuthTransaction | null> {
-    return this.prisma.$transaction(
-      /**
-       * Claims an unexpired Signicat transaction and reads it in the same transaction.
-       * @param transaction - The active Prisma transaction client.
-       * @returns The consumed login transaction, or null when it cannot be claimed.
-       */
-      async (transaction) => {
-        const consumption = await transaction.authTransaction.updateMany({
-          where: {
-            stateHash,
-            provider: 'SIGNICAT',
-            consumedAt: null,
-            expiresAt: { gt: consumedAt },
-          },
-          data: { consumedAt },
-        });
-
-        if (consumption.count !== 1) {
-          return null;
-        }
-
-        return transaction.authTransaction.findUniqueOrThrow({
-          where: { stateHash },
-        });
-      },
-    );
+    return claimTransaction(this.prisma, stateHash, consumedAt, {
+      provider: 'SIGNICAT',
+    });
   }
 }
