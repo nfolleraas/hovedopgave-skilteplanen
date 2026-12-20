@@ -136,8 +136,8 @@ function requiredOidcUrl(
 
   try {
     url = new URL(value);
-  } catch {
-    throw new Error(`${name} must be an absolute HTTPS URL.`);
+  } catch (cause: unknown) {
+    throw new Error(`${name} must be an absolute HTTPS URL.`, { cause });
   }
 
   const usesAllowedProtocol =

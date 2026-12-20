@@ -182,6 +182,29 @@ describe('JwtService', () => {
   });
 
   /**
+   * Checks that parsing errors stay internal to the authentication exception.
+   * @returns Nothing after checking the cause and public response.
+   */
+  function checkTokenError(): void {
+    const header = Buffer.from('invalid json').toString('base64url');
+    try {
+      service.verify(`${header}.payload.signature`);
+    } catch (error: unknown) {
+      if (!(error instanceof UnauthorizedException)) throw error;
+      expect(error.cause).toBeInstanceOf(SyntaxError);
+      expect(error.getResponse()).toEqual({
+        statusCode: 401,
+        message: 'Invalid access token.',
+        error: 'Unauthorized',
+      });
+      return;
+    }
+    throw new Error('Expected the malformed token to be rejected.');
+  }
+
+  it('keeps JWT parsing errors out of the public response', checkTokenError);
+
+  /**
    * Rejects a token with a modified payload.
    * @returns Nothing after the assertions complete.
    */

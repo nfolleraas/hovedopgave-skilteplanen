@@ -246,8 +246,8 @@ export class JwtService {
       }
 
       return mapJwtHeader(header.alg);
-    } catch {
-      throw this.invalidToken();
+    } catch (cause: unknown) {
+      throw this.invalidToken(cause);
     }
   }
 
@@ -266,8 +266,8 @@ export class JwtService {
       }
 
       return payload as JwtPayload;
-    } catch {
-      throw this.invalidToken();
+    } catch (cause: unknown) {
+      throw this.invalidToken(cause);
     }
   }
 
@@ -390,9 +390,10 @@ export class JwtService {
 
   /**
    * Creates a safe authentication error without exposing token details.
+   * @param cause - The original parsing error, when available.
    * @returns An unauthorized exception for invalid JWT input.
    */
-  private invalidToken(): UnauthorizedException {
-    return new UnauthorizedException('Invalid access token.');
+  private invalidToken(cause?: unknown): UnauthorizedException {
+    return new UnauthorizedException('Invalid access token.', { cause });
   }
 }

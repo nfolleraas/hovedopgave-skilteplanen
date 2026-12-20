@@ -116,6 +116,27 @@ describe('KeycloakProvider', () => {
   });
 
   /**
+   * Checks that invalid discovery URLs retain the original parsing error.
+   * @returns A promise resolving after checking the endpoint error.
+   */
+  async function checkEndpointError(): Promise<void> {
+    const document = { ...discoveryDocument(), token_endpoint: 'invalid' };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(document)));
+    const provider = new KeycloakProvider(config).forMunicipality(
+      odenseBinding,
+    );
+
+    await expect(
+      provider.completeAuthorization('code', 'verifier', 'hash'),
+    ).rejects.toMatchObject({
+      message: 'Keycloak token endpoint is invalid.',
+      cause: expect.any(TypeError),
+    });
+  }
+
+  it('preserves the cause of an invalid token endpoint', checkEndpointError);
+
+  /**
    * Verifies signing-key outages propagate through JWT verification.
    * @returns A promise resolving after the exception is checked.
    */

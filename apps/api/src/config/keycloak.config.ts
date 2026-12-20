@@ -161,8 +161,8 @@ function requiredUrl(
 
   try {
     url = new URL(value);
-  } catch {
-    throw new Error(`${name} must be an absolute URL.`);
+  } catch (cause: unknown) {
+    throw new Error(`${name} must be an absolute URL.`, { cause });
   }
 
   const loopback =

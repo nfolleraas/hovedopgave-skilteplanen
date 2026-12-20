@@ -403,8 +403,8 @@ function requiredEndpoint(value: unknown, label: string): URL {
 
   try {
     endpoint = new URL(value);
-  } catch {
-    throw new Error(`Keycloak ${label} is invalid.`);
+  } catch (cause: unknown) {
+    throw new Error(`Keycloak ${label} is invalid.`, { cause });
   }
 
   if (
