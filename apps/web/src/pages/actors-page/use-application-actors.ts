@@ -2,14 +2,36 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { useState } from 'react';
 import type { ApplicationActorDraft } from '../application-page/create-road-permit/RoadPermitApplication.types';
 import type { ActorSubmission, SavedActor } from './actor.types';
+
+type DisplayActorValues = ActorSubmission & {
+  uuid: string;
+  contactPersons: SavedActor['contactPersons'];
+};
+
 import type { ActorsPageContext } from './actors-page.context';
 
 /**
- * Restores a draft actor into the existing editor's display shape.
+ * Restores a draft actor, giving each contact person a local editing ID.
  * @param actor - Saved frontend actor and contact values
  * @returns Display values with local editing identifiers
  */
-function displayActor(actor: ApplicationActorDraft): SavedActor {
+function restoreActor(actor: ApplicationActorDraft): SavedActor {
+  return displayActor({
+    ...actor,
+    contactPersons: (actor.contactPersons ?? []).map((contact) => ({
+      ...contact,
+      uuid: crypto.randomUUID(),
+      availability: contact.availability ?? 'AllDay',
+    })),
+  });
+}
+
+/**
+ * Converts actor values into the existing editor's display shape.
+ * @param actor - Actor values and contact persons with local editing IDs
+ * @returns Display values with local editing identifiers
+ */
+function displayActor(actor: DisplayActorValues): SavedActor {
   return {
     ...actor,
     name: actor.name ?? '',
@@ -24,15 +46,6 @@ function displayActor(actor: ApplicationActorDraft): SavedActor {
       city: actor.address?.city ?? '',
       uuid: actor.uuid,
     },
-    contactPersons: actor.contactPerson
-      ? [
-          {
-            ...actor.contactPerson,
-            uuid: actor.uuid,
-            availability: actor.contactPerson.availability ?? 'AllDay',
-          },
-        ]
-      : [],
   };
 }
 
@@ -45,7 +58,7 @@ export function useApplicationActors(
   initial: ApplicationActorDraft[] = [],
 ): ActorsPageContext {
   const [actors, setActors] = useState<SavedActor[]>(() =>
-    initial.map(displayActor),
+    initial.map(restoreActor),
   );
 
   /**
@@ -88,7 +101,7 @@ export function useApplicationActors(
     const actor = displayActor({
       ...values,
       uuid,
-      contactPerson: values.contactPerson ?? existing?.contactPersons[0],
+      contactPersons: existing?.contactPersons ?? [],
     });
     setActors((current) =>
       existing

@@ -15,13 +15,22 @@ const actor = {
     postalCode: '5000',
     city: 'Odense',
   },
-  contactPerson: {
-    name: 'Bo Jensen',
-    email: 'bo@example.com',
-    phoneNumber: '87654321',
-    availability: Availability.Day,
-  },
+  contactPersons: [
+    {
+      name: 'Bo Jensen',
+      email: 'bo@example.com',
+      phoneNumber: '87654321',
+      availability: Availability.Day,
+    },
+    {
+      name: 'Ida Jensen',
+      email: 'ida@example.com',
+      phoneNumber: '87654322',
+      availability: Availability.AllDay,
+    },
+  ],
 };
+const [contact] = actor.contactPersons;
 
 it('accepts a local draft ID and valid optional contact details', /**
  * Checks that strict validation preserves the supported submission shapes.
@@ -30,7 +39,7 @@ it('accepts a local draft ID and valid optional contact details', /**
   expect(() => validateActorDrafts([actor], true)).not.toThrow();
   expect(() =>
     validateActorDrafts(
-      [{ ...actor, role: ActorRole.Private, contactPerson: undefined }],
+      [{ ...actor, role: ActorRole.Private, contactPersons: [] }],
       true,
     ),
   ).not.toThrow();
@@ -59,7 +68,7 @@ it.each(['unexpectedProperty', 'uuid', 'actor', 'application'])(
   (field): void => {
     const input = {
       ...actor,
-      contactPerson: { ...actor.contactPerson, [field]: true },
+      contactPersons: [contact, { ...contact, [field]: true }],
     };
 
     expect(() => validateActorDrafts([input], true)).toThrow(
@@ -74,7 +83,7 @@ it('continues to accept unfinished actor and contact drafts', /**
  */ (): void => {
   expect(() =>
     validateActorDrafts(
-      [{ uuid: 'local-actor', contactPerson: { email: '' } }],
+      [{ uuid: 'local-actor', contactPersons: [{ email: '' }] }],
       false,
     ),
   ).not.toThrow();
@@ -97,7 +106,7 @@ it.each([
       ...actor,
       role,
       cvrNumber: '12345678',
-      contactPerson: undefined,
+      contactPersons: [],
     };
 
     expect(() => validateActorDrafts([input], false)).not.toThrow();
@@ -105,10 +114,7 @@ it.each([
       'A contact person is required for non-private actors.',
     );
     expect(() =>
-      validateActorDrafts(
-        [{ ...input, contactPerson: actor.contactPerson }],
-        true,
-      ),
+      validateActorDrafts([{ ...input, contactPersons: [contact] }], true),
     ).not.toThrow();
   },
 );
@@ -133,11 +139,25 @@ it.each([
      */
     function validate(): void {
       validateActorDrafts(
-        [{ ...actor, contactPerson: { ...actor.contactPerson, ...fields } }],
+        [{ ...actor, contactPersons: [contact, { ...contact, ...fields }] }],
         true,
       );
     }
 
     expect(validate).toThrow(BadRequestException);
+  },
+);
+
+it.each([{}, 'contact', [null]])(
+  'rejects malformed contact person lists: %j',
+  /**
+   * Checks that unfinished drafts still require a list of contact objects.
+   * @param contactPersons - The malformed contact person list
+   * @returns Nothing after checking the validation failure
+   */
+  (contactPersons): void => {
+    expect(() =>
+      validateActorDrafts([{ uuid: 'local-actor', contactPersons }], false),
+    ).toThrow(BadRequestException);
   },
 );
