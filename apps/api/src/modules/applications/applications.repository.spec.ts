@@ -7,7 +7,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ApplicationsRepository } from './applications.repository.js';
 
-describe('ApplicationsRepository', () => {
+describe('ApplicationsRepository' /**
+ * Registers tests for application persistence.
+ * @returns Nothing
+ */, () => {
   const create = vi.fn();
   const update = vi.fn();
   const deleteApplication = vi.fn();
@@ -41,24 +44,30 @@ describe('ApplicationsRepository', () => {
     },
   };
 
-  beforeEach(() => {
-    create.mockReset();
-    update.mockReset();
-    deleteApplication.mockReset();
-    findUnique.mockReset();
-    findMany.mockReset();
-    findFirst.mockReset();
-    repository = new ApplicationsRepository({
-      application: {
-        create,
-        update,
-        delete: deleteApplication,
-        findUnique,
-        findMany,
-        findFirst,
-      },
-    } as unknown as PrismaService);
-  });
+  beforeEach(
+    /**
+     * Resets repository mocks before each test.
+     * @returns Nothing
+     */
+    () => {
+      create.mockReset();
+      update.mockReset();
+      deleteApplication.mockReset();
+      findUnique.mockReset();
+      findMany.mockReset();
+      findFirst.mockReset();
+      repository = new ApplicationsRepository({
+        application: {
+          create,
+          update,
+          delete: deleteApplication,
+          findUnique,
+          findMany,
+          findFirst,
+        },
+      } as unknown as PrismaService);
+    },
+  );
 
   it('creates an application and returns the saved record', async () => {
     const saved = { caseNumber: 'CASE-123', title: 'Test application' };
@@ -109,7 +118,10 @@ describe('ApplicationsRepository', () => {
     await expect(repository.get('missing-case')).resolves.toBeNull();
   });
 
-  it('limits lookup summaries to the supplied access scope', async () => {
+  it('limits lookup summaries to the supplied access scope' /**
+   * Verifies that listing passes the authorized predicate into Prisma.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     findMany.mockResolvedValue([]);
     await repository.list({ municipalityId: 7 });
     expect(findMany).toHaveBeenCalledExactlyOnceWith({
@@ -124,7 +136,10 @@ describe('ApplicationsRepository', () => {
     });
   });
 
-  it('combines case-number lookup with the supplied ownership scope', async () => {
+  it('combines case-number lookup with the supplied ownership scope' /**
+   * Verifies that detail lookup combines the access predicate and case number.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     findFirst.mockResolvedValue(null);
     await expect(
       repository.detail({ applicantId: 'owner' }, 'case-uuid'),

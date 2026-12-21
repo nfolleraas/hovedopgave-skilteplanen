@@ -38,11 +38,11 @@ export class RoadPermitService {
   ) {}
 
   /**
-   * Starts a blank application owned by the active development applicant.
+   * Starts a blank application for the supplied applicant or development profile.
+   * @param applicantId - The authenticated applicant when called from HTTP
    * @returns The created draft identity and status
    */
-  create() {
-    const applicantId = getDevelopmentApplicantId();
+  create(applicantId = getDevelopmentApplicantId()) {
     if (applicantId) return this.roadPermitRepository.create(applicantId);
     return this.roadPermitRepository.create();
   }
@@ -51,10 +51,14 @@ export class RoadPermitService {
    * Validates and submits an existing road permit draft.
    * @param id - Case number of the draft
    * @param input - Submitted road permit form
-   * @param ownerId - Authenticated revision owner, when resubmitting
+   * @param owner - The revision owner ID or the authenticated draft owner
    * @returns The submitted case number and status
    */
-  async submit(id: string, input: unknown, ownerId?: string) {
+  async submit(
+    id: string,
+    input: unknown,
+    owner?: string | { draftOwnerId: string },
+  ) {
     const dto = parseRoadPermitSubmission(input);
     const municipalities = await this.municipalities.findAll();
     const municipality = municipalities.find(
@@ -74,16 +78,20 @@ export class RoadPermitService {
       });
     }
     const data = mapCreateRoadPermit(dto, municipality.id);
-    if (ownerId) {
-      // Preserve the authenticated owner on resubmission.
+    if (typeof owner === 'string') {
+      // Corrections do not change ownership or caseworker assignment.
       delete data.applicant;
-      return this.roadPermitRepository.submit(id, data, ownerId);
+      delete data.caseWorker;
+      return this.roadPermitRepository.submit(id, data, owner);
     }
-    const uuid = getDevelopmentApplicantId();
+    const draftOwnerId = owner?.draftOwnerId;
+    if (draftOwnerId) delete data.applicant;
+    const uuid = draftOwnerId ? undefined : getDevelopmentApplicantId();
     if (dto.applicantId === undefined && uuid) {
       data.applicant = { connect: { uuid, isActive: true } };
     }
     if (
+      !draftOwnerId &&
       dto.applicantId !== undefined &&
       !(await this.roadPermitRepository.applicantExists(dto.applicantId))
     ) {
@@ -117,24 +125,27 @@ export class RoadPermitService {
         );
         await this.areas.createForSubmission(transaction, areaData);
       },
+      draftOwnerId,
     );
   }
 
   /**
    * Returns the summaries of applications in Draft status.
+   * @param applicantId - The authenticated applicant when called from HTTP
    * @returns Draft case numbers and titles, with a flag indicating which drafts can be resumed
    */
-  findAll() {
-    return this.roadPermitRepository.findAll();
+  findAll(applicantId?: string) {
+    return this.roadPermitRepository.findAll(applicantId);
   }
 
   /**
    * Loads the saved form values for the given draft case number.
    * @param id - The draft application's case number
+   * @param applicantId - The authenticated applicant when called from HTTP
    * @returns The draft metadata and structurally validated form snapshot
    */
-  async findOne(id: string) {
-    const draft = await this.roadPermitRepository.findOne(id);
+  async findOne(id: string, applicantId?: string) {
+    const draft = await this.roadPermitRepository.findOne(id, applicantId);
     try {
       return {
         ...draft,
@@ -153,9 +164,10 @@ export class RoadPermitService {
    * Saves an unfinished form without applying submission validation.
    * @param id - The draft application's case number
    * @param input - The unvalidated permit form payload
+   * @param applicantId - The authenticated applicant when called from HTTP
    * @returns The saved case number and Draft status
    */
-  update(id: string, input: unknown) {
+  update(id: string, input: unknown, applicantId?: string) {
     const dto = parseRoadPermitDraft(input);
     return this.roadPermitRepository.update(
       id,
@@ -172,6 +184,7 @@ export class RoadPermitService {
           dto.documents ?? [],
         );
       },
+      applicantId,
     );
   }
 

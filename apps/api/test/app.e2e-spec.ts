@@ -7,7 +7,10 @@ import { TrafficChange } from './../src/generated/prisma/enums.js';
 import { PrismaService } from '../src/modules/prisma/prisma.service.js';
 import { R2Service } from '../src/modules/r2/r2.service.js';
 
-describe('AppModule (e2e)', () => {
+describe('AppModule (e2e)' /**
+ * Registers API smoke tests with isolated external providers.
+ * @returns Nothing
+ */, () => {
   let app: INestApplication<App>;
   const prisma = {
     $queryRaw: vi.fn(),
@@ -22,25 +25,33 @@ describe('AppModule (e2e)', () => {
     },
   };
 
-  beforeEach(async () => {
-    vi.resetAllMocks();
-    prisma.application.findUnique.mockResolvedValue({
-      caseNumber: 'permit-1',
-      documentUploads: [],
-    });
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-      .overrideProvider(R2Service)
-      .useValue({ upload: vi.fn(), delete: vi.fn() })
-      .overrideProvider(PrismaService)
-      .useValue(prisma)
-      .compile();
+  beforeEach(
+    /**
+     * Starts the API with a development applicant and isolated providers.
+     * @returns A promise that resolves when the API is ready
+     */
+    async () => {
+      vi.stubEnv('NODE_ENV', 'development');
+      vi.stubEnv('DEV_PROFILE_APPLICANT_ID', 'draft-owner');
+      vi.resetAllMocks();
+      prisma.application.findUnique.mockResolvedValue({
+        caseNumber: 'permit-1',
+        documentUploads: [],
+      });
+      const moduleFixture: TestingModule = await Test.createTestingModule({
+        imports: [AppModule],
+      })
+        .overrideProvider(R2Service)
+        .useValue({ upload: vi.fn(), delete: vi.fn() })
+        .overrideProvider(PrismaService)
+        .useValue(prisma)
+        .compile();
 
-    app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api');
-    await app.init();
-  });
+      app = moduleFixture.createNestApplication();
+      app.setGlobalPrefix('api');
+      await app.init();
+    },
+  );
 
   it('serves the health endpoint required by the development launcher', async () => {
     prisma.$queryRaw.mockResolvedValue([{ result: 1 }]);
@@ -125,9 +136,19 @@ describe('AppModule (e2e)', () => {
       });
   });
 
-  afterEach(async () => {
-    await app?.close();
-  });
+  afterEach(
+    /**
+     * Closes the API and restores the development identity settings.
+     * @returns A promise that resolves after teardown
+     */
+    async () => {
+      try {
+        await app?.close();
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
 
   it('rejects bad submission and draft fields with a field-specific 400', async () => {
     await request(app.getHttpServer())

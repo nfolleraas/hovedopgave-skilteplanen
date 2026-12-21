@@ -7,7 +7,10 @@ import { ApplicantsRepository } from './applicants.repository.js';
 import { ApplicantsService } from './applicants.service.js';
 import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
 
-describe('ApplicantsService', () => {
+describe('ApplicantsService' /**
+ * Registers applicant service tests.
+ * @returns Nothing
+ */, () => {
   const transaction = {} as Prisma.TransactionClient;
   const addressService = { findMatchingForApplicant: vi.fn() };
   const repository = {
@@ -164,7 +167,10 @@ describe('ApplicantsService', () => {
     );
   });
 
-  describe('updating the development profile', () => {
+  describe('updating the development profile' /**
+   * Registers tests for editing an existing applicant profile.
+   * @returns Nothing
+   */, () => {
     const applicantId = 'fb2e0cd3-a79b-45ed-a6fa-19f82ad03dcf';
     const profile = {
       name: 'Oprindeligt Navn',
@@ -185,7 +191,10 @@ describe('ApplicantsService', () => {
       repository.findActiveProfile.mockResolvedValue(profile);
     });
 
-    it('loads the seeded profile when no ID is configured', async () => {
+    it('loads the seeded profile when no ID is configured' /**
+     * Verifies that development uses the seeded profile when no ID is configured.
+     * @returns A promise that resolves after the assertions
+     */, async () => {
       vi.stubEnv('DEV_PROFILE_APPLICANT_ID', undefined);
       await expect(service.getProfile()).resolves.toEqual(profile);
       expect(repository.findActiveProfile).toHaveBeenCalledExactlyOnceWith(

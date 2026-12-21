@@ -158,6 +158,7 @@ describe('RoadPermitService', /**
         },
       }),
       expect.any(Function),
+      undefined,
     );
     // Areas are created by the area module through the shared transaction callback.
     expect(repository.submit.mock.calls[0][1]).not.toHaveProperty('areas');
@@ -193,6 +194,31 @@ describe('RoadPermitService', /**
     },
   );
 
+  it('preserves the applicant and caseworker on resubmission' /**
+   * Checks that corrected form values cannot replace existing assignments.
+   * @returns A promise that resolves after verifying the revision write
+   */, async (): Promise<void> => {
+    await service.submit(
+      'permit-1',
+      {
+        ...application,
+        applicantId: 'another-applicant',
+        caseWorkerId: 'CW001',
+      },
+      'owner',
+    );
+
+    expect(repository.submit).toHaveBeenCalledExactlyOnceWith(
+      'permit-1',
+      expect.objectContaining({ title: application.title }),
+      'owner',
+    );
+    const [, revision] = repository.submit.mock.calls[0];
+    expect(revision).not.toHaveProperty('applicant');
+    expect(revision).not.toHaveProperty('caseWorker');
+    expect(repository.caseWorkerExists).not.toHaveBeenCalled();
+  });
+
   it('submits existing applicant and caseworker relations after validation', /**
    * Checks that valid relation identifiers retain their Prisma connect mappings.
    * @returns A promise that resolves after verifying lookups and submission data
@@ -216,6 +242,7 @@ describe('RoadPermitService', /**
         caseWorker: { connect: { employeeNumber: 'CW001' } },
       }),
       expect.any(Function),
+      undefined,
     );
   });
 
@@ -256,6 +283,7 @@ describe('RoadPermitService', /**
         'permit-1',
         expect.objectContaining({ trafficChanges: changes }),
         expect.any(Function),
+        undefined,
       );
     },
   );
@@ -323,6 +351,7 @@ describe('RoadPermitService', /**
         },
       }),
       expect.any(Function),
+      undefined,
     );
   });
 
@@ -347,6 +376,7 @@ describe('RoadPermitService', /**
           },
         }),
         expect.any(Function),
+        undefined,
       );
     },
   );
@@ -379,7 +409,7 @@ describe('RoadPermitService', /**
     repository.findAll.mockReturnValue(permits);
 
     expect(service.findAll()).toBe(permits);
-    expect(repository.findAll).toHaveBeenCalledExactlyOnceWith();
+    expect(repository.findAll).toHaveBeenCalledExactlyOnceWith(undefined);
   });
 
   it.each([
@@ -409,6 +439,7 @@ describe('RoadPermitService', /**
           },
         },
         expect.any(Function),
+        undefined,
       );
     },
   );
@@ -426,7 +457,10 @@ describe('RoadPermitService', /**
       caseNumber: 'permit-42',
       roadPermitDraft: {},
     });
-    expect(repository.findOne).toHaveBeenCalledExactlyOnceWith('permit-42');
+    expect(repository.findOne).toHaveBeenCalledExactlyOnceWith(
+      'permit-42',
+      undefined,
+    );
   });
 
   it('rejects invalid submitted fields before looking up a municipality or writing', /**
@@ -497,6 +531,7 @@ describe('RoadPermitService', /**
       'permit-42',
       dto,
       expect.any(Function),
+      undefined,
     );
   });
 

@@ -4,13 +4,31 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { Prisma } from '../../generated/prisma/client.js';
-import { toAreaResponse } from '../areas/mappers/area.mapper.js';
+import type { Application, Prisma } from '../../generated/prisma/client.js';
+import {
+  type AreaResponse,
+  toAreaResponse,
+} from '../areas/mappers/area.mapper.js';
 import { RoadPermitService } from '../road-permit/road-permit.service.js';
 import type { ApplicationReader } from './application-reader.js';
-import { ApplicationsRepository } from './applications.repository.js';
+import {
+  type ApplicationSummary,
+  ApplicationsRepository,
+} from './applications.repository.js';
 import { CreateApplicationDto } from './dto/create-application.dto.js';
 import { UpdateApplicationDto } from './dto/update-application.dto.js';
+
+export type ApplicationScope = 'all' | 'mine';
+
+export type ApplicationIdentity = Pick<Application, 'caseNumber' | 'status'>;
+
+export interface ApplicationDetail extends ApplicationIdentity {
+  type: Application['type'];
+  canEdit: boolean;
+  summaryOnly: boolean;
+  formValues: Prisma.JsonValue;
+  areas: Array<AreaResponse & { city: string | null }>;
+}
 
 @Injectable()
 export class ApplicationsService {
@@ -72,7 +90,10 @@ export class ApplicationsService {
    * @param mine - Whether to restrict to own submissions
    * @returns Authorized application summaries
    */
-  async list(reader: ApplicationReader, mine: boolean) {
+  async list(
+    reader: ApplicationReader,
+    mine: boolean,
+  ): Promise<ApplicationSummary[]> {
     return this.applications.list(await this.access(reader, mine));
   }
 
@@ -81,7 +102,7 @@ export class ApplicationsService {
    * @param reader - The authenticated reader
    * @returns Own submissions for applicants, or both scopes for caseworkers
    */
-  async scopes(reader: ApplicationReader): Promise<Array<'all' | 'mine'>> {
+  async scopes(reader: ApplicationReader): Promise<ApplicationScope[]> {
     await this.access(reader, false);
     return reader.employeeNumber ? ['all', 'mine'] : ['mine'];
   }
@@ -92,7 +113,10 @@ export class ApplicationsService {
    * @param caseNumber - The requested case number
    * @returns Authorized form values, editing permission, and the viewing mode
    */
-  async detail(reader: ApplicationReader, caseNumber: string) {
+  async detail(
+    reader: ApplicationReader,
+    caseNumber: string,
+  ): Promise<ApplicationDetail> {
     const application = await this.applications.detail(
       await this.access(reader, false),
       caseNumber,
@@ -216,7 +240,11 @@ export class ApplicationsService {
    * @param input - Untrusted form values
    * @returns The saved application identity
    */
-  async saveRevision(identity: ApplicationReader, id: string, input: unknown) {
+  async saveRevision(
+    identity: ApplicationReader,
+    id: string,
+    input: unknown,
+  ): Promise<ApplicationIdentity> {
     return this.permits.saveRevision(
       id,
       input,
@@ -231,7 +259,11 @@ export class ApplicationsService {
    * @param input - Untrusted submission values
    * @returns The submitted application identity
    */
-  async resubmit(identity: ApplicationReader, id: string, input: unknown) {
+  async resubmit(
+    identity: ApplicationReader,
+    id: string,
+    input: unknown,
+  ): Promise<ApplicationIdentity> {
     return this.permits.submit(
       id,
       input,

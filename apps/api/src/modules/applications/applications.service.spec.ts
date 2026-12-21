@@ -30,20 +30,32 @@ function fixture() {
   };
 }
 
-describe('ApplicationsService authorization', () => {
-  it('offers only own applications to applicants', async () => {
+describe('ApplicationsService authorization' /**
+ * Registers tests for authorization in the applications service.
+ * @returns Nothing
+ */, () => {
+  it('offers only own applications to applicants' /**
+   * Verifies that an applicant is offered only their own submissions.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     const { service } = fixture();
     await expect(service.scopes({ applicantId: 'owner' })).resolves.toEqual([
       'mine',
     ]);
   });
-  it('offers both scopes to verified caseworkers', async () => {
+  it('offers both scopes to verified caseworkers' /**
+   * Verifies that a recognized caseworker is offered both scopes.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     const { service } = fixture();
     await expect(service.scopes({ employeeNumber: 'worker' })).resolves.toEqual(
       ['all', 'mine'],
     );
   });
-  it('lets the owner edit changes-required applications but not other submitted statuses', async () => {
+  it('lets the owner edit changes-required applications but not other submitted statuses' /**
+   * Verifies that corrections are editable only by the owner in the right status.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     const { service, repository } = fixture();
     const application = {
       caseNumber: 'revision',
@@ -73,7 +85,10 @@ describe('ApplicationsService authorization', () => {
       service.detail({ applicantId: 'owner' }, 'revision'),
     ).resolves.toMatchObject({ canEdit: false, formValues: null });
   });
-  it('rejects correction writes by caseworkers before calling the permit service', async () => {
+  it('rejects correction writes by caseworkers before calling the permit service' /**
+   * Verifies that a non-owner cannot save or resubmit corrections.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     const { service, repository, permits } = fixture();
     repository.detail.mockResolvedValue({
       caseNumber: 'revision',
@@ -93,7 +108,10 @@ describe('ApplicationsService authorization', () => {
     expect(permits.saveRevision).not.toHaveBeenCalled();
     expect(permits.submit).not.toHaveBeenCalled();
   });
-  it('allows only the owner to edit a draft', async () => {
+  it('allows only the owner to edit a draft' /**
+   * Verifies that only the owner can edit a draft.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     const { service, repository } = fixture();
     repository.detail.mockResolvedValue({
       caseNumber: 'draft',
@@ -113,7 +131,10 @@ describe('ApplicationsService authorization', () => {
       service.detail({ employeeNumber: 'worker' }, 'draft'),
     ).resolves.toMatchObject({ canEdit: false });
   });
-  it('reconstructs submitted applications without a draft snapshot', async () => {
+  it('reconstructs submitted applications without a draft snapshot' /**
+   * Verifies that submitted permit data reconstructs the form without a snapshot.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     const { service, repository } = fixture();
     repository.detail.mockResolvedValue({
       caseNumber: 'submitted',
@@ -162,22 +183,34 @@ describe('ApplicationsService authorization', () => {
       },
     });
   });
-  it('limits applicants to their active identity', async () => {
+  it('limits applicants to their active identity' /**
+   * Verifies that applicant listings use the active applicant's identity.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     const { service, repository } = fixture();
     await service.list({ applicantId: 'owner' }, false);
     expect(repository.list).toHaveBeenCalledWith({ applicantId: 'owner' });
   });
-  it('resolves caseworker municipality from the database', async () => {
+  it('resolves caseworker municipality from the database' /**
+   * Verifies that caseworker access comes from current database membership.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     const { service, repository } = fixture();
     await service.list({ employeeNumber: 'worker' }, false);
     expect(repository.list).toHaveBeenCalledWith({ municipalityId: 7 });
   });
-  it('does not treat municipality applications as own submissions', async () => {
+  it('does not treat municipality applications as own submissions' /**
+   * Verifies that the own-submissions scope does not include municipal cases.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     const { service, repository } = fixture();
     await service.list({ employeeNumber: 'worker' }, true);
     expect(repository.list).toHaveBeenCalledWith({ caseNumber: { in: [] } });
   });
-  it('applies the same scope to direct case URLs', async () => {
+  it('applies the same scope to direct case URLs' /**
+   * Verifies that a direct case lookup uses the same access rules as the list.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     const { service, repository } = fixture();
     await expect(
       service.detail({ applicantId: 'owner' }, 'other-case'),
@@ -187,7 +220,10 @@ describe('ApplicationsService authorization', () => {
       'other-case',
     );
   });
-  it('rejects inactive applicants before querying applications', async () => {
+  it('rejects inactive applicants before querying applications' /**
+   * Verifies that an inactive applicant is rejected before any application lookup.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     const { service, repository } = fixture();
     repository.findActiveApplicant.mockResolvedValue(null);
     await expect(

@@ -12,7 +12,13 @@ import {
 } from '@nestjs/common';
 import { ApplicationAuthGuard } from './application-auth.guard.js';
 import type { AuthenticatedApplicationRequest } from './application-reader.js';
-import { ApplicationsService } from './applications.service.js';
+import type { ApplicationSummary } from './applications.repository.js';
+import {
+  type ApplicationDetail,
+  type ApplicationIdentity,
+  type ApplicationScope,
+  ApplicationsService,
+} from './applications.service.js';
 import { CreateApplicationDto } from './dto/create-application.dto.js';
 import { UpdateApplicationDto } from './dto/update-application.dto.js';
 
@@ -36,7 +42,7 @@ export class ApplicationsController {
   findAll(
     @Req() request: AuthenticatedApplicationRequest,
     @Query('scope') scope?: string,
-  ) {
+  ): Promise<ApplicationSummary[]> {
     return this.applicationsService.list(request.user, scope === 'mine');
   }
 
@@ -46,7 +52,9 @@ export class ApplicationsController {
    * @returns The user's allowed application scopes
    */
   @Get('scopes')
-  scopes(@Req() request: AuthenticatedApplicationRequest) {
+  scopes(
+    @Req() request: AuthenticatedApplicationRequest,
+  ): Promise<ApplicationScope[]> {
     return this.applicationsService.scopes(request.user);
   }
 
@@ -60,7 +68,7 @@ export class ApplicationsController {
   findOne(
     @Req() request: AuthenticatedApplicationRequest,
     @Param('id') id: string,
-  ) {
+  ): Promise<ApplicationDetail> {
     return this.applicationsService.detail(request.user, id);
   }
 
@@ -76,7 +84,7 @@ export class ApplicationsController {
     @Req() request: AuthenticatedApplicationRequest,
     @Param('id') id: string,
     @Body() input: unknown,
-  ) {
+  ): Promise<ApplicationIdentity> {
     return this.applicationsService.saveRevision(request.user, id, input);
   }
 
@@ -92,7 +100,7 @@ export class ApplicationsController {
     @Req() request: AuthenticatedApplicationRequest,
     @Param('id') id: string,
     @Body() input: unknown,
-  ) {
+  ): Promise<ApplicationIdentity> {
     return this.applicationsService.resubmit(request.user, id, input);
   }
 

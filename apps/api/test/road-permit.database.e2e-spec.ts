@@ -24,7 +24,10 @@ function skipRelatedWrites(): Promise<void> {
   return Promise.resolve();
 }
 
-describe('Road permit transactions (PostgreSQL)', () => {
+describe('Road permit transactions (PostgreSQL)' /**
+ * Registers PostgreSQL tests for transactional permit writes.
+ * @returns Nothing
+ */, () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let permits: RoadPermitRepository;

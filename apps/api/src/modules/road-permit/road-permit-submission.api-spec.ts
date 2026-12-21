@@ -6,6 +6,7 @@ import { roadPermitSubmission } from '../../../test/fixtures/road-permit.js';
 import { AppModule } from '../../app.module.js';
 import {
   ActorRole,
+  ApplicantType,
   Availability,
   DocumentType,
   SignPlanType,
@@ -44,6 +45,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
     let uploads: DocumentsService;
     let actors: ActorsService;
     let areas: AreasService;
+    let applicantId: string;
     const cases: string[] = [];
     const r2 = {
       upload: vi.fn(),
@@ -58,6 +60,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
        * @returns A promise that resolves when the application is ready
        */ async () => {
         vi.stubEnv('R2_BUCKET_NAME', 'test-private-documents');
+        vi.stubEnv('NODE_ENV', 'development');
         const module = await Test.createTestingModule({ imports: [AppModule] })
           .overrideProvider(R2Service)
           .useValue(r2)
@@ -82,9 +85,20 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     beforeEach(
       /**
-       * Resets storage mocks to successful upload, download and cleanup responses.
+       * Creates an isolated draft owner and resets storage mocks.
        * @returns Nothing after restoring the storage responses
-       */ () => {
+       */ async () => {
+        applicantId = randomUUID();
+        await prisma.applicant.create({
+          data: {
+            uuid: applicantId,
+            name: 'Draft owner',
+            type: ApplicantType.Private,
+            phoneNumber: '12345678',
+            email: `${applicantId}@example.test`,
+          },
+        });
+        vi.stubEnv('DEV_PROFILE_APPLICANT_ID', applicantId);
         vi.clearAllMocks();
         r2.upload.mockResolvedValue({});
         r2.delete.mockResolvedValue({});
@@ -105,7 +119,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
        * Removes each test application and its related fixture records.
        * @returns A promise that resolves after database cleanup
        */ async () => {
-        const applicantIds: string[] = [];
+        const applicantIds = [applicantId];
         const addressIds: string[] = [];
         for (const caseNumber of cases.splice(0)) {
           const application = await prisma.application.findUnique({
@@ -223,7 +237,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
      * @returns The application ID and its complete submission snapshot
      */
     async function fixture(): Promise<SubmissionFixture> {
-      const { caseNumber } = await permits.create();
+      const { caseNumber } = await permits.create(applicantId);
       cases.push(caseNumber);
       const document = await uploadSignPlan(caseNumber);
       const dto: CreateRoadPermitDto = {
@@ -303,7 +317,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
      * Checks that incomplete actor snapshots restore without creating records.
      * @returns A promise that resolves after checking restoration and submission rejection
      */ async () => {
-      const { caseNumber } = await permits.create();
+      const { caseNumber } = await permits.create(applicantId);
       cases.push(caseNumber);
       const snapshot = {
         actors: [
@@ -586,7 +600,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       });
       expect(application).toMatchObject({
         status: Status.Draft,
-        applicantId: null,
+        applicantId,
         contactPersons: [],
         areas: [],
         trafficCalmingMeasures: [],

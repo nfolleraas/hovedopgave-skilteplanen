@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import { Prisma } from '../../generated/prisma/client.js';
 import {
   ApplicationType,
+  DocumentType,
   Status,
   TrafficChange,
   Usage,
@@ -52,11 +53,15 @@ const savedDraft = {
   roadMarking: { trafficChanges: [], accessWays: '', trafficPrecautions: [] },
 };
 
-describe('RoadPermitRepository', () => {
+describe('RoadPermitRepository' /**
+ * Registers tests for road-permit persistence.
+ * @returns Nothing
+ */, () => {
   const transaction = {
     application: { updateMany: vi.fn(), update: vi.fn() },
     contactPerson: { count: vi.fn() },
     area: { count: vi.fn() },
+    document: { count: vi.fn() },
     roadUsePermit: { create: vi.fn(), update: vi.fn() },
   };
   const prisma = {
@@ -146,7 +151,10 @@ describe('RoadPermitRepository', () => {
     });
   });
 
-  it('assigns the development applicant when creating an owned draft', async () => {
+  it('assigns the development applicant when creating an owned draft' /**
+   * Verifies that an owned draft is linked to an active applicant.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     await repository.create('development-owner');
     expect(prisma.application.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -157,7 +165,10 @@ describe('RoadPermitRepository', () => {
     );
   });
 
-  it('saves corrections only for the owner while changes are required', async () => {
+  it('saves corrections only for the owner while changes are required' /**
+   * Verifies that correction saves require ownership and change-required status.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     prisma.application.updateMany.mockResolvedValue({ count: 1 });
     await expect(
       repository.update('revision', savedDraft, 'owner'),
@@ -173,10 +184,14 @@ describe('RoadPermitRepository', () => {
     );
   });
 
-  it('resubmits by updating the existing permit and discarding unfinished values', async () => {
+  it('resubmits by updating the existing permit and discarding unfinished values' /**
+   * Verifies that resubmission updates the permit and clears the draft snapshot.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     transaction.application.updateMany.mockResolvedValue({ count: 1 });
     transaction.area.count.mockResolvedValue(1);
     transaction.contactPerson.count.mockResolvedValue(1);
+    transaction.document.count.mockResolvedValue(1);
     transaction.application.update.mockResolvedValue({
       caseNumber: 'revision',
       status: Status.InProgress,
@@ -206,7 +221,32 @@ describe('RoadPermitRepository', () => {
     });
   });
 
-  it('rejects corrections after status or ownership changes', async () => {
+  it('rejects a revision without an attached sign plan' /**
+   * Checks that only sign plans attached to this case satisfy resubmission.
+   * @returns A promise that resolves after verifying no permit data was written
+   */, async (): Promise<void> => {
+    transaction.application.updateMany.mockResolvedValue({ count: 1 });
+    transaction.area.count.mockResolvedValue(1);
+    transaction.contactPerson.count.mockResolvedValue(1);
+    transaction.document.count.mockResolvedValue(0);
+
+    await expect(repository.submit('revision', data, 'owner')).rejects.toThrow(
+      'At least one completed sign plan is required.',
+    );
+    expect(transaction.document.count).toHaveBeenCalledExactlyOnceWith({
+      where: {
+        applicationId: 'revision',
+        documentType: DocumentType.SignPlan,
+      },
+    });
+    expect(transaction.application.update).not.toHaveBeenCalled();
+    expect(transaction.roadUsePermit.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects corrections after status or ownership changes' /**
+   * Verifies that stale or non-owner correction writes are rejected.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     transaction.application.updateMany.mockResolvedValue({ count: 0 });
     await expect(
       repository.submit('revision', data, 'wrong-owner'),
@@ -216,6 +256,45 @@ describe('RoadPermitRepository', () => {
     await expect(
       repository.update('revision', savedDraft, 'wrong-owner'),
     ).rejects.toThrow('The application is no longer an editable draft.');
+  });
+
+  it('scopes draft reads and writes to the active owner' /**
+   * Checks that scoped queries require ownership before related writes.
+   * @returns A promise that resolves after checking the scoped queries
+   */, async () => {
+    const ownerId = 'draft-owner';
+    const writeRelated = vi.fn();
+    const scope = expect.objectContaining({
+      where: expect.objectContaining({
+        caseNumber: 'draft',
+        applicantId: ownerId,
+        applicant: { isActive: true },
+        status: Status.Draft,
+      }),
+    });
+    prisma.application.findFirst.mockResolvedValue(null);
+    transaction.application.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(repository.findOne('draft', ownerId)).rejects.toThrow(
+      'Road-permit draft not found.',
+    );
+    expect(prisma.application.findFirst).toHaveBeenCalledExactlyOnceWith(scope);
+    await expect(
+      repository.update('draft', savedDraft, writeRelated, ownerId),
+    ).rejects.toThrow('The application is no longer an editable draft.');
+    await expect(
+      repository.submit('draft', data, writeRelated, ownerId),
+    ).rejects.toThrow('The application is no longer an editable draft.');
+    expect(transaction.application.updateMany).toHaveBeenCalledTimes(2);
+    expect(transaction.application.updateMany).toHaveBeenNthCalledWith(
+      1,
+      scope,
+    );
+    expect(transaction.application.updateMany).toHaveBeenNthCalledWith(
+      2,
+      scope,
+    );
+    expect(writeRelated).not.toHaveBeenCalled();
   });
 
   it('saves an incomplete draft against its existing case number', async () => {
