@@ -27,6 +27,81 @@ type UsageDetailsPageProps = {
   onChange: (value: UsageDetails) => void;
 };
 
+type UsageSelectProps = Omit<
+  UsageDetailsPageProps,
+  'areas' | 'usageDescriptionError'
+> & { disabled: boolean };
+
+/**
+ * Shows usage choices, validation feedback and a retry action for unavailable options.
+ * @param props - The current selection, available choices and form handlers
+ * @returns The usage selector and any loading error
+ */
+function UsageSelect({
+  disabled,
+  usageTypes,
+  onRetryUsageTypes,
+  showErrors,
+  value,
+  onChange,
+}: UsageSelectProps) {
+  const { t } = useTranslation();
+  const loading = usageTypes === undefined;
+  const hasOptions = Boolean(usageTypes?.length);
+  const missingUsage = showErrors && !value.usage;
+
+  return (
+    <>
+      {!loading && !hasOptions && (
+        <Alert
+          action={
+            <Button onClick={onRetryUsageTypes} size="small">
+              {t('permit.materials.retryTypes')}
+            </Button>
+          }
+          severity="error"
+        >
+          {t('permit.usage.loadError')}
+        </Alert>
+      )}
+      <TextField
+        disabled={disabled || !hasOptions}
+        error={missingUsage}
+        fullWidth
+        helperText={
+          loading
+            ? t('permit.usage.loading')
+            : missingUsage && t('permit.errors.usage')
+        }
+        id="permit-usage"
+        label={t('permit.usage.label')}
+        onChange={(event) =>
+          onChange({
+            ...value,
+            usage: event.target.value,
+            usageDescription: undefined,
+          })
+        }
+        required
+        select
+        slotProps={labelAboveSlots}
+        value={value.usage}
+      >
+        {value.usage && !usageTypes?.includes(value.usage) && (
+          <MenuItem disabled sx={{ display: 'none' }} value={value.usage}>
+            {getUsageLabel(t, value.usage)}
+          </MenuItem>
+        )}
+        {usageTypes?.map((key) => (
+          <MenuItem key={key} value={key}>
+            {getUsageLabel(t, key)}
+          </MenuItem>
+        ))}
+      </TextField>
+    </>
+  );
+}
+
 /**
  * Shows the map and local area editor while retaining the current usage details.
  * @param props - The local area state, usage details and change handler
@@ -54,57 +129,21 @@ export function UsageDetailsPage({
     return <Alert severity="error">{t('areas.loadError')}</Alert>;
   }
 
+  const disabled = !canEditAreas(load.application.status);
+
   return (
     <Box sx={{ display: 'grid', gap: 5 }}>
-      {usageTypes !== undefined && !usageTypes?.length && (
-        <Alert
-          action={
-            <Button onClick={onRetryUsageTypes} size="small">
-              {t('permit.materials.retryTypes')}
-            </Button>
-          }
-          severity="error"
-        >
-          {t('permit.usage.loadError')}
-        </Alert>
-      )}
-      <TextField
-        disabled={!canEditAreas(load.application.status) || !usageTypes?.length}
-        error={showErrors && !value.usage}
-        fullWidth
-        helperText={
-          usageTypes === undefined
-            ? t('permit.usage.loading')
-            : showErrors && !value.usage && t('permit.errors.usage')
-        }
-        id="permit-usage"
-        label={t('permit.usage.label')}
-        onChange={(event) =>
-          onChange({
-            ...value,
-            usage: event.target.value,
-            usageDescription: undefined,
-          })
-        }
-        required
-        select
-        slotProps={labelAboveSlots}
-        value={value.usage}
-      >
-        {value.usage && !usageTypes?.includes(value.usage) && (
-          <MenuItem disabled sx={{ display: 'none' }} value={value.usage}>
-            {getUsageLabel(t, value.usage)}
-          </MenuItem>
-        )}
-        {usageTypes?.map((key) => (
-          <MenuItem key={key} value={key}>
-            {getUsageLabel(t, key)}
-          </MenuItem>
-        ))}
-      </TextField>
+      <UsageSelect
+        disabled={disabled}
+        onChange={onChange}
+        onRetryUsageTypes={onRetryUsageTypes}
+        showErrors={showErrors}
+        usageTypes={usageTypes}
+        value={value}
+      />
       {(value.usage === 'Other' || value.usage === 'Andet') && (
         <TextField
-          disabled={!canEditAreas(load.application.status)}
+          disabled={disabled}
           error={Boolean(usageDescriptionError)}
           fullWidth
           helperText={usageDescriptionError}
@@ -144,10 +183,10 @@ export function UsageDetailsPage({
           ...state,
           draft: state.draft
             ? {
-              startDate: value.startDate,
-              endDate: value.endDate,
-              ...state.draft,
-            }
+                startDate: value.startDate,
+                endDate: value.endDate,
+                ...state.draft,
+              }
             : null,
         }}
         updateArea={updateArea}
