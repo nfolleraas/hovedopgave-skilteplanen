@@ -29,7 +29,8 @@
     "db:seed": "bun --bun prisma --config prisma7.config.ts db seed",
     "db:migrate": "bun run db:generate && bun --bun prisma --config prisma7.config.ts migrate dev",
     "db:deploy": "bun run db:generate && bun --bun prisma --config prisma7.config.ts migrate deploy",
-    "db:reset": "bun run db:generate && bun --bun prisma --config prisma7.config.ts migrate reset"
+    "db:reset": "bun run db:generate && bun --bun prisma --config prisma7.config.ts migrate reset",
+    "documents:cleanup": "bun run build && node dist/scripts/cleanup-document-uploads.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1161.0",

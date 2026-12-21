@@ -286,6 +286,11 @@ test('creates a municipality from the administrator form' /**
   await page.keyboard.press('Escape');
   await expect(createSuperUser).toBeFocused();
   await page.keyboard.press('Enter');
+  // Wait for the opening transition before its callback focuses the name field.
+  await expect(dialog.locator('..')).toHaveCSS('opacity', '1');
+  await expect(
+    dialog.getByRole('textbox', { name: 'Navn', exact: true }),
+  ).toBeFocused();
   await dialog
     .getByRole('textbox', { name: 'Navn', exact: true })
     .fill('Test Superbruger');

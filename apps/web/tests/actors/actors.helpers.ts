@@ -19,7 +19,11 @@ export const actor: SavedActor = {
   contactPersons: [],
 };
 
-/** Opens the actor step of the current application on desktop or mobile. */
+/**
+ * Opens the actor step on desktop or mobile.
+ * @param page - The browser page
+ * @returns A promise that resolves when the actor step is visible
+ */
 export async function openActorStep(page: Page): Promise<void> {
   await expect(
     page.getByRole('heading', { name: 'Kommune & titel', exact: true }),
@@ -34,8 +38,41 @@ export async function openActorStep(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
-/** Starts a real application draft before opening its embedded actor step. */
-export async function startApplication(page: Page): Promise<string> {
+/**
+ * Starts an application whose initial actor values come from the restored snapshot.
+ * @param page - The browser page
+ * @param initialActors - Actor fixtures for an initially empty saved snapshot
+ * @returns The application's case number
+ */
+export async function startApplication(
+  page: Page,
+  initialActors: SavedActor[] = [actor],
+): Promise<string> {
+  await page.route('**/api/road-permit/*', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const body = await response.json();
+    if (!body.roadPermitDraft || Object.hasOwn(body.roadPermitDraft, 'actors'))
+      return route.fulfill({ response });
+    body.roadPermitDraft.actors = initialActors.map((item) => ({
+      uuid: item.uuid,
+      role: item.role,
+      name: item.name,
+      phoneNumber: item.phoneNumber,
+      email: item.email,
+      cvrNumber: item.cvrNumber ?? undefined,
+      department: item.department ?? undefined,
+      address: {
+        street: item.address.street,
+        houseNumber: item.address.houseNumber,
+        postalCode: item.address.postalCode,
+        city: item.address.city,
+      },
+      contactPerson: item.contactPersons[0] ?? undefined,
+    }));
+    return route.fulfill({ response, json: body });
+  });
   await page.goto('/');
   await page
     .getByRole('navigation', { name: 'Hovednavigation' })
@@ -53,4 +90,19 @@ export async function startApplication(page: Page): Promise<string> {
   if (!caseNumber) throw new Error('Application draft has no case number.');
   await openActorStep(page);
   return caseNumber;
+}
+
+/**
+ * Persists local edits through Gem kladde before a browser reload.
+ * @param page - The browser page containing the application form
+ * @returns A promise that resolves after the snapshot is saved
+ */
+export async function saveApplication(page: Page): Promise<void> {
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'PATCH' &&
+      response.url().includes('/api/road-permit/'),
+  );
+  await page.getByRole('button', { name: 'Gem kladde', exact: true }).click();
+  expect((await saved).status()).toBe(200);
 }

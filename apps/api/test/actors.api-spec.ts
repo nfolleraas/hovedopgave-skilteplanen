@@ -179,12 +179,21 @@ describe('ActorsService database write', () => {
     ).toBe(0);
   });
 
-  it('creates an actor through the HTTP endpoint and rejects contact details', async () => {
+  it('creates an actor with contact details through HTTP and rejects incomplete contacts', /**
+   * Verifies nested contact persistence and rejection of incomplete contacts.
+   * @returns A promise that resolves after the HTTP and database assertions
+   */ async (): Promise<void> => {
+    const contactPerson = {
+      name: 'HTTP Contact',
+      email: `http-contact-${marker}@example.com`,
+      phoneNumber: '11223344',
+    };
     const validPayload = {
       ...dto,
       cvrNumber: '10000003',
       email: `http-${marker}@example.com`,
       address: { ...dto.address, street: `HTTP street ${marker}` },
+      contactPerson,
     };
     const response = await request(app.getHttpServer())
       .post('/api/actors')
@@ -192,7 +201,14 @@ describe('ActorsService database write', () => {
       .expect(201);
     actorIds.push(response.body.uuid);
     addressIds.push(response.body.address.uuid);
-    expect(response.body.contactPersons).toEqual([]);
+    expect(response.body.contactPersons).toEqual([
+      expect.objectContaining(contactPerson),
+    ]);
+    expect(
+      await prisma.contactPerson.findFirst({
+        where: { actorId: response.body.uuid, applicationId: caseNumber },
+      }),
+    ).toMatchObject(contactPerson);
 
     const listing = await request(app.getHttpServer())
       .get('/api/actors')
@@ -205,12 +221,9 @@ describe('ActorsService database write', () => {
       .post('/api/actors')
       .send({
         ...validPayload,
+        cvrNumber: '10000004',
         email: `invalid-${marker}@example.com`,
-        contactPerson: {
-          name: 'HTTP Contact',
-          email: `http-contact-${marker}@example.com`,
-          phoneNumber: '11223344',
-        },
+        contactPerson: {},
       })
       .expect(400);
     expect(

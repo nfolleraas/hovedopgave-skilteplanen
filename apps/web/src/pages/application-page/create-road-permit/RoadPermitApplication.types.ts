@@ -1,3 +1,11 @@
+import type { Area } from '../../../types/area.types';
+import type {
+  ActorSubmission,
+  ContactPersonDraft,
+} from '../../actors-page/actor.types';
+import type { AreaEditState } from '../../areas-page/area-edit-state';
+import type { Document } from '../../documents-page/document.types';
+
 import type {
   CompanyInformation,
   ContactInformation,
@@ -7,7 +15,17 @@ import type {
   UsageDetails,
 } from './formTypes';
 
+export type ApplicationActorDraft = ActorSubmission & {
+  uuid: string;
+  contactPersons?: ContactPersonDraft[];
+};
+
 export type RoadPermitApplication = {
+  areas?: Area[];
+  actors?: ApplicationActorDraft[];
+  documents?: Document[];
+  applicantId?: string;
+  caseWorkerId?: string;
   title: string;
   municipalityName: string | null;
   materials: MaterialEntry[];
@@ -21,9 +39,27 @@ export type RoadPermitApplication = {
 export type RoadPermitDraft = Pick<
   RoadPermitApplication,
   'title' | 'municipalityName' | 'materials' | 'usageDetails' | 'roadMarking'
-> & { materialDraft: MaterialDraft };
+> & {
+  materialDraft: MaterialDraft;
+  areas?: Area[];
+  areaDraft?: AreaEditState;
+  actors?: ApplicationActorDraft[];
+  documents?: Document[];
+  applicant?: CompanyInformation;
+  applicantId?: string;
+  caseWorkerId?: string;
+  confirmed?: boolean;
+};
 
 export type RoadPermitDraftSnapshot = Partial<{
+  areas: Area[];
+  areaDraft: AreaEditState;
+  actors: ApplicationActorDraft[];
+  documents: Document[];
+  applicant: Partial<CompanyInformation>;
+  applicantId: string;
+  caseWorkerId: string;
+  confirmed: boolean;
   title: string;
   municipalityName: string | null;
   materials: MaterialEntry[];

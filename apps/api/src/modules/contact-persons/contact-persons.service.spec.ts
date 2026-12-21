@@ -2,6 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '../../generated/prisma/client.js';
 import {
+  ActorRole,
   ApplicationType,
   Availability,
   Status,
@@ -116,6 +117,21 @@ describe('ContactPersonsService', () => {
         response: { code: 'APPLICATION_NOT_FOUND' },
       });
     });
+  });
+
+  it('rejects contact creation for a private actor', /**
+   * Checks that the legacy contact endpoint cannot bypass the actor role rule.
+   * @returns A promise that resolves after verifying rejection without a write
+   */ async (): Promise<void> => {
+    repository.getApplication.mockResolvedValue(buildApplication());
+    repository.getActorOnApplication.mockResolvedValue({
+      ...actor,
+      role: ActorRole.Private,
+    });
+    await expect(service.create(createDto)).rejects.toThrow(
+      'Private actors cannot have a contact person.',
+    );
+    expect(repository.add).not.toHaveBeenCalled();
   });
 
   it('findOne rejects a missing contact person', async () => {
