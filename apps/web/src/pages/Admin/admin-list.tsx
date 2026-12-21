@@ -46,6 +46,7 @@ function useAdminRows<Row>(loadRows: AdminListProps<Row>['loadRows']) {
      */
     () => {
       const controller = new AbortController();
+      let ignore = false;
 
       /**
        * Fetches the records and explains request failures to the user.
@@ -56,9 +57,9 @@ function useAdminRows<Row>(loadRows: AdminListProps<Row>['loadRows']) {
         setFailed(false);
         try {
           const result = await loadRows(controller.signal);
-          if (!controller.signal.aborted) setRows(result);
+          if (!ignore) setRows(result);
         } catch (error) {
-          if (!controller.signal.aborted) {
+          if (!ignore) {
             reportError('Loading the administration list failed', error);
             setFailed(true);
           }
@@ -70,7 +71,10 @@ function useAdminRows<Row>(loadRows: AdminListProps<Row>['loadRows']) {
        * Cancels the request when the overview changes or unmounts.
        * @returns Nothing.
        */
-      return () => controller.abort();
+      return () => {
+        ignore = true;
+        controller.abort();
+      };
     },
     [loadRows],
   );
@@ -91,6 +95,33 @@ function matchesContact(row: Contact, query: string): boolean {
     row.email.toLowerCase().includes(query) ||
     row.phoneNumber?.includes(query) === true
   );
+}
+
+/**
+ * Renders the selected contact fields with localized boolean values.
+ * @param props - The contact and its visible columns.
+ * @returns One administration table row.
+ */
+function AdminRow<Row>({
+  row,
+  columns,
+}: {
+  row: Row;
+  columns: AdminListProps<Row>['columns'];
+}): ReactElement {
+  const { t } = useTranslation();
+  const cells: ReactElement[] = [];
+  for (const column of columns) {
+    const value = row[column.field];
+    cells.push(
+      <TableCell key={column.field}>
+        {typeof value === 'boolean'
+          ? t(value ? 'caseworker.management.yes' : 'caseworker.management.no')
+          : String(value)}
+      </TableCell>,
+    );
+  }
+  return <TableRow hover>{cells}</TableRow>;
 }
 
 /**
@@ -127,25 +158,8 @@ export default function AdminList<Row extends Contact>({
   const query = searchValue.toLowerCase();
   for (const row of rows) {
     if (!matchesContact(row, query)) continue;
-    const cells: ReactElement[] = [];
-    for (const column of columns) {
-      const value = row[column.field];
-      cells.push(
-        <TableCell key={column.field}>
-          {typeof value === 'boolean'
-            ? t(
-                value
-                  ? 'caseworker.management.yes'
-                  : 'caseworker.management.no',
-              )
-            : String(value)}
-        </TableCell>,
-      );
-    }
     body.push(
-      <TableRow hover key={String(row[rowKey])}>
-        {cells}
-      </TableRow>,
+      <AdminRow columns={columns} key={String(row[rowKey])} row={row} />,
     );
   }
 
