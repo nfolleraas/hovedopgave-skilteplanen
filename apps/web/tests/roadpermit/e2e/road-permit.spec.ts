@@ -5,7 +5,6 @@ import { mapAddress, mockMapServices } from './map-fixtures';
 test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/applicant` });
 
 const overviewPath = '/ansoegning';
-const draftsPath = '/api/road-permit/drafts';
 
 async function startDraft(page: Page) {
   await page.goto(`${overviewPath}?lng=en`);
@@ -148,10 +147,67 @@ test('saves and reopens a draft after retrying failed requests on mobile', async
   ).toBeChecked();
 });
 
-test('validates, reviews and submits a road permit against its existing draft', async ({
-  page,
-  request,
-}) => {
+test('saves and restores unfinished areas without separate area requests', /**
+ * Checks real-browser draft restoration without loading or persisting areas separately.
+ * @param options - The browser page and API client for persisted-state checks
+ * @returns A promise that resolves after verifying saved input across a reload
+ */ async ({ page, request }): Promise<void> => {
+  await mockMapServices(page);
+  const areaRequests: string[] = [];
+  page.on(
+    'request',
+    /**
+     * Tracks area requests issued by the browser during the draft lifecycle.
+     * @param pending - The request sent by the application
+     * @returns Nothing after recording an area request
+     */ (pending): void => {
+      if (new URL(pending.url()).pathname === '/api/areas') {
+        areaRequests.push(pending.method());
+      }
+    },
+  );
+  const caseNumber = await startDraft(page);
+  await page
+    .getByRole('button', { name: 'Usage details', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: '+ Add road manually', exact: true })
+    .click();
+  await page.getByLabel(/^street name/i).fill('Unfinished road');
+  await page.getByLabel(/^length/i).fill('1,');
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/road-permit/${caseNumber}`) &&
+      response.request().method() === 'PATCH',
+  );
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  expect((await saved).status()).toBe(200);
+  const snapshot = await (
+    await request.get(`/api/road-permit/${caseNumber}`)
+  ).json();
+  expect(snapshot.roadPermitDraft.areaDraft.draft).toMatchObject({
+    roadName: 'Unfinished road',
+    lengthInMeters: '1,',
+  });
+  expect(snapshot.roadPermitDraft.areas).toEqual([]);
+  const stored = await (
+    await request.get(`/api/areas?applicationId=${caseNumber}`)
+  ).json();
+  expect(stored.areas).toEqual([]);
+  await page.reload();
+  await page
+    .getByRole('button', { name: 'Usage details', exact: true })
+    .click();
+  await expect(page.getByLabel(/^street name/i)).toHaveValue('Unfinished road');
+  await expect(page.getByLabel(/^length/i)).toHaveValue('1,');
+  expect(areaRequests).toEqual([]);
+});
+
+test('validates, reviews and submits a road permit against its existing draft', /**
+ * Validates the permit steps and submits the completed draft after a retry.
+ * @param options - The browser page and API client for draft verification
+ * @returns A promise that resolves after verifying the submitted snapshot
+ */ async ({ page, request }): Promise<void> => {
   await mockMapServices(page);
   const caseNumber = await startDraft(page);
   const draftEndpoint = `/api/road-permit/${caseNumber}`;
@@ -244,11 +300,17 @@ test('validates, reviews and submits a road permit against its existing draft', 
       }),
   );
   await page.getByRole('button', { name: 'Create actor', exact: true }).click();
+  await page.route('https://apicvr.dk/api/v1/12345678', (route) =>
+    route.fulfill({ json: { vat: '12345678', name: 'Test Contact' } }),
+  );
   const actorEditor = page.getByRole('dialog', { name: 'Opret aktør' });
   await actorEditor
     .getByRole('combobox', { name: 'Role', exact: false })
     .click();
-  await page.getByRole('option', { name: 'Private', exact: true }).click();
+  await page.getByRole('option', { name: 'Contractor', exact: true }).click();
+  await actorEditor
+    .getByRole('textbox', { name: 'CVR number', exact: false })
+    .fill('12345678');
   await actorEditor.getByLabel(/^Navn\b/).fill('Test Contact');
   await actorEditor
     .getByLabel('Telefonnummer', { exact: false })
@@ -266,18 +328,21 @@ test('validates, reviews and submits a road permit against its existing draft', 
     .getByRole('button', { name: 'Gem aktør', exact: true })
     .click();
   await expect(actorEditor).toBeHidden();
+  // Non-private actors open their contact form immediately after creation.
+  const contactEditor = page.getByRole('dialog', {
+    name: 'New contact person',
+  });
+  await expect(contactEditor).toBeVisible();
+  await contactEditor.getByLabel(/^name\b/i).fill('Site Contact');
+  await contactEditor.getByLabel('Phone number').fill('87654321');
+  await contactEditor.getByLabel(/^email\b/i).fill('site@example.com');
+  await contactEditor
+    .getByRole('button', { name: 'Save contact person' })
+    .click();
+  await expect(contactEditor).toBeHidden();
   await expect(
     page.getByRole('button', { name: 'Test Contact', exact: true }),
   ).toBeVisible();
-  // A contact person belongs to an actor; the actor's card starts collapsed.
-  await page.getByRole('button', { name: 'Test Contact', exact: true }).click();
-  await page
-    .getByRole('button', { name: 'Create contact at Test Contact' })
-    .click();
-  await page.getByLabel(/^name\b/i).fill('Site Contact');
-  await page.getByLabel('Phone number').fill('87654321');
-  await page.getByLabel(/^email\b/i).fill('site@example.com');
-  await page.getByRole('button', { name: 'Save contact person' }).click();
   await expect(page.getByText('Site Contact').first()).toBeVisible();
   await next.click();
 
@@ -290,11 +355,9 @@ test('validates, reviews and submits a road permit against its existing draft', 
     page.getByRole('heading', { name: 'Documents and sign plans' }),
   ).toBeVisible();
   const signPlanDocumentId = randomUUID();
-  await page.route('**/api/sign-plans', (route) =>
-    route.fulfill({ json: { documentId: signPlanDocumentId }, status: 201 }),
-  );
-  await page.route(`**/api/documents/${signPlanDocumentId}`, (route) =>
+  await page.route('**/api/documents/uploads', (route) =>
     route.fulfill({
+      status: 201,
       json: {
         applicationId: caseNumber,
         date: '2030-11-16T00:00:00.000Z',
@@ -334,11 +397,16 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await page.getByRole('checkbox', { name: /^I declare/ }).check();
 
   const submitEndpoint = `${draftEndpoint}/submit`;
-  await page.route(
-    `**${submitEndpoint}`,
-    (route) => route.fulfill({ status: 503 }),
-    { times: 1 },
-  );
+  const snapshots: unknown[] = [];
+  await page.route(`**${submitEndpoint}`, (route) => {
+    snapshots.push(route.request().postDataJSON());
+    return snapshots.length === 1
+      ? route.fulfill({ status: 503 })
+      : route.fulfill({
+          status: 201,
+          json: { caseNumber, status: 'InProgress' },
+        });
+  });
   await submit.click();
   await expect(page.getByRole('alert')).toHaveText(
     'The service is temporarily unavailable. Stay on this page and try again shortly.',
@@ -358,10 +426,21 @@ test('validates, reviews and submits a road permit against its existing draft', 
     page.getByRole('dialog', { name: 'Your application has been submitted.' }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/ansoegning$/);
-  expect(await (await request.get(draftsPath)).json()).not.toEqual(
-    expect.arrayContaining([expect.objectContaining({ caseNumber })]),
-  );
-  expect((await request.get(draftEndpoint)).status()).toBe(404);
+  expect(snapshots).toHaveLength(2);
+  expect(snapshots[0]).toEqual(snapshots[1]);
+  expect(snapshots[1]).toMatchObject({
+    actors: [expect.objectContaining({ name: 'Test Contact' })],
+    documents: [expect.objectContaining({ uuid: signPlanDocumentId })],
+    areas: [
+      expect.objectContaining({
+        roadName: 'Parkvej',
+        roadSection: 'Pavement',
+        roadSide: 'Right',
+        lengthInMeters: 18,
+        widthInMeters: 0.6,
+      }),
+    ],
+  });
 });
 
 test('recovers the map layer list after a failed request', async ({ page }) => {

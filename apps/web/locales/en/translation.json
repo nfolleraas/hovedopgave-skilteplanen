@@ -582,6 +582,7 @@
       "city": "Enter a city.",
       "confirmation": "Confirm the information before submitting the application.",
       "contactRequired": "Add at least one contact person.",
+      "actorContactRequired": "Add a contact person for every non-private actor.",
       "contactUnsaved": "Save or cancel the open contact person.",
       "dateOrder": "The end date cannot be before the start date.",
       "endDate": "Select an end date.",

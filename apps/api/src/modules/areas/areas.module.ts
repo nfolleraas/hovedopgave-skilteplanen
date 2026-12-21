@@ -6,5 +6,6 @@ import { AreasService } from './areas.service.js';
 @Module({
   controllers: [AreasController],
   providers: [AreasRepository, AreasService],
+  exports: [AreasService],
 })
 export class AreasModule {}

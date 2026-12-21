@@ -4,8 +4,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DocumentType, SignPlan } from '../../generated/prisma/client.js';
+import {
+  type Document,
+  DocumentType,
+  SignPlan,
+} from '../../generated/prisma/client.js';
 import { getAllowedDocumentFileExtension } from '../../utils/allowed-document-file-extensions.js';
+import { documentFileUrl } from '../documents/document-file-url.js';
 import { R2Service } from '../r2/r2.service.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { CreateSignPlanDto } from './dto/create-sign-plan.dto.js';
@@ -58,7 +63,8 @@ export class SignPlansService {
       );
     }
 
-    const key = `applications/${dto.applicationId}/sign-plans/${randomUUID()}.${extension}`;
+    const uuid = randomUUID();
+    const key = `applications/${dto.applicationId}/sign-plans/${uuid}.${extension}`;
 
     try {
       await this.r2Service.upload(key, file.buffer, file.mimetype);
@@ -67,9 +73,11 @@ export class SignPlansService {
       throw error;
     }
 
-    const url = `${process.env.PUBLIC_URL}/${key}`;
+    const url = documentFileUrl(uuid);
 
-    const mappedCreateSignPlan = mapCreateSignPlan(dto, url, key);
+    const mappedCreateSignPlan = mapCreateSignPlan(dto, url, key, {
+      uuid,
+    });
 
     try {
       return await this.signPlanRepository.add(mappedCreateSignPlan);
@@ -96,7 +104,7 @@ export class SignPlansService {
    * @param uuid - The related document identifier
    * @returns The matching sign plan
    */
-  async findOne(uuid: string): Promise<SignPlan> {
+  async findOne(uuid: string): Promise<SignPlan & { document: Document }> {
     await this.authorization.requireDocument(uuid);
     const signPlan = await this.signPlanRepository.get(uuid);
 

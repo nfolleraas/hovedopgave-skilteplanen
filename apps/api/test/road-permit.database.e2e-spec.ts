@@ -5,11 +5,20 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { DocumentType, Status } from '../src/generated/prisma/enums.js';
 import { PrismaService } from '../src/modules/prisma/prisma.service.js';
+import { R2Service } from '../src/modules/r2/r2.service.js';
 import { mapCreateRoadPermit } from '../src/modules/road-permit/mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from '../src/modules/road-permit/road-permit.repository.js';
 import { createAuthenticatedApplicant } from './fixtures/authenticated-applicant.js';
 import { addContactPerson } from './fixtures/contact-person.js';
 import { roadPermitSubmission } from './fixtures/road-permit.js';
+
+/**
+ * Leaves preseeded related records untouched in these repository tests.
+ * @returns A resolved promise because no additional related writes are needed
+ */
+function skipRelatedWrites(): Promise<void> {
+  return Promise.resolve();
+}
 
 describe('Road permit transactions (PostgreSQL)', () => {
   let app: INestApplication<App>;
@@ -18,9 +27,13 @@ describe('Road permit transactions (PostgreSQL)', () => {
   let authenticated: Awaited<ReturnType<typeof createAuthenticatedApplicant>>;
 
   beforeAll(async () => {
+    vi.stubEnv('R2_BUCKET_NAME', 'test-private-documents');
     const fixture = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(R2Service)
+      .useValue({ upload: vi.fn(), delete: vi.fn() })
+      .compile();
     app = fixture.createNestApplication();
     app.setGlobalPrefix('api');
     await app.init();
@@ -32,6 +45,7 @@ describe('Road permit transactions (PostgreSQL)', () => {
   afterAll(async () => {
     await authenticated?.cleanup();
     await app?.close();
+    vi.unstubAllEnvs();
   });
 
   /**
@@ -48,11 +62,21 @@ describe('Road permit transactions (PostgreSQL)', () => {
   it('rejects a submission without a contact person and keeps the draft', async () => {
     const { caseNumber } = await permits.create(authenticated.applicantId);
     await saveArea(caseNumber);
+    const { body: upload } = await request(app.getHttpServer())
+      .post('/api/documents/uploads')
+      .set('Cookie', authenticated.cookie)
+      .field('name', 'Marking plan')
+      .field('applicationId', caseNumber)
+      .field('documentType', DocumentType.SignPlan)
+      .field('signPlanType', 'AttachSpecificMarkingPlan')
+      .attach('file', Buffer.from('drawing'), 'plan.pdf')
+      .expect(201);
     await request(app.getHttpServer())
       .post(`/api/road-permit/${caseNumber}/submit`)
       .set('Cookie', authenticated.cookie)
       .send({
         ...roadPermitSubmission,
+        documents: [upload],
         municipalityName: authenticated.municipalityName,
       })
       .expect(400)
@@ -75,15 +99,19 @@ describe('Road permit transactions (PostgreSQL)', () => {
     await addContactPerson(prisma, caseNumber);
     const data = mapCreateRoadPermit(
       roadPermitSubmission,
-      authenticated.applicantId,
       authenticated.municipalityId,
     );
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
 
     await expect(
-      permits.submit(caseNumber, data, {
-        applicantId: authenticated.applicantId,
-      }),
+      permits.submit(
+        caseNumber,
+        data,
+        {
+          applicantId: authenticated.applicantId,
+        },
+        skipRelatedWrites,
+      ),
     ).rejects.toThrow('Invalid Date');
     await expect(
       prisma.application.findUniqueOrThrow({
@@ -129,12 +157,9 @@ describe('Road permit transactions (PostgreSQL)', () => {
 
     await permits.submit(
       caseNumber,
-      mapCreateRoadPermit(
-        roadPermitSubmission,
-        authenticated.applicantId,
-        authenticated.municipalityId,
-      ),
+      mapCreateRoadPermit(roadPermitSubmission, authenticated.municipalityId),
       { applicantId: authenticated.applicantId },
+      skipRelatedWrites,
     );
 
     await expect(
@@ -163,12 +188,9 @@ describe('Road permit transactions (PostgreSQL)', () => {
       caseNumbers.map((caseNumber) =>
         permits.submit(
           caseNumber,
-          mapCreateRoadPermit(
-            roadPermitSubmission,
-            applicantId,
-            municipalityId,
-          ),
+          mapCreateRoadPermit(roadPermitSubmission, municipalityId),
           { applicantId },
+          skipRelatedWrites,
         ),
       ),
     );

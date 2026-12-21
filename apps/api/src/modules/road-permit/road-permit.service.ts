@@ -2,8 +2,13 @@ import {
   BadRequestException,
   HttpStatus,
   Injectable,
+  NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import type { ApplicationType } from '../../generated/prisma/enums.js';
+import { ActorsService } from '../actors/actors.service.js';
+import { AreasService } from '../areas/areas.service.js';
+import { DocumentsService } from '../documents/documents.service.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
@@ -19,11 +24,17 @@ export class RoadPermitService {
    * Creates the service for authorized draft operations.
    * @param roadPermitRepository - The repository for scoped application writes.
    * @param authorization - The current request's ownership and municipality checks.
+   * @param actors - Persists submitted actors and contacts.
+   * @param areas - Validates and persists submitted areas.
+   * @param documents - Saves and attaches upload references.
    * @returns The road-permit service.
    */
   constructor(
     private readonly roadPermitRepository: RoadPermitRepository,
     private readonly authorization: AuthorizationService,
+    private readonly actors: ActorsService,
+    private readonly areas: AreasService,
+    private readonly documents: DocumentsService,
   ) {}
 
   /**
@@ -71,11 +82,42 @@ export class RoadPermitService {
         code: 'MUNICIPALITY_UNAVAILABLE',
       });
     }
+    if (
+      dto.applicantId !== undefined &&
+      !(await this.roadPermitRepository.applicantExists(dto.applicantId))
+    ) {
+      throw new NotFoundException('Applicant not found.');
+    }
+    if (
+      dto.caseWorkerId !== undefined &&
+      !(await this.roadPermitRepository.caseWorkerExists(dto.caseWorkerId))
+    ) {
+      throw new NotFoundException('Caseworker not found.');
+    }
     const data = mapCreateRoadPermit(dto, municipalityId);
+    const areaData = this.areas.prepareSubmission(
+      id,
+      data.type as ApplicationType,
+      dto.areas ?? [],
+    );
     return this.roadPermitRepository.submit(
       id,
       data,
       this.authorization.applicationScope(),
+      /**
+       * Writes the related records as part of the permit submission.
+       * @param transaction - The transaction client for these writes
+       * @returns A promise that resolves when all related records are written
+       */
+      async (transaction) => {
+        await this.documents.attach(transaction, id, dto.documents ?? []);
+        await this.actors.createForSubmission(
+          transaction,
+          id,
+          dto.actors ?? [],
+        );
+        await this.areas.createForSubmission(transaction, areaData);
+      },
     );
   }
 
@@ -114,16 +156,29 @@ export class RoadPermitService {
   }
 
   /**
-   * Saves unfinished values within the current user's draft scope.
-   * @param id - The draft case number.
-   * @param input - The untrusted unfinished form values.
-   * @returns The saved draft identifier and status.
+   * Saves an unfinished form without applying submission validation.
+   * @param id - The draft application's case number
+   * @param input - The unvalidated permit form payload
+   * @returns The saved case number and Draft status
    */
   update(id: string, input: unknown) {
+    const dto = parseRoadPermitDraft(input);
     return this.roadPermitRepository.update(
       id,
-      parseRoadPermitDraft(input),
+      dto,
       this.authorization.applicationScope(),
+      /**
+       * Stores canonical document references before the snapshot is saved.
+       * @param transaction - The transaction client for these writes
+       * @returns A promise that resolves when the document references are ready
+       */
+      async (transaction) => {
+        dto.documents = await this.documents.saveDraft(
+          transaction,
+          id,
+          dto.documents ?? [],
+        );
+      },
     );
   }
 

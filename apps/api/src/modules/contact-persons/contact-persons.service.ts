@@ -9,6 +9,7 @@ import type {
   ApplicationType,
   Availability,
 } from '../../generated/prisma/enums.js';
+import { ActorRole } from '../../generated/prisma/enums.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import {
   type ContactPersonApplication,
@@ -218,6 +219,11 @@ export class ContactPersonsService {
       });
     }
     await this.authorization.requireActor(actorId);
+    if (actor.role === ActorRole.Private) {
+      throw new BadRequestException(
+        'Private actors cannot have a contact person.',
+      );
+    }
   }
 
   /**

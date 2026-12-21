@@ -7,7 +7,12 @@ import {
   applicationScope,
   createAuthorizationMock,
 } from '../../../test/fixtures/authorization.js';
-import { ActorRole, ApplicationType } from '../../generated/prisma/enums.js';
+import type { Prisma } from '../../generated/prisma/client.js';
+import {
+  ActorRole,
+  ApplicationType,
+  Availability,
+} from '../../generated/prisma/enums.js';
 import { AddressService } from '../address/address.service.js';
 import { ApplicationsRepository } from '../applications/applications.repository.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
@@ -23,6 +28,7 @@ describe('ActorsService', () => {
   const get = vi.fn();
   const getAll = vi.fn();
   const findDuplicate = vi.fn();
+  const belongsToApplication = vi.fn();
   const findApplication = vi.fn();
   const findMatching = vi.fn();
   let service: ActorsService;
@@ -44,6 +50,7 @@ describe('ActorsService', () => {
   } satisfies CreateActorDto;
 
   beforeEach(() => {
+    belongsToApplication.mockReset().mockResolvedValue(true);
     create.mockReset();
     update.mockReset();
     update.mockResolvedValue({ uuid: 'actor-id' });
@@ -67,7 +74,14 @@ describe('ActorsService', () => {
       {
         withTransaction: (
           operation: (repository: unknown) => Promise<unknown>,
-        ) => operation({ create, update, get, findDuplicate }),
+        ) =>
+          operation({
+            create,
+            update,
+            get,
+            findDuplicate,
+            belongsToApplication,
+          }),
         create,
         update,
         delete: deleteActor,
@@ -108,6 +122,223 @@ describe('ActorsService', () => {
       },
     });
   });
+
+  it('creates an actor and its contact in the same nested write', /**
+   * Checks that actor creation persists contact details without a separate request.
+   * @returns A promise that resolves after checking the atomic write
+   */ async (): Promise<void> => {
+    await service.create({
+      ...dto,
+      contactPerson: {
+        name: ' Jane Doe ',
+        email: 'jane@example.com',
+        phoneNumber: '87654321',
+      },
+    });
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        contactPersons: {
+          create: {
+            name: 'Jane Doe',
+            email: 'jane@example.com',
+            phoneNumber: '87654321',
+            availability: Availability.Day,
+            application: { connect: { caseNumber: 'CASE-123' } },
+          },
+        },
+      }),
+    );
+  });
+
+  it('rejects private actor contacts before any writes', /**
+   * Checks that the role restriction is enforced before actor creation.
+   * @returns A promise that resolves after checking rejection and side effects
+   */ async (): Promise<void> => {
+    await expect(
+      service.create({
+        ...dto,
+        role: ActorRole.Private,
+        contactPerson: {
+          name: 'Jane Doe',
+          email: 'jane@example.com',
+          phoneNumber: '87654321',
+        },
+      }),
+    ).rejects.toThrow('Private actors cannot have a contact person.');
+    expect(create).not.toHaveBeenCalled();
+    expect(findApplication).not.toHaveBeenCalled();
+  });
+
+  it('adds a contact to an existing actor through the actor update', /**
+   * Checks that adding a contact creates it under the selected application.
+   * @returns A promise that resolves after checking the nested creation
+   */ async (): Promise<void> => {
+    get.mockResolvedValue({ ...dto, uuid: 'actor-id', contactPersons: [] });
+    await service.update('actor-id', {
+      applicationCaseNumber: 'CASE-123',
+      contactPerson: {
+        name: 'Jane Doe',
+        email: 'jane@example.com',
+        phoneNumber: '87654321',
+      },
+    });
+    expect(update).toHaveBeenCalledWith(
+      'actor-id',
+      expect.objectContaining({
+        contactPersons: {
+          create: expect.objectContaining({
+            name: 'Jane Doe',
+            application: { connect: { caseNumber: 'CASE-123' } },
+          }),
+        },
+      }),
+    );
+  });
+
+  it('rejects adding a contact to a private actor during update', /**
+   * Checks that nested updates enforce the private actor restriction before writes.
+   * @returns A promise that resolves after checking rejection and side effects
+   */ async (): Promise<void> => {
+    get.mockResolvedValue({
+      ...dto,
+      role: ActorRole.Private,
+      contactPersons: [],
+    });
+    await expect(
+      service.update('actor-id', {
+        applicationCaseNumber: 'CASE-123',
+        contactPerson: {
+          name: 'Jane Doe',
+          email: 'jane@example.com',
+          phoneNumber: '87654321',
+        },
+      }),
+    ).rejects.toThrow('Private actors cannot have a contact person.');
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('updates the actor contact in the same write as actor fields', /**
+   * Checks that contact edits are scoped and persist with the actor update.
+   * @returns A promise that resolves after checking the nested update
+   */ async (): Promise<void> => {
+    get.mockResolvedValue({
+      ...dto,
+      uuid: 'actor-id',
+      contactPersons: [
+        {
+          uuid: 'contact-id',
+          applicationId: 'CASE-123',
+          availability: Availability.Day,
+        },
+      ],
+    });
+    await service.update('actor-id', {
+      name: 'Updated Actor',
+      applicationCaseNumber: 'CASE-123',
+      contactPerson: {
+        name: 'Jane Doe',
+        email: 'jane@example.com',
+        phoneNumber: '87654321',
+      },
+    });
+    expect(update).toHaveBeenCalledWith(
+      'actor-id',
+      expect.objectContaining({
+        name: 'Updated Actor',
+        contactPersons: {
+          update: {
+            where: { uuid: 'contact-id' },
+            data: {
+              name: 'Jane Doe',
+              email: 'jane@example.com',
+              phoneNumber: '87654321',
+              availability: Availability.Day,
+            },
+          },
+        },
+      }),
+    );
+  });
+
+  it('removes only the selected application contact when set to null', /**
+   * Checks that explicit removal does not delete contacts on other applications.
+   * @returns A promise that resolves after checking the scoped deletion
+   */ async (): Promise<void> => {
+    await service.update('actor-id', {
+      applicationCaseNumber: 'CASE-123',
+      contactPerson: null,
+    });
+    expect(update).toHaveBeenCalledWith('actor-id', {
+      contactPersons: { deleteMany: { applicationId: 'CASE-123' } },
+    });
+  });
+
+  it('rejects contact edits scoped to an unrelated application before writing', /**
+   * Checks application ownership before applying nested contact changes.
+   * @returns A promise that resolves after checking rejection without side effects
+   */ async (): Promise<void> => {
+    belongsToApplication.mockResolvedValue(false);
+    await expect(
+      service.update('actor-id', {
+        applicationCaseNumber: 'OTHER',
+        contactPerson: null,
+      }),
+    ).rejects.toThrow('A linked application is required');
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('maps only allowed contact fields into the submission transaction', /**
+   * Checks that persistence receives contact details and server-owned relations only.
+   * @returns A promise that resolves after checking the nested write
+   */ async (): Promise<void> => {
+    const transaction = {} as Prisma.TransactionClient;
+    const contactPerson = {
+      name: 'Jane Doe',
+      email: 'jane@example.com',
+      phoneNumber: '87654321',
+      availability: Availability.Day,
+      uuid: 'caller-supplied-id',
+      unexpectedProperty: true,
+    };
+
+    await service.createForSubmission(transaction, 'CASE-123', [
+      { ...dto, uuid: 'local-actor', contactPerson },
+    ]);
+
+    expect(create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        contactPersons: {
+          create: {
+            name: 'Jane Doe',
+            email: 'jane@example.com',
+            phoneNumber: '87654321',
+            availability: Availability.Day,
+            application: { connect: { caseNumber: 'CASE-123' } },
+          },
+        },
+      }),
+      transaction,
+    );
+  });
+
+  it.each(Object.values(ActorRole))(
+    'does not invent a contact person when submitting a %s actor',
+    /**
+     * Checks that only explicitly supplied actor contacts reach persistence.
+     * @param role - The submitted actor role
+     * @returns A promise that resolves after checking the nested write
+     */
+    async (role): Promise<void> => {
+      const transaction = {} as Prisma.TransactionClient;
+
+      await service.createForSubmission(transaction, 'CASE-123', [
+        { ...dto, role, uuid: 'local-actor' },
+      ]);
+
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(create.mock.calls[0][0]).not.toHaveProperty('contactPersons');
+    },
+  );
 
   it.each([
     [ActorRole.Contractor, 'cvrNumber'],
@@ -294,7 +525,7 @@ describe('ActorsService', () => {
     expect(create.mock.calls[0][0]).not.toHaveProperty('contactPersons');
   });
 
-  // Contact persons are created through /api/contact-persons.
+  // Contacts may be added with the actor or later in the application draft.
   it.each(Object.values(ActorRole))(
     'creates a %s actor without contact persons',
     async (role) => {

@@ -12,6 +12,7 @@ import {
 } from '../../generated/prisma/client.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { R2Service } from '../r2/r2.service.js';
 import { JwtService } from '../security/jwt/jwt.service.js';
 import { MunicipalityCaseWorkerRepository } from '../security/municipality/municipality-case-worker.repository.js';
 import { SecurityModule } from '../security/security.module.js';
@@ -80,6 +81,8 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     })
       .overrideProvider(PrismaService)
       .useValue(prisma)
+      .overrideProvider(R2Service)
+      .useValue({ upload: vi.fn(), delete: vi.fn() })
       .compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api');

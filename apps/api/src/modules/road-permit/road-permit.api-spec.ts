@@ -7,8 +7,14 @@ import { addContactPerson } from '../../../test/fixtures/contact-person.js';
 import { roadPermitSubmission } from '../../../test/fixtures/road-permit.js';
 import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
-import { Status, TrafficChange } from '../../generated/prisma/enums.js';
+import {
+  DocumentType,
+  SignPlanType,
+  Status,
+  TrafficChange,
+} from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { R2Service } from '../r2/r2.service.js';
 import { JwtService } from '../security/jwt/jwt.service.js';
 
 // This suite writes to PostgreSQL. Use a disposable database with migrations applied.
@@ -22,9 +28,13 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
 
   beforeAll(async () => {
     vi.stubEnv('DATABASE_URL', databaseUrl);
+    vi.stubEnv('R2_BUCKET_NAME', 'test-private-documents');
     const fixture = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(R2Service)
+      .useValue({ upload: vi.fn().mockResolvedValue({}), delete: vi.fn() })
+      .compile();
     app = fixture.createNestApplication();
     app.setGlobalPrefix('api');
     app.useGlobalPipes(createApiValidationPipe());
@@ -95,8 +105,18 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
           .expect(200);
       }
       const accessWays = 'Access from the south via the service road.';
+      const { body: upload } = await request(app.getHttpServer())
+        .post('/api/documents/uploads')
+        .set('Cookie', cookie)
+        .field('name', 'Marking plan')
+        .field('applicationId', caseNumber)
+        .field('documentType', DocumentType.SignPlan)
+        .field('signPlanType', SignPlanType.AttachSpecificMarkingPlan)
+        .attach('file', Buffer.from('drawing'), 'plan.pdf')
+        .expect(201);
       const dto = {
         ...roadPermitSubmission,
+        documents: [upload],
         municipalityName: authenticated.municipalityName,
         roadMarking: {
           ...roadPermitSubmission.roadMarking,
@@ -113,20 +133,6 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
         .set('Cookie', cookie)
         .send({ roadMarking: dto.roadMarking })
         .expect(200);
-      // Submission uses the areas already saved on the draft.
-      await request(app.getHttpServer())
-        .post('/api/areas')
-        .set('Cookie', cookie)
-        .send({
-          applicationId: caseNumber,
-          roadName: 'Adamsgade',
-          roadOwnership: 'Municipality',
-          postalCode: '5000',
-          houseNumberFrom: '5',
-          houseNumberTo: '31',
-        })
-        .expect(201);
-
       const submissions = await Promise.all([
         request(app.getHttpServer())
           .post(`${path}/submit`)

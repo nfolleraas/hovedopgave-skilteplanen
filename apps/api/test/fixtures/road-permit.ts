@@ -1,6 +1,22 @@
+import { randomInt, randomUUID } from 'node:crypto';
 import type { CreateRoadPermitDto } from '../../src/modules/road-permit/dto/create-road-permit.dto.js';
 
 export const roadPermitSubmission: CreateRoadPermitDto = {
+  areas: [
+    {
+      uuid: 'local-area-1',
+      roadName: 'Adamsgade',
+      roadOwnership: 'Municipality',
+      postalCode: '5000',
+      houseNumberFrom: '5',
+      houseNumberTo: '31',
+      roadSection: 'Pavement',
+      roadSide: 'Right',
+      lengthInMeters: 18,
+      widthInMeters: 0.6,
+      isManual: false,
+    },
+  ],
   title: 'Road work',
   municipalityName: 'Odense',
   materials: [{ id: '1', type: 'Container', quantity: 2, notes: 'Waste' }],
@@ -42,9 +58,9 @@ export const roadPermitSubmission: CreateRoadPermitDto = {
     contactPerson: '',
     directPhone: '',
     mobile: '',
-    email: 'applicant@example.com',
+    email: `${randomUUID()}@example.com`,
     companyPhone: '87654321',
-    cvr: '12345678',
+    cvr: String(randomInt(10000000, 100000000)),
   },
   confirmed: true,
 };

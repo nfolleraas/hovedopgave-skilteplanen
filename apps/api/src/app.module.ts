@@ -4,6 +4,7 @@ import { AddressModule } from './modules/address/address.module.js';
 import { AdministratorsModule } from './modules/administrators/administrators.module.js';
 import { ApplicantsModule } from './modules/applicants/applicants.module.js';
 import { ApplicationsModule } from './modules/applications/applications.module.js';
+import { DraftCleanupService } from './modules/applications/draft-cleanup.service.js';
 import { AreasModule } from './modules/areas/areas.module.js';
 import { CaseWorkersModule } from './modules/case-workers/case-workers.module.js';
 import { ContactPersonsModule } from './modules/contact-persons/contact-persons.module.js';
@@ -17,6 +18,7 @@ import { SecurityModule } from './modules/security/security.module.js';
 import { SignPlansModule } from './modules/sign-plans/sign-plans.module.js';
 
 @Module({
+  providers: [DraftCleanupService],
   imports: [
     ActorsModule,
     AddressModule,
@@ -26,7 +28,6 @@ import { SignPlansModule } from './modules/sign-plans/sign-plans.module.js';
     SecurityModule,
     ApplicationsModule,
     AreasModule,
-    ActorsModule,
     CaseWorkersModule,
     MunicipalitiesModule,
     ApplicantsModule,

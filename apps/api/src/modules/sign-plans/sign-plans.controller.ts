@@ -23,6 +23,11 @@ import { SignPlansService } from './sign-plans.service.js';
 @RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
 @Controller('sign-plans')
 export class SignPlansController {
+  /**
+   * Connects sign-plan operations to the HTTP routes.
+   * @param signPlansService - The sign-plan workflow service
+   * @returns The sign-plan controller
+   */
   constructor(private readonly signPlansService: SignPlansService) {}
 
   /**
@@ -55,6 +60,7 @@ export class SignPlansController {
     @UploadedFile() file: Express.Multer.File,
     @Body() createSignPlanDto: CreateSignPlanDto,
   ): Promise<SignPlan> {
+    // TODO(auth): Require login and permission to add sign plans to createSignPlanDto.applicationId.
     return await this.signPlansService.create(createSignPlanDto, file);
   }
 
@@ -65,6 +71,7 @@ export class SignPlansController {
    */
   @Get(':uuid')
   async findOne(@Param('uuid') uuid: string): Promise<SignPlan> {
+    // TODO(auth): Require login and permission to view the application owning this document UUID.
     return await this.signPlansService.findOne(uuid);
   }
 }

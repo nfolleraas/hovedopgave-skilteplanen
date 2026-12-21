@@ -10,6 +10,11 @@ type ActorWithDetails = Prisma.ActorGetPayload<{
 export class ActorsRepository {
   private client: Pick<PrismaService, 'actor'>;
 
+  /**
+   * Initializes the module dependencies.
+   * @param prisma - The application-managed database client
+   * @returns The initialized class instance
+   */
   constructor(private readonly prisma: PrismaService) {
     this.client = prisma;
   }
@@ -25,7 +30,7 @@ export class ActorsRepository {
     operation: (
       repository: Pick<
         ActorsRepository,
-        'create' | 'update' | 'get' | 'findDuplicate'
+        'create' | 'update' | 'get' | 'findDuplicate' | 'belongsToApplication'
       >,
     ) => Promise<T>,
   ): Promise<T> {
@@ -53,11 +58,15 @@ export class ActorsRepository {
 
   /**
    * Creates an actor and returns its address and contact persons.
+   * @param transaction - Optional shared submission transaction
    * @param data - Actor fields and relations to create
    * @returns The created actor with its address and contact persons
    */
-  create(data: Prisma.ActorCreateInput): Promise<ActorWithDetails> {
-    return this.client.actor.create({
+  create(
+    data: Prisma.ActorCreateInput,
+    transaction?: Prisma.TransactionClient,
+  ): Promise<ActorWithDetails> {
+    return (transaction ?? this.client).actor.create({
       data,
       include: { address: true, contactPersons: true },
     });
@@ -129,6 +138,23 @@ export class ActorsRepository {
       where: { uuid },
       include: { address: true, contactPersons: true },
     });
+  }
+
+  /**
+   * Checks that contact edits are scoped to an application linked to the actor.
+   * @param uuid - The actor identifier
+   * @param caseNumber - The application receiving the contact edits
+   * @returns Whether the actor belongs to the application
+   */
+  async belongsToApplication(
+    uuid: string,
+    caseNumber: string,
+  ): Promise<boolean> {
+    return (
+      (await this.client.actor.count({
+        where: { uuid, applications: { some: { caseNumber } } },
+      })) > 0
+    );
   }
 
   /**
