@@ -251,12 +251,14 @@ describe.skipIf(!process.env.DATABASE_URL)(
             email: `${randomUUID()}@example.com`,
             cvrNumber: '12345678',
             department: 'Construction',
-            contactPerson: {
-              name: 'Anna Jensen',
-              email: 'anna@example.com',
-              phoneNumber: '87654321',
-              availability: Availability.Day,
-            },
+            contactPersons: [
+              {
+                name: 'Anna Jensen',
+                email: 'anna@example.com',
+                phoneNumber: '87654321',
+                availability: Availability.Day,
+              },
+            ],
             address: {
               street: `Atomic street ${caseNumber}`,
               houseNumber: '1',
@@ -311,7 +313,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
             uuid: 'local',
             name: '',
             address: { street: '' },
-            contactPerson: { email: '' },
+            contactPersons: [{ email: '' }],
           },
         ],
         applicant: { name: '' },
@@ -787,12 +789,21 @@ describe.skipIf(!process.env.DATABASE_URL)(
       );
       dto.documents?.push(other);
       if (!dto.actors?.[0]) throw new Error('Missing fixture actor.');
-      dto.actors[0].contactPerson = {
-        name: 'Anna Jensen',
-        email: 'anna@example.com',
-        phoneNumber: '87654321',
-        availability: Availability.Day,
-      };
+      const contactPersons = [
+        {
+          name: 'Anna Jensen',
+          email: 'anna@example.com',
+          phoneNumber: '87654321',
+          availability: Availability.Day,
+        },
+        {
+          name: 'Bo Jensen',
+          email: 'bo@example.com',
+          phoneNumber: '87654322',
+          availability: Availability.AllDay,
+        },
+      ];
+      dto.actors[0].contactPersons = contactPersons;
       const results = await Promise.all([
         request(app.getHttpServer())
           .post(`/api/road-permit/${caseNumber}/submit`)
@@ -822,10 +833,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
         }),
       ).toMatchObject({ signPlan: null });
       expect(
-        await prisma.contactPerson.findFirstOrThrow({
+        await prisma.contactPerson.findMany({
           where: { applicationId: caseNumber },
+          orderBy: { name: 'asc' },
         }),
-      ).toMatchObject(dto.actors[0].contactPerson);
+      ).toMatchObject(contactPersons);
       expect(r2.upload).toHaveBeenCalledTimes(2);
     });
 

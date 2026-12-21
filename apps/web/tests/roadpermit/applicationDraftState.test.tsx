@@ -16,12 +16,14 @@ const actor: ApplicationActorDraft = {
     postalCode: '5000',
     city: 'Odense',
   },
-  contactPerson: {
-    name: 'Bo Jensen',
-    email: 'bo@example.com',
-    phoneNumber: '87654321',
-    availability: 'Day',
-  },
+  contactPersons: [
+    {
+      name: 'Bo Jensen',
+      email: 'bo@example.com',
+      phoneNumber: '87654321',
+      availability: 'Day',
+    },
+  ],
 };
 
 it('retains restored contact values while editing and deleting actor drafts locally', /**
@@ -33,12 +35,11 @@ it('retains restored contact values while editing and deleting actor drafts loca
     result.current.updateActor(actor.uuid, {
       ...actor,
       name: 'Anna Hansen',
-      contactPerson: undefined,
     }),
   );
   expect(result.current.actors[0].name).toBe('Anna Hansen');
-  expect(result.current.actors[0].contactPersons[0]).toMatchObject(
-    actor.contactPerson ?? {},
+  expect(result.current.actors[0].contactPersons).toMatchObject(
+    actor.contactPersons ?? [],
   );
   await act(() =>
     result.current.createActor({ ...actor, email: 'another@example.com' }),

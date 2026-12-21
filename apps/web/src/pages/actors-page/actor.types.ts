@@ -98,7 +98,6 @@ export type ActorSubmission = {
   address: VerifiedAddress;
   cvrNumber?: string;
   department?: string;
-  contactPerson?: ContactPersonDraft;
 };
 
 export type CreateActorErrors = Partial<

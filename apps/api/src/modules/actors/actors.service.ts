@@ -81,10 +81,14 @@ export class ActorsService {
       const address = await this.addressService.findMatching(
         createActorDto.address,
       );
-      const actorData =
-        createActorDto.role === ActorRole.Private
-          ? { ...createActorDto, cvrNumber: null, department: null }
-          : createActorDto;
+      const { contactPerson, ...actorFields } = createActorDto;
+      const actorData = {
+        ...actorFields,
+        ...(createActorDto.role === ActorRole.Private
+          ? { cvrNumber: null, department: null }
+          : {}),
+        contactPersons: contactPerson ? [contactPerson] : undefined,
+      };
 
       const data = this.actorMapper.toCreateInput(actorData, address?.uuid);
       return repository.create(data);
@@ -104,10 +108,7 @@ export class ActorsService {
     actors: ActorDraftDto[],
   ): Promise<void> {
     for (const actor of actors) {
-      if (
-        actor.role === ActorRole.Private &&
-        actor.contactPerson !== undefined
-      ) {
+      if (actor.role === ActorRole.Private && actor.contactPersons?.length) {
         throw new BadRequestException(
           'Private actors cannot have a contact person.',
         );

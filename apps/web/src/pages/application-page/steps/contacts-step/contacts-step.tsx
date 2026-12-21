@@ -42,7 +42,6 @@ import {
 
 interface ContactsStepProps {
   persistence?: ContactPersonPersistence;
-  maxContactsPerActor?: number;
   application: WizardApplication;
   /** The actors on the application. A contact person belongs to one. */
   actors: { uuid: string; name: string }[];
@@ -68,7 +67,6 @@ interface ContactsStepProps {
  */
 export function ContactsStep({
   persistence,
-  maxContactsPerActor,
   application,
   actors,
   state,
@@ -261,14 +259,7 @@ export function ContactsStep({
           <ContactList
             actorId={actorId}
             actorName={actorName(actorId)}
-            addDisabled={
-              hasUnsavedChanges ||
-              isSaving ||
-              (maxContactsPerActor !== undefined &&
-                state.entries.filter(
-                  (entry) => entry.saved && entry.actorId === actorId,
-                ).length >= maxContactsPerActor)
-            }
+            addDisabled={hasUnsavedChanges || isSaving}
             canEdit={canEdit}
             entries={state.entries.filter(
               (entry) => entry.saved && entry.actorId === actorId,
