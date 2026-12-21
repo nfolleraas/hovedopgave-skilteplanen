@@ -227,11 +227,11 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await expect(validation).toContainText(
     'The application must have at least one area.',
   );
+  await page.getByRole('combobox', { name: /type of use/i }).click();
+  await page.getByRole('option', { name: 'Construction work' }).click();
   const dialog = await drawParkvej(page);
   await dialog.getByRole('combobox', { name: /road status/i }).click();
   await page.getByRole('option', { name: 'Municipal road' }).click();
-  await dialog.getByRole('combobox', { name: /type of use/i }).click();
-  await page.getByRole('option', { name: 'Construction work' }).click();
   await dialog.getByLabel('Start date').fill('2030-11-16');
   await dialog.getByLabel('End date').fill('2030-11-15');
   const saveArea = dialog.getByRole('button', { name: 'Save area' });
@@ -240,21 +240,14 @@ test('validates, reviews and submits a road permit against its existing draft', 
     dialog.getByText('The end date cannot be before the start date.'),
   ).toBeVisible();
   await dialog.getByLabel('End date').fill('2030-11-18');
-  await saveArea.click();
-  await expect(dialog).toBeHidden();
-
-  // The new area still needs its road element and measurements.
-  await next.click();
-  await expect(validation).toContainText('Area 1 · Parkvej is missing');
-  await page.getByRole('button', { name: 'Edit Area 1 · Parkvej' }).click();
   await page.getByRole('combobox', { name: /road element/i }).click();
   await page.getByRole('option', { name: 'Pavement' }).click();
   await page.getByRole('combobox', { name: /road side/i }).click();
   await page.getByRole('option', { name: 'Right' }).click();
   await page.getByLabel(/^length/i).fill('18');
   await page.getByLabel(/^width/i).fill('0,6');
-  await page.getByRole('button', { name: 'Save area' }).click();
-  await expect(page.getByText('Area 1 · Parkvej was saved.')).toBeVisible();
+  await saveArea.click();
+  await expect(dialog).toBeHidden();
   await next.click();
 
   await page.getByRole('combobox', { name: /material type/i }).click();
@@ -492,21 +485,25 @@ test('locates an address and saves a drawn road stretch as an area', async ({
     .click();
 
   const dialog = await drawParkvej(page);
-  await expect(dialog.getByRole('textbox', { name: 'Road' })).toHaveValue(
-    'Parkvej',
-  );
-  await expect(dialog.getByLabel('House number from')).toHaveValue('12');
-  await expect(dialog.getByLabel('House number to')).toHaveValue('20');
+  await expect(
+    dialog.getByRole('textbox', { name: 'Street name' }),
+  ).toHaveValue('Parkvej');
+  await expect(dialog.getByLabel('House no. from')).toHaveValue('12');
+  await expect(dialog.getByLabel('House no. to')).toHaveValue('20');
   await expect(dialog.getByLabel('Postal code')).toHaveValue('5260');
   await expect(dialog.getByLabel('City', { exact: false })).toHaveValue(
     'Odense S',
   );
   await dialog.getByRole('combobox', { name: /road status/i }).click();
   await page.getByRole('option', { name: 'Municipal road' }).click();
-  await dialog.getByRole('combobox', { name: /type of use/i }).click();
-  await page.getByRole('option', { name: 'Construction work' }).click();
   await dialog.getByLabel('Start date').fill('2030-11-16');
   await dialog.getByLabel('End date').fill('2030-11-18');
+  await page.getByRole('combobox', { name: /road element/i }).click();
+  await page.getByRole('option', { name: 'Pavement' }).click();
+  await page.getByRole('combobox', { name: /road side/i }).click();
+  await page.getByRole('option', { name: 'Right' }).click();
+  await page.getByLabel(/^length/i).fill('18');
+  await page.getByLabel(/^width/i).fill('0,6');
   await dialog.getByRole('button', { name: 'Save area' }).click();
 
   await expect(dialog).toBeHidden();

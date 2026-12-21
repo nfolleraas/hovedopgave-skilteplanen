@@ -8,6 +8,7 @@ export type ContactInformation = {
 
 export type UsageDetails = RoadLocation & {
   usage: string;
+  usageDescription?: string;
   startDate: string;
   endDate: string;
   locationDescription: string;

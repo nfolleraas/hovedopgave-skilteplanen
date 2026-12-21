@@ -28,6 +28,7 @@ describe('RoadPermitService', /**
     submit: vi.fn(),
     findAll: vi.fn(),
     findOne: vi.fn(),
+    getSubmissionType: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
   };
@@ -40,6 +41,9 @@ describe('RoadPermitService', /**
      */ async () => {
       vi.resetAllMocks();
       municipalities.exists.mockResolvedValue(true);
+      repository.getSubmissionType.mockResolvedValue(
+        ApplicationType.RoadUsePermit,
+      );
       repository.applicantExists.mockResolvedValue(true);
       repository.caseWorkerExists.mockResolvedValue(true);
       const module = await Test.createTestingModule({
@@ -280,11 +284,38 @@ describe('RoadPermitService', /**
     },
   );
 
+  it('keeps event dates empty for a regular draft with legacy event usage', /**
+   * Verifies that only the draft type can enable event dates.
+   * @returns A promise that resolves after checking the mapped permit
+   */ async () => {
+    await service.submit('permit-1', {
+      ...application,
+      usageDetails: { ...application.usageDetails, usage: 'Arrangement' },
+    });
+    expect(repository.submit).toHaveBeenCalledWith(
+      'permit-1',
+      expect.objectContaining({
+        type: ApplicationType.RoadUsePermit,
+        roadUsePermit: {
+          create: expect.objectContaining({
+            isEvent: false,
+            eventStart: null,
+            eventEnd: null,
+          }),
+        },
+      }),
+      expect.any(Function),
+    );
+  });
+
   it('maps an event permit using the explicitly supplied applicant', /**
    * Checks that an explicit applicant ID becomes the event permit relation.
    * @returns A promise that resolves after checking the applicant mapping
    */ async (): Promise<void> => {
     const uuid = 'fb2e0cd3-a79b-45ed-a6fa-19f82ad03dcf';
+    repository.getSubmissionType.mockResolvedValueOnce(
+      ApplicationType.RoadUsePermitEvent,
+    );
     const eventApplication = {
       ...application,
       applicantId: uuid,
@@ -307,6 +338,92 @@ describe('RoadPermitService', /**
       expect.any(Function),
     );
   });
+
+  it.each([
+    [ApplicationType.RoadUsePermit, Usage.MarketStand],
+    [ApplicationType.RoadUsePermitEvent, Usage.Construction],
+  ])(
+    'rejects mismatched usage for %s',
+    /**
+     * Checks that incompatible usage choices fail before writing.
+     * @param type - The saved draft type
+     * @param usage - A usage from the opposite category
+     * @returns A promise that resolves after verifying rejection
+     */ async (type, usage) => {
+      repository.getSubmissionType.mockResolvedValueOnce(type);
+      await expect(
+        service.submit('permit-1', {
+          ...application,
+          usageDetails: { ...application.usageDetails, usage },
+        }),
+      ).rejects.toThrow('usageDetails.usage');
+      expect(repository.submit).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([undefined, '', '   '])(
+    'rejects Other with a missing or blank description (%s)',
+    /**
+     * Verifies that an incomplete description prevents submission.
+     * @param usageDescription - The missing or blank description
+     * @returns A promise that resolves after verifying rejection
+     */ async (usageDescription) => {
+      await expect(
+        service.submit('permit-1', {
+          ...application,
+          usageDetails: {
+            ...application.usageDetails,
+            usage: Usage.Other,
+            usageDescription,
+          },
+        }),
+      ).rejects.toThrow('usageDetails.usageDescription');
+      expect(repository.submit).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(Object.values(Usage))(
+    'persists the Prisma usage type %s',
+    /**
+     * Verifies that every usage reaches the database unchanged.
+     * @param usage - A supported Prisma value
+     * @returns A promise that resolves after checking the mapped permit
+     */ async (usage) => {
+      const isEvent =
+        usage === Usage.MarketStand ||
+        usage === Usage.OutdoorServing ||
+        usage === Usage.ProductDisplay ||
+        usage === Usage.Other;
+      const type = isEvent
+        ? ApplicationType.RoadUsePermitEvent
+        : ApplicationType.RoadUsePermit;
+      repository.getSubmissionType.mockResolvedValueOnce(type);
+      await service.submit('permit-1', {
+        ...application,
+        usageDetails: {
+          ...application.usageDetails,
+          usage,
+          usageDescription: ' Film shoot ',
+        },
+      });
+      expect(repository.submit).toHaveBeenCalledWith(
+        'permit-1',
+        expect.objectContaining({
+          type,
+          roadUsePermit: {
+            create: expect.objectContaining({
+              usage,
+              isEvent,
+              eventStart: isEvent ? new Date('2026-11-16') : null,
+              eventEnd: isEvent ? new Date('2026-11-18') : null,
+              usageDescription: usage === Usage.Other ? 'Film shoot' : null,
+            }),
+          },
+        }),
+        expect.any(Function),
+      );
+    },
+  );
 
   it.each(Object.values(MaterialType))(
     'accepts the Prisma material type %s',

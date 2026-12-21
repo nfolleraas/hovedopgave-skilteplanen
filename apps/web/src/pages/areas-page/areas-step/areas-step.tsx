@@ -30,6 +30,7 @@ import { DeleteAreaDialog } from './delete-area-dialog.js';
 import { UnsavedChangesDialog } from './unsaved-changes-dialog.js';
 
 interface AreasStepProps {
+  onSaveDates: (startDate: string, endDate: string) => void;
   createArea: (input: AreaCreateInput) => Area;
   updateArea: (uuid: string, input: AreaInput) => Area;
   application: AreaApplication;
@@ -47,6 +48,7 @@ interface AreasStepProps {
  * @returns The rendered section
  */
 export function AreasStep({
+  onSaveDates,
   createArea,
   updateArea,
   application,
@@ -78,10 +80,6 @@ export function AreasStep({
    * @returns The translated title
    */
   const titleFor = (entry: AreaEntry) => areaTitleFor(t, state, entry);
-
-  // Areas start collapsed. A form only opens through "Redigér" or
-  // "Indtast vej manuelt", and it closes again after "Gem område" or
-  // "Annuller".
 
   /**
    * Focuses the next area or the add button when an area disappears.
@@ -125,6 +123,9 @@ export function AreasStep({
             ...input,
             isManual: includeRoad,
           });
+      if (state.draft.startDate && state.draft.endDate) {
+        onSaveDates(state.draft.startDate, state.draft.endDate);
+      }
       dispatch({ type: 'saved', key: active.key, area });
       // The saved area collapses and a new area gets a new key, so focus
       // moves to the area's Edit button, where the user can continue.

@@ -32,7 +32,7 @@ import { PermitTable } from '../PermitTable';
 import {
   getMaterialTypes,
   getTrafficChangeLabels,
-  getUsageTypes,
+  getUsageLabel,
 } from '../permitOptions';
 import { getTrafficMeasureLabels } from '../trafficMeasures';
 import type {
@@ -254,7 +254,6 @@ export function SummaryAndSubmissionPage({
     ? t('permit.summary.submissionSuccess')
     : t('permit.summary.submissionPending');
   const materialTypes = getMaterialTypes(t);
-  const usageTypes = getUsageTypes(t);
   const trafficChanges = getTrafficChangeLabels(t);
   const trafficMeasures = getTrafficMeasureLabels(t);
   const materialError = validationErrors?.materials.join(' ');
@@ -319,8 +318,16 @@ export function SummaryAndSubmissionPage({
           entries={[
             [
               t('permit.usage.label'),
-              usageTypes[usageDetails.usage] ?? usageDetails.usage,
-              validationErrors?.usage.usage,
+              [
+                getUsageLabel(t, usageDetails.usage),
+                (usageDetails.usage === 'Other' ||
+                  usageDetails.usage === 'Andet') &&
+                  usageDetails.usageDescription?.trim(),
+              ]
+                .filter(Boolean)
+                .join(' – '),
+              validationErrors?.usage.usage ??
+                validationErrors?.usage.usageDescription,
             ],
           ]}
           singleColumn

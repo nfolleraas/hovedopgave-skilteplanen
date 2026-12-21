@@ -26,15 +26,17 @@ export type CreateRoadPermitData = Omit<
 /**
  * Converts the submitted form into Prisma create data for the application and permit.
  * @param dto - The submitted road-permit form
+ * @param draftType - The saved application type before submission
  * @returns The application and permit create data
  */
 export function mapCreateRoadPermit(
   dto: CreateRoadPermitDto,
+  draftType: ApplicationType = ApplicationType.RoadUsePermit,
 ): CreateRoadPermitData {
   const { usageDetails } = dto;
   const startDate = new Date(usageDetails.startDate);
   const endDate = new Date(usageDetails.endDate);
-  const isEvent = usageDetails.usage === 'Arrangement';
+  const isEvent = draftType === ApplicationType.RoadUsePermitEvent;
   const selectedTrafficChanges = dto.roadMarking.trafficChanges.flatMap(
     (selection) => trafficChanges[selection],
   );
@@ -66,9 +68,13 @@ export function mapCreateRoadPermit(
         isEvent,
         startDate,
         endDate,
-        eventStart: startDate,
-        eventEnd: endDate,
+        eventStart: isEvent ? startDate : null,
+        eventEnd: isEvent ? endDate : null,
         usage: usageTypes[usageDetails.usage],
+        usageDescription:
+          usageDetails.usage === 'Other' || usageDetails.usage === 'Andet'
+            ? usageDetails.usageDescription?.trim() || null
+            : null,
         materials: {
           create: dto.materials.map((material) => ({
             type: materialTypes[material.type],

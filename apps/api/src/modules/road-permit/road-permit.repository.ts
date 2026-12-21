@@ -27,6 +27,24 @@ export class RoadPermitRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
+   * Reads the saved permit type before validating a submission.
+   * @param id - The draft case number
+   * @returns The application type of the editable draft
+   */
+  async getSubmissionType(id: string): Promise<ApplicationType> {
+    const draft = await this.prisma.application.findFirst({
+      where: { ...editableDraft, caseNumber: id },
+      select: { type: true },
+    });
+    if (!draft) {
+      throw new ConflictException(
+        'The application is no longer an editable draft.',
+      );
+    }
+    return draft.type;
+  }
+
+  /**
    * Checks whether a submitted applicant identifier refers to an existing record.
    * @param uuid - The applicant identifier supplied for submission
    * @returns Whether the applicant exists

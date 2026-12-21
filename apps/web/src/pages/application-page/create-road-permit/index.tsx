@@ -17,6 +17,7 @@ import {
   getRoadPermitDraft,
   getRoadPermitMaterialTypes,
   getRoadPermitTrafficChanges,
+  getRoadPermitUsageTypes,
 } from '../../../api/roadPermit.api';
 import { routes } from '../../../app/router';
 import {
@@ -203,6 +204,17 @@ function RoadPermitForm({
   );
   const { choices: municipalities, retry: retryMunicipalities } =
     usePermitChoices(getMunicipalities);
+  const { choices: usageTypes, retry: retryUsageTypes } = usePermitChoices(
+    useCallback(
+      () =>
+        getRoadPermitUsageTypes(
+          applicationType === 'RoadUsePermitEvent'
+            ? 'roadPermitEvent'
+            : 'roadPermit',
+        ),
+      [applicationType],
+    ),
+  );
   const { choices: materialTypes, retry: retryMaterialTypes } =
     usePermitChoices(getRoadPermitMaterialTypes);
   const { choices: trafficChangeChoices, retry: retryTrafficChanges } =
@@ -443,7 +455,12 @@ function RoadPermitForm({
         <UsageDetailsPage
           areas={areas}
           onChange={setUsageDetails}
+          onRetryUsageTypes={retryUsageTypes}
           showErrors={showErrors}
+          usageDescriptionError={
+            showErrors ? usageErrors.usageDescription : undefined
+          }
+          usageTypes={usageTypes}
           value={usageDetails}
         />
       ),

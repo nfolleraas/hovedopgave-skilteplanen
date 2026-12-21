@@ -122,6 +122,15 @@ const materials = array(
 );
 const usageDetails = {
   usage: string,
+  /**
+   * Checks the optional description supplied for Other.
+   * @param value - The submitted description
+   * @param path - The field path used in validation errors
+   * @returns Nothing when the description is absent or a string
+   */
+  usageDescription(value: unknown, path: string): void {
+    if (value !== undefined) string(value, path);
+  },
   startDate: string,
   endDate: string,
   road: string,
@@ -356,6 +365,13 @@ export function parseRoadPermitSubmission(
     'usageDetails.usage',
     'must be a supported usage',
   );
+  if (usage.usage === 'Other' || usage.usage === 'Andet') {
+    requireValue(
+      usage.usageDescription?.trim(),
+      'usageDetails.usageDescription',
+      'is required for Other',
+    );
+  }
   requireValue(
     isDate(usage.startDate),
     'usageDetails.startDate',

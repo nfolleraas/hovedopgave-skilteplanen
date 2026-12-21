@@ -563,7 +563,8 @@
       "title": "Indtast en titel.",
       "trafficChangeUnavailable": "Det trafikale valg «{{change}}» er ikke længere tilgængeligt. Fjern det fra listen, eller vælg et andet.",
       "trafficMeasureRequired": "Vælg mindst én trafikforanstaltning.",
-      "usage": "Vælg en anvendelse."
+      "usage": "Vælg en anvendelse.",
+      "usageDescription": "Beskriv, hvad vejarealet skal bruges til."
     },
     "map": {
       "enterFullscreen": "Vis kort i fuld skærm",
@@ -760,24 +761,37 @@
     },
     "title": "Opret vejtilladelse",
     "usage": {
+      "asphaltWork": "Asfaltarbejde",
+      "bannerInstallation": "Banneropsætning",
       "choose": "Vælg anvendelse",
       "city": "By",
       "construction": "Byggearbejde",
+      "description": "Beskriv anvendelsen",
       "endDate": "Slutdato",
       "event": "Arrangement",
       "houseNumberFrom": "Husnummer fra",
       "houseNumberTo": "Husnummer til",
       "label": "Anvendelse",
+      "loadError": "Anvendelser kunne ikke hentes.",
+      "loading": "Indlæser anvendelser…",
       "location": "Steddetaljer",
       "locationDescription": "Yderligere beskrivelse",
+      "marketStand": "Stadeplads",
+      "materialSpace": "Materialeoplag",
       "other": "Andet",
+      "outdoorServing": "Udendørsservering",
       "postalCode": "Postnummer",
+      "productDisplay": "Vareudstilling",
+      "renovation": "Renovering",
       "road": "Vej",
       "roadChooseResult": "Vælg en vej for at udfylde postnummer og by.",
       "roadNoResults": "Ingen veje fundet. Du kan indtaste stedet manuelt.",
       "roadSearchError": "Vejsøgningen mislykkedes. Du kan indtaste stedet manuelt.",
       "roadSearching": "Søger efter veje…",
-      "startDate": "Startdato"
+      "signInstallment": "Skiltopsætning",
+      "startDate": "Startdato",
+      "streetFurnitureInstallation": "Opsætning af byrumsinventar",
+      "waterDischarge": "Udledning af vand"
     }
   },
   "profile": {

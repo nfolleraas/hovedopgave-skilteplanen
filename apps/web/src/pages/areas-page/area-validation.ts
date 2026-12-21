@@ -52,6 +52,7 @@ export function canDeleteArea(areaCount: number): boolean {
 
 export type AreaFieldError =
   | 'required'
+  | 'dateOrder'
   | 'positiveNumber'
   | 'postalCode'
   | 'houseNumberOrDescription';
@@ -63,6 +64,7 @@ export type AreaFieldErrors = Partial<Record<AreaFormField, AreaFieldError>>;
  * leaves the field. Missing values are only shown when the user saves.
  */
 export const formatErrors: readonly AreaFieldError[] = [
+  'dateOrder',
   'positiveNumber',
   'postalCode',
 ];
@@ -183,6 +185,8 @@ export function validateArea(
     }
   }
 
+  if (values.city !== undefined && !hasText(values.city))
+    errors.city = 'required';
   if (!values.roadOwnership) errors.roadOwnership = 'required';
 
   const fieldSet = getAreaFieldSet(type);
@@ -212,6 +216,17 @@ export function validateArea(
   checkPositive(errors, 'widthInMeters', values.widthInMeters);
   if (fieldSet.depth) {
     checkPositive(errors, 'depthInMeters', values.depthInMeters);
+  }
+
+  // Saved areas have no dates of their own. The editor supplies permit dates.
+  if (values.startDate !== undefined && !values.startDate) {
+    errors.startDate = 'required';
+  }
+  if (values.endDate !== undefined) {
+    if (!values.endDate) errors.endDate = 'required';
+    else if (values.startDate && values.endDate < values.startDate) {
+      errors.endDate = 'dateOrder';
+    }
   }
 
   return errors;

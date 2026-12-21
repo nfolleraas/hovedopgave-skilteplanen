@@ -117,7 +117,7 @@ export function isDirty(state: AreaEditState): boolean {
     return false;
   }
   const saved = savedValues(active);
-  return (Object.keys(saved) as AreaFormField[]).some(
+  return (Object.keys(state.draft) as AreaFormField[]).some(
     (field) => saved[field] !== state.draft?.[field],
   );
 }

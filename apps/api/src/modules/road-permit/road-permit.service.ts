@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import type { ApplicationType } from '../../generated/prisma/enums.js';
+import { ApplicationType } from '../../generated/prisma/enums.js';
 import { ActorsService } from '../actors/actors.service.js';
 import { AreasService } from '../areas/areas.service.js';
 import { DocumentsService } from '../documents/documents.service.js';
@@ -16,6 +16,7 @@ import {
   parseRoadPermitDraft,
   parseRoadPermitSubmission,
 } from './road-permit.validation.js';
+import { usagesForPermit, usageTypes } from './road-permit-options.js';
 
 @Injectable()
 export class RoadPermitService {
@@ -52,7 +53,19 @@ export class RoadPermitService {
    */
   async submit(id: string, input: unknown) {
     const dto = parseRoadPermitSubmission(input);
-    const data = mapCreateRoadPermit(dto);
+    const draftType = await this.roadPermitRepository.getSubmissionType(id);
+    const category =
+      draftType === ApplicationType.RoadUsePermitEvent
+        ? 'roadPermitEvent'
+        : 'roadPermit';
+    if (
+      !usagesForPermit(category).includes(usageTypes[dto.usageDetails.usage])
+    ) {
+      throw new BadRequestException(
+        'usageDetails.usage is unavailable for this permit type.',
+      );
+    }
+    const data = mapCreateRoadPermit(dto, draftType);
     if (!(await this.municipalities.exists(dto.municipalityName))) {
       throw new BadRequestException({
         statusCode: HttpStatus.BAD_REQUEST,

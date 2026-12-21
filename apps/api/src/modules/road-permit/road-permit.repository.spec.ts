@@ -23,8 +23,8 @@ const permitData = {
   isEvent: false,
   startDate: new Date('2026-11-16'),
   endDate: new Date('2026-11-18'),
-  eventStart: new Date('2026-11-16'),
-  eventEnd: new Date('2026-11-18'),
+  eventStart: null,
+  eventEnd: null,
   usage: Usage.Construction,
 } satisfies CreateRoadPermitData['roadUsePermit']['create'];
 

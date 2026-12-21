@@ -5,8 +5,8 @@ model RoadUsePermit {
   isEvent          Boolean
   startDate        DateTime
   endDate          DateTime
-  eventStart       DateTime
-  eventEnd         DateTime
+  eventStart       DateTime?
+  eventEnd         DateTime?
   usage            Usage
   usageDescription String?
   materials        Material[]

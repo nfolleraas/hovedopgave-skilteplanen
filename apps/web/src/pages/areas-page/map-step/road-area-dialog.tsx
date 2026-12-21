@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { RoadOwnership } from '../../../constants/domain-enums.js';
 import { focusById } from '../../../utils/focus-by-id.js';
 import type { UsageDetails } from '../../application-page/create-road-permit/formTypes';
-import { getUsageTypes } from '../../application-page/create-road-permit/permitOptions';
+import { getUsageLabel } from '../../application-page/create-road-permit/permitOptions';
 import { validateUsageDetails } from '../../application-page/create-road-permit/validation';
 import { areaFieldLabelKeys, roadOwnershipLabelKeys } from '../area-labels.js';
 
@@ -42,6 +42,7 @@ const fieldOrder: RoadAreaField[] = [
 interface RoadAreaDialogProps {
   /** Keeps the dialog inside the map while the map is in fullscreen. */
   container?: () => HTMLElement | null;
+  usageTypes: string[];
   initialValues: RoadAreaValues;
   onClose: () => void;
   /** Saves the road as an area. Resolves with an error message on failure. */
@@ -57,6 +58,7 @@ interface RoadAreaDialogProps {
 export function RoadAreaDialog({
   container,
   initialValues,
+  usageTypes,
   onClose,
   onSave,
 }: RoadAreaDialogProps) {
@@ -69,7 +71,6 @@ export function RoadAreaDialog({
    * @returns The unique ID
    */
   const fieldId = (field: RoadAreaField) => `${idPrefix}-${field}`;
-  const usageTypes = getUsageTypes(t);
   const [values, setValues] = useState(initialValues);
   const [submitted, setSubmitted] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -255,9 +256,9 @@ export function RoadAreaDialog({
               <MenuItem disabled value="">
                 {t('permit.usage.choose')}
               </MenuItem>
-              {Object.entries(usageTypes).map(([usage, label]) => (
+              {usageTypes.map((usage) => (
                 <MenuItem key={usage} value={usage}>
-                  {label}
+                  {getUsageLabel(t, usage)}
                 </MenuItem>
               ))}
             </TextField>

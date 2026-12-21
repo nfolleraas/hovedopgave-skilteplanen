@@ -30,6 +30,20 @@ const complete: AreaFormValues = {
 
 const searched = { includeRoad: false };
 
+test('permit dates are required in the editor and can be the same day', () => {
+  const type = ApplicationType.RoadUsePermit;
+  const values = { ...complete, startDate: '', endDate: '' };
+  expect(validateArea(type, values, searched)).toMatchObject({
+    startDate: 'required',
+    endDate: 'required',
+  });
+  values.startDate = '2026-04-02';
+  values.endDate = '2026-04-01';
+  expect(validateArea(type, values, searched).endDate).toBe('dateOrder');
+  values.endDate = values.startDate;
+  expect(validateArea(type, values, searched)).toEqual({});
+});
+
 describe('house numbers or alternative description (UC-034 F1)', () => {
   test('house numbers or a description is enough', () => {
     expect(

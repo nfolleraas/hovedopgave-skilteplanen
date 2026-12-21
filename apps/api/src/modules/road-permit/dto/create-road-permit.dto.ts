@@ -18,6 +18,7 @@ export class CreateRoadPermitDto {
   }[];
   usageDetails: {
     usage: string;
+    usageDescription?: string;
     startDate: string;
     endDate: string;
     road: string;

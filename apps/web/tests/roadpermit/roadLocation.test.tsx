@@ -14,7 +14,7 @@ const values: RoadAreaValues = {
   postalCode: '5000',
   city: 'Odense C',
   roadOwnership: 'Municipality',
-  usage: 'Byggearbejde',
+  usage: 'Construction',
   startDate: '2026-11-16',
   endDate: '2026-11-18',
   locationDescription: '',
@@ -30,6 +30,7 @@ async function openDialog(initialValues = values) {
       initialValues={initialValues}
       onClose={onClose}
       onSave={onSave}
+      usageTypes={['Construction']}
     />,
   );
   const dialog = within(
@@ -117,6 +118,7 @@ describe('Road area dialog', () => {
         initialValues={values}
         onClose={vi.fn()}
         onSave={vi.fn(async () => null)}
+        usageTypes={['Construction']}
       />,
     );
 

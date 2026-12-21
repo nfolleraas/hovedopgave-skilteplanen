@@ -43,6 +43,7 @@ export const areaSourceLabelKeys: Record<AreaSource, string> = {
 
 export const areaFieldLabelKeys: Record<AreaFormField, string> = {
   roadName: 'areas.fields.roadName',
+  city: 'permit.usage.city',
   roadOwnership: 'areas.fields.roadOwnership',
   postalCode: 'areas.fields.postalCode',
   houseNumberFrom: 'areas.fields.houseNumberFrom',
@@ -55,4 +56,6 @@ export const areaFieldLabelKeys: Record<AreaFormField, string> = {
   lengthInMeters: 'areas.fields.lengthInMeters',
   widthInMeters: 'areas.fields.widthInMeters',
   depthInMeters: 'areas.fields.depthInMeters',
+  startDate: 'permit.usage.startDate',
+  endDate: 'permit.usage.endDate',
 };

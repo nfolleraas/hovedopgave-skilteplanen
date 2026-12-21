@@ -61,6 +61,8 @@ function digitsOnly(value: string): string {
 
 interface AreaFormProps {
   idPrefix: string;
+  menuContainer?: () => HTMLElement | null;
+  houseNumberErrors?: { houseNumberFrom?: string; houseNumberTo?: string };
   values: AreaFormValues;
   /** All current errors in the form. */
   errors: AreaFieldErrors;
@@ -77,13 +79,15 @@ interface AreaFormProps {
 }
 
 /**
- * Form with the location and size of an area. Format errors are shown when
+ * Form with the location, size and permit dates of an area. Format errors are shown when
  * a field is left; missing values only after the user tries to save.
  * @param props - The form values, errors, used fields and change handler
  * @returns The rendered form
  */
 export function AreaForm({
   idPrefix,
+  menuContainer,
+  houseNumberErrors,
   values,
   errors,
   showAllErrors,
@@ -118,13 +122,30 @@ export function AreaForm({
   }
 
   /**
+   * Returns permit-specific house number feedback after submission.
+   * @param field - The field being rendered
+   * @returns The translated error when present
+   */
+  function permitError(field: AreaFormField) {
+    if (
+      showAllErrors &&
+      (field === 'houseNumberFrom' || field === 'houseNumberTo')
+    ) {
+      return houseNumberErrors?.[field];
+    }
+  }
+
+  /**
    * Builds the text below a field: its error and, for long text fields, a
    * character count.
    * @param field - The form field
    * @returns The helper text, or undefined when there is none
    */
   function helperText(field: AreaFormField): ReactNode {
+    const message = permitError(field);
+    if (message) return message;
     const error = visibleError(field);
+    if (error === 'dateOrder') return t('permit.errors.dateOrder');
     const errorText = error ? t(`areas.errors.${error}`) : undefined;
     if (!countedFields.has(field)) return errorText;
 
@@ -136,7 +157,7 @@ export function AreaForm({
       >
         <span>{errorText}</span>
         <Box component="span" sx={{ flexShrink: 0 }}>
-          {t('areas.characterCount', { length: values[field].length, max })}
+          {t('areas.characterCount', { length: values[field]?.length, max })}
         </Box>
       </Box>
     );
@@ -174,12 +195,16 @@ export function AreaForm({
         setTouched((current) =>
           current.has(field) ? current : new Set(current).add(field),
         ),
-      error: Boolean(visibleError(field)),
+      error: Boolean(visibleError(field) || permitError(field)),
       helperText: helperText(field),
       required,
       disabled,
       fullWidth: true,
-      slotProps: { ...labelAboveSlots, htmlInput: { maxLength, ...htmlInput } },
+      slotProps: {
+        ...labelAboveSlots,
+        select: { MenuProps: { container: menuContainer } },
+        htmlInput: { maxLength, ...htmlInput },
+      },
     };
   }
 
@@ -212,7 +237,8 @@ export function AreaForm({
    * @returns The props to spread on a TextField
    */
   function withHint(field: AreaFormField) {
-    const hasHelperText = visibleError(field) || countedFields.has(field);
+    const hasHelperText =
+      visibleError(field) || permitError(field) || countedFields.has(field);
     const describedBy = hasHelperText
       ? `${idPrefix}-${field}-helper-text ${hintId}`
       : hintId;
@@ -221,13 +247,9 @@ export function AreaForm({
 
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
-      {/* The road status can be corrected on every area, because the
-          applicant chose it and the database does not remember whether a
-          road was entered manually. */}
-      <Row columns={3}>
-        {roadEditable && <TextField {...fieldProps('roadName', true)} />}
-        {roadEditable && (
-          // Not type="number": it drops leading zeros and allows `e`.
+      {roadEditable && (
+        <Row columns={3}>
+          <TextField {...fieldProps('roadName', true)} />
           <TextField
             {...fieldProps('postalCode', true, {
               inputMode: 'numeric',
@@ -235,11 +257,11 @@ export function AreaForm({
               pattern: '[0-9]*',
             })}
           />
-        )}
-        <TextField {...fieldProps('roadOwnership', true)} select>
-          {options(RoadOwnership, roadOwnershipLabelKeys)}
-        </TextField>
-      </Row>
+          {values.city !== undefined && (
+            <TextField {...fieldProps('city', true)} />
+          )}
+        </Row>
+      )}
 
       {/* Top-aligned, so a taller description box does not move the other
           fields or the "eller" text. The description gets the same width as
@@ -301,6 +323,19 @@ export function AreaForm({
       </Box>
 
       <Row>
+        <TextField {...fieldProps('startDate', true)} type="date" />
+        <TextField
+          {...fieldProps('endDate', true, {
+            min: values.startDate || undefined,
+          })}
+          type="date"
+        />
+      </Row>
+
+      <Row>
+        <TextField {...fieldProps('roadOwnership', true)} select>
+          {options(RoadOwnership, roadOwnershipLabelKeys)}
+        </TextField>
         <TextField {...fieldProps('roadSection', true)} select>
           {options(RoadSection, roadSectionLabelKeys)}
         </TextField>

@@ -50,6 +50,11 @@ export type AreaCreateInput = AreaInput & Partial<Pick<Area, 'isManual'>>;
 
 /** Form values are kept as text so the user's input is never reformatted. */
 export interface AreaFormValues {
+  /** City is collected for the permit when creating an area. */
+  city?: string;
+  /** Only edited dates override the shared permit dates in an area draft. */
+  startDate?: string;
+  endDate?: string;
   roadName: string;
   roadOwnership: RoadOwnership | '';
   postalCode: string;

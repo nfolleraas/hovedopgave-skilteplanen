@@ -22,6 +22,7 @@ import {
   getRoadPermitDraft,
   getRoadPermitMaterialTypes,
   getRoadPermitTrafficChanges,
+  getRoadPermitUsageTypes,
   listApplicationDrafts,
   saveRoadPermitDraft,
   submitRoadPermitApplication,
@@ -39,6 +40,7 @@ vi.mock('../../src/api/roadPermit.api', () => ({
   getRoadPermitDraft: vi.fn(),
   getRoadPermitMaterialTypes: vi.fn(),
   getRoadPermitTrafficChanges: vi.fn(),
+  getRoadPermitUsageTypes: vi.fn(),
   listApplicationDrafts: vi.fn(),
   saveRoadPermitDraft: vi.fn(),
   submitRoadPermitApplication: vi.fn(),
@@ -271,6 +273,10 @@ async function advanceToUsage(user: UserEvent) {
  */
 async function fillRequiredDetails(user: UserEvent) {
   await advanceToUsage(user);
+  await user.click(screen.getByRole('combobox', { name: /type of use/i }));
+  expect(screen.getByRole('option', { name: 'Water discharge' })).toBeTruthy();
+  expect(screen.queryByRole('option', { name: 'Event' })).toBeNull();
+  await user.click(screen.getByRole('option', { name: 'Construction work' }));
 
   await user.type(
     await screen.findByRole('combobox', { name: 'Search road' }),
@@ -280,28 +286,22 @@ async function fillRequiredDetails(user: UserEvent) {
   const dialog = within(
     screen.getByRole('dialog', { name: 'Add road as an area' }),
   );
-  await user.type(dialog.getByLabelText(/house number from/i), '5');
-  await user.type(dialog.getByLabelText(/house number to/i), '31');
   await user.click(dialog.getByRole('combobox', { name: /road status/i }));
   await user.click(screen.getByRole('option', { name: 'Municipal road' }));
-  await user.click(dialog.getByRole('combobox', { name: /type of use/i }));
-  await user.click(screen.getByRole('option', { name: 'Construction work' }));
   fireEvent.change(dialog.getByLabelText(/start date/i), {
     target: { value: '2026-11-16' },
   });
   fireEvent.change(dialog.getByLabelText(/end date/i), {
     target: { value: '2026-11-18' },
   });
-  await user.click(dialog.getByRole('button', { name: 'Save area' }));
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  await user.click(button('Edit Area 1 · Adamsgade'));
   await user.click(screen.getByRole('combobox', { name: /road element/i }));
   await user.click(screen.getByRole('option', { name: 'Pavement' }));
   await user.click(screen.getByRole('combobox', { name: /road side/i }));
   await user.click(screen.getByRole('option', { name: 'Right' }));
   await user.type(screen.getByLabelText(/^length/i), '18');
   await user.type(screen.getByLabelText(/^width/i), '0,6');
-  await user.click(button('Save area'));
+  await user.click(dialog.getByRole('button', { name: 'Save area' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(createAreaRequest).not.toHaveBeenCalled();
   expect(loadAreas).not.toHaveBeenCalled();
   await next(user);
@@ -342,6 +342,11 @@ describe('Road permit application', () => {
     vi.mocked(getActors)
       .mockReset()
       .mockResolvedValue([{ ...testActor, contactPersons: [] }]);
+    vi.mocked(getRoadPermitUsageTypes).mockResolvedValue([
+      'Construction',
+      'WaterDischarge',
+      'Other',
+    ]);
     loadMaterialTypes
       .mockReset()
       .mockResolvedValue([
@@ -419,8 +424,36 @@ describe('Road permit application', () => {
     expect(screen.getByRole('heading', { name: 'Actor' })).toBeTruthy();
   });
 
+  it('requires a nonblank usage description only for Other', async () => {
+    const user = userEvent.setup();
+    await renderPermitFlow();
+    await advanceToUsage(user);
+    const select = screen.getByRole('combobox', { name: /type of use/i });
+    expect(screen.queryByLabelText(/Describe the use/)).toBeNull();
+    await user.click(select);
+    await user.click(screen.getByRole('option', { name: 'Other' }));
+    const description =
+      screen.getByLabelText<HTMLInputElement>(/Describe the use/);
+    expect(description.required).toBe(true);
+    await user.type(description, '   ');
+    await next(user);
+    expect(description.getAttribute('aria-invalid')).toBe('true');
+    expect(
+      within(screen.getByRole('alert')).getByText(
+        'Describe how the road area will be used.',
+      ),
+    ).toBeTruthy();
+    await user.clear(description);
+    await user.type(description, 'Film shoot');
+    expect(description.getAttribute('aria-invalid')).toBe('false');
+    expect(description.value).toBe('Film shoot');
+    await user.click(select);
+    await user.click(screen.getByRole('option', { name: 'Construction work' }));
+    expect(screen.queryByLabelText(/Describe the use/)).toBeNull();
+  });
+
   it.each(['RoadUsePermit', 'RoadUsePermitEvent'] as const)(
-    'uses the saved %s application type for the available actor roles',
+    'uses the saved %s application type for usage choices and actor roles',
     async (applicationType) => {
       loadDraft.mockResolvedValueOnce({
         status: 'loaded',
@@ -429,6 +462,11 @@ describe('Road permit application', () => {
       });
       const user = userEvent.setup();
       await renderPermitFlow();
+      expect(getRoadPermitUsageTypes).toHaveBeenLastCalledWith(
+        applicationType === 'RoadUsePermitEvent'
+          ? 'roadPermitEvent'
+          : 'roadPermit',
+      );
       await user.click(button('Actor'));
       await user.click(button('Create actor'));
       await user.click(screen.getByRole('combobox', { name: /role/i }));
@@ -1366,6 +1404,7 @@ describe('Road permit application', () => {
           trafficChanges: ['NoStoppingAndParking'],
         }),
         usageDetails: expect.objectContaining({
+          usage: 'Construction',
           road: 'Adamsgade',
           houseNumberFrom: '5',
           houseNumberTo: '31',
