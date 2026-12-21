@@ -24,10 +24,9 @@ export type CreateRoadPermitData = Omit<
 };
 
 /**
- * Maps the submitted form to application, traffic calming, and permit data.
- * The areas are saved on the draft through the areas API.
- * @param dto - The submitted road permit form
- * @returns The application data and the nested road use permit
+ * Converts the submitted form into Prisma create data for the application and permit.
+ * @param dto - The submitted road-permit form
+ * @returns The application and permit create data
  */
 export function mapCreateRoadPermit(
   dto: CreateRoadPermitDto,
@@ -41,6 +40,9 @@ export function mapCreateRoadPermit(
   );
 
   return {
+    ...(dto.caseWorkerId
+      ? { caseWorker: { connect: { employeeNumber: dto.caseWorkerId } } }
+      : {}),
     title: dto.title,
     applicantReference: '', // TODO: Supply the applicant reference.
     type: isEvent
@@ -48,9 +50,9 @@ export function mapCreateRoadPermit(
       : ApplicationType.RoadUsePermit,
     trafficChanges: [...new Set(selectedTrafficChanges)],
     accessWays: dto.roadMarking.accessWays.trim() || null,
-    // The areas are already saved on the draft through the areas API.
-    // Contact persons belong to an actor and are saved through
-    // /api/contact-persons, so contactInformation is not stored here.
+    ...(dto.applicantId
+      ? { applicant: { connect: { uuid: dto.applicantId } } }
+      : {}),
     trafficCalmingMeasures: {
       create: dto.roadMarking.trafficPrecautions.map((measure) => ({
         type: measure.type as TrafficCalmingMeasureType,

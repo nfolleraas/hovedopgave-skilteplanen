@@ -221,6 +221,34 @@ test('a saved area becomes form text with Danish decimal commas (UC-036)', () =>
   });
 });
 
+test.each([
+  '{"uuid":"local","isManual":true}',
+  '{"uuid":"local","isManual":true,"roadName":null,"postalCode":null,"lengthInMeters":null}',
+])(
+  'restores incomplete area draft %s as editable empty fields',
+  /**
+   * Checks that incomplete saved fields remain editable and fail validation safely.
+   * @param snapshot - The incomplete area JSON accepted by the draft API
+   * @returns Nothing after checking restored values and validation errors
+   */
+  (snapshot): void => {
+    const saved: Partial<Area> = JSON.parse(snapshot);
+    const values = toAreaFormValues(saved);
+
+    expect(values).toEqual(emptyAreaFormValues);
+    expect(
+      validateArea(ApplicationType.RoadUsePermit, values, {
+        includeRoad: true,
+      }),
+    ).toMatchObject({
+      roadName: 'required',
+      postalCode: 'required',
+      lengthInMeters: 'required',
+      widthInMeters: 'required',
+    });
+  },
+);
+
 describe('request body', () => {
   test('a searched road sends the road status and the details', () => {
     expect(

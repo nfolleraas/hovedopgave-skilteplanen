@@ -1,18 +1,32 @@
 import { act, fireEvent, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { renderWithTranslations } from '../renderWithTranslations';
+
+let DataforsyningenMap: typeof import('../../src/components/ui/map/DataforsyningenMap').DataforsyningenMap;
+
+beforeAll(
+  /**
+   * Loads the map with a missing token before starting the timer assertions.
+   * @returns A promise that resolves after importing the map component
+   */ async (): Promise<void> => {
+    vi.stubEnv('VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN', '');
+    ({ DataforsyningenMap } = await import(
+      '../../src/components/ui/map/DataforsyningenMap'
+    ));
+  },
+);
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllEnvs();
 });
 
-it('resumes the countdown with the time remaining before hover', async () => {
+it('resumes the countdown with the time remaining before hover', /**
+ * Verifies hovering pauses the countdown without resetting its remaining time.
+ * @returns A promise that resolves after checking dismissal
+ */ async (): Promise<void> => {
   vi.stubEnv('VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN', '');
   vi.useFakeTimers();
-  const { DataforsyningenMap } = await import(
-    '../../src/components/ui/map/DataforsyningenMap'
-  );
 
   await renderWithTranslations(
     <DataforsyningenMap onRoadLocationConfirm={vi.fn()} />,
@@ -32,12 +46,12 @@ it('resumes the countdown with the time remaining before hover', async () => {
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-it('dismisses the map error toast after five seconds', async () => {
+it('dismisses the map error toast after five seconds', /**
+ * Verifies the toast remains visible until its dismissal deadline.
+ * @returns A promise that resolves after checking the deadline
+ */ async (): Promise<void> => {
   vi.stubEnv('VITE_DATAFORSYNINGEN_PUBLISHABLE_TOKEN', '');
   vi.useFakeTimers();
-  const { DataforsyningenMap } = await import(
-    '../../src/components/ui/map/DataforsyningenMap'
-  );
 
   await renderWithTranslations(
     <DataforsyningenMap onRoadLocationConfirm={vi.fn()} />,

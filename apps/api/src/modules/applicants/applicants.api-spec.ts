@@ -13,23 +13,33 @@ describe('Applicants API', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
 
-  beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-      .overrideProvider(R2Service)
-      .useValue({})
-      .compile();
+  beforeAll(
+    /**
+     * Starts the API with storage isolated from external services.
+     * @returns A promise that resolves when the test application is ready
+     */ async (): Promise<void> => {
+      const moduleFixture: TestingModule = await Test.createTestingModule({
+        imports: [AppModule],
+      })
+        .overrideProvider(R2Service)
+        .useValue({ upload: vi.fn(), delete: vi.fn() })
+        .compile();
 
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(createApiValidationPipe());
-    await app.init();
-    prisma = app.get(PrismaService);
-  });
+      app = moduleFixture.createNestApplication();
+      app.useGlobalPipes(createApiValidationPipe());
+      await app.init();
+      prisma = app.get(PrismaService);
+    },
+  );
 
-  afterAll(async () => {
-    await app.close();
-  });
+  afterAll(
+    /**
+     * Closes the application if setup completed successfully.
+     * @returns A promise that resolves after application cleanup
+     */ async (): Promise<void> => {
+      await app?.close();
+    },
+  );
 
   /**
    * Verifies status history, read persistence and applicant isolation.

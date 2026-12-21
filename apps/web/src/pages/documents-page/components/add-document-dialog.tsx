@@ -16,20 +16,24 @@ import DocumentDropZone from './document-drop-zone.js';
 
 type AddDocumentDialogProps = {
   applicationId: string;
+  draftMode?: boolean;
   onClose: () => void;
   onDocumentsUploaded: (documents: Document[]) => void;
+  onUploadStateChange?: (uploading: boolean) => void;
   open: boolean;
 };
 
 /**
  * Lets users upload supporting documents.
- * @param props - The dialog state and document callbacks
+ * @param props - The dialog state, upload mode, and document callbacks
  * @returns The document upload dialog
  */
 export default function AddDocumentDialog({
   applicationId,
+  draftMode,
   onClose,
   onDocumentsUploaded,
+  onUploadStateChange,
   open,
 }: AddDocumentDialogProps): JSX.Element {
   const { t } = useTranslation();
@@ -60,7 +64,9 @@ export default function AddDocumentDialog({
         <DocumentDropZone
           applicationId={applicationId}
           documentType="Other"
+          draftMode={draftMode}
           onDocumentsUploaded={onDocumentsUploaded}
+          onUploadStateChange={onUploadStateChange}
         />
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>

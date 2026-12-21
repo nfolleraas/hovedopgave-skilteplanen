@@ -9,6 +9,7 @@ import type {
   ApplicationType,
   Availability,
 } from '../../generated/prisma/enums.js';
+import { ActorRole } from '../../generated/prisma/enums.js';
 import {
   type ContactPersonApplication,
   ContactPersonsRepository,
@@ -168,7 +169,12 @@ export class ContactPersonsService {
     }
   }
 
-  /** UC-031 starts from an actor on the application (UC-040 step 7). */
+  /**
+   * Requires a non-private actor belonging to the contact's application.
+   * @param actorId - The actor receiving the contact
+   * @param caseNumber - The application owning the contact
+   * @returns A promise that resolves when the actor can receive contacts
+   */
   private async assertActorOnApplication(
     actorId: string,
     caseNumber: string,
@@ -182,6 +188,11 @@ export class ContactPersonsService {
         code: 'ACTOR_NOT_FOUND',
         message: `Actor ${actorId} is not on application ${caseNumber}.`,
       });
+    }
+    if (actor.role === ActorRole.Private) {
+      throw new BadRequestException(
+        'Private actors cannot have a contact person.',
+      );
     }
   }
 

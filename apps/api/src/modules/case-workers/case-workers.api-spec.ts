@@ -82,6 +82,8 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       .useValue({})
       .overrideProvider(PrismaService)
       .useValue(prisma)
+      .overrideProvider(R2Service)
+      .useValue({ upload: vi.fn(), delete: vi.fn() })
       .compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api');
