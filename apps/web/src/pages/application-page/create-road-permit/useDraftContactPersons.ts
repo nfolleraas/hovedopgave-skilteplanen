@@ -91,10 +91,20 @@ export function useDraftContactPersons(
           ? {
               ...item,
               contactPersons: item.contactPersons.some(
+                /**
+                 * Checks whether this contact person is being edited.
+                 * @param existing - A contact person already on the actor
+                 * @returns Whether it has the edited contact's ID
+                 */
                 (existing) => existing.uuid === uuid,
               )
-                ? item.contactPersons.map((existing) =>
-                    existing.uuid === uuid ? contact : existing,
+                ? item.contactPersons.map(
+                    /**
+                     * Replaces the edited contact person and keeps the others.
+                     * @param existing - A contact person already on the actor
+                     * @returns The saved contact or the unchanged contact
+                     */
+                    (existing) => (existing.uuid === uuid ? contact : existing),
                   )
                 : [...item.contactPersons, contact],
             }

@@ -61,8 +61,14 @@ export class ActorMapper {
       ...(dto.contactPersons?.length
         ? {
             contactPersons: {
-              create: dto.contactPersons.map((contact) =>
-                this.toContactCreateInput(contact, dto.applicationCaseNumber),
+              create: dto.contactPersons.map(
+                /**
+                 * Maps a contact person to a create input for the application.
+                 * @param contact - The contact person to create
+                 * @returns The contact person create input
+                 */
+                (contact) =>
+                  this.toContactCreateInput(contact, dto.applicationCaseNumber),
               ),
             },
           }

@@ -19,10 +19,17 @@ function hasTextFields(value: unknown, fields: string[]): boolean {
     value !== null &&
     typeof value === 'object' &&
     !Array.isArray(value) &&
-    fields.every((key) => {
-      const field = (value as Record<string, unknown>)[key];
-      return field === undefined || typeof field === 'string';
-    })
+    fields.every(
+      /**
+       * Checks that one known field is absent or text.
+       * @param key - The field name to check
+       * @returns Whether the field is absent or a string
+       */
+      (key) => {
+        const field = (value as Record<string, unknown>)[key];
+        return field === undefined || typeof field === 'string';
+      },
+    )
   );
 }
 
@@ -79,11 +86,18 @@ export function validateActorDrafts(
         actor.address,
         ['street', 'houseNumber', 'postalCode', 'city'],
       ],
-      ...(actor.contactPersons ?? []).map((contact: unknown) => [
-        'contactPersons',
-        contact,
-        ['name', 'email', 'phoneNumber', 'availability'],
-      ]),
+      ...(actor.contactPersons ?? []).map(
+        /**
+         * Pairs a contact person with the text fields it may contain.
+         * @param contact - The unvalidated contact person
+         * @returns The field name, contact value and allowed text fields
+         */
+        (contact: unknown) => [
+          'contactPersons',
+          contact,
+          ['name', 'email', 'phoneNumber', 'availability'],
+        ],
+      ),
     ] as [string, unknown, string[]][]) {
       if (nested !== undefined && !hasTextFields(nested, fields))
         throw new BadRequestException(
@@ -101,6 +115,11 @@ export function validateActorDrafts(
         forbidNonWhitelisted: true,
       }).length ||
       dto.contactPersons?.some(
+        /**
+         * Checks a complete contact person against road permit rules.
+         * @param contact - The contact person to check
+         * @returns Whether the contact person has invalid fields
+         */
         (contact) =>
           findInvalidContactPersonFields(ApplicationType.RoadUsePermit, contact)
             .length,
