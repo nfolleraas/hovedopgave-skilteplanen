@@ -16,6 +16,14 @@ import { RoadPermitRepository } from '../src/modules/road-permit/road-permit.rep
 import { addContactPerson } from './fixtures/contact-person.js';
 import { roadPermitSubmission } from './fixtures/road-permit.js';
 
+/**
+ * Leaves preseeded related records untouched in these repository tests.
+ * @returns A resolved promise because no additional related writes are needed
+ */
+function skipRelatedWrites(): Promise<void> {
+  return Promise.resolve();
+}
+
 describe('Road permit transactions (PostgreSQL)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -39,7 +47,10 @@ describe('Road permit transactions (PostgreSQL)', () => {
     await app?.close();
   });
 
-  it('rolls back the application update when the linked permit write fails', async () => {
+  it('rolls back the application update when the linked permit write fails', /**
+   * Verifies that a failed permit write leaves the original draft editable.
+   * @returns A promise that resolves after verifying the rollback
+   */ async () => {
     const { caseNumber } = await permits.create();
     const original = { title: 'Draft before submission' };
     await permits.update(caseNumber, original);
@@ -47,9 +58,9 @@ describe('Road permit transactions (PostgreSQL)', () => {
     const data = mapCreateRoadPermit(roadPermitSubmission);
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
 
-    await expect(permits.submit(caseNumber, data)).rejects.toThrow(
-      'Invalid Date',
-    );
+    await expect(
+      permits.submit(caseNumber, data, skipRelatedWrites),
+    ).rejects.toThrow('Invalid Date');
     await expect(
       prisma.application.findUniqueOrThrow({
         where: { caseNumber },
@@ -77,7 +88,10 @@ describe('Road permit transactions (PostgreSQL)', () => {
       .expect(200);
   });
 
-  it('preserves documents linked to a draft when it is submitted', async () => {
+  it('preserves documents linked to a draft when it is submitted', /**
+   * Verifies that submission keeps the document already linked to the draft.
+   * @returns A promise that resolves after verifying the submitted application
+   */ async () => {
     const { caseNumber } = await permits.create();
     await addContactPerson(prisma, caseNumber);
     const document = await prisma.document.create({
@@ -90,7 +104,11 @@ describe('Road permit transactions (PostgreSQL)', () => {
       },
     });
 
-    await permits.submit(caseNumber, mapCreateRoadPermit(roadPermitSubmission));
+    await permits.submit(
+      caseNumber,
+      mapCreateRoadPermit(roadPermitSubmission),
+      skipRelatedWrites,
+    );
 
     await expect(
       prisma.document.findUniqueOrThrow({ where: { uuid: document.uuid } }),
@@ -102,7 +120,10 @@ describe('Road permit transactions (PostgreSQL)', () => {
       }),
     ).resolves.toEqual({ status: Status.InProgress });
   });
-  it('links two submitted permits to the same test applicant', async () => {
+  it('links two submitted permits to the same test applicant', /**
+   * Verifies that two concurrent submissions can link to one applicant.
+   * @returns A promise that resolves after verifying both applicant links
+   */ async () => {
     const { uuid } = await prisma.applicant.create({
       data: {
         type: ApplicantType.Private,
@@ -121,7 +142,13 @@ describe('Road permit transactions (PostgreSQL)', () => {
     const data = mapCreateRoadPermit(roadPermitSubmission);
     data.applicant = { connect: { uuid, isActive: true } };
     await Promise.all(
-      caseNumbers.map((caseNumber) => permits.submit(caseNumber, data)),
+      caseNumbers.map(
+        /**
+         * Submits a draft for the shared applicant.
+         * @param caseNumber - The draft's case number
+         * @returns A promise with the submitted application summary
+         */ (caseNumber) => permits.submit(caseNumber, data, skipRelatedWrites),
+      ),
     );
 
     const applications = await prisma.application.findMany({
