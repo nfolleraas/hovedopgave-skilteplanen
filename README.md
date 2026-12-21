@@ -134,16 +134,19 @@ bun run --filter web dev
 bun run --filter api dev
 ```
 
-For at afprøve profilredigering og ansøgningsoversigten lokalt, opret først
-standardtestansøgeren med `bun run --cwd apps/api db:seed`, og start derefter
+For at afprøve profilredigering og ansøgningsoversigten lokalt, kør først
+`bun run --cwd apps/api db:seed`, og start derefter
 udviklingsserverne fra roden med `bun run dev`. Uden et angivet ansøger-ID
 bruges den seedede **Testansøger** automatisk i udviklingsmiljøet.
 
-Vil du bruge en anden testansøger, find dens `uuid` i tabellen `Applicant`
-via pgweb, og angiv ID'et ved opstart:
+Seed-kommandoen opretter 20 vejbrugsansøgninger for **Testansøger** (fire i
+hver status) og 10 for **Testansøger 2** (to i hver status). Alle 30 har
+forskellige oprettelsesdatoer. Ansøgningerne tilhører Demokommune; indsendte
+ansøgninger er knyttet til demo-sagsbehandleren **DEMO001**. For at bruge
+**Testansøger 2**:
 
 ```sh
-NODE_ENV=development DEV_PROFILE_APPLICANT_ID=DIT_TEST_UUID bun run dev
+NODE_ENV=development DEV_PROFILE_APPLICANT_ID=bca7108d-d4dd-4fef-a9c9-a90eb60abc83 bun run dev
 ```
 
 Åbn **Profil** i brugermenuen. Alle, der kan tilgå denne udviklingsinstans,
