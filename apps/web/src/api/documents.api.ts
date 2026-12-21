@@ -35,3 +35,12 @@ export async function createDocument(
 
   return apiClient.postForm<Document>('/documents', formData);
 }
+
+/**
+ * Deletes a document by its unique identifier.
+ * @param uuid - The document identifier
+ * @returns A promise that resolves when the document has been deleted
+ */
+export async function deleteDocument(uuid: string): Promise<void> {
+  await apiClient.delete<void>(`/documents/${uuid}`);
+}

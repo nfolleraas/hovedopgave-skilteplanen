@@ -12,6 +12,7 @@ import {
   TrafficChange,
 } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { R2Service } from '../r2/r2.service.js';
 import { CaseWorkersRepository } from './case-workers.repository.js';
 import { CaseWorkersService } from './case-workers.service.js';
 
@@ -75,6 +76,8 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue(prisma)
+      .overrideProvider(R2Service)
+      .useValue({ upload: vi.fn(), delete: vi.fn() })
       .compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api');

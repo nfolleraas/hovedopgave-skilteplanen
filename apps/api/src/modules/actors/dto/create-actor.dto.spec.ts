@@ -25,7 +25,18 @@ describe('CreateActorDto', () => {
     },
   };
 
-  it('accepts the frontend payload and rejects contact persons through the global validation settings', async () => {
+  it('allows omitted or blank departments', /**
+   * Checks optional departments under the global validation settings.
+   * @returns A promise that resolves after the assertions
+   */ async () => {
+    for (const department of [undefined, '', '   ']) {
+      await expect(
+        pipe.transform({ ...validActor, department }, metadata),
+      ).resolves.toMatchObject({ role: ActorRole.Contractor });
+    }
+  });
+
+  it('accepts the frontend payload and rejects incomplete nested contacts', async () => {
     await expect(pipe.transform(validActor, metadata)).resolves.toMatchObject(
       validActor,
     );
@@ -34,14 +45,29 @@ describe('CreateActorDto', () => {
     ).rejects.toThrow();
   });
 
-  it.each([undefined, ''])(
-    'accepts an optional department (%s)',
-    async (department) => {
-      await expect(
-        pipe.transform({ ...validActor, department }, metadata),
-      ).resolves.toBeDefined();
-    },
-  );
+  it('accepts complete nested contact details on the actor request', /**
+   * Checks that valid contact fields survive global whitelist validation.
+   * @returns A promise that resolves after validating the nested contact
+   */ async (): Promise<void> => {
+    const input = {
+      ...validActor,
+      contactPerson: {
+        name: 'Jane Doe',
+        email: 'jane@example.com',
+        phoneNumber: '87654321',
+      },
+    };
+    await expect(pipe.transform(input, metadata)).resolves.toMatchObject(input);
+    await expect(
+      pipe.transform(
+        {
+          ...input,
+          contactPerson: { ...input.contactPerson, actorId: 'untrusted' },
+        },
+        metadata,
+      ),
+    ).rejects.toThrow();
+  });
 
   it.each([
     ['applicationCaseNumber', undefined],
@@ -57,6 +83,7 @@ describe('CreateActorDto', () => {
     ['cvrNumber', undefined],
     ['cvrNumber', 'abcdefgh'],
     ['department', 123],
+    ['department', null],
     ['address', null],
     ['address', []],
   ])('rejects invalid %s: %j', async (field, value) => {

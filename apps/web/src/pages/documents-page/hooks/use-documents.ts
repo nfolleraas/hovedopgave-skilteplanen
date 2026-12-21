@@ -4,14 +4,22 @@ import { getDocuments } from '../../../api/documents.api.js';
 import type { Document } from '../document.types.js';
 
 export type DocumentsState = {
+  draftMode?: boolean;
+  isUploading?: boolean;
+  deleteDocument?: (uuid: string) => Promise<void>;
+  onUploadStateChange?: (uploading: boolean) => void;
   addDocuments: (uploadedDocuments: Document[]) => void;
   documents: Document[];
   error: string | null;
   isLoading: boolean;
   loadStatusMessage: string;
+  removeDocument: (uuid: string) => void;
 };
 
-type ApplicationDocumentsState = Omit<DocumentsState, 'addDocuments'> & {
+type ApplicationDocumentsState = Omit<
+  DocumentsState,
+  'addDocuments' | 'removeDocument'
+> & {
   applicationId: string;
 };
 
@@ -98,11 +106,32 @@ export function useDocuments(applicationId: string): DocumentsState {
     [applicationId],
   );
 
+  /**
+   * Removes a document from the local collection.
+   * @param uuid - The identifier of the document to remove
+   */
+  const removeDocument = useCallback(
+    (uuid: string) => {
+      setState((current) => ({
+        ...(current.applicationId === applicationId
+          ? current
+          : emptyDocumentsState(applicationId)),
+        documents:
+          current.applicationId === applicationId
+            ? current.documents.filter((document) => document.uuid !== uuid)
+            : [],
+        isLoading: false,
+      }));
+    },
+    [applicationId],
+  );
+
   return {
     addDocuments,
     documents: currentState.documents,
     error: currentState.error,
     isLoading: currentState.isLoading,
     loadStatusMessage: currentState.loadStatusMessage,
+    removeDocument,
   };
 }

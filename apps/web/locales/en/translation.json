@@ -408,6 +408,10 @@
     "closeAddDocument": "Close document upload",
     "createSignplanDescription": "If you do not have a sign plan yet, you can create one here.",
     "createSignplanTitle": "Create a new sign plan",
+    "delete": "Delete {{name}}",
+    "deleteAction": "Delete",
+    "deleteError": "The document could not be deleted.",
+    "deleteSuccess": "{{name}} was deleted.",
     "description": "A sign plan is required for your application. You can also add other documents.",
     "documentTypes": {
       "other": "Other",
@@ -427,6 +431,7 @@
     "supportingDocuments": "Upload other documents",
     "supportedFileTypes": "Supported formats: PDF, JPG, and PNG",
     "table": {
+      "actions": "Actions",
       "createdAt": "Created",
       "documentType": "Document type",
       "name": "Name"
@@ -600,6 +605,7 @@
       "city": "Enter a city.",
       "confirmation": "Confirm the information before submitting the application.",
       "contactRequired": "Add at least one contact person.",
+      "actorContactRequired": "Add a contact person for every non-private actor.",
       "contactUnsaved": "Save or cancel the open contact person.",
       "dateOrder": "The end date cannot be before the start date.",
       "endDate": "Select an end date.",

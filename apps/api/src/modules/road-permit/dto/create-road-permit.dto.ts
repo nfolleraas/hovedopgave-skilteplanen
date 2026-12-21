@@ -1,4 +1,13 @@
+import type { ActorDraftDto } from '../../actors/dto/actor-draft.dto.js';
+import type { AreaDraftDto } from '../../areas/dto/area-draft.dto.js';
+import type { DocumentDraftReferenceDto } from '../../documents/dto/document-draft-reference.dto.js';
+
 export class CreateRoadPermitDto {
+  areas?: AreaDraftDto[];
+  actors?: ActorDraftDto[];
+  documents?: DocumentDraftReferenceDto[];
+  applicantId?: string;
+  caseWorkerId?: string;
   title: string;
   municipalityName: string | null;
   materials: {

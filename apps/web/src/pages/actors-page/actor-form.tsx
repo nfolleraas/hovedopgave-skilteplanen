@@ -256,6 +256,13 @@ export function ActorForm({
     }
   }
 
+  /**
+   * Renders an actor field with its required status and validation feedback.
+   * @param name - The form field name
+   * @param label - The visible field label
+   * @param placeholder - The optional input hint
+   * @returns The actor text field
+   */
   function field(
     name: Exclude<keyof CreateActorValues, 'role' | 'address' | 'addressId'>,
     label: string,
