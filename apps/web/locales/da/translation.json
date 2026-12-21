@@ -408,10 +408,6 @@
     "closeAddDocument": "Luk dokumentupload",
     "createSignplanDescription": "Har du ikke en skilteplan endnu, kan du oprette en her.",
     "createSignplanTitle": "Opret en ny skilteplan",
-    "delete": "Slet {{name}}",
-    "deleteAction": "Slet",
-    "deleteError": "Dokumentet kunne ikke slettes.",
-    "deleteSuccess": "{{name}} er slettet.",
     "description": "Din ansøgning kræver en skilteplan. Du kan også tilføje øvrige dokumenter.",
     "documentTypes": {
       "other": "Andet",
@@ -431,7 +427,6 @@
     "supportingDocuments": "Upload øvrige dokumenter",
     "supportedFileTypes": "Understøttede formater: PDF, JPG og PNG",
     "table": {
-      "actions": "Handlinger",
       "createdAt": "Oprettet",
       "documentType": "Dokumenttype",
       "name": "Navn"

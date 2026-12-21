@@ -11,7 +11,6 @@ import { createMemoryRouter, Link, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getActors, updateActor } from '../../src/api/actors.api';
 import { createArea, getApplicationAreas } from '../../src/api/areas.api';
-import { apiClient } from '../../src/api/client.api';
 import { getApplicationContactPersons } from '../../src/api/contact-persons.api';
 import { uploadDocumentFile } from '../../src/api/document-upload.api';
 import { getDocuments } from '../../src/api/documents.api';
@@ -107,7 +106,6 @@ const submitApplication = vi.mocked(submitRoadPermitApplication);
 const loadContacts = vi.mocked(getApplicationContactPersons);
 const loadDocuments = vi.mocked(getDocuments);
 const uploadDocument = vi.mocked(uploadDocumentFile);
-const deleteResource = vi.mocked(apiClient.delete);
 const draftId = 'draft-123';
 const testActor = {
   uuid: 'actor-123',
@@ -363,7 +361,6 @@ describe('Road permit application', () => {
     loadContacts.mockReset().mockResolvedValue(contactPersonsAnswer());
     loadDocuments.mockReset().mockResolvedValue([]);
     uploadDocument.mockReset();
-    deleteResource.mockReset().mockResolvedValue(undefined);
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => Response.json({ status: 'ok', fund: [] })),
@@ -1052,7 +1049,7 @@ describe('Road permit application', () => {
     expect(screen.queryByText('Fix the highlighted fields.')).toBeNull();
   });
 
-  it('shares uploaded and deleted documents between the document step and summary', async () => {
+  it('shares uploaded documents between the document step and summary', async () => {
     const user = userEvent.setup();
     const uploadedDocuments: Document[] = [];
     loadDocuments.mockResolvedValueOnce([existingDocument]);
@@ -1141,26 +1138,13 @@ describe('Road permit application', () => {
       ).toBeNull(),
     );
 
-    await user.click(
-      screen.getByRole('button', { name: 'Delete work-zone-photo.jpg' }),
-    );
-    const deleteDialog = within(
-      screen.getByRole('dialog', { name: 'Confirm deletion' }),
-    );
-    await user.click(deleteDialog.getByRole('button', { name: 'Delete' }));
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('button', { name: 'Preview work-zone-photo.jpg' }),
-      ).toBeNull(),
-    );
-    expect(deleteResource).toHaveBeenCalledExactlyOnceWith(
-      '/documents/uploaded-Other',
-    );
+    // Documents cannot be deleted, so the summary has no delete action.
+    expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
 
     await user.click(button('Documents and sign plans'));
     expect(
-      screen.queryByRole('button', { name: 'Preview work-zone-photo.jpg' }),
-    ).toBeNull();
+      screen.getByRole('button', { name: 'Preview work-zone-photo.jpg' }),
+    ).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Preview sign-plan.pdf' }),
     ).toBeTruthy();

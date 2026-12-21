@@ -1,5 +1,4 @@
 import {
-  Button,
   Link,
   Stack,
   Table,
@@ -28,8 +27,6 @@ type DocumentsDesktopTableProps = {
   documentTypeLabels: Record<DocumentType, string>;
   titleId: string;
   onPreview: (document: Document) => void;
-  /** Left out when the documents are only read. */
-  onDelete?: (document: Document) => void;
   sortColumn: SortColumn;
   sortDirection: SortDirection;
   onSort: (column: SortColumn) => void;
@@ -48,7 +45,6 @@ export default function DocumentsDesktopTable({
   sortDirection,
   onSort,
   onPreview,
-  onDelete,
 }: DocumentsDesktopTableProps): JSX.Element {
   const { t } = useTranslation();
 
@@ -97,11 +93,6 @@ export default function DocumentsDesktopTable({
                 {t('documents.table.createdAt')}
               </TableSortLabel>
             </TableCell>
-            {onDelete && (
-              <TableCell align="right" sx={{ width: '20%' }}>
-                {t('documents.table.actions')}
-              </TableCell>
-            )}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -135,20 +126,6 @@ export default function DocumentsDesktopTable({
                   </Typography>
                 </Stack>
               </TableCell>
-              {onDelete && (
-                <TableCell align="right">
-                  <Button
-                    aria-label={t('documents.delete', {
-                      name: document.name,
-                    })}
-                    color="error"
-                    onClick={() => onDelete(document)}
-                    variant="outlined"
-                  >
-                    {t('documents.deleteAction')}
-                  </Button>
-                </TableCell>
-              )}
             </TableRow>
           ))}
         </TableBody>

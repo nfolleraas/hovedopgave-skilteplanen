@@ -31,7 +31,6 @@ function createDocumentsState(): DocumentsState {
     error: null,
     isLoading: false,
     loadStatusMessage: '',
-    removeDocument: vi.fn(),
   };
 }
 

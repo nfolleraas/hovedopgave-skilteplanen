@@ -9,13 +9,9 @@ export type DocumentsState = {
   error: string | null;
   isLoading: boolean;
   loadStatusMessage: string;
-  removeDocument: (uuid: string) => void;
 };
 
-type ApplicationDocumentsState = Omit<
-  DocumentsState,
-  'addDocuments' | 'removeDocument'
-> & {
+type ApplicationDocumentsState = Omit<DocumentsState, 'addDocuments'> & {
   applicationId: string;
 };
 
@@ -102,32 +98,11 @@ export function useDocuments(applicationId: string): DocumentsState {
     [applicationId],
   );
 
-  /**
-   * Removes a document from the local collection.
-   * @param uuid - The identifier of the document to remove
-   */
-  const removeDocument = useCallback(
-    (uuid: string) => {
-      setState((current) => ({
-        ...(current.applicationId === applicationId
-          ? current
-          : emptyDocumentsState(applicationId)),
-        documents:
-          current.applicationId === applicationId
-            ? current.documents.filter((document) => document.uuid !== uuid)
-            : [],
-        isLoading: false,
-      }));
-    },
-    [applicationId],
-  );
-
   return {
     addDocuments,
     documents: currentState.documents,
     error: currentState.error,
     isLoading: currentState.isLoading,
     loadStatusMessage: currentState.loadStatusMessage,
-    removeDocument,
   };
 }

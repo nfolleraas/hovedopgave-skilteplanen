@@ -1,4 +1,4 @@
-import { Box, Button, Link, Paper, Stack, Typography } from '@mui/material';
+import { Box, Link, Paper, Stack, Typography } from '@mui/material';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -12,8 +12,6 @@ type DocumentsMobileListProps = {
   documentTypeLabels: Record<DocumentType, string>;
   titleId: string;
   onPreview: (document: Document) => void;
-  /** Left out when the documents are only read. */
-  onDelete?: (document: Document) => void;
   itemHeadingLevel: 'h3' | 'h4' | 'h5' | 'h6';
 };
 
@@ -28,7 +26,6 @@ export default function DocumentsMobileList({
   titleId,
   itemHeadingLevel,
   onPreview,
-  onDelete,
 }: DocumentsMobileListProps): JSX.Element {
   const { t } = useTranslation();
 
@@ -109,20 +106,6 @@ export default function DocumentsMobileList({
                 </Stack>
               </Box>
             </Box>
-
-            {onDelete && (
-              <Button
-                aria-label={t('documents.delete', {
-                  name: document.name,
-                })}
-                color="error"
-                onClick={() => onDelete(document)}
-                sx={{ alignSelf: 'flex-end' }}
-                variant="outlined"
-              >
-                {t('documents.deleteAction')}
-              </Button>
-            )}
           </Stack>
         </Paper>
       ))}

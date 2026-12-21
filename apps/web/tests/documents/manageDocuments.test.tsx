@@ -1,7 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiClient } from '../../src/api/client.api';
 import { createDocument } from '../../src/api/documents.api';
 import { createSignPlan } from '../../src/api/sign-plans.api';
 import DocumentsPage from '../../src/pages/documents-page';
@@ -18,14 +17,9 @@ vi.mock('../../src/api/sign-plans.api', () => ({
   createSignPlan: vi.fn(),
 }));
 
-vi.mock('../../src/api/client.api', () => ({
-  apiClient: { delete: vi.fn() },
-}));
-
 const applicationId = 'application-123';
 const uploadDocument = vi.mocked(createDocument);
 const uploadSignPlan = vi.mocked(createSignPlan);
-const deleteResource = vi.mocked(apiClient.delete);
 
 /**
  * Creates the document state consumed by the shared documents page.
@@ -41,7 +35,6 @@ function createDocumentsState(
     error: null,
     isLoading: false,
     loadStatusMessage: '',
-    removeDocument: vi.fn(),
     ...overrides,
   };
 }
@@ -64,7 +57,6 @@ describe('Document management', () => {
   beforeEach(() => {
     uploadDocument.mockReset();
     uploadSignPlan.mockReset();
-    deleteResource.mockReset().mockResolvedValue(undefined);
   });
 
   it('uploads an ordinary document through the documents API', async () => {
@@ -109,7 +101,7 @@ describe('Document management', () => {
     );
   });
 
-  it('previews and deletes an uploaded document', async () => {
+  it('previews an uploaded document', async () => {
     const user = userEvent.setup();
     const existingDocument: Document = {
       applicationId,
@@ -149,24 +141,7 @@ describe('Document management', () => {
         }),
       ).toBeNull(),
     );
-
-    await user.click(
-      screen.getByRole('button', {
-        name: `Delete ${existingDocument.name}`,
-      }),
-    );
-    const deleteDialog = within(
-      screen.getByRole('dialog', { name: 'Confirm deletion' }),
-    );
-    await user.click(deleteDialog.getByRole('button', { name: 'Delete' }));
-
-    await waitFor(() =>
-      expect(deleteResource).toHaveBeenCalledExactlyOnceWith(
-        `/documents/${existingDocument.uuid}`,
-      ),
-    );
-    expect(documentsState.removeDocument).toHaveBeenCalledExactlyOnceWith(
-      existingDocument.uuid,
-    );
+    // Uploaded documents are not deleted from this page.
+    expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
   });
 });
