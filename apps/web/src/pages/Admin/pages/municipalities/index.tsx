@@ -41,6 +41,11 @@ export default function MunicipalitiesPage(): ReactElement {
 
   return (
     <Overview
+      action={
+        <Button aria-haspopup="dialog" onClick={openDialog} variant="contained">
+          {t('municipality.create.title')}
+        </Button>
+      }
       list={
         <AdminList
           columns={[
@@ -58,9 +63,6 @@ export default function MunicipalitiesPage(): ReactElement {
       }
       title={t('admin.municipalities')}
     >
-      <Button aria-haspopup="dialog" onClick={openDialog} variant="contained">
-        {t('municipality.create.title')}
-      </Button>
       {creating && (
         <CreateMunicipalityDialog onClose={closeDialog} onSaved={refreshList} />
       )}

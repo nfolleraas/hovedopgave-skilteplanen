@@ -6,6 +6,7 @@ import { routes } from '../../app/router.js';
 
 type OverviewProps = {
   title: string;
+  action?: ReactElement;
   list: ReactElement | null;
   children: ReactNode;
 };
@@ -17,6 +18,7 @@ type OverviewProps = {
  */
 export default function Overview({
   title,
+  action,
   list,
   children,
 }: OverviewProps): ReactElement {
@@ -40,9 +42,21 @@ export default function Overview({
       <Button component={Link} to={routes.adminDashboard}>
         {t('admin.back')}
       </Button>
-      <Typography component="h1" variant="h4">
-        {title}
-      </Typography>
+      <Stack
+        direction="row"
+        sx={{
+          width: '100%',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 2,
+        }}
+      >
+        <Typography component="h1" variant="h4">
+          {title}
+        </Typography>
+        {action}
+      </Stack>
       {children}
       {list}
     </Stack>
