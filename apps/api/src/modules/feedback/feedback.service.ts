@@ -196,10 +196,13 @@ async function translateNotFound(
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === 'P2025'
     ) {
-      throw new NotFoundException({
-        code: 'APPLICATION_NOT_FOUND',
-        message: `Application ${applicationId} was not found.`,
-      });
+      throw new NotFoundException(
+        {
+          code: 'APPLICATION_NOT_FOUND',
+          message: `Application ${applicationId} was not found.`,
+        },
+        { cause: error },
+      );
     }
     throw error;
   }
