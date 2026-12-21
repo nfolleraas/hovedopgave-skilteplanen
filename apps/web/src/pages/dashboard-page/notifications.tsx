@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
-import { type ReactElement, useEffect, useState } from 'react';
+import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import {
@@ -21,13 +21,14 @@ export function Notifications({
 }: {
   municipalityId: number | null;
 }): ReactElement {
-  const { t, i18n } = useTranslation('translation', {
+  const { t } = useTranslation('translation', {
     keyPrefix: 'caseworker.dashboard',
   });
   const [items, setItems] = useState<CaseNotification[]>();
   const [selected, setSelected] = useState<CaseNotification>();
   const [failed, setFailed] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const latestOpen = useRef<symbol | null>(null);
+  const [failedRead, setFailedRead] = useState<string>();
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   useEffect(
     /**
@@ -36,6 +37,7 @@ export function Notifications({
      */
     () => {
       const controller = new AbortController();
+      let cancelled = false;
       let timer: number;
       /**
        * Loads the next snapshot without overlapping requests.
@@ -47,7 +49,7 @@ export function Notifications({
             municipalityId,
             controller.signal,
           );
-          if (controller.signal.aborted) return;
+          if (cancelled) return;
           setItems(result);
           setSelected(
             /**
@@ -65,7 +67,7 @@ export function Notifications({
           );
           setFailed(false);
         } catch {
-          if (controller.signal.aborted) return;
+          if (cancelled) return;
           setFailed(true);
         }
         timer = window.setTimeout(load, 30000);
@@ -76,6 +78,7 @@ export function Notifications({
        * @returns Nothing
        */
       return () => {
+        cancelled = true;
         controller.abort();
         window.clearTimeout(timer);
       };
@@ -90,7 +93,9 @@ export function Notifications({
    */
   async function open(item: CaseNotification): Promise<void> {
     setSelected(item);
-    setSaveFailed(false);
+    const attempt = Symbol(item.uuid);
+    latestOpen.current = attempt;
+    setFailedRead(undefined);
     if (item.isRead || opened.has(item.uuid)) return;
     try {
       await markRead(municipalityId, item.uuid);
@@ -103,7 +108,7 @@ export function Notifications({
         (previous) => new Set(previous).add(item.uuid),
       );
     } catch {
-      setSaveFailed(true);
+      if (latestOpen.current === attempt) setFailedRead(item.uuid);
     }
   }
   /**
@@ -127,17 +132,59 @@ export function Notifications({
     );
   }
 
-  const formatter = new Intl.DateTimeFormat(i18n.language, {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Europe/Copenhagen',
+  return (
+    <>
+      {failed && <Alert severity="error">{t('error')}</Alert>}
+      {!items && !failed && <output>{t('loading')}</output>}
+      {items && <NotificationList items={items} open={open} opened={opened} />}
+      {failedRead && !selected && (
+        <Alert severity="error">{t('saveError')}</Alert>
+      )}
+      <NotificationDialog
+        close={close}
+        saveFailed={selected !== undefined && failedRead === selected.uuid}
+        selected={selected}
+      />
+    </>
+  );
+}
+
+/**
+ * Displays the unread count and actions for the loaded notifications.
+ * @param props - Dashboard items, locally opened identifiers and open handler
+ * @returns The notification list
+ */
+function NotificationList({
+  items,
+  opened,
+  open,
+}: {
+  items: CaseNotification[];
+  opened: ReadonlySet<string>;
+  open: (item: CaseNotification) => Promise<void>;
+}): ReactElement {
+  const { t, i18n } = useTranslation('translation', {
+    keyPrefix: 'caseworker.dashboard',
   });
+  const formatter = useMemo(
+    /**
+     * Creates the timestamp formatter for the active language.
+     * @returns A Copenhagen date and time formatter
+     */
+    () =>
+      new Intl.DateTimeFormat(i18n.language, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Europe/Copenhagen',
+      }),
+    [i18n.language],
+  );
   let count = 0;
   const cards: ReactElement[] = [];
-  for (const item of items ?? []) {
+  for (const item of items) {
     const isRead = item.isRead || opened.has(item.uuid);
     if (!isRead) count++;
     const label = t('case', { number: item.application.caseNumber });
@@ -167,15 +214,7 @@ export function Notifications({
           <Typography component="h3" sx={{ fontWeight: 600 }}>
             {label} – {t(isRead ? 'read' : 'unread')}
           </Typography>
-          <Typography>
-            {t(
-              item.message
-                ? eventLabel(item.message)
-                : item.feedback
-                  ? 'message'
-                  : 'progress',
-            )}
-          </Typography>
+          <Typography>{t(eventLabel(item))}</Typography>
           <Typography
             color="text.secondary"
             component="time"
@@ -202,27 +241,13 @@ export function Notifications({
   }
   return (
     <>
-      {failed && <Alert severity="error">{t('error')}</Alert>}
-      {!items && !failed && <output>{t('loading')}</output>}
-      {items && (
-        <>
-          <Typography aria-live="polite" component="h2" variant="h5">
-            {t('heading', { count })}
-          </Typography>
-          {!items.length && <p>{t('empty')}</p>}
-          <Stack component="ul" spacing={2} sx={{ p: 0, listStyle: 'none' }}>
-            {cards}
-          </Stack>
-        </>
-      )}
-      {saveFailed && !selected && (
-        <Alert severity="error">{t('saveError')}</Alert>
-      )}
-      <NotificationDialog
-        close={close}
-        saveFailed={saveFailed}
-        selected={selected}
-      />
+      <Typography aria-live="polite" component="h2" variant="h5">
+        {t('heading', { count })}
+      </Typography>
+      {!items.length && <p>{t('empty')}</p>}
+      <Stack component="ul" spacing={2} sx={{ p: 0, listStyle: 'none' }}>
+        {cards}
+      </Stack>
     </>
   );
 }

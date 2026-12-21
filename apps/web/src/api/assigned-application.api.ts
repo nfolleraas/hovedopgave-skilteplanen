@@ -1,5 +1,20 @@
 import { notificationUrl } from './notifications.api.js';
 
+const permitUses = [
+  'AsphaltWork',
+  'Construction',
+  'Renovation',
+  'MaterialSpace',
+  'StreetFurnitureInstallation',
+  'BannerInstallation',
+  'SignInstallment',
+  'MarketStand',
+  'OutdoorServing',
+  'WaterDischarge',
+  'ProductDisplay',
+  'Other',
+] as const;
+
 interface Material {
   uuid: string;
   type: string;
@@ -30,7 +45,7 @@ export interface AssignedApplication {
     startDate: string;
     endDate: string;
     isEvent: boolean;
-    usage: string;
+    usage: (typeof permitUses)[number];
     usageDescription: string | null;
     materials: Material[];
   } | null;
@@ -111,6 +126,7 @@ function valid(data: unknown): data is AssignedApplication {
   if (
     !record(permit) ||
     typeof permit.usage !== 'string' ||
+    !(permitUses as readonly string[]).includes(permit.usage) ||
     typeof permit.isEvent !== 'boolean' ||
     !optionalText(permit.usageDescription) ||
     !Array.isArray(permit.materials)

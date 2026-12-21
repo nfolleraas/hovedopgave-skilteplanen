@@ -133,10 +133,12 @@ export async function markRead(
 
 /**
  * Maps a historical event to its dashboard label.
- * @param event - Applicant notification kind
+ * @param item - Applicant or caseworker notification
  * @returns The event translation key
  */
-export function eventLabel(event: (typeof events)[number]) {
+export function eventLabel(item: CaseNotification) {
+  const event = item.message;
+  if (!event) return item.feedback ? 'message' : 'progress';
   return event === 'Feedback' || event === 'Message'
     ? event
     : (`decision${event}` as const);

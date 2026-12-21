@@ -65,7 +65,7 @@ export default function NotificationDialog({
                 )}
                 <Typography>
                   {selected.message
-                    ? t(eventLabel(selected.message))
+                    ? t(eventLabel(selected))
                     : `${t('status')}: ${t(selected.application.status)}`}
                 </Typography>
               </>
