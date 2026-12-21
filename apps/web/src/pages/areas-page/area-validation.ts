@@ -236,22 +236,24 @@ export const emptyAreaFormValues: AreaFormValues = {
 /**
  * Shows a saved number in the same format the user types it, e.g. `0,6`.
  * @param value - The saved number
- * @returns The number with a decimal comma, or an empty string for null
+ * @returns The number with a decimal comma, or empty text for an absent value
  */
-function formatNumber(value: number | null): string {
-  return value === null ? '' : String(value).replace('.', ',');
+function formatNumber(value: number | null | undefined): string {
+  return value === null || value === undefined
+    ? ''
+    : String(value).replace('.', ',');
 }
 
 /**
- * Prefills the form from a saved area (UC-036).
- * @param area - The saved area
+ * Prefills the form from a saved area or incomplete application draft (UC-036).
+ * @param area - The saved area fields, which may be unfinished in a draft
  * @returns The form values
  */
-export function toAreaFormValues(area: Area): AreaFormValues {
+export function toAreaFormValues(area: Partial<Area>): AreaFormValues {
   return {
-    roadName: area.roadName,
+    roadName: area.roadName ?? '',
     roadOwnership: area.roadOwnership ?? '',
-    postalCode: area.postalCode,
+    postalCode: area.postalCode ?? '',
     houseNumberFrom: area.houseNumberFrom ?? '',
     houseNumberTo: area.houseNumberTo ?? '',
     alternativeDescription: area.alternativeDescription ?? '',

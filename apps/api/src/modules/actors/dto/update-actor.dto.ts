@@ -2,14 +2,27 @@ import { Type } from 'class-transformer';
 import {
   IsEmail,
   IsObject,
+  IsOptional,
   IsString,
   Matches,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { CreateAddressDto } from '../../address/dto/create-address.dto.js';
+import { ContactPersonFieldsDto } from '../../contact-persons/dto/create-contact-person.dto.js';
 
 export class UpdateActorDto {
+  @ValidateIf((_dto, value: unknown) => value !== undefined)
+  @IsString()
+  @Matches(/\S/)
+  applicationCaseNumber?: string;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ContactPersonFieldsDto)
+  contactPerson?: ContactPersonFieldsDto | null;
+
   @ValidateIf((_dto, value: unknown) => value !== undefined)
   @IsString()
   @Matches(/\S/)

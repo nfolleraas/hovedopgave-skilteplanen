@@ -7,25 +7,39 @@ import { vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { R2Service } from '../r2/r2.service.js';
 
 describe('Applicants API', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
 
-  beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+  beforeAll(
+    /**
+     * Starts the API with storage isolated from external services.
+     * @returns A promise that resolves when the test application is ready
+     */ async (): Promise<void> => {
+      const moduleFixture: TestingModule = await Test.createTestingModule({
+        imports: [AppModule],
+      })
+        .overrideProvider(R2Service)
+        .useValue({ upload: vi.fn(), delete: vi.fn() })
+        .compile();
 
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(createApiValidationPipe());
-    await app.init();
-    prisma = app.get(PrismaService);
-  });
+      app = moduleFixture.createNestApplication();
+      app.useGlobalPipes(createApiValidationPipe());
+      await app.init();
+      prisma = app.get(PrismaService);
+    },
+  );
 
-  afterAll(async () => {
-    await app.close();
-  });
+  afterAll(
+    /**
+     * Closes the application if setup completed successfully.
+     * @returns A promise that resolves after application cleanup
+     */ async (): Promise<void> => {
+      await app?.close();
+    },
+  );
 
   it('updates only the configured development profile and rejects invalid input', async () => {
     const email = `profile-e2e-${randomUUID()}@example.com`;

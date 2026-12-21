@@ -79,12 +79,13 @@ describe('Document management', () => {
     };
     const documentsState = createDocumentsState();
     uploadDocument.mockResolvedValue(uploadedDocument);
-    const { container } = await renderDocumentsPage(documentsState);
+    await renderDocumentsPage(documentsState);
+    await user.click(screen.getByRole('button', { name: 'Add document' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add document' });
     const file = new File(['permit'], uploadedDocument.name, {
       type: 'image/jpeg',
     });
-    const input =
-      container.querySelector<HTMLInputElement>('input[type="file"]');
+    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]');
 
     if (!input) throw new Error('Document input was not rendered.');
     await user.upload(input, file);
@@ -101,6 +102,11 @@ describe('Document management', () => {
     expect(documentsState.addDocuments).toHaveBeenCalledExactlyOnceWith([
       uploadedDocument,
     ]);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Add document' })).toBeNull(),
+    );
   });
 
   it('previews and deletes an uploaded document', async () => {

@@ -19,10 +19,12 @@ type DocumentDeletion = {
 /**
  * Manages document deletion confirmation, progress, and feedback.
  * @param removeDocument - The callback that removes a successfully deleted document
+ * @param deleteRequest - Optional draft-aware deletion strategy
  * @returns The deletion state and confirmation handlers
  */
 export function useDocumentDeletion(
   removeDocument: DocumentsState['removeDocument'],
+  deleteRequest?: typeof deleteDocument,
 ): DocumentDeletion {
   const { t } = useTranslation();
   const [documentToDelete, setDocumentToDelete] = useState<Document | null>(
@@ -71,7 +73,7 @@ export function useDocumentDeletion(
     setDeleteFailed(false);
 
     try {
-      await deleteDocument(documentToDelete.uuid);
+      await (deleteRequest ?? deleteDocument)(documentToDelete.uuid);
       removeDocument(documentToDelete.uuid);
       setStatusMessage(
         t('documents.deleteSuccess', { name: documentToDelete.name }),

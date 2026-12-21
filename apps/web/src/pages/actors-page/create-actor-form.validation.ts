@@ -10,6 +10,11 @@ import {
 export const eightDigitPattern = /^\d{8}$/;
 export const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * Validates required actor details while allowing an empty department.
+ * @param values - The actor form values
+ * @returns Validation errors keyed by field
+ */
 export function validateCreateActor(
   values: CreateActorValues,
 ): CreateActorErrors {

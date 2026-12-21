@@ -4,7 +4,9 @@ model Application {
   applicantReference     String
   type                   ApplicationType
   status                 Status                  @default(Draft)
+  updatedAt              DateTime                @default(now()) @updatedAt
   roadPermitDraft        Json?
+  documentUploads        Json?
   contactPersons         ContactPerson[]
   feedbacks              Feedback[]
   trafficCalmingMeasures TrafficCalmingMeasure[]
@@ -22,4 +24,6 @@ model Application {
   excavationPermit       ExcavationPermit?
   actors                 Actor[]
   notifications          Notification[]
+
+  @@index([status, updatedAt])
 }
