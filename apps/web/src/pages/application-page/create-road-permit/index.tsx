@@ -25,6 +25,7 @@ import {
 } from '../../../components/layout/masterDetail/masterDetail';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
 import type { ApplicationType } from '../../../types/application.types';
+import type { Area } from '../../../types/area.types';
 import { useApplicationActors } from '../../actors-page/use-application-actors';
 import { getAreaStepErrors } from '../../areas-page/areas-step/area-step-state.js';
 import { useApplicationAreas } from '../../areas-page/use-application-areas.js';
@@ -145,14 +146,15 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
 /**
  * Loads a list of choices once, and again when retry is called.
  * @param load - Loads the choices
+ * @param enabled - Whether the current view needs the choices
  * @returns The choices (undefined while loading, null after a failure) and a
  * retry function
  */
-function usePermitChoices<T>(load: () => Promise<T[]>) {
+function usePermitChoices<T>(load: () => Promise<T[]>, enabled: boolean) {
   const [choices, setChoices] = useState<T[] | null>();
 
   useEffect(() => {
-    if (choices !== undefined) return;
+    if (!enabled || choices !== undefined) return;
 
     let active = true;
     void load().then(
@@ -166,7 +168,7 @@ function usePermitChoices<T>(load: () => Promise<T[]>) {
     return () => {
       active = false;
     };
-  }, [choices, load]);
+  }, [choices, enabled, load]);
 
   return { choices, retry: () => setChoices(undefined) };
 }
@@ -182,12 +184,16 @@ export function RoadPermitForm({
   draft,
   readOnly = false,
   revision = false,
+  savedAreas,
+  summaryOnly = false,
 }: {
   applicationType: ApplicationType;
   caseNumber: string;
   draft: RoadPermitDraftSnapshot;
   readOnly?: boolean;
   revision?: boolean;
+  savedAreas?: Area[];
+  summaryOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -196,11 +202,11 @@ export function RoadPermitForm({
     draft.municipalityName ?? null,
   );
   const { choices: municipalities, retry: retryMunicipalities } =
-    usePermitChoices(getMunicipalities);
+    usePermitChoices(getMunicipalities, !summaryOnly);
   const { choices: materialTypes, retry: retryMaterialTypes } =
-    usePermitChoices(getRoadPermitMaterialTypes);
+    usePermitChoices(getRoadPermitMaterialTypes, !summaryOnly);
   const { choices: trafficChangeChoices, retry: retryTrafficChanges } =
-    usePermitChoices(getRoadPermitTrafficChanges);
+    usePermitChoices(getRoadPermitTrafficChanges, !summaryOnly);
   const [materials, setMaterials] = useState<MaterialEntry[]>(
     draft.materials ?? [],
   );
@@ -231,7 +237,10 @@ export function RoadPermitForm({
   });
   const documentsState = useDocuments(caseNumber);
 
-  const areas = useApplicationAreas(caseNumber);
+  const areas = useApplicationAreas(
+    caseNumber,
+    !summaryOnly || savedAreas === undefined,
+  );
 
   const [confirmed, setConfirmed] = useState(false);
   const currentDraft: RoadPermitDraft = {
@@ -346,6 +355,66 @@ export function RoadPermitForm({
     validateRequiredSignPlan(documentsState.documents, t),
   );
 
+  /**
+   * Renders the shared summary with or without submission controls.
+   * @param showErrors - Whether to show step validation
+   * @returns The permit summary
+   */
+  function renderSummary(showErrors: boolean) {
+    return (
+      <SummaryAndSubmissionPage
+        actors={actorContext.actors}
+        applicant={{
+          ...exampleApplicant,
+          department: t('permit.summary.exampleDepartment'),
+        }}
+        applicationAreas={
+          summaryOnly
+            ? (savedAreas ??
+              areas.state.entries.flatMap(
+                /**
+                 * Excludes temporary entries from the read-only summary.
+                 * @param entry - An area entry from the older API
+                 * @returns The saved area, if present
+                 */
+                (entry) => (entry.saved ? [entry.saved] : []),
+              ))
+            : undefined
+        }
+        areaLoadStatus={
+          summaryOnly && savedAreas === undefined ? areas.load.status : 'ready'
+        }
+        confirmationError={showErrors ? confirmationError : undefined}
+        confirmed={confirmed}
+        contactPersons={contacts.rows}
+        documentsState={documentsState}
+        materials={materials}
+        municipalityName={municipalityName}
+        onConfirmedChange={setConfirmed}
+        onSubmissionComplete={finishSubmission}
+        readOnly={summaryOnly}
+        roadMarking={roadMarking}
+        submissionError={submissionError}
+        submissionStatus={submissionStatus}
+        title={title}
+        usageDetails={usageDetails}
+        validationErrors={
+          confirmed
+            ? {
+                municipality: municipalityErrors,
+                usage: usageErrors,
+                actors: actorError,
+                contact: contacts.errors,
+                materials: materialErrors,
+                trafficChange: trafficChangeError,
+                trafficMeasure: trafficMeasureError,
+              }
+            : undefined
+        }
+      />
+    );
+  }
+
   const categories: DetailItem[] = [
     {
       id: 'municipality-and-title',
@@ -444,41 +513,7 @@ export function RoadPermitForm({
       id: 'summary-and-submission',
       label: t('permit.steps.summary'),
       validationErrors: getValidationErrors({ confirmed: confirmationError }),
-      content: (showErrors) => (
-        <SummaryAndSubmissionPage
-          actors={actorContext.actors}
-          applicant={{
-            ...exampleApplicant,
-            department: t('permit.summary.exampleDepartment'),
-          }}
-          confirmationError={showErrors ? confirmationError : undefined}
-          confirmed={confirmed}
-          contactPersons={contacts.rows}
-          documentsState={documentsState}
-          materials={materials}
-          municipalityName={municipalityName}
-          onConfirmedChange={setConfirmed}
-          onSubmissionComplete={finishSubmission}
-          roadMarking={roadMarking}
-          submissionError={submissionError}
-          submissionStatus={submissionStatus}
-          title={title}
-          usageDetails={usageDetails}
-          validationErrors={
-            confirmed
-              ? {
-                  municipality: municipalityErrors,
-                  usage: usageErrors,
-                  actors: actorError,
-                  contact: contacts.errors,
-                  materials: materialErrors,
-                  trafficChange: trafficChangeError,
-                  trafficMeasure: trafficMeasureError,
-                }
-              : undefined
-          }
-        />
-      ),
+      content: renderSummary,
     },
   ];
   const canSubmit =
@@ -538,33 +573,42 @@ export function RoadPermitForm({
           {t('permit.actions.saveDraft')}
         </Button>
       </Box>
-      <MasterDetailGrid
-        items={
-          readOnly
-            ? categories.map((item) => ({
-                ...item,
-                validationErrors: undefined,
-                content: (
-                  <Box
-                    component="fieldset"
-                    disabled
-                    sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}
-                  >
-                    <Box inert>
-                      {typeof item.content === 'function'
-                        ? item.content(false)
-                        : item.content}
+      {summaryOnly ? (
+        <Box sx={{ maxWidth: 1000, mx: 'auto' }}>
+          <Typography component="h2" sx={{ mb: 3 }} variant="h5">
+            {t('permit.summary.overviewTitle')}
+          </Typography>
+          {renderSummary(false)}
+        </Box>
+      ) : (
+        <MasterDetailGrid
+          items={
+            readOnly
+              ? categories.map((item) => ({
+                  ...item,
+                  validationErrors: undefined,
+                  content: (
+                    <Box
+                      component="fieldset"
+                      disabled
+                      sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}
+                    >
+                      <Box inert>
+                        {typeof item.content === 'function'
+                          ? item.content(false)
+                          : item.content}
+                      </Box>
                     </Box>
-                  </Box>
-                ),
-              }))
-            : categories
-        }
-        onSubmit={
-          !readOnly && canSubmit ? () => handleSubmit(confirmed) : undefined
-        }
-        showStepValidation={!readOnly}
-      />
+                  ),
+                }))
+              : categories
+          }
+          onSubmit={
+            !readOnly && canSubmit ? () => handleSubmit(confirmed) : undefined
+          }
+          showStepValidation={!readOnly}
+        />
+      )}
       <Dialog
         aria-describedby="permit-unsaved-description"
         aria-labelledby="permit-unsaved-title"

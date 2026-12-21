@@ -8,8 +8,9 @@ import {
   Paper,
   TextField,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import {
   type ApplicationScope,
@@ -22,6 +23,7 @@ import DateFilters, {
   type DateSelection,
 } from '../../components/ui/date-filters/date-filters';
 import { visuallyHidden } from '../../components/ui/visuallyHidden';
+import { usePendingRead } from '../../hooks/use-pending-read';
 
 const cardStyles = { borderRadius: '10px', boxShadow: '0 2px 12px #163a5f0d' };
 const statusColors: Record<string, string> = {
@@ -41,6 +43,17 @@ const statuses: Record<string, string> = {
   Rejected: 'Afvist',
   ChangeRequired: 'Ændringer påkrævet',
 };
+const untitled = 'Ansøgning uden titel';
+const visibleRows = 10;
+const overscan = 5;
+const headerHeight = 48;
+const sortColumns = [
+  { key: 'title', label: 'Titel' },
+  { key: 'date', label: 'Dato' },
+  { key: 'status', label: 'Status' },
+] as const;
+type SortColumn = (typeof sortColumns)[number]['key'];
+
 export const dateFormatter = new Intl.DateTimeFormat('da-DK', {
   day: 'numeric',
   month: 'short',
@@ -59,17 +72,25 @@ export default function ApplicationOverview() {
   const [status, setStatus] = useState('');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
+  const [sortColumn, setSortColumn] = useState<SortColumn>('date');
+  const [textDescending, setTextDescending] = useState(false);
   const [dates, setDates] = useState<DateSelection>({
     start: '',
     end: '',
     order: 'newest',
   });
+  const descending =
+    sortColumn === 'date' ? dates.order === 'newest' : textDescending;
   const [items, setItems] = useState<ApplicationSummary[]>([]);
+  const [firstRow, setFirstRow] = useState(0);
+  const scrollRegion = useRef<HTMLDivElement>(null);
+  const rowHeight = useMediaQuery('(max-width: 850px)') ? 208 : 80;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const loadScopes = usePendingRead(getApplicationScopes);
   useEffect(() => {
     let active = true;
-    void getApplicationScopes().then(
+    void loadScopes('scopes').then(
       (allowed) => {
         if (!active) return;
         setScopes(allowed);
@@ -85,7 +106,7 @@ export default function ApplicationOverview() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadScopes]);
   useEffect(() => {
     if (!scopes.length) return;
     let active = true;
@@ -110,6 +131,20 @@ export default function ApplicationOverview() {
       active = false;
     };
   }, [scope, scopes]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Each dependency changes the scroll coordinate system.
+  useLayoutEffect(
+    /**
+     * Returns the list to the top when the results or row height change.
+     * @returns Nothing
+     */
+    () => {
+      if (scrollRegion.current) scrollRegion.current.scrollTop = 0;
+      setFirstRow(0);
+    },
+    [items, type, status, search, dates, sortColumn, descending, rowHeight],
+  );
+
   const results = items
     .filter(
       /**
@@ -138,23 +173,31 @@ export default function ApplicationOverview() {
     )
     .sort(
       /**
-       * Sorts applications by creation date with deterministic case-number ties.
+       * Sorts applications by the selected column with deterministic ties.
        * @param a - The first application
        * @param b - The second application
-       * @returns The selected chronological ordering
+       * @returns The relative order of the two applications
        */
       (a, b) => {
-        if (!a.createdAt)
-          return b.createdAt ? 1 : a.caseNumber.localeCompare(b.caseNumber);
+        const caseOrder = a.caseNumber.localeCompare(b.caseNumber);
+        if (sortColumn !== 'date') {
+          const difference =
+            sortColumn === 'title'
+              ? (a.title || untitled).localeCompare(b.title || untitled, 'da')
+              : (statuses[a.status] ?? a.status).localeCompare(
+                  statuses[b.status] ?? b.status,
+                  'da',
+                );
+          return (descending ? -difference : difference) || caseOrder;
+        }
+        if (!a.createdAt) return b.createdAt ? 1 : caseOrder;
         if (!b.createdAt) return -1;
         const difference = Date.parse(a.createdAt) - Date.parse(b.createdAt);
-        return (
-          (dates.order === 'newest' ? -difference : difference) ||
-          a.caseNumber.localeCompare(b.caseNumber)
-        );
+        return (descending ? -difference : difference) || caseOrder;
       },
     );
-  const heading = scope === 'all' ? 'Alle ansøgninger' : 'Mine ansøgninger';
+  const heading = scope === 'all' ? 'Alle ansøgninger' : 'Ansøgninger';
+  const lastRow = Math.min(firstRow + visibleRows + overscan, results.length);
   return (
     <Box
       component="main"
@@ -197,28 +240,26 @@ export default function ApplicationOverview() {
             id="filter-heading"
             sx={{ fontSize: 20, m: 0, fontWeight: 700 }}
           >
-            <Box aria-hidden="true" component="span" sx={{ color: '#1562ad' }}>
-              ☷
-            </Box>{' '}
             Filtre
           </Typography>
-          <TextField
-            disabled={scopes.length < 2}
-            fullWidth
-            label="Vis ansøgninger"
-            onChange={(event) =>
-              setScope(event.target.value as ApplicationScope)
-            }
-            select
-            size="small"
-            value={scope}
-          >
-            {(scopes.length ? scopes : ['mine']).map((choice) => (
-              <MenuItem key={choice} value={choice}>
-                {choice === 'all' ? 'Alle ansøgninger' : 'Mine ansøgninger'}
-              </MenuItem>
-            ))}
-          </TextField>
+          {scopes.length > 1 && (
+            <TextField
+              fullWidth
+              label="Vis ansøgninger"
+              onChange={(event) =>
+                setScope(event.target.value as ApplicationScope)
+              }
+              select
+              size="small"
+              value={scope}
+            >
+              {scopes.map((choice) => (
+                <MenuItem key={choice} value={choice}>
+                  {choice === 'all' ? 'Alle ansøgninger' : 'Ansøgninger'}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           <TextField
             fullWidth
             label="Ansøgningstype"
@@ -257,7 +298,20 @@ export default function ApplicationOverview() {
               </MenuItem>
             ))}
           </TextField>
-          <DateFilters onChange={setDates} value={dates} />
+          <DateFilters
+            onChange={
+              /**
+               * Applies the date selection and activates chronological sorting.
+               * @param selection - The applied date filter and order
+               * @returns Nothing
+               */
+              (selection) => {
+                setDates(selection);
+                setSortColumn('date');
+              }
+            }
+            value={dates}
+          />
           <Button
             fullWidth
             onClick={() => {
@@ -266,6 +320,7 @@ export default function ApplicationOverview() {
               setStatus('');
               setQuery('');
               setSearch('');
+              setSortColumn('date');
               setDates({ start: '', end: '', order: 'newest' });
             }}
             variant="outlined"
@@ -296,11 +351,11 @@ export default function ApplicationOverview() {
               <Typography component="h1" id="results-heading" variant="h5">
                 {heading}
               </Typography>
-              <Typography color="text.secondary" role="status">
-                {loading
-                  ? 'Henter ansøgninger…'
-                  : `${results.length} ansøgninger`}
-              </Typography>
+              {loading && (
+                <Typography color="text.secondary" role="status">
+                  Henter ansøgninger…
+                </Typography>
+              )}
             </Box>
             <Box
               component="form"
@@ -319,10 +374,10 @@ export default function ApplicationOverview() {
             >
               <TextField
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Søg på titel eller sagsnummer"
+                placeholder="Søg på titel"
                 size="small"
                 slotProps={{
-                  htmlInput: { 'aria-label': 'Søg på titel eller sagsnummer' },
+                  htmlInput: { 'aria-label': 'Søg på titel' },
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
@@ -355,112 +410,245 @@ export default function ApplicationOverview() {
             </Alert>
           ) : (
             <Box
-              component="table"
+              aria-label="Ansøgningsliste"
+              onScroll={
+                /**
+                 * Aligns the rendered window with the scroll position.
+                 * @param event - The list scroll event
+                 * @returns Nothing
+                 */
+                (event) => {
+                  setFirstRow(
+                    Math.max(
+                      0,
+                      Math.floor(event.currentTarget.scrollTop / rowHeight),
+                    ),
+                  );
+                }
+              }
+              ref={scrollRegion}
+              role="region"
               sx={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                tableLayout: 'fixed',
-                fontSize: 14,
-                '& th': {
-                  bgcolor: '#f7f9fc',
-                  textAlign: 'left',
-                  color: '#616161',
-                },
-                '& td, & th': {
-                  p: '18px 16px',
-                  borderBottom: '1px solid #dce4ed',
-                  overflowWrap: 'anywhere',
-                },
-                '& th:first-of-type': { width: '38%' },
-                '& th:last-child': { width: 55 },
-                '& td:last-child': { textAlign: 'right' },
-                '& td strong': { fontSize: 16 },
-                '& a': {
-                  color: '#1562ad',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                },
-                '& tr:hover, & tr:focus-within': {
-                  bgcolor: '#eef6ff',
-                  boxShadow: 'inset 3px 0 #1562ad',
-                },
-                '@media (max-width: 850px)': {
-                  display: 'block',
-                  width: 'auto',
-                  '& tbody, & tr, & td': { display: 'block', width: 'auto' },
+                maxHeight: `min(70vh, ${visibleRows * rowHeight + headerHeight}px)`,
+                overflowY: 'auto',
+                overflowAnchor: 'none',
+              }}
+              tabIndex={0}
+            >
+              <Box
+                aria-rowcount={results.length + 1}
+                component="table"
+                sx={{
+                  width: '100%',
+                  borderCollapse: 'collapse',
+                  tableLayout: 'fixed',
+                  fontSize: 14,
                   '& thead': {
-                    position: 'absolute',
-                    clipPath: 'inset(50%)',
-                    width: '1px',
-                    height: '1px',
-                    overflow: 'hidden',
+                    position: 'sticky',
+                    top: 0,
+                    zIndex: 1,
+                    bgcolor: '#f7f9fc',
                   },
-                  '& tr': { borderBottom: '1px solid #dce4ed', p: '12px' },
-                  '& td': { border: 0, p: '6px 12px' },
-                  '& td[data-label]::before': {
-                    content: 'attr(data-label) ": "',
+                  '& thead tr': { height: headerHeight },
+                  '& tbody tr[data-result]': {
+                    height: rowHeight,
+                    boxSizing: 'border-box',
+                  },
+                  '& tbody tr[inert] td': { p: 0, border: 0 },
+                  '& th': {
+                    bgcolor: '#f7f9fc',
+                    textAlign: 'left',
                     color: '#616161',
                   },
-                  '& td:last-child a': {
-                    display: 'inline-flex',
-                    minHeight: 32,
-                    alignItems: 'center',
+                  '& td, & th': {
+                    p: '8px 16px',
+                    borderBottom: '1px solid #dce4ed',
+                    overflowWrap: 'anywhere',
                   },
-                },
-              }}
-            >
-              <thead>
-                <tr>
-                  <th scope="col">Titel</th>
-                  <th
-                    aria-sort={
-                      dates.order === 'newest' ? 'descending' : 'ascending'
-                    }
-                    scope="col"
-                  >
-                    Dato {dates.order === 'newest' ? '↓' : '↑'}
-                  </th>
-                  <th scope="col">Status</th>
-                  <th scope="col">
-                    <Box component="span" sx={visuallyHidden}>
-                      Handling
-                    </Box>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.map((item) => (
-                  <tr key={item.caseNumber}>
-                    <td>
-                      <strong>{item.title || 'Ansøgning uden titel'}</strong>
-                    </td>
-                    <td data-label="Dato">
-                      {item.createdAt
-                        ? dateFormatter.format(new Date(item.createdAt))
-                        : 'Dato ukendt'}
-                    </td>
-                    <td data-label="Status">
-                      <Box
-                        component="span"
-                        sx={{
-                          color: statusColors[item.status] ?? '#3d5267',
-                          fontSize: 14,
-                        }}
-                      >
-                        {statuses[item.status] ?? item.status}
+                  '& th:first-of-type': { width: '38%' },
+                  '& th:last-child': { width: 64 },
+                  '& th button': {
+                    background: 'none',
+                    border: 0,
+                    color: 'inherit',
+                    cursor: 'pointer',
+                    font: 'inherit',
+                    minHeight: 24,
+                    minWidth: 24,
+                    p: 0,
+                    textAlign: 'left',
+                  },
+                  '& td:last-child': { textAlign: 'right' },
+                  '& td strong': {
+                    fontSize: 16,
+                    display: '-webkit-box',
+                    WebkitBoxOrient: 'vertical',
+                    WebkitLineClamp: 2,
+                    overflow: 'hidden',
+                  },
+                  '& tr:hover, & tr:focus-within': {
+                    bgcolor: '#eef6ff',
+                    boxShadow: 'inset 3px 0 #1562ad',
+                  },
+                  '@media (max-width: 850px)': {
+                    display: 'block',
+                    width: 'auto',
+                    '& tbody, & tr, & td': { display: 'block', width: 'auto' },
+                    '& thead': { display: 'block' },
+                    '& thead tr': { display: 'flex', alignItems: 'center' },
+                    '& thead th, & thead th:first-of-type': {
+                      width: 'auto',
+                      p: '0 8px',
+                      border: 0,
+                    },
+                    '& thead th:last-child': { width: 0, p: 0 },
+                    '& tbody tr[data-result]': {
+                      borderBottom: '1px solid #dce4ed',
+                      p: '12px',
+                    },
+                    '& td': { border: 0, p: '6px 12px' },
+                    '& td[data-label]::before': {
+                      content: 'attr(data-label) ": "',
+                      color: '#616161',
+                    },
+                  },
+                }}
+              >
+                <thead>
+                  <tr>
+                    {sortColumns.map(
+                      /**
+                       * Renders an accessible sorting control for one column.
+                       * @param options - The column key and visible label
+                       * @returns The sortable table header
+                       */
+                      ({ key, label }) => {
+                        const active = sortColumn === key;
+                        const direction = descending
+                          ? 'descending'
+                          : 'ascending';
+                        const pointsDown = active ? descending : key === 'date';
+                        return (
+                          <th
+                            aria-sort={active ? direction : undefined}
+                            key={key}
+                            scope="col"
+                          >
+                            <button
+                              onClick={
+                                /**
+                                 * Selects the column or reverses its active order.
+                                 * @returns Nothing
+                                 */
+                                () => {
+                                  setSortColumn(key);
+                                  if (key === 'date') {
+                                    setDates({
+                                      ...dates,
+                                      order:
+                                        active && descending
+                                          ? 'oldest'
+                                          : 'newest',
+                                    });
+                                  } else {
+                                    setTextDescending(active && !descending);
+                                  }
+                                }
+                              }
+                              type="button"
+                            >
+                              {label}{' '}
+                              <Box
+                                aria-hidden="true"
+                                component="span"
+                                sx={{
+                                  display: 'inline-block',
+                                  fontWeight: active ? 900 : 400,
+                                  transform: pointsDown
+                                    ? 'rotate(180deg)'
+                                    : 'rotate(0deg)',
+                                  '@media (prefers-reduced-motion: no-preference)':
+                                    { transition: 'transform 150ms ease' },
+                                }}
+                              >
+                                ↑
+                              </Box>
+                            </button>
+                          </th>
+                        );
+                      },
+                    )}
+                    <th scope="col">
+                      <Box component="span" sx={visuallyHidden}>
+                        Handling
                       </Box>
-                    </td>
-                    <td>
-                      <Link
-                        aria-label={`Åbn ansøgning ${item.caseNumber}`}
-                        to={`${routes.applicationDetails}?case=${encodeURIComponent(item.caseNumber)}`}
-                      >
-                        Åbn ›
-                      </Link>
-                    </td>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
+                </thead>
+                <tbody>
+                  {firstRow > 0 && (
+                    <tr inert style={{ height: firstRow * rowHeight }}>
+                      <td colSpan={4} />
+                    </tr>
+                  )}
+                  {results.slice(firstRow, lastRow).map(
+                    /**
+                     * Renders an application at its position in the full list.
+                     * @param item - The application to display
+                     * @param index - Its position in the rendered window
+                     * @returns The application row
+                     */
+                    (item, index) => (
+                      <tr
+                        aria-rowindex={firstRow + index + 2}
+                        data-result
+                        key={item.caseNumber}
+                      >
+                        <td>
+                          <strong>{item.title || untitled}</strong>
+                        </td>
+                        <td data-label="Dato">
+                          {item.createdAt
+                            ? dateFormatter.format(new Date(item.createdAt))
+                            : 'Dato ukendt'}
+                        </td>
+                        <td data-label="Status">
+                          <Box
+                            component="span"
+                            sx={{
+                              color: statusColors[item.status] ?? '#3d5267',
+                              fontSize: 14,
+                            }}
+                          >
+                            {statuses[item.status] ?? item.status}
+                          </Box>
+                        </td>
+                        <td>
+                          <Button
+                            aria-label={`Åbn ansøgning ${item.caseNumber}`}
+                            component={Link}
+                            size="small"
+                            state={{ applicantView: !scopes.includes('all') }}
+                            sx={{ borderColor: 'primary.main', minHeight: 32 }}
+                            to={`${routes.applicationDetails}?case=${encodeURIComponent(item.caseNumber)}`}
+                            variant="outlined"
+                          >
+                            Åbn ›
+                          </Button>
+                        </td>
+                      </tr>
+                    ),
+                  )}
+                  {lastRow < results.length && (
+                    <tr
+                      inert
+                      style={{ height: (results.length - lastRow) * rowHeight }}
+                    >
+                      <td colSpan={4} />
+                    </tr>
+                  )}
+                </tbody>
+              </Box>
             </Box>
           )}
           {!loading && !error && !results.length && (

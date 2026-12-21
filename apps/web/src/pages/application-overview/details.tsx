@@ -1,9 +1,12 @@
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
+import { getApplicationScopes } from '../../api/applicationLookup.api';
 import { apiClient } from '../../api/client.api';
 import { routes } from '../../app/router';
+import { usePendingRead } from '../../hooks/use-pending-read';
 import type { ApplicationType } from '../../types/application.types';
+import type { Area } from '../../types/area.types';
 import { RoadPermitForm } from '../application-page/create-road-permit';
 import type { RoadPermitDraftSnapshot } from '../application-page/create-road-permit/RoadPermitApplication.types';
 
@@ -12,7 +15,18 @@ interface ApplicationDetail {
   type: ApplicationType;
   status: string;
   canEdit: boolean;
+  summaryOnly?: boolean;
   formValues: RoadPermitDraftSnapshot | null;
+  areas?: Area[];
+}
+
+/**
+ * Requests the authorized details of an application.
+ * @param caseNumber - The application case number
+ * @returns The saved application details
+ */
+function getApplicationDetail(caseNumber: string): Promise<ApplicationDetail> {
+  return apiClient.get(`/applications/${encodeURIComponent(caseNumber)}`);
 }
 
 /**
@@ -22,8 +36,12 @@ interface ApplicationDetail {
 export default function ApplicationDetails() {
   const [params] = useSearchParams();
   const caseNumber = params.get('case');
+  const { state } = useLocation();
+  const applicantView =
+    typeof state?.applicantView === 'boolean' ? state.applicantView : undefined;
   const [data, setData] = useState<ApplicationDetail>();
   const [error, setError] = useState(false);
+  const loadDetail = usePendingRead(getApplicationDetail);
   useEffect(() => {
     let active = true;
     setData(undefined);
@@ -32,12 +50,30 @@ export default function ApplicationDetails() {
       setError(true);
       return;
     }
-    void apiClient
-      .get<ApplicationDetail>(`/applications/${encodeURIComponent(caseNumber)}`)
+    void loadDetail(caseNumber)
       .then(
-        (result) => {
-          if (active) setData(result);
+        /**
+         * Uses the authorized detail or the overview's display hint for older APIs.
+         * @param result - The authorized application detail
+         * @returns A promise that resolves after setting the view
+         */
+        async (result) => {
+          if (!active) return;
+          const summaryOnly =
+            result.summaryOnly ??
+            (!result.canEdit &&
+              result.formValues !== null &&
+              result.type !== 'ExcavationPermit' &&
+              (applicantView ??
+                !(await getApplicationScopes()).includes('all')));
+          if (active) setData({ ...result, summaryOnly });
         },
+      )
+      .catch(
+        /**
+         * Reports a failure to load the application or its viewing mode.
+         * @returns Nothing
+         */
         () => {
           if (active) setError(true);
         },
@@ -45,7 +81,7 @@ export default function ApplicationDetails() {
     return () => {
       active = false;
     };
-  }, [caseNumber]);
+  }, [applicantView, caseNumber, loadDetail]);
   if (
     data?.canEdit &&
     data.status === 'Draft' &&
@@ -77,7 +113,12 @@ export default function ApplicationDetails() {
         ) : (
           <Typography role="status">Henter ansøgning…</Typography>
         )}
-        <Button component={Link} to={routes.applicationOverview}>
+        <Button
+          component={Link}
+          sx={{ borderColor: 'primary.main', mt: 2 }}
+          to={routes.applicationOverview}
+          variant="outlined"
+        >
           Tilbage til ansøgninger
         </Button>
       </Box>
@@ -85,14 +126,21 @@ export default function ApplicationDetails() {
   return (
     <>
       <Box sx={{ px: 4, pt: 2 }}>
-        <Button component={Link} to={routes.applicationOverview}>
+        <Button
+          component={Link}
+          sx={data.summaryOnly ? { borderColor: 'primary.main' } : undefined}
+          to={routes.applicationOverview}
+          variant={data.summaryOnly ? 'outlined' : 'text'}
+        >
           Tilbage til ansøgninger
         </Button>
-        <Typography>
-          {data.canEdit
-            ? 'Ret ansøgningen og indsend den igen.'
-            : 'Ansøgningen vises skrivebeskyttet.'}
-        </Typography>
+        {!data.summaryOnly && (
+          <Typography>
+            {data.canEdit
+              ? 'Ret ansøgningen og indsend den igen.'
+              : 'Ansøgningen vises skrivebeskyttet.'}
+          </Typography>
+        )}
       </Box>
       <RoadPermitForm
         applicationType={data.type}
@@ -101,6 +149,8 @@ export default function ApplicationDetails() {
         key={data.caseNumber}
         readOnly={!data.canEdit}
         revision={data.canEdit && data.status === 'ChangeRequired'}
+        savedAreas={data.areas}
+        summaryOnly={data.summaryOnly}
       />
     </>
   );

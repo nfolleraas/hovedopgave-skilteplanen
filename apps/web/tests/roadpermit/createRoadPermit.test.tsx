@@ -27,6 +27,7 @@ import {
   submitRoadPermitApplication,
 } from '../../src/api/roadPermit.api';
 import { routes } from '../../src/app/router';
+import ApplicationDetails from '../../src/pages/application-overview/details';
 import ApplicationPage from '../../src/pages/application-page';
 import CreateRoadPermitPage from '../../src/pages/application-page/create-road-permit';
 import type { Document } from '../../src/pages/documents-page/document.types';
@@ -68,6 +69,7 @@ vi.mock('../../src/api/actors.api', () => ({
 vi.mock('../../src/api/client.api', () => ({
   apiClient: {
     delete: vi.fn(),
+    get: vi.fn(),
   },
 }));
 
@@ -369,6 +371,106 @@ describe('Road permit application', () => {
       vi.fn(async () => Response.json({ status: 'ok', fund: [] })),
     );
   });
+
+  /**
+   * Verifies that a submitted application opens as a read-only summary.
+   * @param summaryOnly - The view flag, omitted by older API responses
+   * @param fromOverview - Whether navigation includes the overview's display hint
+   * @returns A promise that resolves after navigating back to the overview
+   */
+  async function verifyApplicantSummary(
+    summaryOnly: true | undefined,
+    fromOverview: boolean,
+  ): Promise<void> {
+    const user = userEvent.setup();
+    const savedAreas = [
+      completeArea,
+      {
+        ...completeArea,
+        uuid: 'area-2',
+        roadName: 'Vestergade',
+        alternativeDescription: 'Beskrivelse for det andet område',
+      },
+    ];
+    loadAreas.mockResolvedValueOnce({
+      application: {
+        caseNumber: draftId,
+        type: 'RoadUsePermit',
+        status: 'InProgress',
+      },
+      areas: savedAreas,
+    });
+    vi.mocked(apiClient.get)
+      .mockReset()
+      .mockResolvedValueOnce({
+        caseNumber: draftId,
+        type: 'RoadUsePermit',
+        status: 'InProgress',
+        canEdit: false,
+        ...(summaryOnly === undefined
+          ? {}
+          : { summaryOnly, areas: savedAreas }),
+        formValues: { title: 'Submitted permit' },
+      });
+    if (summaryOnly === undefined && !fromOverview) {
+      vi.mocked(apiClient.get).mockResolvedValueOnce(['mine']);
+    }
+    loadDocuments.mockResolvedValueOnce([existingDocument]);
+    const router = createMemoryRouter(
+      [
+        { path: routes.applicationDetails, element: <ApplicationDetails /> },
+        { path: routes.applicationOverview, element: <p>Application list</p> },
+      ],
+      {
+        initialEntries: [
+          {
+            pathname: routes.applicationDetails,
+            search: `?case=${draftId}`,
+            state: fromOverview ? { applicantView: true } : undefined,
+          },
+        ],
+      },
+    );
+    await renderWithTranslations(<RouterProvider router={router} />, 'en');
+
+    await screen.findByRole('heading', { name: 'Application summary' });
+    expect(apiClient.get).toHaveBeenCalledTimes(
+      summaryOnly || fromOverview ? 1 : 2,
+    );
+    expect(loadMunicipalities).not.toHaveBeenCalled();
+    expect(loadMaterialTypes).not.toHaveBeenCalled();
+    expect(loadTrafficChanges).not.toHaveBeenCalled();
+    expect(
+      await screen.findByRole('heading', { name: 'Adamsgade' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Vestergade' })).toBeTruthy();
+    expect(screen.getByText('Beskrivelse for det andet område')).toBeTruthy();
+    expect(loadAreas).toHaveBeenCalledTimes(summaryOnly ? 0 : 1);
+    expect(screen.getByText('Submitted permit')).toBeTruthy();
+    expect(
+      screen.queryByRole('heading', { name: 'Municipality & title' }),
+    ).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /save draft/i })).toBeNull();
+    expect(await screen.findAllByText(existingDocument.name)).not.toHaveLength(
+      0,
+    );
+    expect(screen.queryByRole('button', { name: /delete/i })).toBeNull();
+
+    await user.click(
+      screen.getByRole('link', { name: 'Tilbage til ansøgninger' }),
+    );
+    expect(screen.getByText('Application list')).toBeTruthy();
+  }
+
+  it.each([
+    [true, false],
+    [undefined, false],
+    [undefined, true],
+  ] as const)(
+    'shows only the summary for a submitted permit (API flag: %s, from overview: %s)',
+    verifyApplicantSummary,
+  );
 
   it('opens actor creation inside step four using the current application', async () => {
     const user = userEvent.setup();

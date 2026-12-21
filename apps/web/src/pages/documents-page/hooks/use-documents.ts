@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getDocuments } from '../../../api/documents.api.js';
+import { usePendingRead } from '../../../hooks/use-pending-read.js';
 import type { Document } from '../document.types.js';
 
 export type DocumentsState = {
@@ -41,6 +42,7 @@ function emptyDocumentsState(applicationId: string): ApplicationDocumentsState {
  */
 export function useDocuments(applicationId: string): DocumentsState {
   const { t } = useTranslation();
+  const loadDocuments = usePendingRead(getDocuments);
   const [state, setState] = useState<ApplicationDocumentsState>(() =>
     emptyDocumentsState(applicationId),
   );
@@ -53,7 +55,7 @@ export function useDocuments(applicationId: string): DocumentsState {
     let isMounted = true;
     setState(emptyDocumentsState(applicationId));
 
-    getDocuments(applicationId)
+    loadDocuments(applicationId)
       .then((loadedDocuments) => {
         if (isMounted) {
           setState({
@@ -80,7 +82,7 @@ export function useDocuments(applicationId: string): DocumentsState {
     return () => {
       isMounted = false;
     };
-  }, [applicationId, t]);
+  }, [applicationId, loadDocuments, t]);
 
   /**
    * Appends newly uploaded documents to the local collection.

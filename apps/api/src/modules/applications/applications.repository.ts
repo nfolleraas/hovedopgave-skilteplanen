@@ -72,7 +72,7 @@ export class ApplicationsRepository {
   }
 
   /**
-   * Loads a case and its relations within an explicit access scope.
+   * Loads only the fields needed for the case detail within an explicit access scope.
    * @param where - The service-resolved access scope
    * @param caseNumber - The requested case number
    * @returns The matching application or null
@@ -80,11 +80,45 @@ export class ApplicationsRepository {
   detail(where: Prisma.ApplicationWhereInput, caseNumber: string) {
     return this.prisma.application.findFirst({
       where: { AND: [where, { caseNumber }] },
-      include: {
+      select: {
+        caseNumber: true,
+        applicantId: true,
+        type: true,
+        status: true,
+        title: true,
+        roadPermitDraft: true,
+        trafficChanges: true,
+        accessWays: true,
         municipality: { select: { name: true } },
-        roadUsePermit: { include: { materials: true } },
-        areas: { orderBy: { uuid: 'asc' } },
-        trafficCalmingMeasures: { orderBy: { id: 'asc' } },
+        roadUsePermit: {
+          select: {
+            isEvent: true,
+            usage: true,
+            startDate: true,
+            endDate: true,
+            materials: {
+              select: {
+                uuid: true,
+                type: true,
+                amount: true,
+                description: true,
+              },
+            },
+          },
+        },
+        areas: {
+          orderBy: { uuid: 'asc' },
+          include: { areaDetail: true, areaSize: true },
+        },
+        trafficCalmingMeasures: {
+          orderBy: { id: 'asc' },
+          select: {
+            type: true,
+            protectionLevel: true,
+            scope: true,
+            description: true,
+          },
+        },
       },
     });
   }

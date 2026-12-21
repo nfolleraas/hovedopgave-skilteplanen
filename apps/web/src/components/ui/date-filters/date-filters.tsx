@@ -1,3 +1,4 @@
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import { Box, Button, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 
@@ -17,9 +18,9 @@ function dayKey(date: Date): string {
 }
 
 /**
- * Provides an inline calendar with single-date or range filtering and sorting.
+ * Provides an inline calendar with single-date or range filtering.
  * @param props - The applied selection and change callback
- * @returns The date and sorting controls
+ * @returns The date filter controls
  */
 export default function DateFilters({
   value,
@@ -54,26 +55,23 @@ export default function DateFilters({
         '& :focus-visible': { outline: '2px solid #1562ad', outlineOffset: 3 },
       }}
     >
-      <Box
-        component="label"
-        htmlFor="date-toggle"
-        sx={{ display: 'block', fontSize: 14, mb: '6px' }}
-      >
-        Dato og sortering
-      </Box>
       <Button
         aria-controls="date-controls"
         aria-expanded={open}
-        aria-label={`Dato og sortering: ${summary}`}
+        aria-label={`Filtrér efter dato: ${summary}`}
         fullWidth
-        id="date-toggle"
         onClick={() => {
           setDraft(value);
           setOpen(!open);
         }}
+        sx={{ gap: 1, justifyContent: 'space-between', textAlign: 'left' }}
         variant="outlined"
       >
-        ▦ {summary} ⌄
+        {summary}
+        <ArrowDropDownIcon
+          fontSize="small"
+          sx={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none' }}
+        />
       </Button>
       {open && (
         <Box
@@ -198,32 +196,6 @@ export default function DateFilters({
               );
             })}
           </Box>
-          <Box
-            component="fieldset"
-            sx={{
-              border: 0,
-              py: '12px',
-              px: 0,
-              m: 0,
-              '& label': { display: 'block', fontSize: 14, my: '6px' },
-              '& input[type=radio]': { accentColor: '#1562ad', mr: 1 },
-            }}
-          >
-            <Box component="legend" sx={{ fontSize: 14, fontWeight: 600 }}>
-              Sortering
-            </Box>
-            {(['newest', 'oldest'] as const).map((order) => (
-              <label key={order}>
-                <input
-                  checked={draft.order === order}
-                  name="sort-order"
-                  onChange={() => setDraft({ ...draft, order })}
-                  type="radio"
-                />
-                {order === 'newest' ? 'Nyeste først' : 'Ældste først'}
-              </label>
-            ))}
-          </Box>
           <Button
             fullWidth
             onClick={() => {
@@ -231,6 +203,7 @@ export default function DateFilters({
               setDraft(cleared);
               onChange(cleared);
             }}
+            variant="outlined"
           >
             Ryd datoer
           </Button>

@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
+import { toAreaResponse } from '../areas/mappers/area.mapper.js';
 import { RoadPermitService } from '../road-permit/road-permit.service.js';
 import type { ApplicationReader } from './application-reader.js';
 import { ApplicationsRepository } from './applications.repository.js';
@@ -89,7 +90,7 @@ export class ApplicationsService {
    * Loads draft values or reconstructs submitted values within the access scope.
    * @param reader - The authenticated reader
    * @param caseNumber - The requested case number
-   * @returns Authorized form values and owner-only editing permission
+   * @returns Authorized form values, editing permission, and the viewing mode
    */
   async detail(reader: ApplicationReader, caseNumber: string) {
     const application = await this.applications.detail(
@@ -171,7 +172,20 @@ export class ApplicationsService {
       type: application.type,
       status: application.status,
       canEdit,
+      summaryOnly:
+        !canEdit &&
+        !reader.employeeNumber &&
+        formValues !== null &&
+        application.type !== 'ExcavationPermit',
       formValues,
+      areas: application.areas.map(
+        /**
+         * Includes the saved city alongside the standard area details.
+         * @param area - The saved area with its relations
+         * @returns The area information shown in the application summary
+         */
+        (area) => ({ ...toAreaResponse(area), city: area.city }),
+      ),
     };
   }
 

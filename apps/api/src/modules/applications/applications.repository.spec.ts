@@ -131,11 +131,45 @@ describe('ApplicationsRepository', () => {
     ).resolves.toBeNull();
     expect(findFirst).toHaveBeenCalledExactlyOnceWith({
       where: { AND: [{ applicantId: 'owner' }, { caseNumber: 'case-uuid' }] },
-      include: {
+      select: {
+        caseNumber: true,
+        applicantId: true,
+        type: true,
+        status: true,
+        title: true,
+        roadPermitDraft: true,
+        trafficChanges: true,
+        accessWays: true,
         municipality: { select: { name: true } },
-        roadUsePermit: { include: { materials: true } },
-        areas: { orderBy: { uuid: 'asc' } },
-        trafficCalmingMeasures: { orderBy: { id: 'asc' } },
+        roadUsePermit: {
+          select: {
+            isEvent: true,
+            usage: true,
+            startDate: true,
+            endDate: true,
+            materials: {
+              select: {
+                uuid: true,
+                type: true,
+                amount: true,
+                description: true,
+              },
+            },
+          },
+        },
+        areas: {
+          orderBy: { uuid: 'asc' },
+          include: { areaDetail: true, areaSize: true },
+        },
+        trafficCalmingMeasures: {
+          orderBy: { id: 'asc' },
+          select: {
+            type: true,
+            protectionLevel: true,
+            scope: true,
+            description: true,
+          },
+        },
       },
     });
   });

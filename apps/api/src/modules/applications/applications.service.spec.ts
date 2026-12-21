@@ -59,11 +59,12 @@ describe('ApplicationsService authorization', () => {
       service.detail({ applicantId: 'owner' }, 'revision'),
     ).resolves.toMatchObject({
       canEdit: true,
+      summaryOnly: false,
       formValues: { title: 'Rettelser' },
     });
     await expect(
       service.detail({ employeeNumber: 'worker' }, 'revision'),
-    ).resolves.toMatchObject({ canEdit: false });
+    ).resolves.toMatchObject({ canEdit: false, summaryOnly: false });
     repository.detail.mockResolvedValue({
       ...application,
       status: 'InProgress',
@@ -145,6 +146,7 @@ describe('ApplicationsService authorization', () => {
       service.detail({ applicantId: 'owner' }, 'submitted'),
     ).resolves.toMatchObject({
       canEdit: false,
+      summaryOnly: true,
       formValues: {
         title: 'Gemt ansøgning',
         municipalityName: 'Odense',

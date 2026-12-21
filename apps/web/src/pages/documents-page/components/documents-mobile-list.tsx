@@ -12,7 +12,7 @@ type DocumentsMobileListProps = {
   documentTypeLabels: Record<DocumentType, string>;
   titleId: string;
   onPreview: (document: Document) => void;
-  onDelete: (document: Document) => void;
+  onDelete?: (document: Document) => void;
   itemHeadingLevel: 'h3' | 'h4' | 'h5';
 };
 
@@ -109,17 +109,19 @@ export default function DocumentsMobileList({
               </Box>
             </Box>
 
-            <Button
-              aria-label={t('documents.delete', {
-                name: document.name,
-              })}
-              color="error"
-              onClick={() => onDelete(document)}
-              sx={{ alignSelf: 'flex-end' }}
-              variant="outlined"
-            >
-              {t('documents.deleteAction')}
-            </Button>
+            {onDelete && (
+              <Button
+                aria-label={t('documents.delete', {
+                  name: document.name,
+                })}
+                color="error"
+                onClick={() => onDelete(document)}
+                sx={{ alignSelf: 'flex-end' }}
+                variant="outlined"
+              >
+                {t('documents.deleteAction')}
+              </Button>
+            )}
           </Stack>
         </Paper>
       ))}

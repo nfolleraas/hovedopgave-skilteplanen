@@ -7,6 +7,7 @@ import {
   isDirty,
 } from '../../../features/contact-persons/contact-person-edit-state.js';
 import { availabilityLabelKeys } from '../../../features/contact-persons/contact-person-labels.js';
+import { usePendingRead } from '../../../hooks/use-pending-read.js';
 import type { WizardApplication } from '../../../types/application.types.js';
 import type { ActorsPageContext } from '../../actors-page/actors-page.context.js';
 
@@ -29,12 +30,13 @@ export function useContactPersons(
     initialContactPersonEditState,
   );
   const [load, setLoad] = useState<ContactPersonsLoad>({ status: 'loading' });
+  const loadContacts = usePendingRead(getApplicationContactPersons);
 
   useEffect(() => {
     if (load.status !== 'loading') return;
 
     let active = true;
-    void getApplicationContactPersons(caseNumber).then(
+    void loadContacts(caseNumber).then(
       ({ application, contactPersons }) => {
         if (!active) return;
         dispatch({ type: 'loaded', contactPersons });
@@ -47,7 +49,7 @@ export function useContactPersons(
     return () => {
       active = false;
     };
-  }, [caseNumber, load.status]);
+  }, [caseNumber, load.status, loadContacts]);
 
   const { actors, isLoading, loadFailed } = actorContext;
   // Drop the contact persons of a deleted actor, as the API has done.
