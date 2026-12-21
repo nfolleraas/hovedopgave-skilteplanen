@@ -111,11 +111,11 @@ const deleteResource = vi.mocked(apiClient.delete);
 const draftId = 'draft-123';
 const testActor = {
   uuid: 'actor-123',
-  role: 'Private',
+  role: 'Contractor',
   name: 'Test Contact',
   phoneNumber: '12345678',
   email: 'test@example.com',
-  cvrNumber: null,
+  cvrNumber: '12345678',
   department: null,
   address: {
     uuid: 'address-123',
@@ -186,7 +186,13 @@ const existingDocument: Document = {
   uuid: 'existing-document',
 };
 
-/** Renders the permit form and its redirect destination in a memory router. */
+/**
+ * Renders the permit form and its redirect destination in a memory router.
+ * @param initialEntry - The initial URL passed to the memory router
+ * @param waitForDraft - Whether to wait until the draft form has loaded
+ * @param language - The locale used to render the form and locate its heading
+ * @returns The rendered view and its test utilities
+ */
 async function renderPermitFlow(
   initialEntry = `${routes.createRoadPermit}?draft=${draftId}`,
   waitForDraft = initialEntry.startsWith(routes.createRoadPermit),
@@ -219,30 +225,50 @@ async function renderPermitFlow(
   return view;
 }
 
-/** Finds a button by its accessible name. */
+/**
+ * Finds a button by its accessible name.
+ * @param name - The accessible name or pattern to match
+ * @returns The button whose accessible name matches the query
+ */
 function button(name: string | RegExp) {
   return screen.getByRole<HTMLButtonElement>('button', { name });
 }
 
-/** Advances the form through the visible Next button. */
+/**
+ * Advances the form through the visible Next button.
+ * @param user - The user-event instance that drives the form
+ * @returns A promise that resolves after clicking Next
+ */
 async function next(user: UserEvent) {
   await user.click(button('Next'));
 }
 
-/** Enters a title, filters the municipalities, and selects Odense. */
+/**
+ * Enters a title, filters the municipalities, and selects Odense.
+ * @param user - The user-event instance that drives the form
+ * @returns A promise that resolves after selecting Odense
+ */
 async function chooseMunicipality(user: UserEvent) {
   await user.type(screen.getByRole('textbox', { name: /title/i }), 'Road work');
   await user.type(screen.getByRole('searchbox'), 'oden');
   await user.click(screen.getByRole('radio', { name: 'Odense' }));
 }
 
-/** Completes the municipality step and advances to usage details. */
+/**
+ * Completes the municipality step and advances to usage details.
+ * @param user - The user-event instance that drives the form
+ * @returns A promise that resolves after advancing to usage details
+ */
 async function advanceToUsage(user: UserEvent) {
   await chooseMunicipality(user);
   await next(user);
 }
 
-/** Completes the required steps and leaves the form on the submission summary. */
+/**
+ * Completes the required steps and leaves the form on the submission summary.
+ * @param user - The user-event instance that drives the form
+ * @returns A promise that resolves once the required inputs are filled and the summary is open
+ */
 async function fillRequiredDetails(user: UserEvent) {
   await advanceToUsage(user);
 
@@ -268,6 +294,16 @@ async function fillRequiredDetails(user: UserEvent) {
   });
   await user.click(dialog.getByRole('button', { name: 'Save area' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await user.click(button('Edit Area 1 · Adamsgade'));
+  await user.click(screen.getByRole('combobox', { name: /road element/i }));
+  await user.click(screen.getByRole('option', { name: 'Pavement' }));
+  await user.click(screen.getByRole('combobox', { name: /road side/i }));
+  await user.click(screen.getByRole('option', { name: 'Right' }));
+  await user.type(screen.getByLabelText(/^length/i), '18');
+  await user.type(screen.getByLabelText(/^width/i), '0,6');
+  await user.click(button('Save area'));
+  expect(createAreaRequest).not.toHaveBeenCalled();
+  expect(loadAreas).not.toHaveBeenCalled();
   await next(user);
 
   await user.click(screen.getByRole('combobox', { name: /material type/i }));
@@ -355,7 +391,7 @@ describe('Road permit application', () => {
     loadDraft.mockReset().mockResolvedValue({
       status: 'loaded',
       applicationType: 'RoadUsePermit',
-      draft: {},
+      draft: { actors: [{ ...testActor, contactPerson: siteContact }] },
     });
     listDrafts.mockReset().mockResolvedValue([]);
     saveDraft.mockReset().mockResolvedValue(undefined);
@@ -374,7 +410,7 @@ describe('Road permit application', () => {
     const user = userEvent.setup();
     await renderPermitFlow();
     await user.click(button('Actor'));
-    expect(getActors).toHaveBeenCalledWith(expect.any(AbortSignal), draftId);
+    expect(getActors).not.toHaveBeenCalled();
     await user.click(button('Create actor'));
     expect(screen.getByRole('dialog', { name: 'Opret aktør' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Role' })).toBeTruthy();
@@ -414,12 +450,28 @@ describe('Road permit application', () => {
 
   it('edits an actor without leaving the application and updates the summary', async () => {
     const user = userEvent.setup();
-    await renderPermitFlow();
-    const [actor] = await vi.mocked(getActors).mock.results[0].value;
-    vi.mocked(updateActor).mockResolvedValueOnce({
-      ...actor,
-      phoneNumber: '87654321',
+    loadDraft.mockResolvedValueOnce({
+      status: 'loaded',
+      applicationType: 'RoadUsePermit',
+      draft: {
+        actors: [
+          {
+            uuid: 'actor-123',
+            role: 'Private',
+            name: 'Test Contact',
+            phoneNumber: '12345678',
+            email: 'test@example.com',
+            address: {
+              street: 'Testvej',
+              houseNumber: '1',
+              postalCode: '5000',
+              city: 'Odense',
+            },
+          },
+        ],
+      },
     });
+    await renderPermitFlow();
     await user.click(button('Actor'));
     await user.click(button('Update Test Contact'));
     const phone = screen.getByRole('textbox', { name: 'Telefonnummer' });
@@ -427,9 +479,18 @@ describe('Road permit application', () => {
     await user.type(phone, '87654321');
     await user.click(button('Opdater aktør'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(updateActor).toHaveBeenCalledWith(
-      'actor-123',
-      expect.objectContaining({ phoneNumber: '87654321' }),
+    expect(updateActor).not.toHaveBeenCalled();
+    await user.click(button('Save draft'));
+    expect(saveDraft).toHaveBeenCalledWith(
+      draftId,
+      expect.objectContaining({
+        actors: [
+          expect.objectContaining({
+            uuid: 'actor-123',
+            phoneNumber: '87654321',
+          }),
+        ],
+      }),
     );
     await user.click(button('Review & submission'));
     expect(screen.getByText('87654321')).toBeTruthy();
@@ -589,6 +650,55 @@ describe('Road permit application', () => {
     expect(await screen.findByRole('radio', { name: 'Odense' })).toBeTruthy();
     expect(title.value).toBe('Road work');
     expect(loadMunicipalities).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits for uploads before allowing the draft to be saved and left', /**
+   * Checks that saving stays disabled until the uploaded reference can be included.
+   * @returns A promise that resolves after verifying the saved reference
+   */ async () => {
+    const user = userEvent.setup();
+    const uploaded = { ...existingDocument, applicationId: draftId };
+    let finishUpload!: () => void;
+    const pending = new Promise<Awaited<ReturnType<typeof uploadDocumentFile>>>(
+      /**
+       * Holds the upload response until both save actions have been checked.
+       * @param resolve - Completes the mocked upload
+       * @returns Nothing after capturing the completion callback
+       */ (resolve) => {
+        finishUpload = /**
+         * Completes the upload with the document reference to save.
+         * @returns Nothing after completing the mocked request
+         */ () => resolve({ document: uploaded, status: 'fulfilled' });
+      },
+    );
+    uploadDocument.mockReturnValueOnce(pending);
+    const { container } = await renderPermitFlow();
+    await user.click(button('Documents and sign plans'));
+    const input =
+      container.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error('Sign-plan input was not rendered.');
+    await user.upload(
+      input,
+      new File(['plan'], 'sign-plan.pdf', { type: 'application/pdf' }),
+    );
+
+    expect(button('Save draft').disabled).toBe(true);
+    await user.click(
+      screen.getByRole('link', { name: 'Application overview' }),
+    );
+    expect(button('Save and leave').disabled).toBe(true);
+    expect(saveDraft).not.toHaveBeenCalled();
+
+    finishUpload();
+    await waitFor(() => expect(button('Save and leave').disabled).toBe(false));
+    await user.click(button('Save and leave'));
+    await screen.findByRole('button', {
+      name: 'Apply for a road occupancy permit',
+    });
+    expect(saveDraft).toHaveBeenCalledExactlyOnceWith(
+      draftId,
+      expect.objectContaining({ documents: [uploaded] }),
+    );
   });
 
   it('lets the user keep editing or leave without saving', async () => {
@@ -933,7 +1043,11 @@ describe('Road permit application', () => {
 
   it('requires a saved contact person before advancing from the contact step', async () => {
     const user = userEvent.setup();
-    loadContacts.mockResolvedValue(contactPersonsAnswer([]));
+    loadDraft.mockResolvedValueOnce({
+      status: 'loaded',
+      applicationType: 'RoadUsePermit',
+      draft: { actors: [{ ...testActor }] },
+    });
     await renderPermitFlow();
     await user.click(button('Actor'));
     await openActor(user);
@@ -947,26 +1061,24 @@ describe('Road permit application', () => {
     await next(user);
     expect(
       within(screen.getByRole('alert')).getByText(
-        'Add at least one contact person.',
+        'Add a contact person for every non-private actor.',
       ),
     ).toBeTruthy();
-    expect(loadContacts).toHaveBeenCalledExactlyOnceWith(draftId);
+    expect(loadContacts).not.toHaveBeenCalled();
   });
 
-  it('retries loading the contact persons after a failure', async () => {
+  it('restores contact persons from the draft without separate API requests', /**
+   * Verifies restored draft contacts do not depend on the contact API.
+   * @returns A promise that resolves after checking the restored contact
+   */ async (): Promise<void> => {
     const user = userEvent.setup();
-    loadContacts
-      .mockRejectedValueOnce(new AxiosError('Network Error'))
-      .mockResolvedValueOnce(contactPersonsAnswer());
+    loadContacts.mockRejectedValue(new AxiosError('Network Error'));
     await renderPermitFlow();
     await user.click(button('Actor'));
 
-    expect(
-      await screen.findByText('The contact persons could not be loaded.'),
-    ).toBeTruthy();
-    await user.click(button('Try again'));
     await openActor(user);
     expect(await screen.findByText('Site Contact')).toBeTruthy();
+    expect(loadContacts).not.toHaveBeenCalled();
   });
 
   it('requires an explicit traffic measure before advancing', async () => {
@@ -996,6 +1108,11 @@ describe('Road permit application', () => {
   });
 
   it('highlights incomplete summary fields and only scrolls when requested', async () => {
+    loadDraft.mockResolvedValueOnce({
+      status: 'loaded',
+      applicationType: 'RoadUsePermit',
+      draft: {},
+    });
     vi.mocked(getActors).mockResolvedValueOnce([]);
     const user = userEvent.setup();
     const scrollIntoView = vi.mocked(HTMLElement.prototype.scrollIntoView);
@@ -1014,7 +1131,6 @@ describe('Road permit application', () => {
       'Select a municipality from the list.',
       'Add at least one material to the list.',
       'Select a start date.',
-      'Add at least one contact person.',
       'Select at least one traffic measure.',
     ]) {
       expect(screen.getByText(message)).toBeTruthy();
@@ -1055,7 +1171,11 @@ describe('Road permit application', () => {
   it('shares uploaded and deleted documents between the document step and summary', async () => {
     const user = userEvent.setup();
     const uploadedDocuments: Document[] = [];
-    loadDocuments.mockResolvedValueOnce([existingDocument]);
+    loadDraft.mockResolvedValueOnce({
+      status: 'loaded',
+      applicationType: 'RoadUsePermit',
+      draft: { documents: [existingDocument] },
+    });
     uploadDocument.mockImplementation(async (file, applicationId, type) => {
       const document: Document = {
         applicationId,
@@ -1074,7 +1194,7 @@ describe('Road permit application', () => {
     await user.click(button('Documents and sign plans'));
     expect(container.querySelectorAll('main')).toHaveLength(1);
     expect(document.title).toBe('Apply for a road permit | Skilteplanen');
-    expect(loadDocuments).toHaveBeenCalledExactlyOnceWith(draftId);
+    expect(loadDocuments).not.toHaveBeenCalled();
     expect(
       await screen.findByRole('button', {
         name: 'Preview existing-permit.pdf',
@@ -1153,9 +1273,7 @@ describe('Road permit application', () => {
         screen.queryByRole('button', { name: 'Preview work-zone-photo.jpg' }),
       ).toBeNull(),
     );
-    expect(deleteResource).toHaveBeenCalledExactlyOnceWith(
-      '/documents/uploaded-Other',
-    );
+    expect(deleteResource).not.toHaveBeenCalled();
 
     await user.click(button('Documents and sign plans'));
     expect(
@@ -1165,13 +1283,15 @@ describe('Road permit application', () => {
       screen.getByRole('button', { name: 'Preview sign-plan.pdf' }),
     ).toBeTruthy();
 
+    await user.click(button('Save draft'));
+    const snapshot = saveDraft.mock.calls.at(-1)?.[1];
+    if (!snapshot) throw new Error('Draft snapshot was not saved.');
     view.unmount();
-    loadDocuments.mockResolvedValueOnce([
-      existingDocument,
-      ...uploadedDocuments.filter(
-        (document) => document.documentType === 'SignPlan',
-      ),
-    ]);
+    loadDraft.mockResolvedValueOnce({
+      status: 'loaded',
+      applicationType: 'RoadUsePermit',
+      draft: snapshot,
+    });
     await renderPermitFlow();
     await user.click(button('Documents and sign plans'));
     expect(
@@ -1179,38 +1299,33 @@ describe('Road permit application', () => {
     ).toBeTruthy();
   });
 
-  it('shows document loading, empty, and error states in the summary', async () => {
+  it('restores documents from the saved snapshot and shows an empty list without a second load request', async () => {
     const user = userEvent.setup();
-    let finishLoad: (documents: Document[]) => void = () => {
-      throw new Error('Document load was not started.');
-    };
-    loadDocuments.mockImplementationOnce(
-      () =>
-        new Promise<Document[]>((resolve) => {
-          finishLoad = resolve;
-        }),
-    );
     const view = await renderPermitFlow();
-
     await user.click(button('Review & submission'));
-    expect(screen.getByText('Loading documents')).toBeTruthy();
-    await act(async () => finishLoad([]));
     expect(
-      await screen.findByText('No documents have been uploaded yet.'),
+      screen.getByText('No documents have been uploaded yet.'),
     ).toBeTruthy();
-
+    expect(loadDocuments).not.toHaveBeenCalled();
     view.unmount();
-    loadDocuments.mockRejectedValueOnce(new Error('Unavailable'));
+    loadDraft.mockResolvedValueOnce({
+      status: 'loaded',
+      applicationType: 'RoadUsePermit',
+      draft: { documents: [existingDocument] },
+    });
     await renderPermitFlow();
     await user.click(button('Review & submission'));
     expect(
-      await screen.findByText('The documents could not be loaded.'),
+      screen.getByRole('button', { name: 'Preview existing-permit.pdf' }),
     ).toBeTruthy();
   });
 
   it('allows submission with a contact person and redirects after confirmation and success', async () => {
     const user = userEvent.setup();
-    /** Keeps the request pending until the test has checked the spinner and disabled submit button. */
+    /**
+     * Fails if the test tries to finish submission before the mock request starts.
+     * @returns Nothing; throws if called before the mock request starts
+     */
     let finishRequest: () => void = () => {
       throw new Error('Submission request was not started');
     };
@@ -1259,15 +1374,17 @@ describe('Road permit application', () => {
         }),
       }),
     );
-    expect(createAreaRequest).toHaveBeenCalledExactlyOnceWith(draftId, {
-      roadName: 'Adamsgade',
-      roadOwnership: 'Municipality',
-      postalCode: '5000',
-      houseNumberFrom: '5',
-      houseNumberTo: '31',
-      alternativeDescription: null,
-      isManual: false,
-    });
+    expect(createAreaRequest).not.toHaveBeenCalled();
+    expect(submitApplication.mock.calls[0][1].areas).toEqual([
+      expect.objectContaining({
+        roadName: 'Adamsgade',
+        roadOwnership: 'Municipality',
+        roadSection: 'Pavement',
+        roadSide: 'Right',
+        lengthInMeters: 18,
+        widthInMeters: 0.6,
+      }),
+    ]);
 
     await act(async () => finishRequest());
     const success = await screen.findByRole('dialog', {
@@ -1289,6 +1406,29 @@ describe('Road permit application', () => {
       new AxiosError('Network failed', AxiosError.ERR_NETWORK),
     );
     submitApplication.mockResolvedValueOnce(undefined);
+    loadDraft.mockResolvedValueOnce({
+      status: 'loaded',
+      applicationType: 'RoadUsePermit',
+      draft: {
+        actors: [
+          {
+            contactPerson: siteContact,
+            uuid: 'actor-123',
+            role: 'Contractor',
+            cvrNumber: '12345678',
+            name: 'Test Contact',
+            phoneNumber: '12345678',
+            email: 'test@example.com',
+            address: {
+              street: 'Testvej',
+              houseNumber: '1',
+              postalCode: '5000',
+              city: 'Odense',
+            },
+          },
+        ],
+      },
+    });
     await renderPermitFlow();
     await fillRequiredDetails(user);
 

@@ -3,10 +3,15 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
 import { Prisma } from '../../generated/prisma/client.js';
 import { type ApplicationType, Status } from '../../generated/prisma/enums.js';
+import { validateAreaDrafts } from './area-draft.validation.js';
 import { type AreaApplication, AreasRepository } from './areas.repository.js';
+import type { AreaDraftDto } from './dto/area-draft.dto.js';
 import {
   AreaCreateFieldsDto,
   AreaFieldsDto,
@@ -50,6 +55,57 @@ export class AreasService {
    * @param areas - Repository for area data access
    */
   constructor(private readonly areas: AreasRepository) {}
+
+  /**
+   * Validates every submitted area with area-owned DTO and application rules before writes begin.
+   * @param applicationId - The case number receiving the areas
+   * @param type - The submitted application type
+   * @param drafts - The complete current area selection
+   * @returns Validated nested creation data for the shared submission transaction
+   */
+  prepareSubmission(
+    applicationId: string,
+    type: ApplicationType,
+    drafts: AreaDraftDto[],
+  ): Prisma.AreaCreateInput[] {
+    validateAreaDrafts(drafts);
+    if (!drafts.length)
+      throw new UnprocessableEntityException({
+        code: 'AREAS_REQUIRED',
+        message: 'The application must have at least one area.',
+      });
+    return drafts.map((draft) => {
+      const fields = plainToInstance(AreaCreateFieldsDto, draft);
+      if (typeof fields.roadName === 'string')
+        fields.roadName = fields.roadName.trim();
+      if (typeof fields.postalCode === 'string')
+        fields.postalCode = fields.postalCode.trim();
+      if (validateSync(fields).length)
+        throw new BadRequestException({
+          code: 'AREA_INVALID',
+          message: 'Area fields are invalid.',
+        });
+      this.assertNoUnusedFields(type, fields);
+      this.assertValid(type, fields);
+      return this.toCreateData(
+        { caseNumber: applicationId, type, status: Status.Draft },
+        fields,
+      );
+    });
+  }
+
+  /**
+   * Creates validated areas and their details using the caller's submission transaction.
+   * @param transaction - The transaction shared by all submission writes
+   * @param areas - The validated area creation data
+   * @returns A promise that resolves after all area records have been created
+   */
+  async createForSubmission(
+    transaction: Prisma.TransactionClient,
+    areas: Prisma.AreaCreateInput[],
+  ): Promise<void> {
+    await this.areas.addInTransaction(transaction, areas);
+  }
 
   /**
    * Finds an application and all of its areas.

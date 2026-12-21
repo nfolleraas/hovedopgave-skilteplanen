@@ -20,7 +20,12 @@ import DocumentsMobileList from './documents-mobile-list.js';
 type DocumentsTableProps = {
   documentsState: Pick<
     DocumentsState,
-    'documents' | 'error' | 'isLoading' | 'loadStatusMessage' | 'removeDocument'
+    | 'documents'
+    | 'error'
+    | 'isLoading'
+    | 'loadStatusMessage'
+    | 'removeDocument'
+    | 'deleteDocument'
   >;
   headingLevel?: 'h2' | 'h3' | 'h4';
 };
@@ -58,7 +63,7 @@ export default function DocumentsTable({
     dismissStatusMessage,
     closeDeleteDialog,
     deleteSelectedDocument,
-  } = useDocumentDeletion(removeDocument);
+  } = useDocumentDeletion(removeDocument, documentsState.deleteDocument);
   const itemHeadingLevel = {
     h2: 'h3',
     h3: 'h4',

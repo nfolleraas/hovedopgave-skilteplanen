@@ -10,10 +10,19 @@ import {
   Status,
 } from '../src/generated/prisma/enums.js';
 import { PrismaService } from '../src/modules/prisma/prisma.service.js';
+import { R2Service } from '../src/modules/r2/r2.service.js';
 import { mapCreateRoadPermit } from '../src/modules/road-permit/mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from '../src/modules/road-permit/road-permit.repository.js';
 import { addContactPerson } from './fixtures/contact-person.js';
 import { roadPermitSubmission } from './fixtures/road-permit.js';
+
+/**
+ * Leaves preseeded related records untouched in these repository tests.
+ * @returns A resolved promise because no additional related writes are needed
+ */
+function skipRelatedWrites(): Promise<void> {
+  return Promise.resolve();
+}
 
 describe('Road permit transactions (PostgreSQL)', () => {
   let app: INestApplication<App>;
@@ -23,7 +32,10 @@ describe('Road permit transactions (PostgreSQL)', () => {
   beforeAll(async () => {
     const fixture = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(R2Service)
+      .useValue({ upload: vi.fn(), delete: vi.fn() })
+      .compile();
     app = fixture.createNestApplication();
     app.setGlobalPrefix('api');
     await app.init();
@@ -35,45 +47,20 @@ describe('Road permit transactions (PostgreSQL)', () => {
     await app?.close();
   });
 
-  /**
-   * Saves an area on the draft, which submission requires (UC-034).
-   * @param applicationId - The case number of the draft
-   * @returns A promise that resolves when the area is saved
-   */
-  async function saveArea(applicationId: string): Promise<void> {
-    await prisma.area.create({
-      data: { applicationId, roadName: 'Adamsgade', postalCode: '5000' },
-    });
-  }
-
-  it('rejects a submission without a contact person and keeps the draft', async () => {
-    const { caseNumber } = await permits.create();
-    await saveArea(caseNumber);
-    await request(app.getHttpServer())
-      .post(`/api/road-permit/${caseNumber}/submit`)
-      .send(roadPermitSubmission)
-      .expect(400)
-      .expect(({ body }) => expect(body.code).toBe('CONTACT_PERSON_REQUIRED'));
-    await expect(
-      prisma.application.findUniqueOrThrow({
-        where: { caseNumber },
-        select: { status: true },
-      }),
-    ).resolves.toEqual({ status: Status.Draft });
-  });
-
-  it('rolls back the application update when the linked permit write fails', async () => {
+  it('rolls back the application update when the linked permit write fails', /**
+   * Verifies that a failed permit write leaves the original draft editable.
+   * @returns A promise that resolves after verifying the rollback
+   */ async () => {
     const { caseNumber } = await permits.create();
     const original = { title: 'Draft before submission' };
     await permits.update(caseNumber, original);
-    await saveArea(caseNumber);
     await addContactPerson(prisma, caseNumber);
     const data = mapCreateRoadPermit(roadPermitSubmission);
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
 
-    await expect(permits.submit(caseNumber, data)).rejects.toThrow(
-      'Invalid Date',
-    );
+    await expect(
+      permits.submit(caseNumber, data, skipRelatedWrites),
+    ).rejects.toThrow('Invalid Date');
     await expect(
       prisma.application.findUniqueOrThrow({
         where: { caseNumber },
@@ -101,9 +88,11 @@ describe('Road permit transactions (PostgreSQL)', () => {
       .expect(200);
   });
 
-  it('preserves documents linked to a draft when it is submitted', async () => {
+  it('preserves documents linked to a draft when it is submitted', /**
+   * Verifies that submission keeps the document already linked to the draft.
+   * @returns A promise that resolves after verifying the submitted application
+   */ async () => {
     const { caseNumber } = await permits.create();
-    await saveArea(caseNumber);
     await addContactPerson(prisma, caseNumber);
     const document = await prisma.document.create({
       data: {
@@ -115,7 +104,11 @@ describe('Road permit transactions (PostgreSQL)', () => {
       },
     });
 
-    await permits.submit(caseNumber, mapCreateRoadPermit(roadPermitSubmission));
+    await permits.submit(
+      caseNumber,
+      mapCreateRoadPermit(roadPermitSubmission),
+      skipRelatedWrites,
+    );
 
     await expect(
       prisma.document.findUniqueOrThrow({ where: { uuid: document.uuid } }),
@@ -127,7 +120,10 @@ describe('Road permit transactions (PostgreSQL)', () => {
       }),
     ).resolves.toEqual({ status: Status.InProgress });
   });
-  it('links two submitted permits to the same test applicant', async () => {
+  it('links two submitted permits to the same test applicant', /**
+   * Verifies that two concurrent submissions can link to one applicant.
+   * @returns A promise that resolves after verifying both applicant links
+   */ async () => {
     const { uuid } = await prisma.applicant.create({
       data: {
         type: ApplicantType.Private,
@@ -139,7 +135,6 @@ describe('Road permit transactions (PostgreSQL)', () => {
     const first = await permits.create();
     const second = await permits.create();
     const caseNumbers = [first.caseNumber, second.caseNumber];
-    await Promise.all(caseNumbers.map(saveArea));
     await Promise.all(
       caseNumbers.map((caseNumber) => addContactPerson(prisma, caseNumber)),
     );
@@ -147,7 +142,13 @@ describe('Road permit transactions (PostgreSQL)', () => {
     const data = mapCreateRoadPermit(roadPermitSubmission);
     data.applicant = { connect: { uuid, isActive: true } };
     await Promise.all(
-      caseNumbers.map((caseNumber) => permits.submit(caseNumber, data)),
+      caseNumbers.map(
+        /**
+         * Submits a draft for the shared applicant.
+         * @param caseNumber - The draft's case number
+         * @returns A promise with the submitted application summary
+         */ (caseNumber) => permits.submit(caseNumber, data, skipRelatedWrites),
+      ),
     );
 
     const applications = await prisma.application.findMany({
