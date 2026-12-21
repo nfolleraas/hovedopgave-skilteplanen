@@ -9,6 +9,7 @@ import {
   Alert,
   Box,
   Button,
+  Divider,
   FormControlLabel,
   FormGroup,
   IconButton,
@@ -48,18 +49,24 @@ import { type SearchedRoad, useSearchedRoad } from './useSearchedRoad';
 import 'ol/ol.css';
 
 const errorToastDuration = 5000;
-type MapError = 'unavailable' | 'overlayError' | 'fullscreenError';
+type MapError = 'overlayError' | 'fullscreenError';
 
 /** Slides the toast in from the left edge of the viewport. */
 function MapErrorSlide(props: SlideProps) {
   return <Slide {...props} direction="right" />;
 }
 
-/** Shows a map error and pauses its five-second countdown on hover. */
+/**
+ * Shows a map error and pauses its five-second countdown on hover.
+ * @param props - Message, dismissal handler and inline announcement status
+ * @returns The temporary notification
+ */
 function MapErrorToast({
+  announcedInline = false,
   message,
   onDismiss,
 }: {
+  announcedInline?: boolean;
   message: string;
   onDismiss: () => void;
 }) {
@@ -92,6 +99,7 @@ function MapErrorToast({
       transitionDuration={reduceMotion ? 0 : undefined}
     >
       <Alert
+        aria-hidden={announcedInline || undefined}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         severity="error"
@@ -143,10 +151,47 @@ type DataforsyningenMapProps = {
  * @param props - Road search availability and dialog renderer
  * @returns The interactive permit map
  */
-export function DataforsyningenMap({
+export function DataforsyningenMap(props: DataforsyningenMapProps) {
+  const { t } = useTranslation();
+  const [unavailable, setUnavailable] = useState(!token);
+  const [dismissed, setDismissed] = useState(false);
+  const hideMap = useCallback(() => setUnavailable(true), []);
+  const dismiss = useCallback(() => setDismissed(true), []);
+
+  if (unavailable) {
+    const message = t('permit.map.unavailable');
+    return (
+      <>
+        <Alert severity="error">{message}</Alert>
+        {!dismissed && (
+          <MapErrorToast
+            announcedInline
+            message={message}
+            onDismiss={dismiss}
+          />
+        )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PermitMap {...props} onUnavailable={hideMap} />
+      {props.allowRoadSearch && <Divider />}
+    </>
+  );
+}
+
+/**
+ * Mounts the map while the base layer is available.
+ * @param props - Map controls, dialog renderer and failure handler
+ * @returns The map and its controls
+ */
+function PermitMap({
+  onUnavailable,
   renderRoadDialog,
   allowRoadSearch,
-}: DataforsyningenMapProps) {
+}: DataforsyningenMapProps & { onUnavailable: () => void }) {
   const { t } = useTranslation();
   const controlsRef = useRef<HTMLDivElement>(null);
   const targetRef = useRef<HTMLDivElement>(null);
@@ -174,8 +219,18 @@ export function DataforsyningenMap({
   const catalog =
     layerCatalog.status === 'loaded' ? layerCatalog.catalog : undefined;
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [mapError, setMapError] = useState<MapError | null>(
-    token ? null : 'unavailable',
+  const [mapError, setMapError] = useState<MapError | null>(null);
+  const handleTileError = useCallback(
+    /**
+     * Hides a failed base map while keeping optional layer failures recoverable.
+     * @param error - The layer failure reported by OpenLayers
+     * @returns Nothing
+     */
+    (error: 'unavailable' | 'overlayError'): void => {
+      if (error === 'unavailable') onUnavailable();
+      else setMapError(error);
+    },
+    [onUnavailable],
   );
   const { viewRef, enabledLayers, setLayerEnabled } = useDataforsyningenMap({
     mapRef,
@@ -183,14 +238,13 @@ export function DataforsyningenMap({
     roadSelectionLayer,
     searchedRoadLayer,
     catalog,
-    onTileError: setMapError,
+    onTileError: handleTileError,
   });
 
   /** Clears the current map error toast. */
   const dismissMapError = useCallback(() => setMapError(null), []);
 
   const mapErrorMessages = {
-    unavailable: t('permit.map.unavailable'),
     overlayError: t('permit.map.overlayError'),
     fullscreenError: t('permit.map.fullscreenError'),
   };
@@ -294,13 +348,11 @@ export function DataforsyningenMap({
 
   return (
     <Box>
-      {token && (
-        <Typography id={helpId} sx={{ mb: 1 }} variant="body2">
-          {drawingRoad
-            ? t('permit.map.roadSelection.drawHelp')
-            : t('permit.map.help')}
-        </Typography>
-      )}
+      <Typography id={helpId} sx={{ mb: 1 }} variant="body2">
+        {drawingRoad
+          ? t('permit.map.roadSelection.drawHelp')
+          : t('permit.map.help')}
+      </Typography>
       <Box
         ref={controlsRef}
         sx={{
@@ -318,192 +370,185 @@ export function DataforsyningenMap({
           },
         }}
       >
-        {token && (
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 1,
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: 1,
+            p: 1,
+            pointerEvents: 'none',
+          }}
+        >
           <Box
             sx={{
-              position: 'absolute',
-              inset: 0,
-              zIndex: 1,
-              display: 'flex',
-              alignItems: 'flex-start',
-              justifyContent: 'space-between',
-              gap: 1,
-              p: 1,
-              pointerEvents: 'none',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, max-content)',
+              gap: 0.5,
+              flexShrink: 0,
+              '& > .MuiIconButton-root:not(.Mui-disabled)': {
+                pointerEvents: 'auto',
+              },
             }}
           >
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, max-content)',
-                gap: 0.5,
-                flexShrink: 0,
-                '& > .MuiIconButton-root:not(.Mui-disabled)': {
-                  pointerEvents: 'auto',
-                },
-              }}
+            <IconButton
+              aria-label={t('permit.map.zoomIn')}
+              onClick={() => viewRef.current?.adjustZoom(1)}
+              size="small"
+              title={t('permit.map.zoomIn')}
             >
-              <IconButton
-                aria-label={t('permit.map.zoomIn')}
-                onClick={() => viewRef.current?.adjustZoom(1)}
-                size="small"
-                title={t('permit.map.zoomIn')}
-              >
-                <AddIcon fontSize="small" />
-              </IconButton>
-              <IconButton
-                aria-label={t('permit.map.roadSelection.drawRoad')}
-                aria-pressed={drawingRoad}
-                color="primary"
-                onClick={() => {
-                  setDrawingRoad(!drawingRoad);
-                  if (!drawingRoad)
-                    targetRef.current?.focus({ preventScroll: true });
-                }}
-                size="small"
-                sx={{
-                  outline: drawingRoad ? '2px solid' : undefined,
-                  outlineColor: 'primary.main',
-                }}
-                title={t('permit.map.roadSelection.drawRoad')}
-              >
-                <EditOutlinedIcon fontSize="small" />
-              </IconButton>
-              <IconButton
-                aria-label={t('permit.map.roadSelection.redrawRoad')}
-                color="primary"
-                disabled={!drawingRoad && !hasSelection}
-                onClick={() => {
-                  redrawRoad();
+              <AddIcon fontSize="small" />
+            </IconButton>
+            <IconButton
+              aria-label={t('permit.map.roadSelection.drawRoad')}
+              aria-pressed={drawingRoad}
+              color="primary"
+              onClick={() => {
+                setDrawingRoad(!drawingRoad);
+                if (!drawingRoad)
                   targetRef.current?.focus({ preventScroll: true });
-                }}
-                size="small"
-                title={t('permit.map.roadSelection.redrawRoad')}
-              >
-                <RestartAltIcon fontSize="small" />
-              </IconButton>
-              <IconButton
-                aria-label={t('permit.map.zoomOut')}
-                onClick={() => viewRef.current?.adjustZoom(-1)}
-                size="small"
-                sx={{ gridColumn: 1 }}
-                title={t('permit.map.zoomOut')}
-              >
-                <RemoveIcon fontSize="small" />
-              </IconButton>
-              <IconButton
-                aria-controls={layersOpen ? layersId : undefined}
-                aria-expanded={layersOpen}
-                aria-haspopup="dialog"
-                aria-label={t('permit.map.layers')}
-                color="primary"
-                onClick={(event) => {
-                  if (layerCatalog.status === 'failed') retryLayerCatalog();
-                  setLayersAnchor(event.currentTarget);
-                }}
-                size="small"
-                sx={{ gridColumn: 1 }}
-                title={t('permit.map.layers')}
-              >
-                <LayersOutlinedIcon fontSize="small" />
-              </IconButton>
-            </Box>
-            <Box
+              }}
+              size="small"
               sx={{
-                display: 'flex',
-                gap: 0.5,
-                minWidth: 0,
-                pointerEvents: 'auto',
+                outline: drawingRoad ? '2px solid' : undefined,
+                outlineColor: 'primary.main',
               }}
+              title={t('permit.map.roadSelection.drawRoad')}
             >
-              <MapAddressSearch
-                onLocate={(point) => {
-                  setSearchedRoad(null);
-                  // For map navigation, ETRS89 UTM 32N can use the WGS84 UTM 32N transform.
-                  const center = transform(point, 'EPSG:32632', mapProjection);
-                  const view = viewRef.current;
-                  view?.setCenter(center);
-                  view?.setZoom(Math.max(view.getZoom() ?? 0, 17));
-                }}
-                onRoad={allowRoadSearch ? setSearchedRoad : undefined}
-              />
-              {document.fullscreenEnabled && (
-                <IconButton
-                  aria-label={
-                    isFullscreen
-                      ? t('permit.map.exitFullscreen')
-                      : t('permit.map.enterFullscreen')
-                  }
-                  color="primary"
-                  onClick={toggleFullscreen}
-                  sx={{ flexShrink: 0 }}
-                >
-                  {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
-                </IconButton>
-              )}
-            </Box>
-            <Popover
-              anchorEl={layersAnchor}
-              anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-              container={() => controlsRef.current}
-              onClose={() => setLayersAnchor(null)}
-              open={layersOpen}
-              slotProps={{
-                paper: {
-                  'aria-labelledby': layersHeadingId,
-                  'aria-modal': true,
-                  id: layersId,
-                  role: 'dialog',
-                  sx: {
-                    p: 1.5,
-                    mt: 0.5,
-                    width: 280,
-                    maxHeight: 'min(360px, calc(100dvh - 32px))',
-                    overflowY: 'auto',
-                  },
-                },
+              <EditOutlinedIcon fontSize="small" />
+            </IconButton>
+            <IconButton
+              aria-label={t('permit.map.roadSelection.redrawRoad')}
+              color="primary"
+              disabled={!drawingRoad && !hasSelection}
+              onClick={() => {
+                redrawRoad();
+                targetRef.current?.focus({ preventScroll: true });
               }}
-              transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+              size="small"
+              title={t('permit.map.roadSelection.redrawRoad')}
             >
-              <Typography
-                id={layersHeadingId}
-                sx={{ mb: 1 }}
-                variant="subtitle1"
-              >
-                {t('permit.map.layers')}
-              </Typography>
-              <FormGroup>{layerOptions.map(renderLayerSwitch)}</FormGroup>
-              <Typography sx={{ mt: 0.5 }} variant="body2">
-                {t('permit.map.layersZoomHint')}
-              </Typography>
-              {layerCatalog.status === 'failed' ? (
-                <Alert severity="error" sx={{ mt: 1 }}>
-                  {t('permit.map.layersLoadError')}
-                  <Button
-                    color="inherit"
-                    onClick={retryLayerCatalog}
-                    sx={{ display: 'block', minHeight: 44, mt: 0.5 }}
-                  >
-                    {t('permit.map.layersRetry')}
-                  </Button>
-                </Alert>
-              ) : (
-                <Typography role="status" variant="body2">
-                  {layerCatalog.status === 'loading' &&
-                    t('permit.map.layersLoading')}
-                  {catalog &&
-                    Object.keys(catalog).length <
-                      Object.keys(catalogLayers).length &&
-                    t('permit.map.layersUnavailable')}
-                </Typography>
-              )}
-            </Popover>
+              <RestartAltIcon fontSize="small" />
+            </IconButton>
+            <IconButton
+              aria-label={t('permit.map.zoomOut')}
+              onClick={() => viewRef.current?.adjustZoom(-1)}
+              size="small"
+              sx={{ gridColumn: 1 }}
+              title={t('permit.map.zoomOut')}
+            >
+              <RemoveIcon fontSize="small" />
+            </IconButton>
+            <IconButton
+              aria-controls={layersOpen ? layersId : undefined}
+              aria-expanded={layersOpen}
+              aria-haspopup="dialog"
+              aria-label={t('permit.map.layers')}
+              color="primary"
+              onClick={(event) => {
+                if (layerCatalog.status === 'failed') retryLayerCatalog();
+                setLayersAnchor(event.currentTarget);
+              }}
+              size="small"
+              sx={{ gridColumn: 1 }}
+              title={t('permit.map.layers')}
+            >
+              <LayersOutlinedIcon fontSize="small" />
+            </IconButton>
           </Box>
-        )}
+          <Box
+            sx={{
+              display: 'flex',
+              gap: 0.5,
+              minWidth: 0,
+              pointerEvents: 'auto',
+            }}
+          >
+            <MapAddressSearch
+              onLocate={(point) => {
+                setSearchedRoad(null);
+                // For map navigation, ETRS89 UTM 32N can use the WGS84 UTM 32N transform.
+                const center = transform(point, 'EPSG:32632', mapProjection);
+                const view = viewRef.current;
+                view?.setCenter(center);
+                view?.setZoom(Math.max(view.getZoom() ?? 0, 17));
+              }}
+              onRoad={allowRoadSearch ? setSearchedRoad : undefined}
+            />
+            {document.fullscreenEnabled && (
+              <IconButton
+                aria-label={
+                  isFullscreen
+                    ? t('permit.map.exitFullscreen')
+                    : t('permit.map.enterFullscreen')
+                }
+                color="primary"
+                onClick={toggleFullscreen}
+                sx={{ flexShrink: 0 }}
+              >
+                {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
+              </IconButton>
+            )}
+          </Box>
+          <Popover
+            anchorEl={layersAnchor}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+            container={() => controlsRef.current}
+            onClose={() => setLayersAnchor(null)}
+            open={layersOpen}
+            slotProps={{
+              paper: {
+                'aria-labelledby': layersHeadingId,
+                'aria-modal': true,
+                id: layersId,
+                role: 'dialog',
+                sx: {
+                  p: 1.5,
+                  mt: 0.5,
+                  width: 280,
+                  maxHeight: 'min(360px, calc(100dvh - 32px))',
+                  overflowY: 'auto',
+                },
+              },
+            }}
+            transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+          >
+            <Typography id={layersHeadingId} sx={{ mb: 1 }} variant="subtitle1">
+              {t('permit.map.layers')}
+            </Typography>
+            <FormGroup>{layerOptions.map(renderLayerSwitch)}</FormGroup>
+            <Typography sx={{ mt: 0.5 }} variant="body2">
+              {t('permit.map.layersZoomHint')}
+            </Typography>
+            {layerCatalog.status === 'failed' ? (
+              <Alert severity="error" sx={{ mt: 1 }}>
+                {t('permit.map.layersLoadError')}
+                <Button
+                  color="inherit"
+                  onClick={retryLayerCatalog}
+                  sx={{ display: 'block', minHeight: 44, mt: 0.5 }}
+                >
+                  {t('permit.map.layersRetry')}
+                </Button>
+              </Alert>
+            ) : (
+              <Typography role="status" variant="body2">
+                {layerCatalog.status === 'loading' &&
+                  t('permit.map.layersLoading')}
+                {catalog &&
+                  Object.keys(catalog).length <
+                    Object.keys(catalogLayers).length &&
+                  t('permit.map.layersUnavailable')}
+              </Typography>
+            )}
+          </Popover>
+        </Box>
         <Box
           aria-describedby={helpId}
           aria-label={t('permit.map.title')}
-          hidden={!token}
           onMouseOver={(e) => e.currentTarget.focus({ preventScroll: true })}
           ref={targetRef}
           role="region"
@@ -514,7 +559,7 @@ export function DataforsyningenMap({
             '#root &:focus-visible': { outlineOffset: '-4px' },
             '&:focus-visible + .road-selection-crosshair': { display: 'block' },
           }}
-          tabIndex={token ? 0 : undefined}
+          tabIndex={0}
         />
         {drawingRoad && (
           <AddIcon

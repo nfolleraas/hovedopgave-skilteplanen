@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Divider, Typography } from '@mui/material';
+import { Alert, Box, Button, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -79,31 +79,28 @@ export function MapStep({
           renderRoadDialog={renderRoadDialog}
         />
         {canEdit && (
-          <>
-            <Divider />
-            <Box
-              sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-start',
-                gap: 1.5,
-              }}
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-start',
+              gap: 1.5,
+            }}
+          >
+            <Typography id="manual-road-help" variant="body2">
+              {t('areas.addManuallyHelp')}
+            </Typography>
+            <Button
+              aria-describedby="manual-road-help"
+              disabled={addManuallyDisabled}
+              id={areaCardIds.addManual}
+              onClick={() => setManualOpen(true)}
+              sx={{ minHeight: 56 }}
+              variant="outlined"
             >
-              <Typography id="manual-road-help" variant="body2">
-                {t('areas.addManuallyHelp')}
-              </Typography>
-              <Button
-                aria-describedby="manual-road-help"
-                disabled={addManuallyDisabled}
-                id={areaCardIds.addManual}
-                onClick={() => setManualOpen(true)}
-                sx={{ minHeight: 56 }}
-                variant="outlined"
-              >
-                {t('areas.addManually')}
-              </Button>
-            </Box>
-          </>
+              {t('areas.addManually')}
+            </Button>
+          </Box>
         )}
         {canEdit && manualOpen && renderRoadDialog()}
       </Box>

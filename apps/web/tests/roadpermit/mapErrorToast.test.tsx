@@ -29,21 +29,21 @@ it('resumes the countdown with the time remaining before hover', /**
   vi.useFakeTimers();
 
   await renderWithTranslations(
-    <DataforsyningenMap onRoadLocationConfirm={vi.fn()} />,
+    <DataforsyningenMap allowRoadSearch renderRoadDialog={vi.fn()} />,
   );
 
-  const toast = screen.getByRole('alert');
+  const [, toast] = screen.getAllByRole('alert', { hidden: true });
   expect(toast.closest('.MuiSnackbar-anchorOriginBottomLeft')).not.toBeNull();
   act(() => vi.advanceTimersByTime(2000));
   fireEvent.mouseEnter(toast);
   act(() => vi.advanceTimersByTime(10000));
-  expect(screen.getByRole('alert')).toBe(toast);
+  expect(toast.isConnected).toBe(true);
 
   fireEvent.mouseLeave(toast);
   act(() => vi.advanceTimersByTime(2999));
-  expect(screen.getByRole('alert')).toBe(toast);
+  expect(toast.isConnected).toBe(true);
   act(() => vi.advanceTimersByTime(1));
-  expect(screen.queryByRole('alert')).toBeNull();
+  expect(toast.isConnected).toBe(false);
 });
 
 it('dismisses the map error toast after five seconds', /**
@@ -54,13 +54,18 @@ it('dismisses the map error toast after five seconds', /**
   vi.useFakeTimers();
 
   await renderWithTranslations(
-    <DataforsyningenMap onRoadLocationConfirm={vi.fn()} />,
+    <DataforsyningenMap allowRoadSearch renderRoadDialog={vi.fn()} />,
   );
 
+  expect(screen.queryByRole('region', { hidden: true })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Search the map' })).toBeNull();
   const message = screen.getByRole('alert');
+  const [, toast] = screen.getAllByRole('alert', { hidden: true });
+  expect(toast.textContent).toBe(message.textContent);
   expect(message.textContent).toContain('The map could not load');
   act(() => vi.advanceTimersByTime(4999));
-  expect(screen.getByRole('alert')).toBe(message);
+  expect(toast.isConnected).toBe(true);
   act(() => vi.advanceTimersByTime(1));
-  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByRole('alert')).toBe(message);
+  expect(toast.isConnected).toBe(false);
 });
