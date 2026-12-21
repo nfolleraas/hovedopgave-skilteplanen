@@ -1,15 +1,68 @@
 import { AxiosError, AxiosHeaders } from 'axios';
 import { useState } from 'react';
 import type { ApplicationActorDraft } from '../application-page/create-road-permit/RoadPermitApplication.types';
-import type { ActorSubmission, SavedActor } from './actor.types';
+import type {
+  ActorSubmission,
+  ContactPersonDraft,
+  SavedActor,
+} from './actor.types';
+
+type DisplayActorValues = ActorSubmission & {
+  uuid: string;
+  contactPersons: SavedActor['contactPersons'];
+};
+
+/** Actor drafts saved before actors held several contact persons. */
+type StoredActorDraft = ApplicationActorDraft & {
+  contactPerson?: ContactPersonDraft;
+};
+
 import type { ActorsPageContext } from './actors-page.context';
 
 /**
- * Restores a draft actor into the existing editor's display shape.
+ * Reads contact persons from current or single-contact legacy drafts.
+ * @param actor - Stored actor draft in either contact format
+ * @returns The stored contact persons
+ */
+function storedContacts(actor: StoredActorDraft): ContactPersonDraft[] {
+  if (actor.contactPersons && actor.contactPerson)
+    throw new Error(
+      'Invariant violated: an actor draft has both contact formats.',
+    );
+  if (actor.contactPersons) return actor.contactPersons;
+  return actor.contactPerson ? [actor.contactPerson] : [];
+}
+
+/**
+ * Restores a draft actor, giving each contact person a local editing ID.
  * @param actor - Saved frontend actor and contact values
  * @returns Display values with local editing identifiers
  */
-function displayActor(actor: ApplicationActorDraft): SavedActor {
+function restoreActor(actor: StoredActorDraft): SavedActor {
+  const { contactPerson: _legacy, ...current } = actor;
+  return displayActor({
+    ...current,
+    contactPersons: storedContacts(actor).map(
+      /**
+       * Gives a stored contact person a local editing ID.
+       * @param contact - Stored contact person values
+       * @returns Contact values ready for the editor
+       */
+      (contact) => ({
+        ...contact,
+        uuid: crypto.randomUUID(),
+        availability: contact.availability ?? 'AllDay',
+      }),
+    ),
+  });
+}
+
+/**
+ * Converts actor values into the existing editor's display shape.
+ * @param actor - Actor values and contact persons with local editing IDs
+ * @returns Display values with local editing identifiers
+ */
+function displayActor(actor: DisplayActorValues): SavedActor {
   return {
     ...actor,
     name: actor.name ?? '',
@@ -24,15 +77,6 @@ function displayActor(actor: ApplicationActorDraft): SavedActor {
       city: actor.address?.city ?? '',
       uuid: actor.uuid,
     },
-    contactPersons: actor.contactPerson
-      ? [
-          {
-            ...actor.contactPerson,
-            uuid: actor.uuid,
-            availability: actor.contactPerson.availability ?? 'AllDay',
-          },
-        ]
-      : [],
   };
 }
 
@@ -42,10 +86,10 @@ function displayActor(actor: ApplicationActorDraft): SavedActor {
  * @returns Local actor state and editor actions
  */
 export function useApplicationActors(
-  initial: ApplicationActorDraft[] = [],
+  initial: StoredActorDraft[] = [],
 ): ActorsPageContext {
   const [actors, setActors] = useState<SavedActor[]>(() =>
-    initial.map(displayActor),
+    initial.map(restoreActor),
   );
 
   /**
@@ -88,7 +132,7 @@ export function useApplicationActors(
     const actor = displayActor({
       ...values,
       uuid,
-      contactPerson: values.contactPerson ?? existing?.contactPersons[0],
+      contactPersons: existing?.contactPersons ?? [],
     });
     setActors((current) =>
       existing

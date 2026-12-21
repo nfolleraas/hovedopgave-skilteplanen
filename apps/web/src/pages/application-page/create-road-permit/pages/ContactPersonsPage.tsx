@@ -52,7 +52,6 @@ export function ContactPersonsPage({
       actors={actorContext.actors}
       application={load.application}
       dispatch={dispatch}
-      maxContactsPerActor={contacts.persistence ? 1 : undefined}
       persistence={contacts.persistence}
       state={state}
     >
