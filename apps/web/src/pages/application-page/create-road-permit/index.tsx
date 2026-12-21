@@ -300,7 +300,7 @@ function RoadPermitForm({
     submissionFailure,
     submissionStatus,
   } = useRoadPermitWrites(caseNumber, currentDraft);
-  const isUploading = documentsState.isUploading;
+  const isUploading = documentsState.isUploading ?? false;
   const canSave = !isUploading && !isWriting && submissionStatus !== 'success';
 
   /**
