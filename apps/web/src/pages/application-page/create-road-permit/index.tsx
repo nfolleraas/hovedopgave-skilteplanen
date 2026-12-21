@@ -247,36 +247,50 @@ function RoadPermitForm({
     draft.areas,
   );
 
-  const [applicant] = useState({ ...exampleApplicant, ...draft.applicant });
+  const applicant = draft.applicant
+    ? { ...exampleApplicant, ...draft.applicant }
+    : undefined;
   const [confirmed, setConfirmed] = useState(draft.confirmed ?? false);
   const currentDraft: RoadPermitDraft = {
-    areas: areas.state.entries.flatMap((entry) =>
-      entry.saved ? [entry.saved] : [],
+    areas: areas.state.entries.flatMap(
+      /**
+       * Collects saved areas separately from unfinished area entries.
+       * @param entry - An entry in the editable area state
+       * @returns The saved area, if present, as a single-element array
+       */
+      (entry) => (entry.saved ? [entry.saved] : []),
     ),
     areaDraft: areas.state,
-    actors: actorContext.actors.map((actor) => ({
-      uuid: actor.uuid,
-      role: actor.role,
-      name: actor.name,
-      phoneNumber: actor.phoneNumber,
-      email: actor.email,
-      cvrNumber: actor.cvrNumber ?? undefined,
-      department: actor.department ?? undefined,
-      address: {
-        street: actor.address.street,
-        houseNumber: actor.address.houseNumber,
-        postalCode: actor.address.postalCode,
-        city: actor.address.city,
-      },
-      contactPerson: actor.contactPersons[0]
-        ? {
-            name: actor.contactPersons[0].name,
-            email: actor.contactPersons[0].email,
-            phoneNumber: actor.contactPersons[0].phoneNumber,
-            availability: actor.contactPersons[0].availability,
-          }
-        : undefined,
-    })),
+    actors: actorContext.actors.map(
+      /**
+       * Serializes an actor for a draft that supports one contact per actor.
+       * @param actor - The editable actor whose first contact is used
+       * @returns The actor draft, including its contact if present
+       */
+      (actor) => ({
+        uuid: actor.uuid,
+        role: actor.role,
+        name: actor.name,
+        phoneNumber: actor.phoneNumber,
+        email: actor.email,
+        cvrNumber: actor.cvrNumber ?? undefined,
+        department: actor.department ?? undefined,
+        address: {
+          street: actor.address.street,
+          houseNumber: actor.address.houseNumber,
+          postalCode: actor.address.postalCode,
+          city: actor.address.city,
+        },
+        contactPerson: actor.contactPersons[0]
+          ? {
+              name: actor.contactPersons[0].name,
+              email: actor.contactPersons[0].email,
+              phoneNumber: actor.contactPersons[0].phoneNumber,
+              availability: actor.contactPersons[0].availability,
+            }
+          : undefined,
+      }),
+    ),
     documents: documentsState.documents,
     applicant,
     applicantId: draft.applicantId,
@@ -500,7 +514,13 @@ function RoadPermitForm({
       content: (showErrors) => (
         <SummaryAndSubmissionPage
           actors={actorContext.actors}
-          applicant={applicant}
+          applicant={{
+            ...exampleApplicant,
+            ...applicant,
+            department:
+              draft.applicant?.department ??
+              t('permit.summary.exampleDepartment'),
+          }}
           confirmationError={showErrors ? confirmationError : undefined}
           confirmed={confirmed}
           contactPersons={contacts.rows}
