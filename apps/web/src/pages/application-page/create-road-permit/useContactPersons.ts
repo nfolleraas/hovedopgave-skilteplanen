@@ -20,10 +20,15 @@ type ContactPersonsLoad =
  * Loads the draft's contact persons once. The edit state lives in the form,
  * so an open contact person survives a change of step. The actors come from
  * the actor step, which also deletes an actor's contact persons.
+ * @param caseNumber - The application case number
+ * @param actorContext - The actors loaded for the application
+ * @param enabled - Whether to load persisted contacts
+ * @returns The contact editor and summary rows
  */
 export function useContactPersons(
   caseNumber: string,
   actorContext: ActorsPageContext,
+  enabled = true,
 ) {
   const [state, dispatch] = useReducer(
     contactPersonEditReducer,
@@ -33,7 +38,7 @@ export function useContactPersons(
   const loadContacts = usePendingRead(getApplicationContactPersons);
 
   useEffect(() => {
-    if (load.status !== 'loading') return;
+    if (!enabled || load.status !== 'loading') return;
 
     let active = true;
     void loadContacts(caseNumber).then(
@@ -49,7 +54,7 @@ export function useContactPersons(
     return () => {
       active = false;
     };
-  }, [caseNumber, load.status, loadContacts]);
+  }, [caseNumber, enabled, load.status, loadContacts]);
 
   const { actors, isLoading, loadFailed } = actorContext;
   // Drop the contact persons of a deleted actor, as the API has done.

@@ -31,6 +31,7 @@ import { getAreaStepErrors } from '../../areas-page/areas-step/area-step-state.j
 import { useApplicationAreas } from '../../areas-page/use-application-areas.js';
 import DocumentsPage from '../../documents-page';
 import { useDocuments } from '../../documents-page/hooks/use-documents';
+import { useDraftDocuments } from '../../documents-page/hooks/use-draft-documents';
 import {
   emptyMaterialDraft,
   type MaterialDraft,
@@ -50,6 +51,7 @@ import type {
   RoadPermitDraftSnapshot,
 } from './RoadPermitApplication.types';
 import { useContactPersons } from './useContactPersons';
+import { useDraftContactPersons } from './useDraftContactPersons';
 import { exampleApplicant, useRoadPermitWrites } from './useRoadPermitWrites';
 import { useUnsavedDraftNavigation } from './useUnsavedDraftNavigation';
 import {
@@ -59,12 +61,19 @@ import {
   validateUsageDetails,
 } from './validation';
 
-/** Collects the validation messages for the step summary. */
+/**
+ * Collects the validation messages for the step summary.
+ * @param errors - Field-level messages, with undefined for fields without an error
+ * @returns The defined messages to show in the step summary
+ */
 function getValidationErrors(errors: Record<string, string | undefined>) {
   return Object.values(errors).filter((error) => error !== undefined);
 }
 
-/** Opens the draft identified in the URL and loads its saved form values. */
+/**
+ * Opens the draft identified in the URL and loads its saved form values.
+ * @returns The draft page, or a redirect to the application overview if no draft is specified
+ */
 export default function CreateRoadPermitPage() {
   const [params] = useSearchParams();
   const caseNumber = params.get('draft');
@@ -73,7 +82,11 @@ export default function CreateRoadPermitPage() {
   return <RoadPermitDraftPage caseNumber={caseNumber} key={caseNumber} />;
 }
 
-/** Loads a draft before allowing edits so saved data survives a page reload. */
+/**
+ * Loads a draft before allowing edits so saved data survives a page reload.
+ * @param props - The case number of the draft to load
+ * @returns The loading or error view, or the form populated with the saved draft
+ */
 function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
   const { t } = useTranslation();
   const [result, setResult] = useState<
@@ -226,24 +239,91 @@ export function RoadPermitForm({
     city: '',
     ...draft.usageDetails,
   });
-  const actorContext = useApplicationActors(caseNumber);
-  // Contact persons are saved one by one through their own API.
-  const contacts = useContactPersons(caseNumber, actorContext);
+  const persisted = revision || readOnly;
+  const actorContext = useApplicationActors(
+    draft.actors,
+    persisted ? caseNumber : undefined,
+  );
+  const persistedContacts = useContactPersons(
+    caseNumber,
+    actorContext,
+    persisted,
+  );
+  const draftContacts = useDraftContactPersons(
+    caseNumber,
+    applicationType,
+    actorContext,
+  );
+  const contacts = persisted ? persistedContacts : draftContacts;
   const [roadMarking, setRoadMarking] = useState<RoadMarkingDetails>({
     trafficChanges: [],
     accessWays: '',
     trafficPrecautions: [],
     ...draft.roadMarking,
   });
-  const documentsState = useDocuments(caseNumber);
+  const draftDocuments = useDraftDocuments(draft.documents);
+  const persistedDocuments = useDocuments(caseNumber, persisted);
+  const documentsState = persisted ? persistedDocuments : draftDocuments;
 
   const areas = useApplicationAreas(
     caseNumber,
-    !summaryOnly || savedAreas === undefined,
+    applicationType,
+    draft.areaDraft,
+    savedAreas ?? draft.areas,
+    persisted && (!summaryOnly || savedAreas === undefined),
   );
 
-  const [confirmed, setConfirmed] = useState(false);
+  const applicant = draft.applicant
+    ? { ...exampleApplicant, ...draft.applicant }
+    : undefined;
+  const [confirmed, setConfirmed] = useState(draft.confirmed ?? false);
   const currentDraft: RoadPermitDraft = {
+    ...(!persisted && {
+      areas: areas.state.entries.flatMap(
+        /**
+         * Collects saved areas separately from unfinished area entries.
+         * @param entry - An entry in the editable area state
+         * @returns The saved area, if present, as a single-element array
+         */
+        (entry) => (entry.saved ? [entry.saved] : []),
+      ),
+      areaDraft: areas.state,
+      actors: actorContext.actors.map(
+        /**
+         * Serializes an actor for a draft that supports one contact per actor.
+         * @param actor - The editable actor whose first contact is used
+         * @returns The actor draft, including its contact if present
+         */
+        (actor) => ({
+          uuid: actor.uuid,
+          role: actor.role,
+          name: actor.name,
+          phoneNumber: actor.phoneNumber,
+          email: actor.email,
+          cvrNumber: actor.cvrNumber ?? undefined,
+          department: actor.department ?? undefined,
+          address: {
+            street: actor.address.street,
+            houseNumber: actor.address.houseNumber,
+            postalCode: actor.address.postalCode,
+            city: actor.address.city,
+          },
+          contactPerson: actor.contactPersons[0]
+            ? {
+                name: actor.contactPersons[0].name,
+                email: actor.contactPersons[0].email,
+                phoneNumber: actor.contactPersons[0].phoneNumber,
+                availability: actor.contactPersons[0].availability,
+              }
+            : undefined,
+        }),
+      ),
+      documents: documentsState.documents,
+      applicant,
+      applicantId: draft.applicantId,
+      caseWorkerId: draft.caseWorkerId,
+      confirmed,
+    }),
     title,
     municipalityName,
     materials,
@@ -252,7 +332,7 @@ export function RoadPermitForm({
     roadMarking,
   };
   const {
-    handleSave,
+    handleSave: saveDraft,
     handleSubmit,
     hasUnsavedChanges,
     isWriting,
@@ -264,11 +344,22 @@ export function RoadPermitForm({
   } = useRoadPermitWrites(
     caseNumber,
     currentDraft,
-    actorContext.actors,
     revision,
+    actorContext.actors[0],
   );
+  const isUploading = documentsState.isUploading ?? false;
+  const canSave = !isUploading && !isWriting && submissionStatus !== 'success';
+
+  /**
+   * Saves only after pending uploads have been added to the draft.
+   * @returns Whether the draft was saved
+   */
+  async function handleSave(): Promise<boolean> {
+    return canSave && (await saveDraft());
+  }
+
   const { blocker, saveAndLeave } = useUnsavedDraftNavigation(
-    readOnly ? false : hasUnsavedChanges,
+    !readOnly && (hasUnsavedChanges || isUploading),
     handleSave,
   );
 
@@ -366,7 +457,10 @@ export function RoadPermitForm({
         actors={actorContext.actors}
         applicant={{
           ...exampleApplicant,
-          department: t('permit.summary.exampleDepartment'),
+          ...applicant,
+          department:
+            draft.applicant?.department ??
+            t('permit.summary.exampleDepartment'),
         }}
         applicationAreas={
           summaryOnly
@@ -517,6 +611,7 @@ export function RoadPermitForm({
     },
   ];
   const canSubmit =
+    !isUploading &&
     saveStatus !== 'saving' &&
     (submissionStatus === 'idle' || submissionStatus === 'error') &&
     categories.every((step) => !step.validationErrors?.length);
@@ -557,15 +652,17 @@ export function RoadPermitForm({
         }}
       >
         <Typography role="status" sx={{ textAlign: 'end' }}>
-          {saveError ??
-            {
-              idle: '',
-              saving: t('permit.draft.saving'),
-              saved: t('permit.draft.saved'),
-            }[saveStatus]}
+          {isUploading
+            ? t('documents.uploading')
+            : (saveError ??
+              {
+                idle: '',
+                saving: t('permit.draft.saving'),
+                saved: t('permit.draft.saved'),
+              }[saveStatus])}
         </Typography>
         <Button
-          disabled={isWriting || submissionStatus === 'success'}
+          disabled={!canSave}
           onClick={handleSave}
           sx={{ minHeight: 44 }}
           variant="outlined"
@@ -624,9 +721,11 @@ export function RoadPermitForm({
           <DialogContentText id="permit-unsaved-description">
             {t('permit.draft.unsavedDescription')}
           </DialogContentText>
-          {saveStatus === 'saving' && (
+          {(isUploading || saveStatus === 'saving') && (
             <Typography role="status" sx={{ mt: 2 }}>
-              {t('permit.draft.saving')}
+              {isUploading
+                ? t('documents.uploading')
+                : t('permit.draft.saving')}
             </Typography>
           )}
           {saveError && (
@@ -649,7 +748,7 @@ export function RoadPermitForm({
             {t('permit.draft.leaveWithoutSaving')}
           </Button>
           <Button
-            disabled={isWriting}
+            disabled={!canSave}
             onClick={saveAndLeave}
             variant="contained"
           >

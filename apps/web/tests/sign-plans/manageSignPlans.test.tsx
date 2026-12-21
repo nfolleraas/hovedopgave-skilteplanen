@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDocument } from '../../src/api/documents.api';
@@ -36,24 +36,19 @@ function createDocumentsState(): DocumentsState {
 }
 
 /**
- * Renders the shared page and opens its sign-plan dialog.
+ * Renders the shared page with inline sign-plan options.
  * @param documentsState - The state supplied to the documents page
- * @returns The opened dialog and its configured user-event instance
+ * @returns The page container and its configured user-event instance
  */
-async function renderSignPlanDialog(documentsState: DocumentsState) {
+async function renderDocumentsPage(documentsState: DocumentsState) {
   const user = userEvent.setup();
-  await renderWithTranslations(
+  const { container } = await renderWithTranslations(
     <DocumentsPage
       applicationId={applicationId}
       documentsState={documentsState}
     />,
   );
-  await user.click(screen.getByRole('button', { name: 'Add signplan' }));
-
-  return {
-    dialog: screen.getByRole('dialog', { name: 'Add signplan' }),
-    user,
-  };
+  return { container, user };
 }
 
 describe('Sign-plan management', () => {
@@ -62,28 +57,20 @@ describe('Sign-plan management', () => {
     uploadSignPlan.mockReset();
   });
 
-  it('keeps the sign-plan choices in their own dialog', async () => {
-    const { dialog, user } = await renderSignPlanDialog(createDocumentsState());
-    const signPlanDialog = within(dialog);
-
+  it('shows sign-plan choices directly on the page', async () => {
+    await renderDocumentsPage(createDocumentsState());
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(
-      signPlanDialog.getByRole('heading', {
+      screen.getByRole('heading', {
         name: 'Upload an existing sign plan',
       }),
     ).toBeTruthy();
     expect(
-      signPlanDialog.getByRole('heading', {
+      screen.getByRole('heading', {
         name: 'Create a new sign plan',
       }),
     ).toBeTruthy();
-    expect(signPlanDialog.getByText('Create sign plan')).toBeTruthy();
-
-    await user.click(
-      signPlanDialog.getByRole('button', { name: 'Close add signplan' }),
-    );
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Add signplan' })).toBeNull(),
-    );
+    expect(screen.getByText('Create sign plan')).toBeTruthy();
   });
 
   it('uploads an existing sign plan through the sign-plans API', async () => {
@@ -97,17 +84,18 @@ describe('Sign-plan management', () => {
     };
     const documentsState = createDocumentsState();
     uploadSignPlan.mockResolvedValue(uploadedSignPlan);
-    const { dialog, user } = await renderSignPlanDialog(documentsState);
+    const { container, user } = await renderDocumentsPage(documentsState);
     const file = new File(['plan'], uploadedSignPlan.name, {
       type: 'application/pdf',
     });
-    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]');
+    const input =
+      container.querySelector<HTMLInputElement>('input[type="file"]');
 
     if (!input) throw new Error('Sign-plan input was not rendered.');
     await user.upload(input, file);
 
     expect(
-      await within(dialog).findByText('Upload complete. 1 file was uploaded.'),
+      await screen.findByText('Upload complete. 1 file was uploaded.'),
     ).toBeTruthy();
     expect(uploadSignPlan).toHaveBeenCalledExactlyOnceWith(file, applicationId);
     expect(uploadDocument).not.toHaveBeenCalled();

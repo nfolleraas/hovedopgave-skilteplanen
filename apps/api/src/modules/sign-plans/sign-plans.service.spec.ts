@@ -35,10 +35,13 @@ describe('SignPlansService', () => {
   });
 
   it('gets a sign plan by document uuid', async () => {
-    const signPlan = { documentId: 'document-1' };
+    const signPlan = {
+      documentId: 'document-1',
+      document: { uuid: 'document-1', url: '/api/documents/document-1/file' },
+    };
     repository.get.mockResolvedValue(signPlan);
 
-    await expect(service.findOne('document-1')).resolves.toBe(signPlan);
+    await expect(service.findOne('document-1')).resolves.toEqual(signPlan);
     expect(repository.get).toHaveBeenCalledWith('document-1');
   });
 });

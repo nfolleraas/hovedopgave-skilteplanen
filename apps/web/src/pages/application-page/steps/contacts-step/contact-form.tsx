@@ -37,36 +37,52 @@ interface ContactFormProps {
   errors: ContactPersonFieldErrors;
   /** True after the user tried to save, so every error is shown. */
   showAllErrors: boolean;
+  /** True for a new contact person, which validates format errors on blur. */
+  showLiveErrors: boolean;
   fieldSet: ContactPersonFieldSet;
   disabled: boolean;
   onChange: (field: ContactPersonFormField, value: string) => void;
 }
 
-/** Name, availability, phone number and email (UC-031 step 3–6). */
+/**
+ * Renders the contact person fields.
+ * @param props - The values, validation state and field actions
+ * @returns The contact person form fields
+ */
 export function ContactForm({
   values,
   errors,
   showAllErrors,
+  showLiveErrors,
   fieldSet,
   disabled,
   onChange,
 }: ContactFormProps) {
   const { t } = useTranslation();
-  // Fields the user has left. A format error, such as a 7 digit phone
-  // number, shows as soon as the field is left and then updates while
-  // typing. A missing value only shows when the user tries to save.
+  // New contact forms show format errors after a field is left and update
+  // while typing. A missing value only shows when the user tries to save.
   const [leftFields, setLeftFields] = useState<Set<ContactPersonFormField>>(
     () => new Set(),
   );
 
+  /**
+   * Gets the validation error currently visible for a field.
+   * @param field - The field whose error should be shown
+   * @returns The visible error, or undefined when it is hidden
+   */
   function shownError(field: ContactPersonFormField) {
     const error = errors[field];
     if (!error || showAllErrors) return error;
+    if (!showLiveErrors) return undefined;
     return leftFields.has(field) && error !== 'required' ? error : undefined;
   }
 
-  // MUI links the label and helperText to the input, so the label stays
-  // accessible even though it is shown above the field.
+  /**
+   * Builds the props shared by all contact person fields.
+   * @param field - The field to configure
+   * @param htmlInput - Optional native input attributes
+   * @returns The MUI TextField props
+   */
   function fieldProps(
     field: ContactPersonFormField,
     htmlInput?: Record<string, unknown>,

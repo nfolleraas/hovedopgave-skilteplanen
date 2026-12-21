@@ -10,6 +10,11 @@ import {
 export const eightDigitPattern = /^\d{8}$/;
 export const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * Validates required actor details while allowing an empty department.
+ * @param values - The actor form values
+ * @returns Validation errors keyed by field
+ */
 export function validateCreateActor(
   values: CreateActorValues,
 ): CreateActorErrors {
@@ -17,7 +22,7 @@ export function validateCreateActor(
   const required: Exclude<keyof CreateActorValues, 'address' | 'addressId'>[] =
     ['role', 'name', 'phoneNumber', 'email'];
   if (values.role !== ActorRole.Private) {
-    required.push('cvrNumber', 'department');
+    required.push('cvrNumber');
   }
   for (const field of required) {
     if (!values[field].trim()) errors[field] = 'Udfyld feltet.';

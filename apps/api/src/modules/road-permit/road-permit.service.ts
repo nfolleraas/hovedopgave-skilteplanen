@@ -2,9 +2,14 @@ import {
   BadRequestException,
   HttpStatus,
   Injectable,
+  NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { getDevelopmentApplicantId } from '../../common/development-applicant.js';
+import type { ApplicationType } from '../../generated/prisma/enums.js';
+import { ActorsService } from '../actors/actors.service.js';
+import { AreasService } from '../areas/areas.service.js';
+import { DocumentsService } from '../documents/documents.service.js';
 import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
@@ -16,14 +21,20 @@ import {
 @Injectable()
 export class RoadPermitService {
   /**
-   * Connects road-permit persistence and municipality lookup.
-   * @param roadPermitRepository - The road-permit data repository
-   * @param municipalities - The municipality lookup service
-   * @returns Nothing
+   * Initializes the module dependencies.
+   * @param roadPermitRepository - Persistence for drafts and submissions
+   * @param municipalities - The lookup service for supported municipalities
+   * @param areas - The area lifecycle service
+   * @param actors - The service that persists actors on submission
+   * @param documents - The document lifecycle service
+   * @returns The initialized class instance
    */
   constructor(
     private readonly roadPermitRepository: RoadPermitRepository,
     private readonly municipalities: MunicipalitiesService,
+    private readonly actors: ActorsService,
+    private readonly areas: AreasService,
+    private readonly documents: DocumentsService,
   ) {}
 
   /**
@@ -63,21 +74,65 @@ export class RoadPermitService {
       });
     }
     const data = mapCreateRoadPermit(dto, municipality.id);
-    // Use the signed-in applicant here once login is available.
+    if (ownerId) {
+      // Preserve the authenticated owner on resubmission.
+      delete data.applicant;
+      return this.roadPermitRepository.submit(id, data, ownerId);
+    }
     const uuid = getDevelopmentApplicantId();
-    if (!ownerId && uuid) {
+    if (dto.applicantId === undefined && uuid) {
       data.applicant = { connect: { uuid, isActive: true } };
     }
-    if (ownerId) return this.roadPermitRepository.submit(id, data, ownerId);
-    return this.roadPermitRepository.submit(id, data);
+    if (
+      dto.applicantId !== undefined &&
+      !(await this.roadPermitRepository.applicantExists(dto.applicantId))
+    ) {
+      throw new NotFoundException('Applicant not found.');
+    }
+    if (
+      dto.caseWorkerId !== undefined &&
+      !(await this.roadPermitRepository.caseWorkerExists(dto.caseWorkerId))
+    ) {
+      throw new NotFoundException('Caseworker not found.');
+    }
+    const areaData = this.areas.prepareSubmission(
+      id,
+      data.type as ApplicationType,
+      dto.areas ?? [],
+    );
+    return this.roadPermitRepository.submit(
+      id,
+      data,
+      /**
+       * Writes the related records as part of the permit submission.
+       * @param transaction - The transaction client for these writes
+       * @returns A promise that resolves when all related records are written
+       */
+      async (transaction) => {
+        await this.documents.attach(transaction, id, dto.documents ?? []);
+        await this.actors.createForSubmission(
+          transaction,
+          id,
+          dto.actors ?? [],
+        );
+        await this.areas.createForSubmission(transaction, areaData);
+      },
+    );
   }
 
-  /** Returns the summaries of applications in Draft status. */
+  /**
+   * Returns the summaries of applications in Draft status.
+   * @returns Draft case numbers and titles, with a flag indicating which drafts can be resumed
+   */
   findAll() {
     return this.roadPermitRepository.findAll();
   }
 
-  /** Loads the saved form values for the given draft case number. */
+  /**
+   * Loads the saved form values for the given draft case number.
+   * @param id - The draft application's case number
+   * @returns The draft metadata and structurally validated form snapshot
+   */
   async findOne(id: string) {
     const draft = await this.roadPermitRepository.findOne(id);
     try {
@@ -94,9 +149,30 @@ export class RoadPermitService {
     }
   }
 
-  /** Saves an unfinished form without applying submission validation. */
+  /**
+   * Saves an unfinished form without applying submission validation.
+   * @param id - The draft application's case number
+   * @param input - The unvalidated permit form payload
+   * @returns The saved case number and Draft status
+   */
   update(id: string, input: unknown) {
-    return this.roadPermitRepository.update(id, parseRoadPermitDraft(input));
+    const dto = parseRoadPermitDraft(input);
+    return this.roadPermitRepository.update(
+      id,
+      dto,
+      /**
+       * Stores canonical document references before the snapshot is saved.
+       * @param transaction - The transaction client for these writes
+       * @returns A promise that resolves when the document references are ready
+       */
+      async (transaction) => {
+        dto.documents = await this.documents.saveDraft(
+          transaction,
+          id,
+          dto.documents ?? [],
+        );
+      },
+    );
   }
 
   /**
@@ -114,7 +190,11 @@ export class RoadPermitService {
     );
   }
 
-  /** Passes the numeric permit ID to the repository for removal. */
+  /**
+   * Returns the removal placeholder without deleting a permit.
+   * @param id - The numeric permit ID included in the message
+   * @returns A placeholder message; no record is deleted
+   */
   remove(id: number) {
     return this.roadPermitRepository.remove(id);
   }

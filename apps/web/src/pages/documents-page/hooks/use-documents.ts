@@ -5,6 +5,10 @@ import { usePendingRead } from '../../../hooks/use-pending-read.js';
 import type { Document } from '../document.types.js';
 
 export type DocumentsState = {
+  draftMode?: boolean;
+  isUploading?: boolean;
+  deleteDocument?: (uuid: string) => Promise<void>;
+  onUploadStateChange?: (uploading: boolean) => void;
   addDocuments: (uploadedDocuments: Document[]) => void;
   documents: Document[];
   error: string | null;
@@ -38,9 +42,13 @@ function emptyDocumentsState(applicationId: string): ApplicationDocumentsState {
 /**
  * Loads documents and manages local additions and removals.
  * @param applicationId - The application whose documents should be loaded
+ * @param enabled - Whether to load persisted documents
  * @returns The document collection, status, and update callbacks
  */
-export function useDocuments(applicationId: string): DocumentsState {
+export function useDocuments(
+  applicationId: string,
+  enabled = true,
+): DocumentsState {
   const { t } = useTranslation();
   const loadDocuments = usePendingRead(getDocuments);
   const [state, setState] = useState<ApplicationDocumentsState>(() =>
@@ -52,6 +60,7 @@ export function useDocuments(applicationId: string): DocumentsState {
       : emptyDocumentsState(applicationId);
 
   useEffect(() => {
+    if (!enabled) return;
     let isMounted = true;
     setState(emptyDocumentsState(applicationId));
 
@@ -82,7 +91,7 @@ export function useDocuments(applicationId: string): DocumentsState {
     return () => {
       isMounted = false;
     };
-  }, [applicationId, loadDocuments, t]);
+  }, [applicationId, enabled, loadDocuments, t]);
 
   /**
    * Appends newly uploaded documents to the local collection.

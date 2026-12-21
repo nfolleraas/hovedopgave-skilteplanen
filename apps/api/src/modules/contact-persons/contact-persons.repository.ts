@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  type Actor,
   Application,
   ContactPerson,
   Prisma,
@@ -82,14 +83,19 @@ export class ContactPersonsRepository {
     });
   }
 
-  /** The actor, if it is on the application. */
+  /**
+   * Loads the actor role while checking its application membership.
+   * @param actorId - The actor receiving the contact
+   * @param caseNumber - The application owning the contact
+   * @returns The linked actor identity and role, or null
+   */
   async getActorOnApplication(
     actorId: string,
     caseNumber: string,
-  ): Promise<{ uuid: string } | null> {
+  ): Promise<Pick<Actor, 'uuid' | 'role'> | null> {
     return await this.prisma.actor.findFirst({
       where: { uuid: actorId, applications: { some: { caseNumber } } },
-      select: { uuid: true },
+      select: { uuid: true, role: true },
     });
   }
 }

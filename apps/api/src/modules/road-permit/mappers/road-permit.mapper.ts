@@ -25,7 +25,6 @@ export type CreateRoadPermitData = Omit<
 
 /**
  * Maps the submitted form to application, traffic calming, and permit data.
- * The areas are saved on the draft through the areas API.
  * @param dto - The submitted road permit form
  * @param municipalityId - The selected municipality's existing identifier
  * @returns The application data and the nested road use permit
@@ -43,6 +42,12 @@ export function mapCreateRoadPermit(
   );
 
   return {
+    ...(dto.caseWorkerId
+      ? { caseWorker: { connect: { employeeNumber: dto.caseWorkerId } } }
+      : {}),
+    ...(dto.applicantId
+      ? { applicant: { connect: { uuid: dto.applicantId } } }
+      : {}),
     title: dto.title,
     municipality: { connect: { id: municipalityId } },
     applicantReference: '', // TODO: Supply the applicant reference.
@@ -51,9 +56,7 @@ export function mapCreateRoadPermit(
       : ApplicationType.RoadUsePermit,
     trafficChanges: [...new Set(selectedTrafficChanges)],
     accessWays: dto.roadMarking.accessWays.trim() || null,
-    // The areas are already saved on the draft through the areas API.
-    // Contact persons belong to an actor and are saved through
-    // /api/contact-persons, so contactInformation is not stored here.
+    // Areas and actor contacts are persisted separately from the permit.
     trafficCalmingMeasures: {
       create: dto.roadMarking.trafficPrecautions.map((measure) => ({
         type: measure.type as TrafficCalmingMeasureType,

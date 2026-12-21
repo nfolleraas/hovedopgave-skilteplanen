@@ -23,6 +23,22 @@ const privateActor: CreateActorValues = {
 };
 
 describe('create actor form', () => {
+  it('allows business actors without a department', /**
+   * Checks that blank departments do not prevent actor submission.
+   * @returns Nothing after the assertions
+   */ () => {
+    for (const department of ['', '   ']) {
+      const values: CreateActorValues = {
+        ...privateActor,
+        role: 'Contractor',
+        cvrNumber: '12345678',
+        department,
+      };
+      expect(validateCreateActor(values)).toStrictEqual({});
+      expect(toActorSubmission(values).department).toBe('');
+    }
+  });
+
   it('trims private actors and excludes hidden business fields', () => {
     const values = {
       ...privateActor,
@@ -74,14 +90,14 @@ describe('create actor form', () => {
     expect(() => toActorSubmission(incomplete)).toThrow(/Vælg en adresse/);
   });
 
-  it('requires all business fields and exactly eight digits', () => {
+  it('requires eight-digit phone and CVR numbers but allows an empty department', () => {
     const errors = validateCreateActor({
       ...privateActor,
       role: 'Contractor',
       phoneNumber: '1234567',
       cvrNumber: '123456789',
-      department: 'abcdefgh',
     });
+    expect(errors.department).toBeUndefined();
     for (const field of ['phoneNumber', 'cvrNumber'] as const) {
       expect(errors[field]).toBeTruthy();
     }

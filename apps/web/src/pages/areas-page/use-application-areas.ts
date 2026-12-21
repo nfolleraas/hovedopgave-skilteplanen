@@ -1,13 +1,25 @@
 import { type Dispatch, useEffect, useReducer, useState } from 'react';
-import { getApplicationAreas } from '../../api/areas.api.js';
+import {
+  getApplicationAreas,
+  createArea as persistArea,
+  deleteArea as removePersistedArea,
+  updateArea as updatePersistedArea,
+} from '../../api/areas.api.js';
+import type { ApplicationType } from '../../constants/domain-enums.js';
 import { usePendingRead } from '../../hooks/use-pending-read.js';
-import type { AreaApplication } from '../../types/area.types.js';
+import type {
+  Area,
+  AreaApplication,
+  AreaCreateInput,
+  AreaInput,
+} from '../../types/area.types.js';
 import {
   type AreaEditAction,
   type AreaEditState,
   areaEditReducer,
   initialAreaEditState,
 } from './area-edit-state.js';
+import { emptyAreaFormValues } from './area-validation.js';
 
 export type AreasLoad =
   | { status: 'loading' }
@@ -18,40 +30,137 @@ export interface ApplicationAreas {
   load: AreasLoad;
   state: AreaEditState;
   dispatch: Dispatch<AreaEditAction>;
+  createArea: (input: AreaCreateInput) => Area | Promise<Area>;
+  updateArea: (uuid: string, input: AreaInput) => Area | Promise<Area>;
+  deleteArea?: (uuid: string) => Promise<void>;
 }
 
 /**
- * Loads the areas of an application and keeps their edit state. The state
- * lives in the form, so it survives switching between the permit steps.
- * @param caseNumber - The case number of the application
- * @param enabled - Whether the view needs the application areas
- * @returns The load status, the edit state and its dispatch function
+ * Keeps area edits local and restores unfinished input from the application snapshot.
+ * @param caseNumber - The application case number
+ * @param type - The application type used by the existing area rules
+ * @param initial - The saved area editor state, including unfinished text
+ * @param initialAreas - Saved area values when no editor state is present
+ * @param persisted - Whether to use the existing application areas API
+ * @returns Area state and editing operations
  */
 export function useApplicationAreas(
   caseNumber: string,
-  enabled = true,
+  type: ApplicationType,
+  initial?: AreaEditState,
+  initialAreas: Area[] = [],
+  persisted = false,
 ): ApplicationAreas {
-  const [load, setLoad] = useState<AreasLoad>({ status: 'loading' });
-  const [state, dispatch] = useReducer(areaEditReducer, initialAreaEditState);
-  const loadAreas = usePendingRead(getApplicationAreas);
-
-  useEffect(() => {
-    if (!enabled) return;
-    let isCurrent = true;
-    loadAreas(caseNumber)
-      .then(({ application, areas }) => {
-        if (!isCurrent) return;
-        dispatch({ type: 'loaded', areas });
-        setLoad({ status: 'ready', application });
-      })
-      .catch(() => {
-        if (isCurrent) setLoad({ status: 'error' });
+  const restored = initial
+    ? {
+        ...initial,
+        draft: initial.draft
+          ? { ...emptyAreaFormValues, ...initial.draft }
+          : null,
+      }
+    : areaEditReducer(initialAreaEditState, {
+        type: 'loaded',
+        areas: initialAreas,
       });
+  const [state, dispatch] = useReducer(areaEditReducer, restored);
+  const [load, setLoad] = useState<AreasLoad>({ status: 'loading' });
+  const loadAreas = usePendingRead(getApplicationAreas);
+  useEffect(
+    /**
+     * Loads database-backed areas for existing applications.
+     * @returns Cleanup that ignores stale results
+     */
+    () => {
+      if (!persisted) return;
+      let active = true;
+      void loadAreas(caseNumber).then(
+        ({ application, areas }) => {
+          if (!active) return;
+          dispatch({ type: 'loaded', areas });
+          setLoad({ status: 'ready', application });
+        },
+        () => {
+          if (active) setLoad({ status: 'error' });
+        },
+      );
+      return () => {
+        active = false;
+      };
+    },
+    [caseNumber, loadAreas, persisted],
+  );
 
-    return () => {
-      isCurrent = false;
+  /**
+   * Builds display values with a local identity and calculated size.
+   * @param input - New or updated area fields
+   * @param existing - The existing draft area when editing
+   * @returns The area kept in frontend draft state
+   */
+  function toDraftArea(input: AreaCreateInput, existing?: Area): Area {
+    const area: Area = {
+      uuid: existing?.uuid ?? crypto.randomUUID(),
+      applicationId: caseNumber,
+      roadName: '',
+      roadOwnership: null,
+      postalCode: '',
+      houseNumberFrom: null,
+      houseNumberTo: null,
+      alternativeDescription: null,
+      isManual: false,
+      roadSection: null,
+      roadSectionDescription: null,
+      roadSide: null,
+      direction: null,
+      lengthInMeters: null,
+      widthInMeters: null,
+      depthInMeters: null,
+      areaInSquareMeters: null,
+      ...existing,
+      ...input,
     };
-  }, [caseNumber, enabled, loadAreas]);
+    area.areaInSquareMeters =
+      area.lengthInMeters !== null && area.widthInMeters !== null
+        ? area.lengthInMeters * area.widthInMeters
+        : null;
+    return area;
+  }
 
-  return { load, state, dispatch };
+  /**
+   * Creates local area values without writing an Area record.
+   * @param input - The selected or manually entered road and area fields
+   * @returns The local draft area
+   */
+  function createArea(input: AreaCreateInput): Area | Promise<Area> {
+    return persisted ? persistArea(caseNumber, input) : toDraftArea(input);
+  }
+
+  /**
+   * Updates values for an existing local area without an API request.
+   * @param uuid - The local area identifier
+   * @param input - Changed area fields
+   * @returns The updated draft area
+   */
+  function updateArea(uuid: string, input: AreaInput): Area | Promise<Area> {
+    if (persisted) return updatePersistedArea(uuid, input);
+    const existing = state.entries.find(
+      (entry) => entry.saved?.uuid === uuid,
+    )?.saved;
+    if (!existing)
+      throw new Error('The area draft being edited no longer exists.');
+    return toDraftArea(input, existing);
+  }
+
+  return {
+    load: persisted
+      ? load
+      : {
+          status: 'ready',
+          application: { caseNumber, type, status: 'Draft' },
+        },
+    state,
+    dispatch,
+    createArea,
+    updateArea,
+    deleteArea: persisted ? removePersistedArea : undefined,
+  };
 }

@@ -1,5 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { localAdministratorEnabled } from '../src/modules/administrators/local-administrator.js';
+import { seedLocalAdministrator } from './seeders/administrator.seeder.js';
 import { seedDemoApplications } from './seeders/application.seeder.js';
 import { seedDemoSuperUser } from './seeders/case-worker.seeder.js';
 import {
@@ -33,6 +35,10 @@ export async function seed(): Promise<void> {
 
   const superUser = await seedDemoSuperUser(prisma, municipality.id);
   console.log('Demo superuser:', superUser.employeeNumber);
+
+  if (localAdministratorEnabled()) {
+    await seedLocalAdministrator(prisma);
+  }
 
   await seedDemoApplications(prisma, municipality.id, superUser.employeeNumber);
 }
