@@ -31,6 +31,69 @@ type AdminListProps<Row> = {
 };
 
 /**
+ * Loads records while the current overview is active.
+ * @param loadRows - The request for the selected overview.
+ * @returns The records and request failure status.
+ */
+function useAdminRows<Row>(loadRows: AdminListProps<Row>['loadRows']) {
+  const [rows, setRows] = useState<Row[]>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(
+    /**
+     * Loads the records for the current overview.
+     * @returns A cleanup function that cancels the request.
+     */
+    () => {
+      const controller = new AbortController();
+
+      /**
+       * Fetches the records and explains request failures to the user.
+       * @returns A promise that resolves after handling the response.
+       */
+      async function load(): Promise<void> {
+        setRows(undefined);
+        setFailed(false);
+        try {
+          const result = await loadRows(controller.signal);
+          if (!controller.signal.aborted) setRows(result);
+        } catch (error) {
+          if (!controller.signal.aborted) {
+            reportError('Loading the administration list failed', error);
+            setFailed(true);
+          }
+        }
+      }
+
+      void load();
+      /**
+       * Cancels the request when the overview changes or unmounts.
+       * @returns Nothing.
+       */
+      return () => controller.abort();
+    },
+    [loadRows],
+  );
+
+  return { rows, failed };
+}
+
+/**
+ * Checks whether a contact matches the search field.
+ * @param row - The contact to search.
+ * @param query - The lowercase search text.
+ * @returns Whether the contact should be visible.
+ */
+function matchesContact(row: Contact, query: string): boolean {
+  return (
+    !query ||
+    row.name.toLowerCase().includes(query) ||
+    row.email.toLowerCase().includes(query) ||
+    row.phoneNumber?.includes(query) === true
+  );
+}
+
+/**
  * Displays selected fields from administration records in a labelled table.
  * @param props - The table label, visible columns, unique key field, and row loader.
  * @returns The administration table.
@@ -42,41 +105,8 @@ export default function AdminList<Row extends Contact>({
   loadRows,
 }: AdminListProps<Row>): ReactElement {
   const { t } = useTranslation();
-  const [rows, setRows] = useState<Row[]>();
-  const [failed, setFailed] = useState(false);
+  const { rows, failed } = useAdminRows(loadRows);
   const [searchValue, setSearchValue] = useState<string>('');
-
-  useEffect(
-    /**
-     * Loads the records for the current overview.
-     * @returns A cleanup function that cancels the request.
-     */
-    () => {
-      const controller = new AbortController();
-      const { signal } = controller;
-
-      /**
-       * Fetches the records and explains request failures to the user.
-       * @returns A promise that resolves after handling the response.
-       */
-      async function load(): Promise<void> {
-        setRows(undefined);
-        setFailed(false);
-        try {
-          const result = await loadRows(signal);
-          if (!signal.aborted) setRows(result);
-        } catch (error) {
-          if (signal.aborted) return;
-          reportError('Loading the administration list failed', error);
-          setFailed(true);
-        }
-      }
-
-      void load();
-      return controller.abort.bind(controller);
-    },
-    [loadRows],
-  );
 
   if (failed) return <Alert severity="error">{t('admin.failed')}</Alert>;
   if (!rows) return <Typography role="status">{t('admin.loading')}</Typography>;
@@ -96,14 +126,7 @@ export default function AdminList<Row extends Contact>({
   const body: ReactElement[] = [];
   const query = searchValue.toLowerCase();
   for (const row of rows) {
-    if (
-      query &&
-      !row.name.toLowerCase().includes(query) &&
-      !row.email.toLowerCase().includes(query) &&
-      !row.phoneNumber?.includes(query)
-    ) {
-      continue;
-    }
+    if (!matchesContact(row, query)) continue;
     const cells: ReactElement[] = [];
     for (const column of columns) {
       const value = row[column.field];
