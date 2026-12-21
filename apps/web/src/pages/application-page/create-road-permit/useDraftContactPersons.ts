@@ -55,7 +55,7 @@ export function useDraftContactPersons(
   }, [actors, state.entries]);
 
   /**
-   * Validates and stores the single contact supported by an actor draft.
+   * Validates and stores a contact person in its actor's draft.
    * @param actorId - The local actor owning the contact
    * @param uuid - The local contact identity
    * @param input - Complete contact values supplied by the editor
@@ -70,9 +70,6 @@ export function useDraftContactPersons(
     if (!actor) throw new Error('The contact draft has no owning actor.');
     if (actor.role === 'Private') {
       throw new Error('Private actors cannot have a contact person.');
-    }
-    if (actor.contactPersons.some((contact) => contact.uuid !== uuid)) {
-      throw new Error('An actor draft supports one contact person.');
     }
     if (!input.name || !input.phoneNumber || !input.email) {
       throw new Error(
@@ -90,7 +87,28 @@ export function useDraftContactPersons(
     };
     setActors((current) =>
       current.map((item) =>
-        item.uuid === actorId ? { ...item, contactPersons: [contact] } : item,
+        item.uuid === actorId
+          ? {
+              ...item,
+              contactPersons: item.contactPersons.some(
+                /**
+                 * Checks whether this contact person is being edited.
+                 * @param existing - A contact person already on the actor
+                 * @returns Whether it has the edited contact's ID
+                 */
+                (existing) => existing.uuid === uuid,
+              )
+                ? item.contactPersons.map(
+                    /**
+                     * Replaces the edited contact person and keeps the others.
+                     * @param existing - A contact person already on the actor
+                     * @returns The saved contact or the unchanged contact
+                     */
+                    (existing) => (existing.uuid === uuid ? contact : existing),
+                  )
+                : [...item.contactPersons, contact],
+            }
+          : item,
       ),
     );
     return contact;

@@ -6,9 +6,13 @@ import type { CreateActorDto } from '../dto/create-actor.dto.js';
 
 import type { UpdateActorDto } from '../dto/update-actor.dto.js';
 
-type ActorCreationData = Omit<CreateActorDto, 'cvrNumber' | 'department'> & {
+type ActorCreationData = Omit<
+  CreateActorDto,
+  'cvrNumber' | 'department' | 'contactPerson'
+> & {
   cvrNumber?: string | null;
   department?: string | null;
+  contactPersons?: ContactPersonFieldsDto[];
 };
 
 export class ActorMapper {
@@ -54,12 +58,17 @@ export class ActorMapper {
       address: existingAddressId
         ? { connect: { uuid: existingAddressId } }
         : { create: toAddressCreateInput(dto.address) },
-      ...(dto.contactPerson
+      ...(dto.contactPersons?.length
         ? {
             contactPersons: {
-              create: this.toContactCreateInput(
-                dto.contactPerson,
-                dto.applicationCaseNumber,
+              create: dto.contactPersons.map(
+                /**
+                 * Maps a contact person to a create input for the application.
+                 * @param contact - The contact person to create
+                 * @returns The contact person create input
+                 */
+                (contact) =>
+                  this.toContactCreateInput(contact, dto.applicationCaseNumber),
               ),
             },
           }
