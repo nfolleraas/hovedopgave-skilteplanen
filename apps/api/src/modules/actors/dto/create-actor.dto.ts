@@ -4,6 +4,7 @@ import {
   IsEmail,
   IsEnum,
   IsObject,
+  IsOptional,
   IsString,
   Matches,
   ValidateIf,
@@ -11,8 +12,15 @@ import {
 } from 'class-validator';
 import { ActorRole } from '../../../generated/prisma/enums.js';
 import { CreateAddressDto } from '../../address/dto/create-address.dto.js';
+import { ContactPersonFieldsDto } from '../../contact-persons/dto/create-contact-person.dto.js';
 
 export class CreateActorDto {
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ContactPersonFieldsDto)
+  contactPerson?: ContactPersonFieldsDto;
+
   @IsString()
   @Matches(/\S/)
   applicationCaseNumber!: string;

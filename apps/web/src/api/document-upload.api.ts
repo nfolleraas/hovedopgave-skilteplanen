@@ -3,6 +3,7 @@ import type {
   Document,
   DocumentType,
 } from '../pages/documents-page/document.types.js';
+import { apiClient } from './client.api.js';
 import { createDocument } from './documents.api.js';
 import { createSignPlan } from './sign-plans.api.js';
 
@@ -42,14 +43,30 @@ function getDocumentUploadFailureReason(
  * @param file - The file to upload
  * @param applicationId - The application that owns the document
  * @param documentType - The document category and endpoint selector
+ * @param draftMode - Whether uploads remain pending until application submission
  * @returns The normalized upload result
  */
 export async function uploadDocumentFile(
   file: File,
   applicationId: string,
   documentType: DocumentType,
+  draftMode = false,
 ): Promise<DocumentUploadResult> {
   try {
+    if (draftMode) {
+      const body = new FormData();
+      body.append('file', file);
+      body.append('applicationId', applicationId);
+      body.append('name', file.name);
+      body.append('documentType', documentType);
+      if (documentType === 'SignPlan')
+        body.append('signPlanType', 'AttachSpecificMarkingPlan');
+      const document = await apiClient.postForm<Document>(
+        '/documents/uploads',
+        body,
+      );
+      return { document, status: 'fulfilled' };
+    }
     const document =
       documentType === 'SignPlan'
         ? await createSignPlan(file, applicationId)

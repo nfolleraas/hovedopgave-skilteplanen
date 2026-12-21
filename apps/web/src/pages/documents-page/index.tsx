@@ -51,7 +51,9 @@ export default function DocumentsPage({
           <DocumentDropZone
             applicationId={applicationId}
             documentType="SignPlan"
+            draftMode={documentsState.draftMode}
             onDocumentsUploaded={documentsState.addDocuments}
+            onUploadStateChange={documentsState.onUploadStateChange}
           />
         </Stack>
       </Box>
@@ -101,8 +103,10 @@ export default function DocumentsPage({
 
       <AddDocumentDialog
         applicationId={applicationId}
+        draftMode={documentsState.draftMode}
         onClose={() => setIsAddDocumentDialogOpen(false)}
         onDocumentsUploaded={documentsState.addDocuments}
+        onUploadStateChange={documentsState.onUploadStateChange}
         open={isAddDocumentDialogOpen}
       />
 

@@ -1,5 +1,11 @@
 import { BadRequestException, HttpStatus } from '@nestjs/common';
 import { TrafficCalmingMeasureType } from '../../generated/prisma/enums.js';
+import { validateActorDrafts } from '../actors/actor-draft.validation.js';
+import {
+  validateAreaDrafts,
+  validateAreaEditorDraft,
+} from '../areas/area-draft.validation.js';
+import { validateDraftDocuments } from '../documents/document-uploads.validation.js';
 import type { CreateRoadPermitDto } from './dto/create-road-permit.dto.js';
 import type { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import {
@@ -11,6 +17,14 @@ import {
 
 type Check = (value: unknown, path: string) => void;
 
+/**
+ * Rejects invalid input with a field-specific validation error.
+ * @param valid - The condition that must be truthy
+ * @param path - The field path used in validation errors
+ * @param rule - The requirement appended to the field path in the error message
+ * @param details - An optional error code and index for the rejected item
+ * @returns Nothing when the condition is truthy
+ */
 function requireValue(
   valid: unknown,
   path: string,
@@ -31,19 +45,47 @@ function requireValue(
   );
 }
 
+/**
+ * Validates that the field contains a string.
+ * @param value - The field value to validate
+ * @param path - The field path used in validation errors
+ * @returns Nothing when the field is a string
+ */
 const string: Check = (value, path) =>
   requireValue(typeof value === 'string', path, 'must be a string');
+/**
+ * Validates that the field contains a finite number.
+ * @param value - The field value to validate
+ * @param path - The field path used in validation errors
+ * @returns Nothing when the field is a finite number
+ */
 const number: Check = (value, path) =>
   requireValue(Number.isFinite(value), path, 'must be a finite number');
+/**
+ * Validates that the field contains a boolean.
+ * @param value - The field value to validate
+ * @param path - The field path used in validation errors
+ * @returns Nothing when the field is a boolean
+ */
 const boolean: Check = (value, path) =>
   requireValue(typeof value === 'boolean', path, 'must be a boolean');
 
+/**
+ * Allows null values while applying the supplied check to other values.
+ * @param check - The validation to apply to the nested value
+ * @returns A validator that accepts null and otherwise applies the supplied check
+ */
 function nullable(check: Check): Check {
   return (value, path) => {
     if (value !== null) check(value, path);
   };
 }
 
+/**
+ * Builds a structural check for every member of an input array.
+ * @param check - The validation to apply to the nested value
+ * @returns A validator that requires an array and checks each item by index
+ */
 function array(check: Check): Check {
   return (value, path) => {
     requireValue(Array.isArray(value), path, 'must be an array');
@@ -53,6 +95,12 @@ function array(check: Check): Check {
   };
 }
 
+/**
+ * Builds a structural check for complete or partial request objects.
+ * @param fields - The validators keyed by field name
+ * @param partial - Whether fields with undefined values may be skipped
+ * @returns A validator that requires an object and checks its configured fields
+ */
 function object(fields: Record<string, Check>, partial = false): Check {
   return (value, path) => {
     requireValue(
@@ -98,6 +146,34 @@ const roadMarking = {
 
 const draftShape = object(
   {
+    areas: validateAreaDrafts,
+    areaDraft: validateAreaEditorDraft,
+    actors: (value) => validateActorDrafts(value, false),
+    documents: validateDraftDocuments,
+    applicant: object(
+      {
+        name: string,
+        department: string,
+        address1: string,
+        address2: string,
+        postalCode: string,
+        city: string,
+        contactPerson: string,
+        directPhone: string,
+        mobile: string,
+        email: string,
+        companyPhone: string,
+        cvr: string,
+      },
+      true,
+    ),
+    applicantId: string,
+    caseWorkerId: string,
+    confirmed: boolean,
+    contactInformation: object(
+      { name: string, phone: string, email: string },
+      true,
+    ),
     title: string,
     municipalityName: nullable(string),
     materials,
@@ -139,6 +215,11 @@ const submissionShape = object({
   confirmed: boolean,
 });
 
+/**
+ * Checks the saved snapshot structure while allowing incomplete field values.
+ * @param value - The untrusted draft payload or saved snapshot
+ * @returns The structurally validated draft, which may still be incomplete
+ */
 export function parseRoadPermitDraft(value: unknown): UpdateRoadPermitDto {
   draftShape(value, '');
   const draft = value as UpdateRoadPermitDto;
@@ -161,6 +242,11 @@ export function parseRoadPermitDraft(value: unknown): UpdateRoadPermitDto {
   };
 }
 
+/**
+ * Checks that a date string identifies a real calendar date.
+ * @param value - The date text to check
+ * @returns Whether the text denotes a real calendar date in YYYY-MM-DD format
+ */
 function isDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value);
@@ -173,6 +259,11 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phonePattern = /^(?:\d{8}|(?:\+|00)[1-9]\d{6,14})$/;
 const houseNumberPattern = /^[1-9]\d*[a-zæøå]?$/i;
 
+/**
+ * Validates the required road location and optional house-number range.
+ * @param usage - The usage details containing the road and house numbers
+ * @returns Nothing when the road and house-number range pass validation
+ */
 function validateLocation(usage: CreateRoadPermitDto['usageDetails']) {
   requireValue(usage.road.trim(), 'usageDetails.road', 'is required');
   requireValue(
@@ -207,6 +298,15 @@ function validateLocation(usage: CreateRoadPermitDto['usageDetails']) {
   );
 }
 
+/**
+ * Validates required contact details before submission.
+ * @param name - The contact name, which must not be blank
+ * @param phone - The contact phone number, optionally formatted with separators
+ * @param email - The contact email address
+ * @param path - The field path used in validation errors
+ * @param phoneField - The phone property name used in the validation error
+ * @returns Nothing when the contact details pass validation
+ */
 function validateContact(
   name: string,
   phone: string,
@@ -227,8 +327,25 @@ function validateContact(
   );
 }
 
-export function parseRoadPermitSubmission(value: unknown) {
+/**
+ * Coordinates complete permit, actor and document-reference validation.
+ * @param value - The untrusted submission payload
+ * @returns The validated submission with a required municipality name
+ */
+export function parseRoadPermitSubmission(
+  value: unknown,
+): CreateRoadPermitDto & { municipalityName: string } {
   submissionShape(value, '');
+  const extra = value as CreateRoadPermitDto;
+  validateAreaDrafts(extra.areas ?? []);
+  validateActorDrafts(extra.actors ?? [], true);
+  validateDraftDocuments(extra.documents ?? []);
+  for (const field of ['applicantId', 'caseWorkerId'] as const) {
+    if (extra[field] !== undefined) {
+      string(extra[field], field);
+      requireValue(extra[field]?.trim(), field, 'must not be empty');
+    }
+  }
   const dto = value as CreateRoadPermitDto & { municipalityName: string };
   const { usageDetails: usage, applicant } = dto;
   requireValue(dto.confirmed, 'confirmed', 'must be true');

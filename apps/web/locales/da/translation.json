@@ -623,6 +623,7 @@
       "city": "Angiv en by.",
       "confirmation": "Bekræft oplysningerne, før du indsender ansøgningen.",
       "contactRequired": "Tilføj mindst én kontaktperson.",
+      "actorContactRequired": "Tilføj en kontaktperson for hver aktør, der ikke er privat.",
       "contactUnsaved": "Gem eller annullér den åbne kontaktperson.",
       "dateOrder": "Slutdatoen må ikke ligge før startdatoen.",
       "endDate": "Vælg en slutdato.",
