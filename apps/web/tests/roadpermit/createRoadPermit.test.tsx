@@ -391,7 +391,7 @@ describe('Road permit application', () => {
     loadDraft.mockReset().mockResolvedValue({
       status: 'loaded',
       applicationType: 'RoadUsePermit',
-      draft: { actors: [{ ...testActor, contactPerson: siteContact }] },
+      draft: { actors: [{ ...testActor, contactPersons: [siteContact] }] },
     });
     listDrafts.mockReset().mockResolvedValue([]);
     saveDraft.mockReset().mockResolvedValue(undefined);
@@ -1412,7 +1412,7 @@ describe('Road permit application', () => {
       draft: {
         actors: [
           {
-            contactPerson: siteContact,
+            contactPersons: [siteContact],
             uuid: 'actor-123',
             role: 'Contractor',
             cvrNumber: '12345678',

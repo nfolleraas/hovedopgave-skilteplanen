@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { deleteActor as deleteActorRequest } from '../../api/actors.api.js';
 import { DeleteConfirmationDialog } from '../../components/ui/dialogs/delete-confirmation-dialog.js';
 import { reportError } from '../../lib/report-error.js';
-import type { SavedActor } from './actor.types.js';
+import { ActorRole, type SavedActor } from './actor.types.js';
 import type { ActorsPageContext } from './actors-page.context.js';
 
 /**
@@ -285,29 +285,31 @@ export default function ActorsPage({
                       ) : null,
                     )}
                   </Box>
-                  <Paper
-                    aria-labelledby={`actor-contacts-${actor.uuid}`}
-                    component="section"
-                    elevation={0}
-                    sx={{
-                      mt: 3,
-                      p: 2,
-                      border: 1,
-                      borderColor: 'divider',
-                      borderRadius: 2,
-                      boxShadow: 1,
-                    }}
-                  >
-                    <Typography
-                      component="h3"
-                      id={`actor-contacts-${actor.uuid}`}
-                      sx={{ fontWeight: 600, mb: 2 }}
-                      variant="h6"
+                  {actor.role !== ActorRole.Private && (
+                    <Paper
+                      aria-labelledby={`actor-contacts-${actor.uuid}`}
+                      component="section"
+                      elevation={0}
+                      sx={{
+                        mt: 3,
+                        p: 2,
+                        border: 1,
+                        borderColor: 'divider',
+                        borderRadius: 2,
+                        boxShadow: 1,
+                      }}
                     >
-                      {t('actors.contacts')}
-                    </Typography>
-                    {renderContacts(actor)}
-                  </Paper>
+                      <Typography
+                        component="h3"
+                        id={`actor-contacts-${actor.uuid}`}
+                        sx={{ fontWeight: 600, mb: 2 }}
+                        variant="h6"
+                      >
+                        {t('actors.contacts')}
+                      </Typography>
+                      {renderContacts(actor)}
+                    </Paper>
+                  )}
                 </Box>
               </Box>
             ))}
