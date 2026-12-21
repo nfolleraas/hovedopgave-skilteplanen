@@ -109,6 +109,7 @@
     "category": "Kategori",
     "categoryRequired": "Vælg en kategori.",
     "characterCount": "{{length}} af {{max}} tegn",
+    "commentsOn": "Feedback på {{subject}}",
     "create": "Opret feedback",
     "empty": "Der er ikke givet feedback endnu.",
     "give": "Giv feedback",

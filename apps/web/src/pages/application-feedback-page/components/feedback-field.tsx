@@ -55,8 +55,18 @@ export function FeedbackField({
 
   if (!feedback.canGiveFeedback && comments.length === 0) return null;
 
+  // Without a form, nothing in the box takes focus, so the box itself does,
+  // which lets keyboard users scroll long comments.
+  const isReadOnly = !feedback.canGiveFeedback;
+
   return (
     <Box
+      aria-label={
+        isReadOnly
+          ? t('applicationFeedback.commentsOn', { subject })
+          : undefined
+      }
+      role={isReadOnly ? 'region' : undefined}
       sx={{
         bgcolor: 'background.supporting',
         border: 1,
@@ -65,8 +75,11 @@ export function FeedbackField({
         display: 'flex',
         flexDirection: 'column',
         gap: 2,
+        maxHeight: 250,
+        overflowY: 'auto',
         p: 2,
       }}
+      tabIndex={isReadOnly ? 0 : undefined}
     >
       {comments.map((comment) => (
         <FeedbackComment comment={comment} key={comment.id} />

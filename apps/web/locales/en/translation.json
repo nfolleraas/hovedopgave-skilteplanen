@@ -109,6 +109,7 @@
     "category": "Category",
     "categoryRequired": "Select a category.",
     "characterCount": "{{length}} of {{max}} characters",
+    "commentsOn": "Feedback on {{subject}}",
     "create": "Create feedback",
     "empty": "No feedback has been given yet.",
     "give": "Give feedback",
