@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
-import { type ReactElement, useEffect, useMemo, useState } from 'react';
+import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import {
@@ -27,7 +27,8 @@ function Notifications({
   const [items, setItems] = useState<CaseNotification[]>();
   const [selected, setSelected] = useState<CaseNotification>();
   const [failed, setFailed] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const latestOpen = useRef<symbol | null>(null);
+  const [failedRead, setFailedRead] = useState<string>();
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   useEffect(
     /**
@@ -92,7 +93,9 @@ function Notifications({
    */
   async function open(item: CaseNotification): Promise<void> {
     setSelected(item);
-    setSaveFailed(false);
+    const attempt = Symbol(item.uuid);
+    latestOpen.current = attempt;
+    setFailedRead(undefined);
     if (item.isRead || opened.has(item.uuid)) return;
     try {
       await markRead(municipalityId, item.uuid);
@@ -105,7 +108,7 @@ function Notifications({
         (previous) => new Set(previous).add(item.uuid),
       );
     } catch {
-      setSaveFailed(true);
+      if (latestOpen.current === attempt) setFailedRead(item.uuid);
     }
   }
   /**
@@ -134,12 +137,12 @@ function Notifications({
       {failed && <Alert severity="error">{t('error')}</Alert>}
       {!items && !failed && <output>{t('loading')}</output>}
       {items && <NotificationList items={items} open={open} opened={opened} />}
-      {saveFailed && !selected && (
+      {failedRead && !selected && (
         <Alert severity="error">{t('saveError')}</Alert>
       )}
       <NotificationDialog
         close={close}
-        saveFailed={saveFailed}
+        saveFailed={selected !== undefined && failedRead === selected.uuid}
         selected={selected}
       />
     </>

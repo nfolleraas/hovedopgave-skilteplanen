@@ -796,6 +796,8 @@
     },
     "title": "Apply for a road permit",
     "usage": {
+      "asphaltWork": "Asphalt work",
+      "bannerInstallation": "Banner installation",
       "choose": "Select a type of use",
       "city": "City",
       "construction": "Construction work",
@@ -806,14 +808,22 @@
       "label": "Type of use",
       "location": "Location details",
       "locationDescription": "Additional description",
+      "marketStand": "Market stall",
+      "materialSpace": "Material storage",
       "other": "Other",
+      "outdoorServing": "Outdoor seating",
       "postalCode": "Postal code",
+      "productDisplay": "Product display",
+      "renovation": "Renovation",
       "road": "Road",
       "roadChooseResult": "Select a road to fill in the postal code and city.",
       "roadNoResults": "No roads found. You can enter the location manually.",
       "roadSearchError": "Road lookup failed. You can enter the location manually.",
       "roadSearching": "Searching for roads…",
-      "startDate": "Start date"
+      "signInstallment": "Sign installation",
+      "startDate": "Start date",
+      "streetFurnitureInstallation": "Street furniture installation",
+      "waterDischarge": "Water discharge"
     }
   },
   "profile": {

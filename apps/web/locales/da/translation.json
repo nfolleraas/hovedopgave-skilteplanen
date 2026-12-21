@@ -796,6 +796,8 @@
     },
     "title": "Opret vejtilladelse",
     "usage": {
+      "asphaltWork": "Asfaltarbejde",
+      "bannerInstallation": "Opsætning af banner",
       "choose": "Vælg anvendelse",
       "city": "By",
       "construction": "Byggearbejde",
@@ -806,14 +808,22 @@
       "label": "Anvendelse",
       "location": "Steddetaljer",
       "locationDescription": "Yderligere beskrivelse",
+      "marketStand": "Markedsbod",
+      "materialSpace": "Materialeplads",
       "other": "Andet",
+      "outdoorServing": "Udeservering",
       "postalCode": "Postnummer",
+      "productDisplay": "Vareudstilling",
+      "renovation": "Renovering",
       "road": "Vej",
       "roadChooseResult": "Vælg en vej for at udfylde postnummer og by.",
       "roadNoResults": "Ingen veje fundet. Du kan indtaste stedet manuelt.",
       "roadSearchError": "Vejsøgningen mislykkedes. Du kan indtaste stedet manuelt.",
       "roadSearching": "Søger efter veje…",
-      "startDate": "Startdato"
+      "signInstallment": "Opsætning af skilte",
+      "startDate": "Startdato",
+      "streetFurnitureInstallation": "Opsætning af gadeinventar",
+      "waterDischarge": "Vandafledning"
     }
   },
   "profile": {

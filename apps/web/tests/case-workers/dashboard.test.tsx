@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { expect, it, vi } from 'vitest';
 import DashboardPage from '../../src/pages/dashboard-page';
@@ -78,3 +78,74 @@ async function openMessage(): Promise<void> {
   }
 }
 it('shows the applicant message and refreshes the unread count', openMessage);
+
+/**
+ * Verifies that a delayed read failure stays out of the next dialog.
+ * @returns Nothing
+ */
+async function switchMessages(): Promise<void> {
+  const item = {
+    uuid: 'first',
+    date: '2026-12-16T08:05:00Z',
+    isRead: false,
+    application: {
+      caseNumber: '2026-0012',
+      title: 'Vej',
+      status: 'InProgress',
+      applicantReference: 'Ref',
+    },
+    feedback: { message: 'Første besked' },
+  };
+  let complete!: (response: Response) => void;
+  const pending = new Promise<Response>(
+    /**
+     * Holds the first read request until the next message is open.
+     * @param resolve - Completes the pending response
+     * @returns Nothing
+     */
+    (resolve): void => {
+      complete = resolve;
+    },
+  );
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json([
+        item,
+        { ...item, uuid: 'second', feedback: { message: 'Anden besked' } },
+      ]),
+    )
+    .mockReturnValueOnce(pending)
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', request);
+  try {
+    await renderWithTranslations(
+      <MemoryRouter initialEntries={['/7']}>
+        <Routes>
+          <Route element={<DashboardPage />} path="/:municipalityId" />
+        </Routes>
+      </MemoryRouter>,
+      'da',
+    );
+    const actions = await screen.findAllByRole('button', { name: /Se besked/ });
+    fireEvent.click(actions[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Luk' }));
+    fireEvent.click(actions[1]);
+    expect(await screen.findByText('Anden besked')).toBeTruthy();
+    await act(
+      /**
+       * Delivers the first failure after the second request succeeds.
+       * @returns Completion of the pending state updates
+       */
+      async (): Promise<void> => {
+        complete(new Response(null, { status: 500 }));
+        await pending;
+      },
+    );
+    expect(within(screen.getByRole('dialog')).queryByRole('alert')).toBeNull();
+    expect(screen.getByText('Notifikationer (1 ulæst)')).toBeTruthy();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}
+it('isolates delayed read failures when switching messages', switchMessages);

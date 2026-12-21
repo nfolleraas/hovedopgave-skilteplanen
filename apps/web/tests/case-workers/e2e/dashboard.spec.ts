@@ -51,7 +51,7 @@ async function viewApplication({ page }: { page: Page }): Promise<void> {
             startDate: '2027-01-11',
             endDate: '2027-01-31',
             isEvent: false,
-            usage: 'Construction',
+            usage: 'AsphaltWork',
             usageDescription: null,
             materials: [
               {
@@ -105,7 +105,7 @@ async function viewApplication({ page }: { page: Page }): Promise<void> {
   await expect(page.getByText(/Maja Holm/)).toBeVisible();
   await expect(page.getByText('Skitse.pdf')).toBeVisible();
   await expect(page.getByText('Fri passage')).toBeVisible();
-  await expect(page.getByText('Byggearbejde', { exact: true })).toBeVisible();
+  await expect(page.getByText('Asfaltarbejde', { exact: true })).toBeVisible();
   accessWays = 'Adgang via sidegaden';
   await page.clock.fastForward(31000);
   await expect(page.getByText(accessWays)).toBeVisible();

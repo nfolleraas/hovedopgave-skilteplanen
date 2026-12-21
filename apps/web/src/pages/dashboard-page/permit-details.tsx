@@ -194,7 +194,7 @@ function formatAreas(
 }
 
 /**
- * Translates known permit uses and preserves other descriptions.
+ * Translates the validated permit use or event label.
  * @param permit - Submitted permit
  * @param t - Active translator
  * @returns The usage label
@@ -204,9 +204,21 @@ function usageLabel(
   t: TFunction,
 ): string {
   if (permit.isEvent) return t('permit.usage.event');
-  if (permit.usage === 'Construction') return t('permit.usage.construction');
-  if (permit.usage === 'Other') return t('permit.usage.other');
-  return permit.usage;
+  const labels = {
+    AsphaltWork: t('permit.usage.asphaltWork'),
+    Construction: t('permit.usage.construction'),
+    Renovation: t('permit.usage.renovation'),
+    MaterialSpace: t('permit.usage.materialSpace'),
+    StreetFurnitureInstallation: t('permit.usage.streetFurnitureInstallation'),
+    BannerInstallation: t('permit.usage.bannerInstallation'),
+    SignInstallment: t('permit.usage.signInstallment'),
+    MarketStand: t('permit.usage.marketStand'),
+    OutdoorServing: t('permit.usage.outdoorServing'),
+    WaterDischarge: t('permit.usage.waterDischarge'),
+    ProductDisplay: t('permit.usage.productDisplay'),
+    Other: t('permit.usage.other'),
+  };
+  return labels[permit.usage];
 }
 
 /**
