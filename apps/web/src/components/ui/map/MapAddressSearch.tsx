@@ -8,7 +8,14 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { type SubmitEvent, useEffect, useId, useRef, useState } from 'react';
+import {
+  type Ref,
+  type SubmitEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   lookupAddressDetails,
@@ -33,6 +40,7 @@ type SearchMatch = {
   label: string;
 };
 type SearchResponse = { matches: SearchMatch[]; failed?: true };
+type LocationState = 'locating' | 'error' | null;
 type AddressPoint = [number, number];
 
 /**
@@ -77,18 +85,12 @@ export function MapAddressSearch({
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [search, setSearch] = useState({ text: '', delay: searchDelay });
   const [response, setResponse] = useState<SearchResponse | null>(null);
-  const [locationState, setLocationState] = useState<
-    'locating' | 'error' | null
-  >(null);
+  const [locationState, setLocationState] = useState<LocationState>(null);
   const [locatedAddress, setLocatedAddress] = useState('');
   const query = search.text.trim();
   const canSearch = query.length >= minQueryLength || (!!onRoad && !!query);
-  const fieldLabel = t(
-    onRoad ? 'permit.map.search.roadOrAddress' : 'permit.map.search.address',
-  );
   const locating = locationState === 'locating';
   const showSuggestions = expanded && suggestionsOpen && canSearch && !locating;
-  const loading = showSuggestions && !response;
 
   useEffect(() => () => locationRequest.current?.abort(), []);
 
@@ -268,70 +270,23 @@ export function MapAddressSearch({
           '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
         }}
       >
-        <Box
-          inert={!expanded}
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            visibility: expanded ? 'visible' : 'hidden',
+        <SearchField
+          expanded={expanded}
+          includeRoads={Boolean(onRoad)}
+          inputId={inputId}
+          inputRef={inputRef}
+          locating={locating}
+          onClose={() => setSuggestionsOpen(false)}
+          onInput={(text) => updateSearch(text, searchDelay)}
+          onOpen={() => {
+            if (!locating) setLocationState(null);
+            setSuggestionsOpen(true);
           }}
-        >
-          <Autocomplete<SearchMatch>
-            clearOnBlur={false}
-            disablePortal
-            filterOptions={(options) => options}
-            forcePopupIcon={false}
-            getOptionKey={(match) =>
-              match.road?.id ?? match.addressId ?? match.label
-            }
-            getOptionLabel={(match) => match.label}
-            id={inputId}
-            inputValue={search.text}
-            loading={loading}
-            loadingText={t('permit.map.search.searching')}
-            noOptionsText={t(
-              response?.failed
-                ? 'permit.map.search.error'
-                : 'permit.map.search.noResults',
-            )}
-            onChange={(_, match) => {
-              if (match) void selectMatch(match);
-            }}
-            onClose={(_, reason) => {
-              if (reason !== 'selectOption') setSuggestionsOpen(false);
-            }}
-            onInputChange={(_, text, reason) => {
-              if (reason === 'input') updateSearch(text, searchDelay);
-            }}
-            onOpen={() => {
-              if (!locating) setLocationState(null);
-              setSuggestionsOpen(true);
-            }}
-            open={showSuggestions}
-            options={response?.matches ?? []}
-            readOnly={locating}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                inputRef={inputRef}
-                placeholder={fieldLabel}
-                slotProps={{
-                  ...params.slotProps,
-                  input: { ...params.slotProps.input, disableUnderline: true },
-                  htmlInput: {
-                    ...params.slotProps.htmlInput,
-                    'aria-label': fieldLabel,
-                    maxLength: maxQueryLength,
-                  },
-                }}
-                sx={{ px: 1.5 }}
-                variant="standard"
-              />
-            )}
-            slotProps={{ listbox: { sx: { maxHeight: 'min(260px, 45dvh)' } } }}
-            value={null}
-          />
-        </Box>
+          onSelect={selectMatch}
+          response={response}
+          showSuggestions={showSuggestions}
+          text={search.text}
+        />
         <IconButton
           aria-controls={expanded ? undefined : inputId}
           aria-expanded={expanded ? undefined : false}
@@ -359,37 +314,179 @@ export function MapAddressSearch({
         >
           <SearchIcon />
         </IconButton>
-        {expanded && locationState && (
-          <Paper
-            sx={{
-              position: 'absolute',
-              top: 'calc(100% + 4px)',
-              insetInline: 0,
-              p: 1,
-            }}
-          >
-            <Typography variant="body2">
-              {locating
-                ? t('permit.map.search.locating')
-                : t('permit.map.search.error')}
-            </Typography>
-          </Paper>
-        )}
-        <Box role="status" sx={visuallyHidden}>
-          {loading && t('permit.map.search.searching')}
-          {showSuggestions && response?.failed && t('permit.map.search.error')}
-          {showSuggestions &&
-            response &&
-            !response.failed &&
-            (response.matches.length
-              ? t('permit.map.search.chooseResult')
-              : t('permit.map.search.noResults'))}
-          {locating && t('permit.map.search.locating')}
-          {locationState === 'error' && t('permit.map.search.error')}
-          {locatedAddress &&
-            t('permit.map.search.positioned', { address: locatedAddress })}
-        </Box>
+        <SearchStatus
+          expanded={expanded}
+          locatedAddress={locatedAddress}
+          locationState={locationState}
+          response={response}
+          showSuggestions={showSuggestions}
+        />
       </Box>
     </ClickAwayListener>
+  );
+}
+
+type SearchFieldProps = {
+  expanded: boolean;
+  includeRoads: boolean;
+  inputId: string;
+  inputRef: Ref<HTMLInputElement>;
+  locating: boolean;
+  onClose: () => void;
+  onInput: (text: string) => void;
+  onOpen: () => void;
+  onSelect: (match: SearchMatch) => Promise<void>;
+  response: SearchResponse | null;
+  showSuggestions: boolean;
+  text: string;
+};
+
+/**
+ * Renders the map search input and its address and road suggestions.
+ * @param props - The field state and suggestion handlers
+ * @returns The controlled autocomplete field
+ */
+function SearchField({
+  expanded,
+  includeRoads,
+  inputId,
+  inputRef,
+  locating,
+  onClose,
+  onInput,
+  onOpen,
+  onSelect,
+  response,
+  showSuggestions,
+  text,
+}: SearchFieldProps) {
+  const { t } = useTranslation();
+  const fieldLabel = t(
+    includeRoads
+      ? 'permit.map.search.roadOrAddress'
+      : 'permit.map.search.address',
+  );
+
+  return (
+    <Box
+      inert={!expanded}
+      sx={{
+        flex: 1,
+        minWidth: 0,
+        visibility: expanded ? 'visible' : 'hidden',
+      }}
+    >
+      <Autocomplete<SearchMatch>
+        clearOnBlur={false}
+        disablePortal
+        filterOptions={(options) => options}
+        forcePopupIcon={false}
+        getOptionKey={(match) =>
+          match.road?.id ?? match.addressId ?? match.label
+        }
+        getOptionLabel={(match) => match.label}
+        id={inputId}
+        inputValue={text}
+        loading={showSuggestions && !response}
+        loadingText={t('permit.map.search.searching')}
+        noOptionsText={t(
+          response?.failed
+            ? 'permit.map.search.error'
+            : 'permit.map.search.noResults',
+        )}
+        onChange={(_, match) => {
+          if (match) void onSelect(match);
+        }}
+        onClose={(_, reason) => {
+          if (reason !== 'selectOption') onClose();
+        }}
+        onInputChange={(_, text, reason) => {
+          if (reason === 'input') onInput(text);
+        }}
+        onOpen={onOpen}
+        open={showSuggestions}
+        options={response?.matches ?? []}
+        readOnly={locating}
+        renderInput={(params) => (
+          <TextField
+            {...params}
+            inputRef={inputRef}
+            placeholder={fieldLabel}
+            slotProps={{
+              ...params.slotProps,
+              input: { ...params.slotProps.input, disableUnderline: true },
+              htmlInput: {
+                ...params.slotProps.htmlInput,
+                'aria-label': fieldLabel,
+                maxLength: maxQueryLength,
+              },
+            }}
+            sx={{ px: 1.5 }}
+            variant="standard"
+          />
+        )}
+        slotProps={{ listbox: { sx: { maxHeight: 'min(260px, 45dvh)' } } }}
+        value={null}
+      />
+    </Box>
+  );
+}
+
+type SearchStatusProps = {
+  expanded: boolean;
+  locatedAddress: string;
+  locationState: LocationState;
+  response: SearchResponse | null;
+  showSuggestions: boolean;
+};
+
+/**
+ * Displays address lookup feedback and announces search updates.
+ * @param props - The current suggestions and address lookup state
+ * @returns The visible lookup message and live status region
+ */
+function SearchStatus({
+  expanded,
+  locatedAddress,
+  locationState,
+  response,
+  showSuggestions,
+}: SearchStatusProps) {
+  const { t } = useTranslation();
+  const locating = locationState === 'locating';
+
+  return (
+    <>
+      {expanded && locationState && (
+        <Paper
+          sx={{
+            position: 'absolute',
+            top: 'calc(100% + 4px)',
+            insetInline: 0,
+            p: 1,
+          }}
+        >
+          <Typography variant="body2">
+            {locating
+              ? t('permit.map.search.locating')
+              : t('permit.map.search.error')}
+          </Typography>
+        </Paper>
+      )}
+      <Box role="status" sx={visuallyHidden}>
+        {showSuggestions && !response && t('permit.map.search.searching')}
+        {showSuggestions && response?.failed && t('permit.map.search.error')}
+        {showSuggestions &&
+          response &&
+          !response.failed &&
+          (response.matches.length
+            ? t('permit.map.search.chooseResult')
+            : t('permit.map.search.noResults'))}
+        {locating && t('permit.map.search.locating')}
+        {locationState === 'error' && t('permit.map.search.error')}
+        {locatedAddress &&
+          t('permit.map.search.positioned', { address: locatedAddress })}
+      </Box>
+    </>
   );
 }
