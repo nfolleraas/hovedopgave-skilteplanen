@@ -3,7 +3,8 @@ import type {
   CaseWorker,
   PrismaClient,
 } from '../../src/generated/prisma/client.js';
-import { demoCaseWorkerEmployeeNumber as demoEmployeeNumber } from '../../src/modules/case-workers/demo-case-worker.js';
+
+const demoEmployeeNumber = 'DEMO001';
 
 /**
  * Seeds the superuser used by the local caseworker routes.

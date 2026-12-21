@@ -4,11 +4,9 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { CaseWorkersService } from '../case-workers/case-workers.service.js';
-import { demoCaseWorkerEmployeeNumber } from '../case-workers/demo-case-worker.js';
 import { SendFeedbackDto } from './dto/send-feedback.dto.js';
 import {
   FeedbackRepository,
@@ -81,7 +79,8 @@ export class FeedbackService {
    * @throws BadRequestException if a commented item is not on the application
    */
   async send(dto: SendFeedbackDto): Promise<ApplicationFeedback> {
-    const employeeNumber = this.resolveCaseWorker();
+    // TODO: Use the signed-in caseworker when login exists.
+    const employeeNumber = this.caseWorkers.resolveDemoActor();
     const application = await translateNotFound(
       dto.applicationId,
       this.feedback.send(
@@ -103,28 +102,6 @@ export class FeedbackService {
 
     this.notifyApplicant(application);
     return toApplicationFeedback(application);
-  }
-
-  /**
-   * Finds the caseworker who sends the feedback. Until login exists, feedback
-   * is saved as the seeded demo caseworker when no demo actor is configured,
-   * except in production.
-   * TODO: Use the signed-in caseworker when login exists.
-   * @returns The employee number of the caseworker
-   * @throws ServiceUnavailableException in production without a caseworker
-   */
-  private resolveCaseWorker(): string {
-    try {
-      return this.caseWorkers.resolveDemoActor();
-    } catch (error) {
-      if (
-        !(error instanceof ServiceUnavailableException) ||
-        process.env.NODE_ENV === 'production'
-      ) {
-        throw error;
-      }
-      return demoCaseWorkerEmployeeNumber;
-    }
   }
 
   /**

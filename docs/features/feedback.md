@@ -79,10 +79,8 @@ kommentar med samme kategori og `itemId`.
 
 Endpoints bruger den lokale demosagsbehandler, indtil der er login. Se, hvordan
 API'et startes med `CASE_WORKER_DEMO_EMPLOYEE_NUMBER`, i
-[Kør projektet](../development/run-project.md). Uden den gemmes feedback
-midlertidigt som den seedede demosagsbehandler `DEMO001`, så seedet skal være
-kørt. I produktion afvises afsendelsen i stedet (503). Når der er login, bruges
-den indloggede sagsbehandler.
+[Kør projektet](../development/run-project.md). Uden den kan ansøgninger læses,
+men feedback kan ikke sendes (503).
 
 ## Web
 
