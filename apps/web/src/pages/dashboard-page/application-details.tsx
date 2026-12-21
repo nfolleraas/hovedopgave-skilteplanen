@@ -72,9 +72,9 @@ export default function ApplicationDetails({
             {t('status')}: {t(application.status)}
           </Typography>
           <PermitDetails
-            notification={current}
             key={current.uuid}
             municipalityId={municipalityId}
+            notification={current}
           />
           {messages.length > 0 && (
             <Typography component="h3" variant="h6">

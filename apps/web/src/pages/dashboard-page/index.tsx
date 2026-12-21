@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
-import { type ReactElement, useEffect, useState } from 'react';
+import { type ReactElement, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import {
@@ -21,7 +21,7 @@ function Notifications({
 }: {
   municipalityId: number;
 }): ReactElement {
-  const { t, i18n } = useTranslation('translation', {
+  const { t } = useTranslation('translation', {
     keyPrefix: 'caseworker.dashboard',
   });
   const [items, setItems] = useState<CaseNotification[]>();
@@ -36,6 +36,7 @@ function Notifications({
      */
     () => {
       const controller = new AbortController();
+      let cancelled = false;
       let timer: number;
       /**
        * Loads the next snapshot without overlapping requests.
@@ -47,7 +48,7 @@ function Notifications({
             municipalityId,
             controller.signal,
           );
-          if (controller.signal.aborted) return;
+          if (cancelled) return;
           setItems(result);
           setSelected(
             /**
@@ -65,7 +66,7 @@ function Notifications({
           );
           setFailed(false);
         } catch {
-          if (controller.signal.aborted) return;
+          if (cancelled) return;
           setFailed(true);
         }
         timer = window.setTimeout(load, 30000);
@@ -76,6 +77,7 @@ function Notifications({
        * @returns Nothing
        */
       return () => {
+        cancelled = true;
         controller.abort();
         window.clearTimeout(timer);
       };
@@ -127,17 +129,59 @@ function Notifications({
     );
   }
 
-  const formatter = new Intl.DateTimeFormat(i18n.language, {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Europe/Copenhagen',
+  return (
+    <>
+      {failed && <Alert severity="error">{t('error')}</Alert>}
+      {!items && !failed && <output>{t('loading')}</output>}
+      {items && <NotificationList items={items} open={open} opened={opened} />}
+      {saveFailed && !selected && (
+        <Alert severity="error">{t('saveError')}</Alert>
+      )}
+      <NotificationDialog
+        close={close}
+        saveFailed={saveFailed}
+        selected={selected}
+      />
+    </>
+  );
+}
+
+/**
+ * Displays the unread count and actions for the loaded notifications.
+ * @param props - Dashboard items, locally opened identifiers and open handler
+ * @returns The notification list
+ */
+function NotificationList({
+  items,
+  opened,
+  open,
+}: {
+  items: CaseNotification[];
+  opened: ReadonlySet<string>;
+  open: (item: CaseNotification) => Promise<void>;
+}): ReactElement {
+  const { t, i18n } = useTranslation('translation', {
+    keyPrefix: 'caseworker.dashboard',
   });
+  const formatter = useMemo(
+    /**
+     * Creates the timestamp formatter for the active language.
+     * @returns A Copenhagen date and time formatter
+     */
+    () =>
+      new Intl.DateTimeFormat(i18n.language, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Europe/Copenhagen',
+      }),
+    [i18n.language],
+  );
   let count = 0;
   const cards: ReactElement[] = [];
-  for (const item of items ?? []) {
+  for (const item of items) {
     const isRead = item.isRead || opened.has(item.uuid);
     if (!isRead) count++;
     const label = t('case', { number: item.application.caseNumber });
@@ -194,27 +238,13 @@ function Notifications({
   }
   return (
     <>
-      {failed && <Alert severity="error">{t('error')}</Alert>}
-      {!items && !failed && <output>{t('loading')}</output>}
-      {items && (
-        <>
-          <Typography aria-live="polite" component="h2" variant="h5">
-            {t('heading', { count })}
-          </Typography>
-          {!items.length && <p>{t('empty')}</p>}
-          <Stack component="ul" spacing={2} sx={{ p: 0, listStyle: 'none' }}>
-            {cards}
-          </Stack>
-        </>
-      )}
-      {saveFailed && !selected && (
-        <Alert severity="error">{t('saveError')}</Alert>
-      )}
-      <NotificationDialog
-        close={close}
-        saveFailed={saveFailed}
-        selected={selected}
-      />
+      <Typography aria-live="polite" component="h2" variant="h5">
+        {t('heading', { count })}
+      </Typography>
+      {!items.length && <p>{t('empty')}</p>}
+      <Stack component="ul" spacing={2} sx={{ p: 0, listStyle: 'none' }}>
+        {cards}
+      </Stack>
     </>
   );
 }
@@ -234,13 +264,15 @@ function renderNotifications(municipalityId: number): ReactElement {
  */
 export default function DashboardPage(): ReactElement {
   const [params] = useSearchParams();
-  const { t } = useTranslation();
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'caseworker.dashboard',
+  });
   const number = params.get('sag');
   return (
     <CaseWorkerLayout
       renderContent={renderNotifications}
       section="dashboard"
-      title={number ? t('caseworker.dashboard.case', { number }) : 'Dashboard'}
+      title={number ? t('case', { number }) : 'Dashboard'}
     />
   );
 }

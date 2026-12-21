@@ -1,5 +1,6 @@
 import { Alert, Stack, Typography } from '@mui/material';
-import { type ReactElement, useEffect, useState } from 'react';
+import type { TFunction } from 'i18next';
+import { type ReactElement, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type AssignedApplication,
@@ -23,7 +24,7 @@ export default function PermitDetails({
   notification: CaseNotification;
   municipalityId: number;
 }): ReactElement {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [details, setDetails] = useState<
     AssignedApplication | null | 'error'
   >();
@@ -34,6 +35,7 @@ export default function PermitDetails({
      */
     () => {
       const controller = new AbortController();
+      let cancelled = false;
       /**
        * Loads the selected case and handles absent or invalid data.
        * @returns Nothing
@@ -45,14 +47,14 @@ export default function PermitDetails({
             notification.uuid,
             controller.signal,
           );
-          if (!controller.signal.aborted)
+          if (!cancelled)
             setDetails(
               result?.caseNumber === notification.application.caseNumber
                 ? result
                 : null,
             );
         } catch {
-          if (!controller.signal.aborted) setDetails('error');
+          if (!cancelled) setDetails('error');
         }
       }
       void load();
@@ -60,7 +62,10 @@ export default function PermitDetails({
        * Cancels the pending detail request.
        * @returns Nothing
        */
-      return () => controller.abort();
+      return () => {
+        cancelled = true;
+        controller.abort();
+      };
     },
     [municipalityId, notification],
   );
@@ -74,12 +79,34 @@ export default function PermitDetails({
     return (
       <Alert severity="error">{t('caseworker.dashboard.detailsError')}</Alert>
     );
-  const date = new Intl.DateTimeFormat(i18n.language, {
-    dateStyle: 'medium',
-    timeZone: 'Europe/Copenhagen',
-  });
-  const number = new Intl.NumberFormat(i18n.language);
-  const materials = getMaterialTypes(t);
+  return <PermitSections details={details} />;
+}
+
+/**
+ * Presents the available fields of a loaded application.
+ * @param props - Validated application details
+ * @returns The populated permit sections
+ */
+function PermitSections({
+  details,
+}: {
+  details: AssignedApplication;
+}): ReactElement {
+  const { t, i18n } = useTranslation();
+  const { date, number } = useMemo(
+    /**
+     * Creates the localized formatters shared by all sections.
+     * @returns Date and quantity formatters
+     */
+    () => ({
+      date: new Intl.DateTimeFormat(i18n.language, {
+        dateStyle: 'medium',
+        timeZone: 'Europe/Copenhagen',
+      }),
+      number: new Intl.NumberFormat(i18n.language),
+    }),
+    [i18n.language],
+  );
   const traffic = getTrafficChangeLabels(t);
   const permit = details.roadUsePermit;
   const sections: ReactElement[] = [];
@@ -106,47 +133,17 @@ export default function PermitDetails({
     );
   }
   if (permit) {
-    const usage = permit.isEvent
-      ? t('permit.usage.event')
-      : permit.usage === 'Construction'
-        ? t('permit.usage.construction')
-        : permit.usage === 'Other'
-          ? t('permit.usage.other')
-          : permit.usage;
+    const usage = usageLabel(permit, t);
     section(t('caseworker.dashboard.period'), [
       [usage, permit.usageDescription].filter(Boolean).join(' – '),
       date.formatRange(new Date(permit.startDate), new Date(permit.endDate)),
     ]);
   }
-  const areas: string[] = [];
-  for (const area of details.areas) {
-    const house = [area.houseNumberFrom, area.houseNumberTo]
-      .filter(Boolean)
-      .join('–');
-    areas.push(
-      [
-        [area.roadName, house].filter(Boolean).join(' '),
-        [area.postalCode, area.city].filter(Boolean).join(' '),
-        area.alternativeDescription,
-        area.areaSize &&
-          `${number.format(area.areaSize.areaInSquareMeters)} m²`,
-      ]
-        .filter(Boolean)
-        .join(', '),
-    );
-  }
-  section(t('caseworker.dashboard.areas'), areas);
-  const equipment: string[] = [];
-  for (const item of permit?.materials ?? [])
-    equipment.push(
-      [
-        `${number.format(item.amount)} × ${materials[item.type] ?? item.type}`,
-        item.description,
-      ]
-        .filter(Boolean)
-        .join(' – '),
-    );
-  section(t('caseworker.dashboard.equipment'), equipment);
+  section(t('caseworker.dashboard.areas'), formatAreas(details.areas, number));
+  section(
+    t('caseworker.dashboard.equipment'),
+    formatEquipment(permit?.materials ?? [], number, t),
+  );
   const changes: string[] = [];
   for (const change of details.trafficChanges)
     changes.push(traffic[change] ?? change);
@@ -164,4 +161,76 @@ export default function PermitDetails({
   for (const file of details.documents) files.push(file.name);
   section(t('caseworker.dashboard.files'), files);
   return <>{sections}</>;
+}
+
+/**
+ * Formats addresses and optional area measurements for the permit.
+ * @param entries - The application's areas
+ * @param number - Localized quantity formatter
+ * @returns One display line per area
+ */
+function formatAreas(
+  entries: AssignedApplication['areas'],
+  number: Intl.NumberFormat,
+): string[] {
+  const areas: string[] = [];
+  for (const area of entries) {
+    const house = [area.houseNumberFrom, area.houseNumberTo]
+      .filter(Boolean)
+      .join('–');
+    areas.push(
+      [
+        [area.roadName, house].filter(Boolean).join(' '),
+        [area.postalCode, area.city].filter(Boolean).join(' '),
+        area.alternativeDescription,
+        area.areaSize &&
+          `${number.format(area.areaSize.areaInSquareMeters)} m²`,
+      ]
+        .filter(Boolean)
+        .join(', '),
+    );
+  }
+  return areas;
+}
+
+/**
+ * Translates known permit uses and preserves other descriptions.
+ * @param permit - Submitted permit
+ * @param t - Active translator
+ * @returns The usage label
+ */
+function usageLabel(
+  permit: NonNullable<AssignedApplication['roadUsePermit']>,
+  t: TFunction,
+): string {
+  if (permit.isEvent) return t('permit.usage.event');
+  if (permit.usage === 'Construction') return t('permit.usage.construction');
+  if (permit.usage === 'Other') return t('permit.usage.other');
+  return permit.usage;
+}
+
+/**
+ * Formats the submitted equipment quantities and descriptions.
+ * @param entries - Materials on the permit
+ * @param number - Localized quantity formatter
+ * @param t - Active translator
+ * @returns The equipment lines
+ */
+function formatEquipment(
+  entries: NonNullable<AssignedApplication['roadUsePermit']>['materials'],
+  number: Intl.NumberFormat,
+  t: TFunction,
+): string[] {
+  const materials = getMaterialTypes(t);
+  const equipment: string[] = [];
+  for (const item of entries)
+    equipment.push(
+      [
+        `${number.format(item.amount)} × ${materials[item.type] ?? item.type}`,
+        item.description,
+      ]
+        .filter(Boolean)
+        .join(' – '),
+    );
+  return equipment;
 }
