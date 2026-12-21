@@ -132,13 +132,15 @@ describe('ActorsService', () => {
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         contactPersons: {
-          create: {
-            name: 'Jane Doe',
-            email: 'jane@example.com',
-            phoneNumber: '87654321',
-            availability: Availability.Day,
-            application: { connect: { caseNumber: 'CASE-123' } },
-          },
+          create: [
+            {
+              name: 'Jane Doe',
+              email: 'jane@example.com',
+              phoneNumber: '87654321',
+              availability: Availability.Day,
+              application: { connect: { caseNumber: 'CASE-123' } },
+            },
+          ],
         },
       }),
     );
@@ -281,7 +283,7 @@ describe('ActorsService', () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it('maps only allowed contact fields into the submission transaction', /**
+  it('maps every allowed contact field into the submission transaction', /**
    * Checks that persistence receives contact details and server-owned relations only.
    * @returns A promise that resolves after checking the nested write
    */ async (): Promise<void> => {
@@ -296,19 +298,35 @@ describe('ActorsService', () => {
     };
 
     await service.createForSubmission(transaction, 'CASE-123', [
-      { ...dto, uuid: 'local-actor', contactPerson },
+      {
+        ...dto,
+        uuid: 'local-actor',
+        contactPersons: [
+          contactPerson,
+          { ...contactPerson, name: 'John Doe', email: 'john@example.com' },
+        ],
+      },
     ]);
 
     expect(create).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         contactPersons: {
-          create: {
-            name: 'Jane Doe',
-            email: 'jane@example.com',
-            phoneNumber: '87654321',
-            availability: Availability.Day,
-            application: { connect: { caseNumber: 'CASE-123' } },
-          },
+          create: [
+            {
+              name: 'Jane Doe',
+              email: 'jane@example.com',
+              phoneNumber: '87654321',
+              availability: Availability.Day,
+              application: { connect: { caseNumber: 'CASE-123' } },
+            },
+            {
+              name: 'John Doe',
+              email: 'john@example.com',
+              phoneNumber: '87654321',
+              availability: Availability.Day,
+              application: { connect: { caseNumber: 'CASE-123' } },
+            },
+          ],
         },
       }),
       transaction,
