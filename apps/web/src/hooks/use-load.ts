@@ -21,14 +21,21 @@ export function useLoad<T>(load: () => Promise<T>): {
   useEffect(() => {
     let isCurrent = true;
     setState({ status: 'loading' });
-    load().then(
-      (data) => {
+
+    /**
+     * Loads the data and stores the result unless a newer load replaced it.
+     * @returns A promise that settles once the state is updated
+     */
+    async function run(): Promise<void> {
+      try {
+        const data = await load();
         if (isCurrent) setState({ status: 'ready', data });
-      },
-      (error: unknown) => {
+      } catch (error: unknown) {
         if (isCurrent) setState({ status: 'error', error });
-      },
-    );
+      }
+    }
+
+    void run();
 
     return () => {
       isCurrent = false;
