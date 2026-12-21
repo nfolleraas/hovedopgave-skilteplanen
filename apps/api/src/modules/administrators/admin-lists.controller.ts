@@ -1,6 +1,7 @@
 import { Controller, Get, Header } from '@nestjs/common';
 import { AdminListsRepository } from './admin-lists.repository.js';
 
+// TODO: Verify administrator status before allowing any of these list requests.
 @Controller('admin')
 export class AdminListsController {
   /**

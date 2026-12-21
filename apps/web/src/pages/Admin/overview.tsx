@@ -1,5 +1,6 @@
 import { Button, Stack, Typography } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { routes } from '../../app/router.js';
 
@@ -19,12 +20,13 @@ export default function Overview({
   list,
   children,
 }: OverviewProps): ReactElement {
+  const { t } = useTranslation();
   return (
     <Stack
       component="main"
       id="main-content"
       sx={{
-        width: { xs: '100%', sm: '80%', md: '60%', lg: '40%' },
+        width: { xs: '100%', sm: '90%', lg: '75%' },
         mx: 'auto',
         boxSizing: 'border-box',
         px: { xs: 2, sm: 0 },
@@ -36,7 +38,7 @@ export default function Overview({
     >
       <title>{`${title}`}</title>
       <Button component={Link} to={routes.adminDashboard}>
-        Tilbage til administration
+        {t('admin.back')}
       </Button>
       <Typography component="h1" variant="h4">
         {title}

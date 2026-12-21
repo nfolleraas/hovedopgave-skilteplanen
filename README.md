@@ -160,8 +160,8 @@ NODE_ENV=development ENABLE_LOCAL_ADMIN_CREATION=true bun run --cwd apps/api db:
 ENABLE_LOCAL_ADMIN_CREATION=true bun run dev
 ```
 
-Åbn **Opret administrator** på
-`http://localhost:5173/admin/brugere/opret`. Auditloggen registrerer den
+Åbn [Administratorer](http://localhost:5173/admin/administratorer), og vælg
+**Opret administrator**. Auditloggen registrerer den
 seedede testadministrator som opretter. Flaget virker kun i udvikling for
 lokale browseranmodninger fra samme origin.
 

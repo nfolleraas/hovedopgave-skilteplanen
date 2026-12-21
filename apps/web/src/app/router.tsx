@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import AdministratorsPage from '../pages/Admin/pages/administrators';
 import AdminCaseworkersPage from '../pages/Admin/pages/caseworkers';
-import { adminDashboard } from '../pages/Admin/pages/dashboard/index.js';
+import { AdminDashboard } from '../pages/Admin/pages/dashboard/index.js';
 import MunicipalitiesPage from '../pages/Admin/pages/municipalities';
 import ApplicationPage from '../pages/application-page';
 import CreateRoadPermitPage from '../pages/application-page/create-road-permit';
@@ -41,7 +41,7 @@ export const pages: Record<string, ComponentType> = {
   [routes.messages]: MessagesPage,
   [routes.profile]: ProfilePage,
   [routes.login]: LoginPage,
-  [routes.adminDashboard]: adminDashboard,
+  [routes.adminDashboard]: AdminDashboard,
   [routes.adminMunicipalities]: MunicipalitiesPage,
   [routes.adminAdministrators]: AdministratorsPage,
   [routes.adminCaseworkers]: AdminCaseworkersPage,

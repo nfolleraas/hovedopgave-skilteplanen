@@ -1,5 +1,6 @@
 import { Button } from '@mui/material';
 import { type ReactElement, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getAdminMunicipalities } from '../../../../api/admin.api.js';
 import AdminList from '../../admin-list.js';
 import Overview from '../../overview.js';
@@ -10,6 +11,7 @@ import CreateMunicipalityDialog from './create-municipality-dialog.js';
  * @returns The municipality overview.
  */
 export default function MunicipalitiesPage(): ReactElement {
+  const { t } = useTranslation();
   const [creating, setCreating] = useState(false);
   const [revision, setRevision] = useState(0);
 
@@ -42,22 +44,22 @@ export default function MunicipalitiesPage(): ReactElement {
       list={
         <AdminList
           columns={[
-            { field: 'id', label: 'ID' },
-            { field: 'name', label: 'Kommune' },
-            { field: 'region', label: 'Region' },
-            { field: 'email', label: 'E-mail' },
-            { field: 'phoneNumber', label: 'Telefon' },
+            { field: 'id', label: t('admin.id') },
+            { field: 'name', label: t('admin.municipality') },
+            { field: 'region', label: t('municipality.create.region') },
+            { field: 'email', label: t('contacts.fields.email') },
+            { field: 'phoneNumber', label: t('admin.phone') },
           ]}
           key={revision}
-          label="Kommuner"
+          label={t('admin.municipalities')}
           loadRows={getAdminMunicipalities}
           rowKey="id"
         />
       }
-      title="Kommuner"
+      title={t('admin.municipalities')}
     >
       <Button aria-haspopup="dialog" onClick={openDialog} variant="contained">
-        Opret kommune
+        {t('municipality.create.title')}
       </Button>
       {creating && (
         <CreateMunicipalityDialog onClose={closeDialog} onSaved={refreshList} />

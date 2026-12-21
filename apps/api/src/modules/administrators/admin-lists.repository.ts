@@ -1,5 +1,25 @@
 import { Injectable } from '@nestjs/common';
+import type {
+  Administrator,
+  CaseWorker,
+  Municipality,
+} from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+
+type MunicipalityRow = Pick<
+  Municipality,
+  'id' | 'name' | 'region' | 'email' | 'phoneNumber'
+>;
+type CaseWorkerRow = Pick<
+  CaseWorker,
+  | 'employeeNumber'
+  | 'name'
+  | 'email'
+  | 'phoneNumber'
+  | 'municipalityId'
+  | 'isSuperUser'
+>;
+type AdministratorRow = Pick<Administrator, 'uuid' | 'name' | 'email'>;
 
 @Injectable()
 export class AdminListsRepository {
@@ -14,7 +34,7 @@ export class AdminListsRepository {
    * Lists municipalities for the administration dashboard.
    * @returns The selected display fields ordered by name.
    */
-  municipalities() {
+  municipalities(): Promise<MunicipalityRow[]> {
     return this.prisma.municipality.findMany({
       select: {
         id: true,
@@ -31,7 +51,7 @@ export class AdminListsRepository {
    * Lists case workers for the administration dashboard.
    * @returns The selected display fields ordered by name.
    */
-  caseWorkers() {
+  caseWorkers(): Promise<CaseWorkerRow[]> {
     return this.prisma.caseWorker.findMany({
       select: {
         employeeNumber: true,
@@ -39,6 +59,7 @@ export class AdminListsRepository {
         email: true,
         phoneNumber: true,
         municipalityId: true,
+        isSuperUser: true,
       },
       orderBy: { name: 'asc' },
     });
@@ -48,7 +69,7 @@ export class AdminListsRepository {
    * Lists administrators for the administration dashboard.
    * @returns The selected display fields ordered by name.
    */
-  administrators() {
+  administrators(): Promise<AdministratorRow[]> {
     return this.prisma.administrator.findMany({
       select: { uuid: true, name: true, email: true },
       orderBy: { name: 'asc' },

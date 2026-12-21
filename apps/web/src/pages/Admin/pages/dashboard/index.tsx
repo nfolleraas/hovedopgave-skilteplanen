@@ -4,6 +4,7 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import PersonAddOutlined from '@mui/icons-material/PersonAddOutlined';
 import { Stack, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { routes } from '../../../../app/router';
 
@@ -75,24 +76,25 @@ export function AdminCard({
  * Displays the available administration tasks.
  * @returns The responsive dashboard cards.
  */
-export function adminDashboard(): ReactElement {
+export function AdminDashboard(): ReactElement {
+  const { t } = useTranslation();
   const AdminCards: AdminBoxProps[] = [
     {
       Icon: AccountBalanceOutlined,
-      Title: 'Kommuner',
-      Detail: 'Administrer kommuner',
+      Title: t('admin.municipalities'),
+      Detail: t('admin.manageMunicipalities'),
       Route: routes.adminMunicipalities,
     },
     {
       Icon: PersonAddOutlined,
-      Title: 'Administratorer',
-      Detail: 'Administrer administratorer',
+      Title: t('admin.administrators'),
+      Detail: t('admin.manageAdministrators'),
       Route: routes.adminAdministrators,
     },
     {
       Icon: GroupsOutlined,
-      Title: 'Sagsbehandlere',
-      Detail: 'Administrer sagsbehandlere',
+      Title: t('admin.caseworkers'),
+      Detail: t('admin.manageCaseworkers'),
       Route: routes.adminCaseworkers,
     },
   ];
@@ -103,18 +105,37 @@ export function adminDashboard(): ReactElement {
       id="main-content"
       sx={{
         minHeight: '100vh',
-        justifyContent: 'center',
-        alignContent: 'center',
+        alignItems: 'center',
         gap: 2,
         p: { xs: 2, sm: 3 },
-        flexDirection: 'row',
-        flexWrap: 'wrap',
+        pt: { xs: 4, sm: 8 },
       }}
       tabIndex={-1}
     >
-      {AdminCards.map((card) => (
-        <AdminCard key={card.Route} {...card} />
-      ))}
+      <Typography component="h1" variant="h3">
+        {t('admin.dashboardTitle')}
+      </Typography>
+      <Stack
+        sx={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minHeight: '50vh',
+          gap: 2,
+        }}
+      >
+        {AdminCards.map(
+          /**
+           * Renders a link for an administration task.
+           * @param card - The task details and destination.
+           * @returns The dashboard card keyed by its route.
+           */
+          (card) => (
+            <AdminCard key={card.Route} {...card} />
+          ),
+        )}
+      </Stack>
     </Stack>
   );
 }

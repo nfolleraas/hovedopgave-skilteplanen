@@ -7,6 +7,16 @@ test('creates a municipality from the administrator form' /**
  * @returns A promise that resolves after the browser assertions
  */, async ({ page }) => {
   await mockAddressSearch(page);
+  const rows: (typeof municipality)[] = [];
+  await page.route(
+    '**/api/admin/municipalities',
+    /**
+     * Returns the municipalities saved during this test.
+     * @param route - The list request.
+     * @returns A promise that resolves after responding.
+     */
+    (route) => route.fulfill({ json: rows }),
+  );
 
   await page.route(
     '**/api/municipalities' /**
@@ -180,7 +190,10 @@ test('creates a municipality from the administrator form' /**
      * @param route - The intercepted save request
      * @returns A promise that resolves after sending the saved record
      */,
-    (route) => route.fulfill({ status: 201, json: municipality }),
+    (route) => {
+      rows.push(municipality);
+      return route.fulfill({ status: 201, json: municipality });
+    },
   );
   const requestPromise = page.waitForRequest(
     /**
@@ -212,13 +225,13 @@ test('creates a municipality from the administrator form' /**
     page.getByRole('heading', { name: municipality.name }),
   ).toBeFocused();
   await expect(
-    page.getByText(municipality.region, { exact: true }),
+    creation.getByText(municipality.region, { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText(municipality.email, { exact: true }),
+    creation.getByText(municipality.email, { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText(municipality.phoneNumber, { exact: true }),
+    creation.getByText(municipality.phoneNumber, { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText('Vestergade 2, 5000 Odense C', { exact: true }),
@@ -294,4 +307,13 @@ test('creates a municipality from the administrator form' /**
   await expect(name).toBeFocused();
   await expect(name).toHaveValue('');
   await expect(address).toHaveValue('');
+  await page.keyboard.press('Escape');
+  const table = page.getByRole('table', { name: 'Kommuner' });
+  await expect(table.getByRole('cell')).toHaveText([
+    String(municipality.id),
+    municipality.name,
+    municipality.region,
+    municipality.email,
+    municipality.phoneNumber,
+  ]);
 });
