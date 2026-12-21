@@ -4,6 +4,10 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { expect, it, vi } from 'vitest';
+import {
+  notificationExamples,
+  seedDemoNotifications,
+} from '../../../prisma/seeders/notification.seeder.js';
 import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import {
@@ -12,6 +16,7 @@ import {
   TrafficChange,
 } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { R2Service } from '../r2/r2.service.js';
 import { CaseWorkersRepository } from './case-workers.repository.js';
 import { CaseWorkersService } from './case-workers.service.js';
 
@@ -73,6 +78,8 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     });
 
     const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(R2Service)
+      .useValue({})
       .overrideProvider(PrismaService)
       .useValue(prisma)
       .compile();
@@ -309,7 +316,17 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       data: {
         caseNumber,
         title: 'Caseworker deletion test',
-        applicantReference: marker,
+        applicantReference: `Demo-${caseNumber}`,
+        municipality: { connect: { id: fixture.id } },
+        accessWays: 'Fri passage',
+        documents: {
+          create: {
+            name: 'Skitse.pdf',
+            documentType: 'Other',
+            url: 'https://example.test/plan.pdf',
+            r2ObjectKey: `test-${marker}`,
+          },
+        },
         type: ApplicationType.RoadUsePermit,
         trafficChanges: [TrafficChange.SpeedLimitWorkZone],
         caseWorker: { connect: { employeeNumber: input.employeeNumber } },
@@ -339,6 +356,106 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
       },
       select: { applicantId: true, applicant: { select: { addressId: true } } },
     });
+    const dashboard = `${collectionPath}/notifications/${fixture.id}`;
+    vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', input.employeeNumber);
+    await client.get(dashboard).expect(200, []);
+    await prisma.application.update({
+      where: { caseNumber },
+      data: { status: 'InProgress' },
+    });
+    await client.get(dashboard).expect(200, []);
+    await prisma.application.update({
+      where: { caseNumber },
+      data: { status: 'ChangeRequired' },
+    });
+    await client.get(dashboard).expect(200, []);
+    await prisma.application.update({
+      where: { caseNumber },
+      data: { status: 'InProgress' },
+    });
+    const incoming = await prisma.feedback.create({
+      data: {
+        applicationId: caseNumber,
+        category: 'Test',
+        message: 'Ny besked',
+      },
+    });
+    const feed = await client.get(dashboard).expect(200);
+    expect(feed.body).toHaveLength(2);
+    expect(feed.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          feedback: { message: 'Ny besked' },
+          isRead: false,
+        }),
+        expect.objectContaining({ feedback: null, isRead: false }),
+      ]),
+    );
+    const applicantId = applicationFixture.applicantId;
+    if (!applicantId) throw new Error('Missing fixture applicant');
+    const inbox = '/api/applicants/notifications';
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('DEV_PROFILE_APPLICANT_ID', applicantId);
+    const applicantFeed = await client.get(inbox).expect(200);
+    expect(applicantFeed.body).toHaveLength(2);
+    expect(applicantFeed.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ message: 'ChangeRequired' }),
+        expect.objectContaining({
+          message: 'Feedback',
+          feedback: expect.objectContaining({ category: 'Test' }),
+        }),
+      ]),
+    );
+    vi.stubEnv('NODE_ENV', 'test');
+    const worker = {
+      employeeNumber: input.employeeNumber,
+      municipalityId: fixture.id,
+    };
+    const example = { ...notificationExamples[0], caseNumber };
+    await seedDemoNotifications(prisma, worker, applicantId, [example]);
+    const detailsPath = `${dashboard}/${feed.body[0].uuid}/application`;
+    const permitResponse = await client.get(detailsPath).expect(200);
+    expect(permitResponse.body).toMatchObject({
+      caseNumber,
+      accessWays: 'Fri passage',
+      trafficChanges: [TrafficChange.SpeedLimitWorkZone],
+      roadUsePermit: {
+        usage: 'Construction',
+        startDate: '2027-01-11T00:00:00.000Z',
+        endDate: '2027-01-31T00:00:00.000Z',
+        materials: [{ type: 'Scaffolding', amount: 1 }],
+      },
+      areas: [{ roadName: 'Vestergade', areaSize: { areaInSquareMeters: 24 } }],
+      contactPersons: [
+        { name: 'Maja Holm', email: `kontakt-${caseNumber}@example.test` },
+      ],
+      documents: [{ name: 'Skitse.pdf' }],
+    });
+    expect(permitResponse.body).not.toHaveProperty('applicantId');
+    expect(Object.keys(permitResponse.body.documents[0]).sort()).toEqual([
+      'name',
+      'uuid',
+    ]);
+    await client
+      .get(
+        `${collectionPath}/notifications/${fixture.id + 1}/${feed.body[0].uuid}/application`,
+      )
+      .expect(404);
+    const readPath = `${dashboard}/${feed.body[0].uuid}/read`;
+    await client.patch(readPath).expect(204);
+    await seedDemoNotifications(prisma, worker, applicantId, [example]);
+    const repeated = await client.get(detailsPath).expect(200);
+    expect(repeated.body).toEqual(permitResponse.body);
+    const updatedFeed = await client.get(dashboard).expect(200);
+    expect(updatedFeed.body).toHaveLength(2);
+    expect(updatedFeed.body[0].isRead).toBe(true);
+    expect(updatedFeed.body[1].isRead).toBe(false);
+    vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', actorEmployeeNumber);
+    await client.get(dashboard).expect(200, []);
+    await client.patch(readPath).expect(404);
+    await client.get(detailsPath).expect(404);
+    await prisma.feedback.delete({ where: { uuid: incoming.uuid } });
     notificationIds = (
       await prisma.notification.findMany({
         where: { caseWorkerId: input.employeeNumber },
@@ -429,6 +546,41 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
         },
       ]),
     );
+    const demoWorker = {
+      employeeNumber: actorEmployeeNumber,
+      municipalityId: fixture.id,
+    };
+    const examples = notificationExamples.map(
+      /**
+       * Isolates all demo cases from the development dashboard.
+       * @param sample - The original demo fixture
+       * @returns A case with a test-specific number
+       */
+      (sample) => ({ ...sample, caseNumber: `${marker}-${sample.caseNumber}` }),
+    );
+    await seedDemoNotifications(prisma, demoWorker, applicantId, examples);
+    const initial = await client.get(dashboard).expect(200);
+    expect(initial.body).toHaveLength(3);
+    expect(initial.body[1]).toMatchObject({
+      feedback: null,
+      application: { status: 'Approved', caseNumber: examples[1].caseNumber },
+    });
+    await client.patch(`${dashboard}/${initial.body[0].uuid}/read`).expect(204);
+    const read = await client.get(dashboard).expect(200);
+    expect(read.body[0].isRead).toBe(true);
+    await seedDemoNotifications(prisma, demoWorker, applicantId, examples);
+    await client.get(dashboard).expect(200, read.body);
+    vi.stubEnv('NODE_ENV', 'development');
+    const seeded = await client.get(inbox).expect(200);
+    expect(seeded.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          message: 'Message',
+          feedback: expect.objectContaining({ message: examples[0].reply }),
+        }),
+        expect.objectContaining({ message: 'Approved' }),
+      ]),
+    );
   } finally {
     try {
       await prisma.auditLog.deleteMany({
@@ -447,11 +599,51 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
            * @param tx - The active database transaction
            * @returns Nothing
            */
-          async (tx) => {
-            await tx.feedback.deleteMany({
-              where: { applicationId: caseNumber },
+          async (tx): Promise<void> => {
+            const cases = await tx.application.findMany({
+              where: applicantId ? { applicantId } : { caseNumber },
+              select: { caseNumber: true },
             });
-            await tx.application.delete({ where: { caseNumber } });
+            for (const { caseNumber: fixtureNumber } of cases) {
+              await tx.feedback.deleteMany({
+                where: { applicationId: fixtureNumber },
+              });
+              const areas = await tx.area.findMany({
+                where: { applicationId: fixtureNumber },
+                select: { areaSizeId: true },
+              });
+              const actors = await tx.actor.findMany({
+                where: {
+                  applications: { some: { caseNumber: fixtureNumber } },
+                },
+                select: { uuid: true, addressId: true },
+              });
+              await tx.contactPerson.deleteMany({
+                where: { applicationId: fixtureNumber },
+              });
+              await tx.area.deleteMany({
+                where: { applicationId: fixtureNumber },
+              });
+              for (const area of areas) {
+                if (area.areaSizeId)
+                  await tx.areaSize.delete({
+                    where: { uuid: area.areaSizeId },
+                  });
+              }
+              await tx.material.deleteMany({
+                where: { roadUsePermitId: fixtureNumber },
+              });
+              await tx.roadUsePermit.deleteMany({
+                where: { caseNumber: fixtureNumber },
+              });
+              await tx.application.delete({
+                where: { caseNumber: fixtureNumber },
+              });
+              for (const actor of actors) {
+                await tx.actor.delete({ where: { uuid: actor.uuid } });
+                await tx.address.delete({ where: { uuid: actor.addressId } });
+              }
+            }
             if (applicantId) {
               await tx.applicant.delete({ where: { uuid: applicantId } });
             }

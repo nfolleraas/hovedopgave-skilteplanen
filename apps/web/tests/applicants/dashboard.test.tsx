@@ -1,0 +1,73 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { expect, it, vi } from 'vitest';
+import HomePage from '../../src/pages/home-page';
+import { renderWithTranslations } from '../renderWithTranslations';
+
+/**
+ * Opens an applicant decision and checks the event against a later case status.
+ * @returns Nothing
+ */
+async function openDecision(): Promise<void> {
+  const item = {
+    uuid: 'decision',
+    date: '2026-12-16T08:05:00Z',
+    isRead: false,
+    application: {
+      caseNumber: '2026-0012',
+      title: 'Stillads',
+      status: 'Approved',
+      applicantReference: 'Ref',
+    },
+    feedback: null,
+    message: 'Rejected',
+    rejectionReason: 'Stilladset er for bredt',
+  };
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json([
+        item,
+        {
+          ...item,
+          uuid: 'feedback',
+          message: 'Feedback',
+          rejectionReason: null,
+          feedback: { category: 'Areal', message: 'Ret bredden' },
+        },
+      ]),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', request);
+  try {
+    await renderWithTranslations(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+      'da',
+    );
+    expect(await screen.findByText('Notifikationer (2 ulæste)')).toBeTruthy();
+    expect(request).toHaveBeenCalledWith(
+      '/api/applicants/notifications',
+      expect.objectContaining({ cache: 'no-store' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Se ansøgning/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText('Din ansøgning er afvist')).toBeTruthy();
+    expect(dialog.getByText(/Stilladset er for bredt/)).toBeTruthy();
+    expect(dialog.getByRole('link').getAttribute('href')).toBe(
+      '/?sag=2026-0012',
+    );
+    expect(await screen.findByText('Notifikationer (1 ulæst)')).toBeTruthy();
+    expect(request).toHaveBeenCalledWith(
+      '/api/applicants/notifications/decision/read',
+      { method: 'PATCH' },
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}
+it(
+  'shows the applicant decision and marks only that notification read',
+  openDecision,
+);

@@ -4,6 +4,7 @@ model Application {
   applicantReference     String
   type                   ApplicationType
   status                 Status                  @default(Draft)
+  rejectionReason        String?
   roadPermitDraft        Json?
   contactPersons         ContactPerson[]
   feedbacks              Feedback[]
@@ -21,4 +22,5 @@ model Application {
   roadUsePermit          RoadUsePermit?
   excavationPermit       ExcavationPermit?
   actors                 Actor[]
+  notifications          Notification[]
 }

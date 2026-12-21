@@ -6,6 +6,9 @@ import {
 } from '@nestjs/common';
 import type { Applicant } from '../../generated/prisma/client.js';
 import { AddressService } from '../address/address.service.js';
+import type { AssignedApplication } from '../notification-fields.js';
+import { developmentApplicantId } from '../road-permit/development-applicant.js';
+import type { ApplicantNotification } from './applicants.repository.js';
 import { ApplicantsRepository } from './applicants.repository.js';
 import type { ApplicantProfile } from './dto/applicant-profile.dto.js';
 import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
@@ -36,14 +39,54 @@ export class ApplicantsService {
   ) {}
 
   /**
+   * Lists updates for the current applicant.
+   * @returns The applicant's notifications
+   */
+  notifications(): Promise<ApplicantNotification[]> {
+    return this.applicantsRepository.notifications(
+      this.getProfileApplicantId(developmentApplicantId),
+    );
+  }
+
+  /**
+   * Resolves the owned case for an update.
+   * @param uuid - Notification identifier
+   * @returns The applicant's case
+   */
+  async notificationApplication(uuid: string): Promise<AssignedApplication> {
+    const application = await this.applicantsRepository.notificationApplication(
+      this.getProfileApplicantId(developmentApplicantId),
+      uuid,
+    );
+    if (!application) throw new NotFoundException();
+    return application;
+  }
+
+  /**
+   * Marks an accessible notification as read.
+   * @param uuid - Notification identifier
+   * @returns Nothing
+   */
+  async markRead(uuid: string): Promise<void> {
+    if (
+      !(await this.applicantsRepository.markRead(
+        this.getProfileApplicantId(developmentApplicantId),
+        uuid,
+      ))
+    )
+      throw new NotFoundException();
+  }
+
+  /**
    * Resolves the configured applicant UUID in development mode.
    *
+   * @param fallback - Optional seeded identity for the development dashboard
    * @returns The configured applicant UUID.
    * @throws {NotFoundException} If the development profile is unavailable.
    */
-  private getProfileApplicantId(): string {
+  private getProfileApplicantId(fallback?: string): string {
     // TODO: Use the signed-in applicant once feature-login is merged.
-    const uuid = process.env.DEV_PROFILE_APPLICANT_ID?.trim();
+    const uuid = process.env.DEV_PROFILE_APPLICANT_ID?.trim() || fallback;
     if (process.env.NODE_ENV !== 'development' || !uuid) {
       throw new NotFoundException();
     }

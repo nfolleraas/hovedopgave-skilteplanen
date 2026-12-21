@@ -3,8 +3,9 @@ model Feedback {
   category      String
   IsRead        Boolean     @default(false)
   message       String
-  applicationId String      @unique
+  applicationId String
   application   Application @relation(fields: [applicationId], references: [caseNumber])
   caseWorkerId  String?
   caseWorker    CaseWorker? @relation(fields: [caseWorkerId], references: [employeeNumber])
+  notifications Notification[]
 }

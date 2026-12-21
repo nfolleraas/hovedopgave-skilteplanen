@@ -8,6 +8,7 @@ import CaseWorkersPage from '../pages/case-workers-page';
 import CaseworkerMunicipalityPage from '../pages/caseworker-municipality-page';
 import BusinessApplicantPage from '../pages/create-applicant-page/business.js';
 import PrivateApplicantPage from '../pages/create-applicant-page/private.js';
+import DashboardPage from '../pages/dashboard-page';
 import HomePage from '../pages/home-page';
 import LoginPage from '../pages/login-page';
 import MessagesPage from '../pages/messages-page';
@@ -28,11 +29,13 @@ export const routes = {
   createAdministrator: '/admin/brugere/opret',
   adminMunicipalities: '/admin/kommuner',
   caseworkerMunicipality,
+  dashboard: `${caseworkerMunicipality}/dashboard`,
   caseWorkerList: `${caseworkerMunicipality}/sagsbehandlere`,
   updateMunicipality: `${caseworkerMunicipality}/opdater`,
 } as const;
 
 export const pages: Record<string, ComponentType> = {
+  [routes.dashboard]: DashboardPage,
   [routes.home]: HomePage,
   [routes.application]: ApplicationPage,
   [routes.createRoadPermit]: CreateRoadPermitPage,

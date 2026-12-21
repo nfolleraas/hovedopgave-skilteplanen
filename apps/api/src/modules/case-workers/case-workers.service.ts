@@ -8,6 +8,8 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
+  type AssignedApplication,
+  type CaseNotification,
   type CaseWorkerDetails,
   CaseWorkersRepository,
 } from './case-workers.repository.js';
@@ -66,6 +68,56 @@ export class CaseWorkersService {
    * @returns Nothing
    */
   constructor(private readonly repository: CaseWorkersRepository) {}
+
+  /**
+   * Returns read-only details for an assigned application.
+   * @param municipalityId - The dashboard municipality
+   * @param uuid - The notification identifier
+   * @returns The application visible to the acting worker
+   */
+  async assignedApplication(
+    municipalityId: number,
+    uuid: string,
+  ): Promise<AssignedApplication> {
+    const application = await this.repository.assignedApplication(
+      this.resolveDemoActor(),
+      municipalityId,
+      uuid,
+    );
+    if (!application)
+      throw new NotFoundException('Ansøgningen blev ikke fundet');
+    return application;
+  }
+
+  /**
+   * Loads the acting caseworker's dashboard.
+   * @param municipalityId - The dashboard municipality
+   * @returns The current case notifications
+   */
+  async notifications(municipalityId: number): Promise<CaseNotification[]> {
+    return this.repository.notifications(
+      this.resolveDemoActor(),
+      municipalityId,
+    );
+  }
+
+  /**
+   * Records an opened notification for the acting caseworker.
+   * @param municipalityId - The dashboard municipality
+   * @param uuid - The opened notification
+   * @returns Nothing
+   */
+  async markRead(municipalityId: number, uuid: string): Promise<void> {
+    if (
+      !(await this.repository.markRead(
+        this.resolveDemoActor(),
+        municipalityId,
+        uuid,
+      ))
+    ) {
+      throw new NotFoundException('Notifikationen blev ikke fundet');
+    }
+  }
 
   /**
    * Lists the caseworkers in the acting superuser’s municipality.

@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { R2Service } from '../r2/r2.service.js';
 
 describe('Applicants API', () => {
   let app: INestApplication<App>;
@@ -15,7 +16,10 @@ describe('Applicants API', () => {
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(R2Service)
+      .useValue({})
+      .compile();
 
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(createApiValidationPipe());
@@ -26,6 +30,80 @@ describe('Applicants API', () => {
   afterAll(async () => {
     await app.close();
   });
+
+  /**
+   * Verifies status history, read persistence and applicant isolation.
+   * @returns Nothing
+   */
+  async function checkNotifications(): Promise<void> {
+    const client = request(app.getHttpServer());
+    const inbox = '/applicants/notifications';
+    const caseNumber = randomUUID();
+    const applicant = await prisma.applicant.create({
+      data: {
+        name: 'Test',
+        type: 'Private',
+        phoneNumber: '12345678',
+        email: `${caseNumber}@example.test`,
+        applications: {
+          create: {
+            caseNumber,
+            title: 'Stillads',
+            type: 'RoadUsePermit',
+            applicantReference: 'Ref',
+          },
+        },
+      },
+    });
+    try {
+      vi.stubEnv('NODE_ENV', 'development');
+      vi.stubEnv('DEV_PROFILE_APPLICANT_ID', applicant.uuid);
+      for (const status of [
+        'InProgress',
+        'ChangeRequired',
+        'ChangeRequired',
+        'Approved',
+        'Rejected',
+      ] as const) {
+        await prisma.application.update({
+          where: { caseNumber },
+          data: {
+            status,
+            rejectionReason: status === 'Rejected' ? 'Ugyldig periode' : null,
+          },
+        });
+      }
+      const updates = await client.get(inbox).expect(200);
+      expect(updates.body).toHaveLength(3);
+      expect(updates.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ message: 'ChangeRequired' }),
+          expect.objectContaining({ message: 'Approved' }),
+          expect.objectContaining({
+            message: 'Rejected',
+            rejectionReason: 'Ugyldig periode',
+          }),
+        ]),
+      );
+      const path = `${inbox}/${updates.body[0].uuid}`;
+      await client.patch(`${path}/read`).expect(204);
+      await client.get(`${path}/application`).expect(200);
+      expect((await client.get(inbox)).body[0].isRead).toBe(true);
+      vi.stubEnv('DEV_PROFILE_APPLICANT_ID', randomUUID());
+      await client.get(inbox).expect(200, []);
+      await client.patch(`${path}/read`).expect(404);
+      await client.get(`${path}/application`).expect(404);
+    } finally {
+      vi.unstubAllEnvs();
+      await prisma.application.delete({ where: { caseNumber } });
+      await prisma.applicant.delete({ where: { uuid: applicant.uuid } });
+    }
+  }
+
+  it(
+    'limits notifications and case access to their recipient',
+    checkNotifications,
+  );
 
   it('updates only the configured development profile and rejects invalid input', async () => {
     const email = `profile-e2e-${randomUUID()}@example.com`;
