@@ -107,6 +107,7 @@
   },
   "areas": {
     "addManually": "+ Add road manually",
+    "addManuallyHelp": "Can’t find the road on the map? You can enter the road details manually.",
     "areaCalculated": "Calculated from length × width",
     "areaNumber": "Area {{number}}",
     "cancel": "Cancel",
@@ -606,11 +607,13 @@
       "search": {
         "address": "Address",
         "chooseResult": "Choose a suggestion or enter more details.",
-        "error": "Could not load the address. Try again.",
+        "error": "Search failed. Try again.",
+        "highlightRoad": "Show road – {{road}}, {{postalCode}} {{city}}",
+        "roadOrAddress": "Road or address",
         "locating": "Locating the address…",
-        "noResults": "No addresses found. Try a street name, house number, and postal code.",
+        "noResults": "No results. Try a road name, house number or postal code.",
         "positioned": "Map centered on {{address}}.",
-        "searching": "Searching for addresses…",
+        "searching": "Searching…",
         "submit": "Search",
         "title": "Search the map"
       },

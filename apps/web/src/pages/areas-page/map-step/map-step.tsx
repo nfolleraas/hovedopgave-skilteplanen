@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { Alert, Box, Button, Divider, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,13 +9,11 @@ import type {
   Area,
   AreaApplication,
   AreaCreateInput,
-  RoadSearchResult,
 } from '../../../types/area.types.js';
 import type { UsageDetails } from '../../application-page/create-road-permit/formTypes';
 import { canEditAreas } from '../area-validation.js';
 import { areaCardIds } from '../areas-step/area-card-ids.js';
 import { AreaDialog } from './area-dialog.js';
-import { RoadSearch } from './road-search.js';
 
 export interface MapStepProps {
   createArea: (input: AreaCreateInput) => Area;
@@ -41,9 +39,6 @@ export function MapStep({
   addManuallyDisabled,
 }: MapStepProps) {
   const { t } = useTranslation();
-  const [searchedRoad, setSearchedRoad] = useState<RoadSearchResult | null>(
-    null,
-  );
   // Areas cannot be added once the application is submitted (UC-035 F2).
   const canEdit = canEditAreas(application.status);
 
@@ -79,34 +74,38 @@ export function MapStep({
       )}
 
       <Box sx={{ display: 'grid', gap: 2 }}>
+        <DataforsyningenMap
+          allowRoadSearch={canEdit}
+          renderRoadDialog={renderRoadDialog}
+        />
         {canEdit && (
-          <Box
-            sx={{
-              alignItems: 'flex-start',
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 2,
-            }}
-          >
-            <Box sx={{ flex: '1 1 280px', minWidth: 0 }}>
-              <RoadSearch onSelect={setSearchedRoad} />
-            </Box>
-            <Button
-              disabled={addManuallyDisabled}
-              id={areaCardIds.addManual}
-              onClick={() => setManualOpen(true)}
-              sx={{ minHeight: 56 }}
-              variant="outlined"
+          <>
+            <Divider />
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
+                gap: 1.5,
+              }}
             >
-              {t('areas.addManually')}
-            </Button>
-          </Box>
+              <Typography id="manual-road-help" variant="body2">
+                {t('areas.addManuallyHelp')}
+              </Typography>
+              <Button
+                aria-describedby="manual-road-help"
+                disabled={addManuallyDisabled}
+                id={areaCardIds.addManual}
+                onClick={() => setManualOpen(true)}
+                sx={{ minHeight: 56 }}
+                variant="outlined"
+              >
+                {t('areas.addManually')}
+              </Button>
+            </Box>
+          </>
         )}
         {canEdit && manualOpen && renderRoadDialog()}
-        <DataforsyningenMap
-          renderRoadDialog={renderRoadDialog}
-          searchedRoad={searchedRoad}
-        />
       </Box>
     </section>
   );

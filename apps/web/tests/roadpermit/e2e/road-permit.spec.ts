@@ -25,7 +25,7 @@ async function startDraft(page: Page) {
 async function drawParkvej(page: Page) {
   await page.getByRole('button', { name: 'Search the map' }).click();
   await page
-    .getByRole('combobox', { name: 'Address', exact: true })
+    .getByRole('combobox', { name: 'Road or address', exact: true })
     .fill('Parkvej 12');
   await page.getByRole('option', { name: mapAddress }).click();
   await expect(page.getByText(`Map centered on ${mapAddress}.`)).toBeAttached();

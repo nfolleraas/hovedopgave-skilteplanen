@@ -107,6 +107,7 @@
   },
   "areas": {
     "addManually": "+ Indtast vej manuelt",
+    "addManuallyHelp": "Kan du ikke finde vejen på kortet? Du kan indtaste vejens oplysninger manuelt.",
     "areaCalculated": "Beregnes ud fra længde × bredde",
     "areaNumber": "Område {{number}}",
     "cancel": "Annuller",
@@ -606,11 +607,13 @@
       "search": {
         "address": "Adresse",
         "chooseResult": "Vælg et forslag, eller skriv flere detaljer.",
-        "error": "Adressen kunne ikke indlæses. Prøv igen.",
+        "error": "Søgningen mislykkedes. Prøv igen.",
+        "highlightRoad": "Vis vej – {{road}}, {{postalCode}} {{city}}",
+        "roadOrAddress": "Vej eller adresse",
         "locating": "Finder adressen på kortet…",
-        "noResults": "Ingen adresser fundet. Prøv med vejnavn, husnummer og postnummer.",
+        "noResults": "Ingen resultater. Prøv et vejnavn, husnummer eller postnummer.",
         "positioned": "Kortet viser {{address}}.",
-        "searching": "Søger efter adresser…",
+        "searching": "Søger…",
         "submit": "Søg",
         "title": "Søg på kortet"
       },

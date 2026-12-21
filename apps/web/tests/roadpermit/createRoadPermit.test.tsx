@@ -278,8 +278,11 @@ async function fillRequiredDetails(user: UserEvent) {
   expect(screen.queryByRole('option', { name: 'Event' })).toBeNull();
   await user.click(screen.getByRole('option', { name: 'Construction work' }));
 
+  await user.click(
+    await screen.findByRole('button', { name: 'Search the map' }),
+  );
   await user.type(
-    await screen.findByRole('combobox', { name: 'Search road' }),
+    await screen.findByRole('combobox', { name: 'Road or address' }),
     'Adamsgade',
   );
   await user.click(await screen.findByRole('option', { name: /Adamsgade/ }));

@@ -8,6 +8,10 @@ import { renderWithTranslations } from '../renderWithTranslations';
 
 const createArea = vi.fn();
 
+vi.mock('../../src/api/addresses.api', () => ({
+  searchAddresses: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock('../../src/components/ui/map/DataforsyningenMap', async () => ({
   /** Replaces the map: the searched road is drawn without the real map. */
   DataforsyningenMap: (await import('../areas/drawn-road-map')).DrawnRoadMap,
@@ -66,8 +70,9 @@ describe('MapStep', () => {
           screen.getByRole('button', { name: /Indtast vej manuelt/ }),
         );
       } else {
+        await user.click(screen.getByRole('button', { name: 'Søg på kortet' }));
         await user.type(
-          screen.getByRole('combobox', { name: 'Søg vej' }),
+          screen.getByRole('combobox', { name: 'Vej eller adresse' }),
           'Strand',
         );
         await user.click(

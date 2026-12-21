@@ -18,7 +18,10 @@ describe('roadSearchService', () => {
 
     const results = await roadSearchService.search('Odensevej');
 
-    expect(findRoadSuggestions).toHaveBeenCalledExactlyOnceWith('Odensevej');
+    expect(findRoadSuggestions).toHaveBeenCalledExactlyOnceWith(
+      'Odensevej',
+      undefined,
+    );
     expect(results).toEqual([
       {
         id: 'Odensevej|5230',
@@ -55,7 +58,10 @@ describe('roadSearchService', () => {
 
     const results = await roadSearchService.search('a'.repeat(150));
 
-    expect(findRoadSuggestions).toHaveBeenCalledWith('a'.repeat(100));
+    expect(findRoadSuggestions).toHaveBeenCalledWith(
+      'a'.repeat(100),
+      undefined,
+    );
     expect(results).toHaveLength(20);
   });
 

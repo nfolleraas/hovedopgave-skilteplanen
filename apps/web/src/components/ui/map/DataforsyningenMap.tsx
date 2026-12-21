@@ -135,14 +135,17 @@ export type RoadDialogProps = {
 
 type DataforsyningenMapProps = {
   renderRoadDialog: (dialog: RoadDialogProps) => ReactNode;
-  /** A road chosen outside the map, which the map zooms to and highlights. */
-  searchedRoad?: SearchedRoad | null;
+  allowRoadSearch: boolean;
 };
 
-/** Renders the permit map, overlay controls, address search, and road drawing confirmation. */
+/**
+ * Renders the permit map, search and road drawing controls.
+ * @param props - Road search availability and dialog renderer
+ * @returns The interactive permit map
+ */
 export function DataforsyningenMap({
   renderRoadDialog,
-  searchedRoad = null,
+  allowRoadSearch,
 }: DataforsyningenMapProps) {
   const { t } = useTranslation();
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -151,6 +154,7 @@ export function DataforsyningenMap({
   const [layersAnchor, setLayersAnchor] = useState<HTMLButtonElement | null>(
     null,
   );
+  const [searchedRoad, setSearchedRoad] = useState<SearchedRoad | null>(null);
   const { layer: searchedRoadLayer, status: searchedRoadStatus } =
     useSearchedRoad(mapRef, searchedRoad);
   const {
@@ -414,12 +418,14 @@ export function DataforsyningenMap({
             >
               <MapAddressSearch
                 onLocate={(point) => {
+                  setSearchedRoad(null);
                   // For map navigation, ETRS89 UTM 32N can use the WGS84 UTM 32N transform.
                   const center = transform(point, 'EPSG:32632', mapProjection);
                   const view = viewRef.current;
                   view?.setCenter(center);
                   view?.setZoom(Math.max(view.getZoom() ?? 0, 17));
                 }}
+                onRoad={allowRoadSearch ? setSearchedRoad : undefined}
               />
               {document.fullscreenEnabled && (
                 <IconButton
