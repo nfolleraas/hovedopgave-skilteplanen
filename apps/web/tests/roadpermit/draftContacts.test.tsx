@@ -169,6 +169,30 @@ it('creates several contacts, edits and restores them through the local draft wi
   expect(updateContactPerson).not.toHaveBeenCalled();
 });
 
+it('restores a single-contact draft saved before actors held several contacts', /**
+ * Verifies a legacy contact is restored and resaved in the list format.
+ * @returns A promise that resolves after checking the converted snapshot
+ */ async (): Promise<void> => {
+  const user = userEvent.setup();
+  const legacy = {
+    ...actor,
+    contactPerson: {
+      name: 'Bo Jensen',
+      email: 'bo@example.com',
+      phoneNumber: '87654321',
+    },
+  };
+  await renderWithTranslations(<DraftContacts initial={[legacy]} />);
+  await user.click(
+    screen.getByRole('button', { name: actor.name, exact: true }),
+  );
+  expect(screen.getByRole('button', { name: 'Edit Bo Jensen' })).toBeTruthy();
+  expect(screen.getByTestId('errors').textContent).toBe('');
+  const [saved] = JSON.parse(screen.getByTestId('actors').textContent ?? '[]');
+  expect(saved).not.toHaveProperty('contactPerson');
+  expect(saved.contactPersons).toMatchObject([legacy.contactPerson]);
+});
+
 it('deletes a draft contact locally after confirmation while retaining the other contact', /**
  * Verifies contact deletion updates the actor snapshot and summary validation.
  * @returns A promise that resolves after checking the remaining contact
