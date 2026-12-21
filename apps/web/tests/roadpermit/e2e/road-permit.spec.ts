@@ -331,10 +331,41 @@ test('validates, reviews and submits a road permit against its existing draft', 
     .getByRole('button', { name: 'Save contact person' })
     .click();
   await expect(contactEditor).toBeHidden();
-  await expect(
-    page.getByRole('button', { name: 'Test Contact', exact: true }),
-  ).toBeVisible();
+  const actorCard = page.getByRole('button', {
+    name: 'Test Contact',
+    exact: true,
+  });
+  await expect(actorCard).toBeVisible();
   await expect(page.getByText('Site Contact').first()).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Create contact at Test Contact' })
+    .click();
+  await expect(contactEditor).toBeVisible();
+  await contactEditor.getByLabel(/^name\b/i).fill('Night Contact');
+  await contactEditor.getByLabel('Phone number').fill('87654322');
+  await contactEditor.getByLabel(/^email\b/i).fill('night@example.com');
+  await contactEditor
+    .getByRole('button', { name: 'Save contact person' })
+    .click();
+  await expect(contactEditor).toBeHidden();
+
+  // Both contacts must survive a saved draft being reopened.
+  const savedDraft = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(draftEndpoint) &&
+      response.request().method() === 'PATCH',
+  );
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  expect((await savedDraft).status()).toBe(200);
+  await page.reload();
+  await page.getByRole('button', { name: 'Actor', exact: true }).click();
+  await actorCard.click();
+  await expect(
+    page.getByRole('button', { name: 'Edit Site Contact' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Edit Night Contact' }),
+  ).toBeVisible();
   await next.click();
 
   await page.getByRole('combobox', { name: 'Traffic changes' }).click();
@@ -377,6 +408,7 @@ test('validates, reviews and submits a road permit against its existing draft', 
   // The actor, and its contact person in the contact persons table.
   await expect(page.getByText('Test Contact').first()).toBeVisible();
   await expect(page.getByText('Site Contact')).toBeVisible();
+  await expect(page.getByText('Night Contact')).toBeVisible();
   await expect(page.getByText('Stopping and parking')).toBeVisible();
   await expect(
     page
@@ -420,7 +452,15 @@ test('validates, reviews and submits a road permit against its existing draft', 
   expect(snapshots).toHaveLength(2);
   expect(snapshots[0]).toEqual(snapshots[1]);
   expect(snapshots[1]).toMatchObject({
-    actors: [expect.objectContaining({ name: 'Test Contact' })],
+    actors: [
+      expect.objectContaining({
+        name: 'Test Contact',
+        contactPersons: [
+          expect.objectContaining({ name: 'Site Contact' }),
+          expect.objectContaining({ name: 'Night Contact' }),
+        ],
+      }),
+    ],
     documents: [expect.objectContaining({ uuid: signPlanDocumentId })],
     areas: [
       expect.objectContaining({

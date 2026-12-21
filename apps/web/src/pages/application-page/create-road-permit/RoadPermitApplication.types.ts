@@ -1,5 +1,8 @@
 import type { Area } from '../../../types/area.types';
-import type { ActorSubmission } from '../../actors-page/actor.types';
+import type {
+  ActorSubmission,
+  ContactPersonDraft,
+} from '../../actors-page/actor.types';
 import type { AreaEditState } from '../../areas-page/area-edit-state';
 import type { Document } from '../../documents-page/document.types';
 
@@ -12,7 +15,10 @@ import type {
   UsageDetails,
 } from './formTypes';
 
-export type ApplicationActorDraft = ActorSubmission & { uuid: string };
+export type ApplicationActorDraft = ActorSubmission & {
+  uuid: string;
+  contactPersons?: ContactPersonDraft[];
+};
 
 export type RoadPermitApplication = {
   areas?: Area[];
