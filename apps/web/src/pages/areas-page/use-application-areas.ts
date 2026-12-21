@@ -74,15 +74,28 @@ export function useApplicationAreas(
       if (!persisted) return;
       let active = true;
       void loadAreas(caseNumber).then(
+        /**
+         * Populates the editor with the stored areas and application state.
+         * @param options - The loaded application and its saved areas
+         * @returns Nothing
+         */
         ({ application, areas }) => {
           if (!active) return;
           dispatch({ type: 'loaded', areas });
           setLoad({ status: 'ready', application });
         },
+        /**
+         * Reports a failed area load only while the view is active.
+         * @returns Nothing
+         */
         () => {
           if (active) setLoad({ status: 'error' });
         },
       );
+      /**
+       * Prevents results from an obsolete area request from reaching the editor.
+       * @returns Nothing
+       */
       return () => {
         active = false;
       };

@@ -59,39 +59,63 @@ export function useDocuments(
       ? state
       : emptyDocumentsState(applicationId);
 
-  useEffect(() => {
-    if (!enabled) return;
-    let isMounted = true;
-    setState(emptyDocumentsState(applicationId));
+  useEffect(
+    /**
+     * Loads persisted documents only when they are needed by the form.
+     * @returns Cleanup that ignores obsolete document results, or nothing when disabled
+     */
+    () => {
+      if (!enabled) return;
+      let isMounted = true;
+      setState(emptyDocumentsState(applicationId));
 
-    loadDocuments(applicationId)
-      .then((loadedDocuments) => {
-        if (isMounted) {
-          setState({
-            applicationId,
-            documents: loadedDocuments,
-            error: null,
-            isLoading: false,
-            loadStatusMessage: t('documents.loadSuccess', {
-              count: loadedDocuments.length,
-            }),
-          });
-        }
-      })
-      .catch(() => {
-        if (isMounted) {
-          setState({
-            ...emptyDocumentsState(applicationId),
-            error: t('documents.loadError'),
-            isLoading: false,
-          });
-        }
-      });
+      loadDocuments(applicationId)
+        .then(
+          /**
+           * Stores the loaded documents if the view is still active.
+           * @param loadedDocuments - The persisted documents
+           * @returns Nothing
+           */
+          (loadedDocuments) => {
+            if (isMounted) {
+              setState({
+                applicationId,
+                documents: loadedDocuments,
+                error: null,
+                isLoading: false,
+                loadStatusMessage: t('documents.loadSuccess', {
+                  count: loadedDocuments.length,
+                }),
+              });
+            }
+          },
+        )
+        .catch(
+          /**
+           * Reports a document-loading failure if the view is still active.
+           * @returns Nothing
+           */
+          () => {
+            if (isMounted) {
+              setState({
+                ...emptyDocumentsState(applicationId),
+                error: t('documents.loadError'),
+                isLoading: false,
+              });
+            }
+          },
+        );
 
-    return () => {
-      isMounted = false;
-    };
-  }, [applicationId, enabled, loadDocuments, t]);
+      /**
+       * Prevents an obsolete document request from updating the view.
+       * @returns Nothing
+       */
+      return () => {
+        isMounted = false;
+      };
+    },
+    [applicationId, enabled, loadDocuments, t],
+  );
 
   /**
    * Appends newly uploaded documents to the local collection.

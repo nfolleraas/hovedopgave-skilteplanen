@@ -88,49 +88,89 @@ export default function ApplicationOverview() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const loadScopes = usePendingRead(getApplicationScopes);
-  useEffect(() => {
-    let active = true;
-    void loadScopes('scopes').then(
-      (allowed) => {
-        if (!active) return;
-        setScopes(allowed);
-        setScope(allowed.includes('all') ? 'all' : 'mine');
-      },
-      () => {
-        if (active) {
-          setError(true);
-          setLoading(false);
-        }
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [loadScopes]);
-  useEffect(() => {
-    if (!scopes.length) return;
-    let active = true;
-    setLoading(true);
-    setError(false);
-    void listApplications(scope).then(
-      (data) => {
-        if (active) {
-          setItems(data);
-          setLoading(false);
-        }
-      },
-      () => {
-        if (active) {
-          setError(true);
-          setLoading(false);
-          setItems([]);
-        }
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [scope, scopes]);
+  useEffect(
+    /**
+     * Loads the list scopes before requesting applications.
+     * @returns Cleanup that ignores obsolete scope results
+     */
+    () => {
+      let active = true;
+      void loadScopes('scopes').then(
+        /**
+         * Chooses the broadest scope allowed by the server.
+         * @param allowed - The server-authorized scopes
+         * @returns Nothing
+         */
+        (allowed) => {
+          if (!active) return;
+          setScopes(allowed);
+          setScope(allowed.includes('all') ? 'all' : 'mine');
+        },
+        /**
+         * Shows a loading error if the available scopes cannot be established.
+         * @returns Nothing
+         */
+        () => {
+          if (active) {
+            setError(true);
+            setLoading(false);
+          }
+        },
+      );
+      /**
+       * Prevents stale scope results from updating the page.
+       * @returns Nothing
+       */
+      return () => {
+        active = false;
+      };
+    },
+    [loadScopes],
+  );
+  useEffect(
+    /**
+     * Reloads the applications when an authorized scope changes.
+     * @returns Cleanup that ignores obsolete list results, or nothing before scopes load
+     */
+    () => {
+      if (!scopes.length) return;
+      let active = true;
+      setLoading(true);
+      setError(false);
+      void listApplications(scope).then(
+        /**
+         * Displays the received applications if the list request is still current.
+         * @param data - The application summaries for the current scope
+         * @returns Nothing
+         */
+        (data) => {
+          if (active) {
+            setItems(data);
+            setLoading(false);
+          }
+        },
+        /**
+         * Clears the results and reports a failure for the active request.
+         * @returns Nothing
+         */
+        () => {
+          if (active) {
+            setError(true);
+            setLoading(false);
+            setItems([]);
+          }
+        },
+      );
+      /**
+       * Prevents stale list results from updating the page.
+       * @returns Nothing
+       */
+      return () => {
+        active = false;
+      };
+    },
+    [scope, scopes],
+  );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: Each dependency changes the scroll coordinate system.
   useLayoutEffect(
@@ -246,24 +286,43 @@ export default function ApplicationOverview() {
             <TextField
               fullWidth
               label="Vis ansøgninger"
-              onChange={(event) =>
-                setScope(event.target.value as ApplicationScope)
+              onChange={
+                /**
+                 * Applies the selected application access scope.
+                 * @param event - The scope selection event
+                 * @returns Nothing
+                 */
+                (event) => setScope(event.target.value as ApplicationScope)
               }
               select
               size="small"
               value={scope}
             >
-              {scopes.map((choice) => (
-                <MenuItem key={choice} value={choice}>
-                  {choice === 'all' ? 'Alle ansøgninger' : 'Ansøgninger'}
-                </MenuItem>
-              ))}
+              {scopes.map(
+                /**
+                 * Renders one permitted application scope.
+                 * @param choice - The available scope
+                 * @returns The scope menu item
+                 */
+                (choice) => (
+                  <MenuItem key={choice} value={choice}>
+                    {choice === 'all' ? 'Alle ansøgninger' : 'Ansøgninger'}
+                  </MenuItem>
+                ),
+              )}
             </TextField>
           )}
           <TextField
             fullWidth
             label="Ansøgningstype"
-            onChange={(event) => setType(event.target.value)}
+            onChange={
+              /**
+               * Filters the list by the selected application type.
+               * @param event - The application type selection event
+               * @returns Nothing
+               */
+              (event) => setType(event.target.value)
+            }
             select
             size="small"
             slotProps={{
@@ -273,16 +332,30 @@ export default function ApplicationOverview() {
             value={type}
           >
             <MenuItem value="">Alle typer</MenuItem>
-            {Object.entries(types).map(([value, label]) => (
-              <MenuItem key={value} value={value}>
-                {label}
-              </MenuItem>
-            ))}
+            {Object.entries(types).map(
+              /**
+               * Renders a type option from its value and display label.
+               * @param options - The type value and its display label
+               * @returns The application type menu item
+               */
+              ([value, label]) => (
+                <MenuItem key={value} value={value}>
+                  {label}
+                </MenuItem>
+              ),
+            )}
           </TextField>
           <TextField
             fullWidth
             label="Status"
-            onChange={(event) => setStatus(event.target.value)}
+            onChange={
+              /**
+               * Filters the list by the selected status.
+               * @param event - The application status selection event
+               * @returns Nothing
+               */
+              (event) => setStatus(event.target.value)
+            }
             select
             size="small"
             slotProps={{
@@ -292,11 +365,18 @@ export default function ApplicationOverview() {
             value={status}
           >
             <MenuItem value="">Alle statusser</MenuItem>
-            {Object.entries(statuses).map(([value, label]) => (
-              <MenuItem key={value} value={value}>
-                {label}
-              </MenuItem>
-            ))}
+            {Object.entries(statuses).map(
+              /**
+               * Renders a status option from its value and display label.
+               * @param options - The status value and its display label
+               * @returns The status menu item
+               */
+              ([value, label]) => (
+                <MenuItem key={value} value={value}>
+                  {label}
+                </MenuItem>
+              ),
+            )}
           </TextField>
           <DateFilters
             onChange={
@@ -314,15 +394,21 @@ export default function ApplicationOverview() {
           />
           <Button
             fullWidth
-            onClick={() => {
-              setScope(scopes.includes('all') ? 'all' : 'mine');
-              setType('');
-              setStatus('');
-              setQuery('');
-              setSearch('');
-              setSortColumn('date');
-              setDates({ start: '', end: '', order: 'newest' });
-            }}
+            onClick={
+              /**
+               * Restores the default filters and newest-first ordering.
+               * @returns Nothing
+               */
+              () => {
+                setScope(scopes.includes('all') ? 'all' : 'mine');
+                setType('');
+                setStatus('');
+                setQuery('');
+                setSearch('');
+                setSortColumn('date');
+                setDates({ start: '', end: '', order: 'newest' });
+              }
+            }
             variant="outlined"
           >
             Nulstil filtre
@@ -359,10 +445,17 @@ export default function ApplicationOverview() {
             </Box>
             <Box
               component="form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                setSearch(query.trim());
-              }}
+              onSubmit={
+                /**
+                 * Applies the submitted search text without navigating.
+                 * @param event - The search form submission event
+                 * @returns Nothing
+                 */
+                (event) => {
+                  event.preventDefault();
+                  setSearch(query.trim());
+                }
+              }
               sx={{
                 display: 'flex',
                 gap: 1,
@@ -373,7 +466,14 @@ export default function ApplicationOverview() {
               }}
             >
               <TextField
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={
+                  /**
+                   * Updates the pending search text before submission.
+                   * @param event - The search input event
+                   * @returns Nothing
+                   */
+                  (event) => setQuery(event.target.value)
+                }
                 placeholder="Søg på titel"
                 size="small"
                 slotProps={{
@@ -404,7 +504,15 @@ export default function ApplicationOverview() {
             <Alert severity="error">
               Ansøgningerne kunne ikke hentes. Kontrollér, at du er logget ind,
               og prøv igen.
-              <Button onClick={() => window.location.reload()}>
+              <Button
+                onClick={
+                  /**
+                   * Reloads the page to retry the failed application request.
+                   * @returns Nothing
+                   */
+                  () => window.location.reload()
+                }
+              >
                 Prøv igen
               </Button>
             </Alert>

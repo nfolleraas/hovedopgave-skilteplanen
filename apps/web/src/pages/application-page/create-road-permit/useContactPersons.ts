@@ -37,24 +37,44 @@ export function useContactPersons(
   const [load, setLoad] = useState<ContactPersonsLoad>({ status: 'loading' });
   const loadContacts = usePendingRead(getApplicationContactPersons);
 
-  useEffect(() => {
-    if (!enabled || load.status !== 'loading') return;
+  useEffect(
+    /**
+     * Loads persisted contacts only for a view that uses them.
+     * @returns Cleanup for the contact request, or nothing when loading is skipped
+     */
+    () => {
+      if (!enabled || load.status !== 'loading') return;
 
-    let active = true;
-    void loadContacts(caseNumber).then(
-      ({ application, contactPersons }) => {
-        if (!active) return;
-        dispatch({ type: 'loaded', contactPersons });
-        setLoad({ status: 'ready', application });
-      },
-      () => {
-        if (active) setLoad({ status: 'error' });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [caseNumber, enabled, load.status, loadContacts]);
+      let active = true;
+      void loadContacts(caseNumber).then(
+        /**
+         * Loads saved contacts into the editor for the active application.
+         * @param options - The application and its saved contact persons
+         * @returns Nothing
+         */
+        ({ application, contactPersons }) => {
+          if (!active) return;
+          dispatch({ type: 'loaded', contactPersons });
+          setLoad({ status: 'ready', application });
+        },
+        /**
+         * Reports a failed contact load if the request is current.
+         * @returns Nothing
+         */
+        () => {
+          if (active) setLoad({ status: 'error' });
+        },
+      );
+      /**
+       * Prevents obsolete contact requests from updating the editor.
+       * @returns Nothing
+       */
+      return () => {
+        active = false;
+      };
+    },
+    [caseNumber, enabled, load.status, loadContacts],
+  );
 
   const { actors, isLoading, loadFailed } = actorContext;
   // Drop the contact persons of a deleted actor, as the API has done.

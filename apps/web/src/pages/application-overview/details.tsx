@@ -42,46 +42,57 @@ export default function ApplicationDetails() {
   const [data, setData] = useState<ApplicationDetail>();
   const [error, setError] = useState(false);
   const loadDetail = usePendingRead(getApplicationDetail);
-  useEffect(() => {
-    let active = true;
-    setData(undefined);
-    setError(false);
-    if (!caseNumber) {
-      setError(true);
-      return;
-    }
-    void loadDetail(caseNumber)
-      .then(
-        /**
-         * Uses the authorized detail or the overview's display hint for older APIs.
-         * @param result - The authorized application detail
-         * @returns A promise that resolves after setting the view
-         */
-        async (result) => {
-          if (!active) return;
-          const summaryOnly =
-            result.summaryOnly ??
-            (!result.canEdit &&
-              result.formValues !== null &&
-              result.type !== 'ExcavationPermit' &&
-              (applicantView ??
-                !(await getApplicationScopes()).includes('all')));
-          if (active) setData({ ...result, summaryOnly });
-        },
-      )
-      .catch(
-        /**
-         * Reports a failure to load the application or its viewing mode.
-         * @returns Nothing
-         */
-        () => {
-          if (active) setError(true);
-        },
-      );
-    return () => {
-      active = false;
-    };
-  }, [applicantView, caseNumber, loadDetail]);
+  useEffect(
+    /**
+     * Loads case details and discards results from obsolete requests.
+     * @returns Cleanup that ignores obsolete results
+     */
+    () => {
+      let active = true;
+      setData(undefined);
+      setError(false);
+      if (!caseNumber) {
+        setError(true);
+        return;
+      }
+      void loadDetail(caseNumber)
+        .then(
+          /**
+           * Uses the authorized detail or the overview's display hint for older APIs.
+           * @param result - The authorized application detail
+           * @returns A promise that resolves after setting the view
+           */
+          async (result) => {
+            if (!active) return;
+            const summaryOnly =
+              result.summaryOnly ??
+              (!result.canEdit &&
+                result.formValues !== null &&
+                result.type !== 'ExcavationPermit' &&
+                (applicantView ??
+                  !(await getApplicationScopes()).includes('all')));
+            if (active) setData({ ...result, summaryOnly });
+          },
+        )
+        .catch(
+          /**
+           * Reports a failure to load the application or its viewing mode.
+           * @returns Nothing
+           */
+          () => {
+            if (active) setError(true);
+          },
+        );
+      /**
+       * Prevents an obsolete detail request from updating the view.
+       * @returns Nothing
+       */
+      return () => {
+        active = false;
+      };
+    },
+    [applicantView, caseNumber, loadDetail],
+  );
   if (
     data?.canEdit &&
     data.status === 'Draft' &&

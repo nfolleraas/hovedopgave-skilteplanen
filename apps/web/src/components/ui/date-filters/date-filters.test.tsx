@@ -2,8 +2,14 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import DateFilters from './date-filters';
 
-describe('Application date filters', () => {
-  it('applies the date filter without offering sorting controls', () => {
+describe('Application date filters' /**
+ * Registers tests for the application calendar filter.
+ * @returns Nothing
+ */, () => {
+  it('applies the date filter without offering sorting controls' /**
+   * Verifies that date filtering does not expose a sort-order control.
+   * @returns Nothing
+   */, () => {
     const onChange = vi.fn();
     render(
       <DateFilters
@@ -24,7 +30,10 @@ describe('Application date filters', () => {
     });
   });
 
-  it('clears the interval without resetting the applied sort order', () => {
+  it('clears the interval without resetting the applied sort order' /**
+   * Verifies that clearing dates preserves the current sort order.
+   * @returns Nothing
+   */, () => {
     const onChange = vi.fn();
     render(
       <DateFilters

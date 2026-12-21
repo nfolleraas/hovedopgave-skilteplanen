@@ -66,12 +66,18 @@ vi.mock('../../src/api/actors.api', () => ({
   updateActor: vi.fn(),
 }));
 
-vi.mock('../../src/api/client.api', () => ({
-  apiClient: {
-    delete: vi.fn(),
-    get: vi.fn(),
-  },
-}));
+vi.mock(
+  '../../src/api/client.api' /**
+   * Supplies mock API methods for the road-permit form tests.
+   * @returns The API client mock
+   */,
+  () => ({
+    apiClient: {
+      delete: vi.fn(),
+      get: vi.fn(),
+    },
+  }),
+);
 
 vi.mock('../../src/api/document-upload.api', () => ({
   uploadDocumentFile: vi.fn(),
@@ -333,7 +339,10 @@ async function fillRequiredDetails(user: UserEvent) {
   await next(user);
 }
 
-describe('Road permit application', () => {
+describe('Road permit application' /**
+ * Registers tests for creating and viewing road permits.
+ * @returns Nothing
+ */, () => {
   afterEach(() => vi.unstubAllEnvs());
 
   beforeEach(() => {

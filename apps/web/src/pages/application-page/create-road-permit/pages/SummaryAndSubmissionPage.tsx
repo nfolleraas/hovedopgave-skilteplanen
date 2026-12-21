@@ -618,7 +618,14 @@ export function SummaryAndSubmissionPage({
               control={
                 <Checkbox
                   checked={confirmed}
-                  onChange={(event) => onConfirmedChange(event.target.checked)}
+                  onChange={
+                    /**
+                     * Updates the confirmation state from the summary checkbox.
+                     * @param event - The confirmation checkbox change event
+                     * @returns Nothing
+                     */
+                    (event) => onConfirmedChange(event.target.checked)
+                  }
                   required
                   slotProps={{
                     input: {
@@ -643,17 +650,23 @@ export function SummaryAndSubmissionPage({
                 action={
                   hasValidationErrors && (
                     <Button
-                      onClick={() => {
-                        const firstError =
-                          summaryRef.current?.querySelector<HTMLElement>(
-                            '[data-summary-error]',
-                          );
-                        firstError?.focus({ preventScroll: true });
-                        firstError?.scrollIntoView({
-                          behavior: reduceMotion ? 'instant' : 'smooth',
-                          block: 'center',
-                        });
-                      }}
+                      onClick={
+                        /**
+                         * Moves focus to the first visible validation message after a failed submission.
+                         * @returns Nothing
+                         */
+                        () => {
+                          const firstError =
+                            summaryRef.current?.querySelector<HTMLElement>(
+                              '[data-summary-error]',
+                            );
+                          firstError?.focus({ preventScroll: true });
+                          firstError?.scrollIntoView({
+                            behavior: reduceMotion ? 'instant' : 'smooth',
+                            block: 'center',
+                          });
+                        }
+                      }
                       size="small"
                       sx={{ color: 'primary.main', minHeight: 36 }}
                       variant="text"
@@ -682,7 +695,10 @@ export function SummaryAndSubmissionPage({
             open={submissionDialogOpen}
             slotProps={{
               transition: {
-                onExited: () =>
+                onExited /**
+                 * Focuses the submission result without scrolling its container.
+                 * @returns Nothing
+                 */: () =>
                   submissionResultRef.current?.focus({ preventScroll: true }),
               },
             }}

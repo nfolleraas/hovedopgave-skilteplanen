@@ -31,9 +31,16 @@ export default function DateFilters({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
-  useEffect(() => {
-    setDraft(value);
-  }, [value]);
+  useEffect(
+    /**
+     * Synchronizes the pending date selection with the applied filter.
+     * @returns Nothing
+     */
+    () => {
+      setDraft(value);
+    },
+    [value],
+  );
   const [month, setMonth] = useState(
     new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
@@ -60,10 +67,16 @@ export default function DateFilters({
         aria-expanded={open}
         aria-label={`Filtrér efter dato: ${summary}`}
         fullWidth
-        onClick={() => {
-          setDraft(value);
-          setOpen(!open);
-        }}
+        onClick={
+          /**
+           * Toggles the calendar and restores the applied dates when it opens.
+           * @returns Nothing
+           */
+          () => {
+            setDraft(value);
+            setOpen(!open);
+          }
+        }
         sx={{ gap: 1, justifyContent: 'space-between', textAlign: 'left' }}
         variant="outlined"
       >
@@ -105,8 +118,15 @@ export default function DateFilters({
             <Box
               aria-label="Forrige måned"
               component="button"
-              onClick={() =>
-                setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))
+              onClick={
+                /**
+                 * Moves the calendar back one month.
+                 * @returns Nothing
+                 */
+                () =>
+                  setMonth(
+                    new Date(month.getFullYear(), month.getMonth() - 1, 1),
+                  )
               }
               type="button"
             >
@@ -121,8 +141,15 @@ export default function DateFilters({
             <Box
               aria-label="Næste måned"
               component="button"
-              onClick={() =>
-                setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))
+              onClick={
+                /**
+                 * Moves the calendar forward one month.
+                 * @returns Nothing
+                 */
+                () =>
+                  setMonth(
+                    new Date(month.getFullYear(), month.getMonth() + 1, 1),
+                  )
               }
               type="button"
             >
@@ -140,79 +167,116 @@ export default function DateFilters({
               '& span': { py: '4px', color: '#616161' },
             }}
           >
-            {['Ma', 'Ti', 'On', 'To', 'Fr', 'Lø', 'Sø'].map((day) => (
-              <span key={day}>{day}</span>
-            ))}
-            {['Ma', 'Ti', 'On', 'To', 'Fr', 'Lø']
-              .slice(0, offset)
-              .map((day) => (
+            {['Ma', 'Ti', 'On', 'To', 'Fr', 'Lø', 'Sø'].map(
+              /**
+               * Renders a weekday abbreviation above the calendar grid.
+               * @param day - The weekday abbreviation
+               * @returns The weekday heading
+               */
+              (day) => (
+                <span key={day}>{day}</span>
+              ),
+            )}
+            {['Ma', 'Ti', 'On', 'To', 'Fr', 'Lø'].slice(0, offset).map(
+              /**
+               * Fills the space before the first day of the month.
+               * @param day - The weekday slot used to identify the spacer
+               * @returns The calendar spacer
+               */
+              (day) => (
                 <span key={`blank-${day}`} />
-              ))}
-            {Array.from({ length: count }, (_, i) => {
-              const date = new Date(
-                month.getFullYear(),
-                month.getMonth(),
-                i + 1,
-              );
-              const key = dayKey(date);
-              const endpoint = key === draft.start || key === draft.end;
-              const inRange = key > draft.start && key < draft.end;
-              return (
-                <Box
-                  aria-label={date.toLocaleDateString('da-DK', {
-                    dateStyle: 'full',
-                  })}
-                  aria-pressed={endpoint || inRange}
-                  component="button"
-                  key={key}
-                  onClick={() =>
-                    setDraft(
-                      key === draft.start
-                        ? { ...draft, start: '', end: '' }
-                        : !draft.start
-                          ? { ...draft, start: key, end: '' }
-                          : key < draft.start
-                            ? { ...draft, start: key, end: draft.start }
-                            : { ...draft, end: key },
-                    )
-                  }
-                  sx={{
-                    '&&&': {
-                      bgcolor: endpoint
-                        ? '#1562ad'
-                        : inRange
-                          ? '#e5f1ff'
-                          : 'transparent',
-                      color: endpoint ? '#fff' : '#212121',
-                      fontWeight: endpoint ? 700 : 400,
-                      textDecoration: endpoint ? 'underline' : 'none',
-                      boxShadow: inRange ? 'inset 0 -2px #1562ad' : 'none',
-                    },
-                  }}
-                  type="button"
-                >
-                  {i + 1}
-                </Box>
-              );
-            })}
+              ),
+            )}
+            {Array.from(
+              { length: count } /**
+               * Renders a selectable date and its range state.
+               * @param _ - The unused array element
+               * @param i - The zero-based day index
+               * @returns The calendar day button
+               */,
+              (_, i) => {
+                const date = new Date(
+                  month.getFullYear(),
+                  month.getMonth(),
+                  i + 1,
+                );
+                const key = dayKey(date);
+                const endpoint = key === draft.start || key === draft.end;
+                const inRange = key > draft.start && key < draft.end;
+                return (
+                  <Box
+                    aria-label={date.toLocaleDateString('da-DK', {
+                      dateStyle: 'full',
+                    })}
+                    aria-pressed={endpoint || inRange}
+                    component="button"
+                    key={key}
+                    onClick={
+                      /**
+                       * Sets, extends, or clears the pending date range.
+                       * @returns Nothing
+                       */
+                      () =>
+                        setDraft(
+                          key === draft.start
+                            ? { ...draft, start: '', end: '' }
+                            : !draft.start
+                              ? { ...draft, start: key, end: '' }
+                              : key < draft.start
+                                ? { ...draft, start: key, end: draft.start }
+                                : { ...draft, end: key },
+                        )
+                    }
+                    sx={{
+                      '&&&': {
+                        bgcolor: endpoint
+                          ? '#1562ad'
+                          : inRange
+                            ? '#e5f1ff'
+                            : 'transparent',
+                        color: endpoint ? '#fff' : '#212121',
+                        fontWeight: endpoint ? 700 : 400,
+                        textDecoration: endpoint ? 'underline' : 'none',
+                        boxShadow: inRange ? 'inset 0 -2px #1562ad' : 'none',
+                      },
+                    }}
+                    type="button"
+                  >
+                    {i + 1}
+                  </Box>
+                );
+              },
+            )}
           </Box>
           <Button
             fullWidth
-            onClick={() => {
-              const cleared = { ...draft, start: '', end: '' };
-              setDraft(cleared);
-              onChange(cleared);
-            }}
+            onClick={
+              /**
+               * Clears the date range without changing the sort order.
+               * @returns Nothing
+               */
+              () => {
+                const cleared = { ...draft, start: '', end: '' };
+                setDraft(cleared);
+                onChange(cleared);
+              }
+            }
             variant="outlined"
           >
             Ryd datoer
           </Button>
           <Button
             fullWidth
-            onClick={() => {
-              onChange({ ...draft, end: draft.end || draft.start });
-              setOpen(false);
-            }}
+            onClick={
+              /**
+               * Applies the selected day or range and closes the calendar.
+               * @returns Nothing
+               */
+              () => {
+                onChange({ ...draft, end: draft.end || draft.start });
+                setOpen(false);
+              }
+            }
             variant="contained"
           >
             Anvend

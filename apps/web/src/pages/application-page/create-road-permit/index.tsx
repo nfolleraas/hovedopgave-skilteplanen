@@ -166,22 +166,42 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
 function usePermitChoices<T>(load: () => Promise<T[]>, enabled: boolean) {
   const [choices, setChoices] = useState<T[] | null>();
 
-  useEffect(() => {
-    if (!enabled || choices !== undefined) return;
+  useEffect(
+    /**
+     * Loads the permit choices only when the current view needs them.
+     * @returns Cleanup that ignores obsolete choices, or nothing when no load is needed
+     */
+    () => {
+      if (!enabled || choices !== undefined) return;
 
-    let active = true;
-    void load().then(
-      (list) => {
-        if (active) setChoices(list);
-      },
-      () => {
-        if (active) setChoices(null);
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [choices, enabled, load]);
+      let active = true;
+      void load().then(
+        /**
+         * Stores the permit choices if the request is current.
+         * @param list - The available permit choices
+         * @returns Nothing
+         */
+        (list) => {
+          if (active) setChoices(list);
+        },
+        /**
+         * Marks the choices unavailable if the request is current.
+         * @returns Nothing
+         */
+        () => {
+          if (active) setChoices(null);
+        },
+      );
+      /**
+       * Prevents obsolete choice requests from updating state.
+       * @returns Nothing
+       */
+      return () => {
+        active = false;
+      };
+    },
+    [choices, enabled, load],
+  );
 
   return { choices, retry: () => setChoices(undefined) };
 }
@@ -681,27 +701,40 @@ export function RoadPermitForm({
         <MasterDetailGrid
           items={
             readOnly
-              ? categories.map((item) => ({
-                  ...item,
-                  validationErrors: undefined,
-                  content: (
-                    <Box
-                      component="fieldset"
-                      disabled
-                      sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}
-                    >
-                      <Box inert>
-                        {typeof item.content === 'function'
-                          ? item.content(false)
-                          : item.content}
+              ? categories.map(
+                  /**
+                   * Removes editing controls and validation from a read-only step.
+                   * @param item - The editable step configuration
+                   * @returns The step configured for read-only rendering
+                   */
+                  (item) => ({
+                    ...item,
+                    validationErrors: undefined,
+                    content: (
+                      <Box
+                        component="fieldset"
+                        disabled
+                        sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}
+                      >
+                        <Box inert>
+                          {typeof item.content === 'function'
+                            ? item.content(false)
+                            : item.content}
+                        </Box>
                       </Box>
-                    </Box>
-                  ),
-                }))
+                    ),
+                  }),
+                )
               : categories
           }
           onSubmit={
-            !readOnly && canSubmit ? () => handleSubmit(confirmed) : undefined
+            !readOnly && canSubmit
+              ? /**
+                 * Submits the confirmed permit from an editable form.
+                 * @returns A promise that resolves after the submission attempt
+                 */
+                () => handleSubmit(confirmed)
+              : undefined
           }
           showStepValidation={!readOnly}
         />

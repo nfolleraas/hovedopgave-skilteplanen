@@ -173,44 +173,52 @@ export default function Navbar(): ReactElement {
             mr: { lg: 12 },
           }}
         >
-          {navigationItems.map((item, index) => (
-            <Box
-              aria-current={
-                index === activeTab
-                  ? pathname === item.path
-                    ? 'page'
-                    : 'location'
-                  : undefined
-              }
-              component={Link}
-              key={item.path}
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                minHeight: 48,
-                minWidth: 0,
-                px: 2,
-                color: 'common.white',
-                fontWeight: 600,
-                overflowWrap: 'anywhere',
-                fontSize: '0.875rem',
-                borderBottom: '2px solid',
-                borderColor:
-                  index === activeTab ? 'common.white' : 'transparent',
-                boxSizing: 'border-box',
-                textDecoration: 'none',
-                bgcolor:
-                  index === activeTab ? 'rgba(255,255,255,.12)' : undefined,
-                '&:hover': {
-                  textDecoration: 'underline',
-                  textUnderlineOffset: '0.3em',
-                },
-              }}
-              to={item.path}
-            >
-              {item.label}
-            </Box>
-          ))}
+          {navigationItems.map(
+            /**
+             * Renders the navigation entry with its current-route state.
+             * @param item - The navigation item
+             * @param index - The item's position in the navigation
+             * @returns The navigation entry
+             */
+            (item, index) => (
+              <Box
+                aria-current={
+                  index === activeTab
+                    ? pathname === item.path
+                      ? 'page'
+                      : 'location'
+                    : undefined
+                }
+                component={Link}
+                key={item.path}
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  minHeight: 48,
+                  minWidth: 0,
+                  px: 2,
+                  color: 'common.white',
+                  fontWeight: 600,
+                  overflowWrap: 'anywhere',
+                  fontSize: '0.875rem',
+                  borderBottom: '2px solid',
+                  borderColor:
+                    index === activeTab ? 'common.white' : 'transparent',
+                  boxSizing: 'border-box',
+                  textDecoration: 'none',
+                  bgcolor:
+                    index === activeTab ? 'rgba(255,255,255,.12)' : undefined,
+                  '&:hover': {
+                    textDecoration: 'underline',
+                    textUnderlineOffset: '0.3em',
+                  },
+                }}
+                to={item.path}
+              >
+                {item.label}
+              </Box>
+            ),
+          )}
         </Box>
 
         {desktop && userMenu}

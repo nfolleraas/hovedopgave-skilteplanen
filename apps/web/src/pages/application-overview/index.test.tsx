@@ -7,24 +7,48 @@ import {
 } from '../../api/applicationLookup.api';
 import ApplicationOverview from './index';
 
-vi.mock('../../api/applicationLookup.api', () => ({
-  getApplicationScopes: vi.fn(),
-  listApplications: vi.fn(),
-}));
+vi.mock(
+  '../../api/applicationLookup.api' /**
+   * Supplies controllable API functions for the overview tests.
+   * @returns The overview API mocks
+   */,
+  () => ({
+    getApplicationScopes: vi.fn(),
+    listApplications: vi.fn(),
+  }),
+);
 
-describe('Application overview', () => {
-  beforeEach(() => {
-    vi.resetAllMocks();
-    vi.mocked(listApplications).mockResolvedValue([]);
-  });
-  it('hides the scope filter for applicants', async () => {
+describe('Application overview' /**
+ * Registers application overview tests.
+ * @returns Nothing
+ */, () => {
+  beforeEach(
+    /**
+     * Resets API mocks and supplies an empty list by default.
+     * @returns Nothing
+     */
+    () => {
+      vi.resetAllMocks();
+      vi.mocked(listApplications).mockResolvedValue([]);
+    },
+  );
+  it('hides the scope filter for applicants' /**
+   * Verifies that applicants do not see a scope selector.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     vi.mocked(getApplicationScopes).mockResolvedValue(['mine']);
     render(
       <MemoryRouter>
         <ApplicationOverview />
       </MemoryRouter>,
     );
-    await waitFor(() => expect(listApplications).toHaveBeenCalledWith('mine'));
+    await waitFor(
+      /**
+       * Waits for the initial own-applications request.
+       * @returns Nothing after checking the initial request
+       */
+      () => expect(listApplications).toHaveBeenCalledWith('mine'),
+    );
     expect(
       screen.queryByRole('combobox', { name: 'Vis ansøgninger' }),
     ).toBeNull();
@@ -39,14 +63,23 @@ describe('Application overview', () => {
     expect(screen.getByRole('heading', { name: 'Ansøgninger' })).toBeTruthy();
     expect(listApplications).not.toHaveBeenCalledWith('all');
   });
-  it('retains both scope choices for caseworkers', async () => {
+  it('retains both scope choices for caseworkers' /**
+   * Verifies that caseworkers can switch between both scopes.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
     vi.mocked(getApplicationScopes).mockResolvedValue(['all', 'mine']);
     render(
       <MemoryRouter>
         <ApplicationOverview />
       </MemoryRouter>,
     );
-    await waitFor(() => expect(listApplications).toHaveBeenCalledWith('all'));
+    await waitFor(
+      /**
+       * Waits for the initial municipality-wide request.
+       * @returns Nothing after checking the initial request
+       */
+      () => expect(listApplications).toHaveBeenCalledWith('all'),
+    );
     fireEvent.mouseDown(
       screen.getByRole('combobox', { name: 'Vis ansøgninger' }),
     );
@@ -54,12 +87,23 @@ describe('Application overview', () => {
       screen.getByRole('option', { name: 'Alle ansøgninger' }),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('option', { name: 'Ansøgninger' }));
-    await waitFor(() => expect(listApplications).toHaveBeenCalledWith('mine'));
+    await waitFor(
+      /**
+       * Waits for the filtered own-applications request.
+       * @returns Nothing after checking the scoped request
+       */
+      () => expect(listApplications).toHaveBeenCalledWith('mine'),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Nulstil filtre' }));
-    await waitFor(() =>
-      expect(
-        screen.getByRole('heading', { name: 'Alle ansøgninger' }),
-      ).toBeTruthy(),
+    await waitFor(
+      /**
+       * Waits for the heading to reflect the selected scope.
+       * @returns Nothing after checking the heading
+       */
+      () =>
+        expect(
+          screen.getByRole('heading', { name: 'Alle ansøgninger' }),
+        ).toBeTruthy(),
     );
   });
 

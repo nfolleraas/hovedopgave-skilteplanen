@@ -71,11 +71,21 @@ export function useApplicationActors(
       setIsLoading(true);
       setLoadFailed(false);
       void getActors(controller.signal, caseNumber).then(
+        /**
+         * Stores actors only if the load is still current.
+         * @param saved - The loaded actors
+         * @returns Nothing
+         */
         (saved) => {
           if (controller.signal.aborted) return;
           setActors(saved);
           setIsLoading(false);
         },
+        /**
+         * Reports a failed actor load unless it was canceled.
+         * @param error - The load failure
+         * @returns Nothing
+         */
         (error: unknown) => {
           if (controller.signal.aborted) return;
           reportError('Loading application actors failed', error);
@@ -83,6 +93,10 @@ export function useApplicationActors(
           setIsLoading(false);
         },
       );
+      /**
+       * Cancels the actor load when the effect is cleaned up.
+       * @returns Nothing
+       */
       return () => controller.abort();
     },
     [caseNumber, attempt],
@@ -146,7 +160,14 @@ export function useApplicationActors(
   async function createActor(values: ActorSubmission): Promise<SavedActor> {
     if (!caseNumber) return await save(crypto.randomUUID(), values);
     const saved = await persistActor(caseNumber, values);
-    setActors((current) => [...current, saved]);
+    setActors(
+      /**
+       * Adds the persisted actor to the current list.
+       * @param current - The current actor list
+       * @returns The list including the saved actor
+       */
+      (current) => [...current, saved],
+    );
     return saved;
   }
 
@@ -165,8 +186,21 @@ export function useApplicationActors(
       return;
     }
     const saved = await updatePersistedActor(uuid, values);
-    setActors((current) =>
-      current.map((actor) => (actor.uuid === uuid ? saved : actor)),
+    setActors(
+      /**
+       * Updates the actor list with the saved record.
+       * @param current - The current actor list
+       * @returns The updated actor list
+       */
+      (current) =>
+        current.map(
+          /**
+           * Replaces only the actor matching the edited identity.
+           * @param actor - The existing actor
+           * @returns The saved actor or the unchanged list entry
+           */
+          (actor) => (actor.uuid === uuid ? saved : actor),
+        ),
     );
   }
 
@@ -184,7 +218,15 @@ export function useApplicationActors(
    * @returns Nothing after requesting a reload
    */
   function retry(): void {
-    if (caseNumber) setAttempt((current) => current + 1);
+    if (caseNumber)
+      setAttempt(
+        /**
+         * Advances the reload counter so the actor query runs again.
+         * @param current - The current reload counter
+         * @returns The next reload counter
+         */
+        (current) => current + 1,
+      );
   }
 
   return {
