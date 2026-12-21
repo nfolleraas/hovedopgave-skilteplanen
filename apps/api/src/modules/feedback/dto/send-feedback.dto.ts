@@ -4,6 +4,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsNotEmpty,
+  IsObject,
   IsString,
   ValidateNested,
 } from 'class-validator';
@@ -22,6 +23,7 @@ export class SendFeedbackDto {
   @ApiProperty({ minItems: 1, type: () => [FeedbackCommentDto] })
   @IsArray()
   @ArrayMinSize(1)
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => FeedbackCommentDto)
   comments: FeedbackCommentDto[];

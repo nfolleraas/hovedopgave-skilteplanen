@@ -66,6 +66,7 @@ describe('FeedbackController', () => {
     ['a too long message', [{ ...comment, message: 'a'.repeat(3001) }]],
     ['an unknown category', [{ ...comment, category: 'contacts' }]],
     ['a missing category', [{ message: 'Uklar titel.' }]],
+    ['a nested array as a comment', [[]]],
   ])('rejects %s', async (_name, comments) => {
     await expect(validate(comments)).rejects.toBeInstanceOf(
       BadRequestException,
