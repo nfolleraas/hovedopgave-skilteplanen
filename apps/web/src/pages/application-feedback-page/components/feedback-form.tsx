@@ -21,6 +21,8 @@ interface FeedbackFormProps {
   draft: FeedbackDraft;
   /** Lets the caseworker choose the category. */
   showCategory?: boolean;
+  /** The submit button's text, which is "Add" unless another is given. */
+  submitLabel?: string;
   onChange: (draft: FeedbackDraft) => void;
   onCancel: () => void;
   onPost: (category: FeedbackCategory, message: string) => void;
@@ -38,6 +40,7 @@ export function FeedbackForm({
   messageId,
   draft,
   showCategory = false,
+  submitLabel,
   onChange,
   onCancel,
   onPost,
@@ -111,6 +114,8 @@ export function FeedbackForm({
         }
         id={messageId}
         label={t('applicationFeedback.message')}
+        // The field grows to ten lines and then scrolls.
+        maxRows={10}
         minRows={3}
         multiline
         onChange={(event) =>
@@ -133,7 +138,7 @@ export function FeedbackForm({
           {t('applicationFeedback.cancel')}
         </Button>
         <Button type="submit" variant="contained">
-          {t('applicationFeedback.post')}
+          {submitLabel ?? t('applicationFeedback.post')}
         </Button>
       </Box>
     </Box>

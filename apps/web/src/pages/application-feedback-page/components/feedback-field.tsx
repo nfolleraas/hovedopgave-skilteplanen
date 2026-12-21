@@ -7,7 +7,7 @@ import { usePendingFocus } from '../../../hooks/use-pending-focus.js';
 import type { FeedbackTarget } from '../../../types/application-feedback.types.js';
 import { getFieldLabel, getStepLabels } from '../feedback-labels.js';
 import type { FeedbackEditor } from '../use-application-feedback.js';
-import { FeedbackComment } from './feedback-comment.js';
+import { EditableFeedbackComment } from './editable-feedback-comment.js';
 import { FeedbackForm } from './feedback-form.js';
 
 interface FeedbackFieldProps {
@@ -55,18 +55,8 @@ export function FeedbackField({
 
   if (!feedback.canGiveFeedback && comments.length === 0) return null;
 
-  // Without a form, nothing in the box takes focus, so the box itself does,
-  // which lets keyboard users scroll long comments.
-  const isReadOnly = !feedback.canGiveFeedback;
-
   return (
     <Box
-      aria-label={
-        isReadOnly
-          ? t('applicationFeedback.commentsOn', { subject })
-          : undefined
-      }
-      role={isReadOnly ? 'region' : undefined}
       sx={{
         bgcolor: 'background.supporting',
         border: 1,
@@ -75,14 +65,19 @@ export function FeedbackField({
         display: 'flex',
         flexDirection: 'column',
         gap: 2,
-        maxHeight: 250,
-        overflowY: 'auto',
         p: 2,
       }}
-      tabIndex={isReadOnly ? 0 : undefined}
     >
       {comments.map((comment) => (
-        <FeedbackComment comment={comment} key={comment.id} />
+        <EditableFeedbackComment
+          comment={comment}
+          feedback={feedback}
+          key={comment.id}
+          onDeleted={() => {
+            setStatus(t('applicationFeedback.deleted'));
+            requestFocus(draft ? messageId : buttonId);
+          }}
+        />
       ))}
       {feedback.canGiveFeedback && draft && (
         <FeedbackForm

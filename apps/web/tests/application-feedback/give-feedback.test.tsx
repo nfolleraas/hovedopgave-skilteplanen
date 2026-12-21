@@ -151,11 +151,12 @@ test('adds a comment on a material and sends the feedback', async () => {
   const list = screen.getByRole('list', {
     name: 'Feedback on the application',
   });
-  const thread = within(list).getByRole('button', { name: /^Materials/ });
+  // Comments are grouped under their step.
+  const group = within(list).getByRole('region', { name: 'Materials (1)' });
+  const thread = within(group).getByRole('button', { name: /^Container/ });
   expect(within(thread).getByText(/^You \(not sent yet\)/)).toBeTruthy();
-  expect(within(thread).queryByText('Container')).toBeNull();
   await user.click(thread);
-  expect(within(thread).getByText('Container')).toBeTruthy();
+  expect(within(thread).queryByText(/^You \(not sent yet\)/)).toBeNull();
 
   await user.click(screen.getByRole('button', { name: 'Send feedback' }));
   expect(screen.queryByText(/has not been added/)).toBeNull();
@@ -260,10 +261,41 @@ test('requires a category in the feedback step and has a read-only summary', asy
   await user.click(screen.getByRole('button', { name: 'Summary' }));
   expect(screen.queryByRole('button', { name: /Give feedback/ })).toBeNull();
   expect(screen.getByText('Parking bay')).toBeTruthy();
+  // The documents are only read, so none can be deleted.
   expect(
-    screen.getByRole('link', { name: 'plan.pdf (opens in a new tab)' }),
-  ).toHaveProperty('href', 'https://files.example.test/plan.pdf');
+    screen.getAllByRole('button', { name: 'Preview plan.pdf' }).length,
+  ).toBeGreaterThan(0);
+  expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
   expect(
     screen.queryByRole('button', { name: 'Submit application' }),
   ).toBeNull();
+});
+
+test('edits and deletes a comment that is not sent yet', async () => {
+  fakeApi(() => Promise.reject(new Error('Nothing is sent in this test.')));
+  const user = await openApplication();
+  await user.click(screen.getByRole('button', { name: 'Materials' }));
+  await user.click(
+    screen.getByRole('button', { name: 'Give feedback on Container' }),
+  );
+  await user.type(screen.getByRole('textbox', { name: 'Message' }), 'Typo');
+  await user.click(screen.getByRole('button', { name: 'Add' }));
+
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  const message = screen.getByRole('textbox', { name: 'Message' });
+  expect((message as HTMLTextAreaElement).value).toBe('Typo');
+  await user.clear(message);
+  await user.type(message, 'Fixed');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(screen.getByText('Fixed')).toBeTruthy();
+  expect(screen.queryByText('Typo')).toBeNull();
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: 'Edit' }),
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
+  const dialog = screen.getByRole('dialog', { name: 'Confirm deletion' });
+  await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+  expect(screen.queryByText('Fixed')).toBeNull();
+  expect(screen.getByText('The feedback has been deleted.')).toBeTruthy();
 });

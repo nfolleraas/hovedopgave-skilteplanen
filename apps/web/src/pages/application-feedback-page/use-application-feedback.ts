@@ -32,6 +32,10 @@ export interface FeedbackEditor {
   changeDraft: (key: string, draft: FeedbackDraft) => void;
   discardDraft: (key: string) => void;
   post: (key: string, target: FeedbackTarget, message: string) => void;
+  /** True for a comment that is not sent yet, and so can still be changed. */
+  isUnsent: (id: string) => boolean;
+  edit: (key: string, id: string, message: string) => void;
+  remove: (id: string) => void;
   send: () => Promise<void>;
 }
 
@@ -93,6 +97,41 @@ export function useApplicationFeedback(
   }
 
   /**
+   * Checks whether a comment is waiting to be sent.
+   * @param id - The comment's ID
+   * @returns True if the comment is not sent yet
+   */
+  function isUnsent(id: string): boolean {
+    return unsent.some((comment) => comment.id === id);
+  }
+
+  /**
+   * Replaces the message of a comment that is not sent yet and closes the
+   * form it was edited in.
+   * @param key - The form the comment was edited in
+   * @param id - The comment's ID
+   * @param message - The validated message
+   * @returns Nothing
+   */
+  function edit(key: string, id: string, message: string): void {
+    setUnsent((current) =>
+      current.map((comment) =>
+        comment.id === id ? { ...comment, message } : comment,
+      ),
+    );
+    discardDraft(key);
+  }
+
+  /**
+   * Removes a comment that is not sent yet.
+   * @param id - The comment's ID
+   * @returns Nothing
+   */
+  function remove(id: string): void {
+    setUnsent((current) => current.filter((comment) => comment.id !== id));
+  }
+
+  /**
    * Sends all waiting comments. They are kept if the request fails, so the
    * caseworker can try again.
    * @returns A promise that resolves when the feedback is saved
@@ -127,6 +166,9 @@ export function useApplicationFeedback(
     changeDraft,
     discardDraft,
     post,
+    isUnsent,
+    edit,
+    remove,
     send,
   };
 }

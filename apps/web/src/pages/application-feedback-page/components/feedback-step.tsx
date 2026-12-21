@@ -15,34 +15,41 @@ import { getApiErrorCode, getApiErrorStatus } from '../../../api/client.api.js';
 import { routes } from '../../../app/router.js';
 import { usePendingFocus } from '../../../hooks/use-pending-focus.js';
 import { reportError } from '../../../lib/report-error.js';
-import type {
-  Feedback,
-  SentFeedbackState,
+import {
+  type Feedback,
+  feedbackCategories,
+  type SentFeedbackState,
 } from '../../../types/application-feedback.types.js';
 import { formatReadableDate } from '../../../utils/format-date.js';
 import { getFieldLabel, getStepLabels } from '../feedback-labels.js';
 import type { FeedbackEditor } from '../use-application-feedback.js';
+import { EditableFeedbackComment } from './editable-feedback-comment.js';
 import { FeedbackComment } from './feedback-comment.js';
 import { FeedbackForm } from './feedback-form.js';
 import { SendFeedbackDialog } from './send-feedback-dialog.js';
 
 const draftKey = 'general';
 
+interface FeedbackThreadProps {
+  feedback: FeedbackEditor;
+  item: Feedback;
+  fieldLabel: string;
+  onDeleted: () => void;
+}
+
 /**
- * Shows one comment as a row with its step. The row expands to the commented
- * field, the full text and the replies.
- * @param props - The comment and the names of its step and field
+ * Shows one comment as a row with the commented field. The row expands to the
+ * full text and the replies, or to the actions of a comment not sent yet.
+ * @param props - The feedback state, the comment, the name of its field, and
+ * the deletion handler
  * @returns The expandable comment
  */
 function FeedbackThread({
+  feedback,
   item,
-  stepLabel,
   fieldLabel,
-}: {
-  item: Feedback;
-  stepLabel: string;
-  fieldLabel: string;
-}): ReactElement {
+  onDeleted,
+}: FeedbackThreadProps): ReactElement {
   const { t, i18n } = useTranslation();
   const id = useId();
   const [expanded, setExpanded] = useState(false);
@@ -75,16 +82,17 @@ function FeedbackThread({
           }}
         >
           <Typography component="span" sx={{ fontWeight: 600 }}>
-            {stepLabel}
+            {fieldLabel}
           </Typography>
           <Typography color="text.secondary" component="span" variant="body2">
             {formatReadableDate(item.createdAt, i18n.resolvedLanguage)}
           </Typography>
-          <Typography component="span" noWrap={!expanded} variant="body2">
-            {expanded
-              ? fieldLabel
-              : `${item.authorName ?? t('applicationFeedback.unknownAuthor')}: ${item.message}`}
-          </Typography>
+          {/* The full comment is shown below the row once it is expanded. */}
+          {!expanded && (
+            <Typography component="span" noWrap variant="body2">
+              {`${item.authorName ?? t('applicationFeedback.unknownAuthor')}: ${item.message}`}
+            </Typography>
+          )}
           {item.replies.length > 0 && (
             <Typography color="text.secondary" component="span" variant="body2">
               {t('applicationFeedback.replies')}: {item.replies.length}
@@ -95,7 +103,11 @@ function FeedbackThread({
       <AccordionDetails
         sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
       >
-        <FeedbackComment comment={item} />
+        <EditableFeedbackComment
+          comment={item}
+          feedback={feedback}
+          onDeleted={onDeleted}
+        />
         {item.replies.length > 0 && (
           <Box
             aria-label={t('applicationFeedback.replies')}
@@ -122,6 +134,67 @@ function FeedbackThread({
         )}
       </AccordionDetails>
     </Accordion>
+  );
+}
+
+interface FeedbackGroupProps {
+  feedback: FeedbackEditor;
+  stepLabel: string;
+  items: Feedback[];
+  onDeleted: () => void;
+}
+
+/**
+ * Shows the comments on one step together.
+ * @param props - The feedback state, the step's name, its comments, and the
+ * deletion handler
+ * @returns The step's heading and its comments
+ */
+function FeedbackGroup({
+  feedback,
+  stepLabel,
+  items,
+  onDeleted,
+}: FeedbackGroupProps): ReactElement {
+  const { t } = useTranslation();
+  const headingId = useId();
+
+  return (
+    <Box
+      aria-labelledby={headingId}
+      component="section"
+      sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
+    >
+      <Typography component="h3" id={headingId} variant="h6">
+        {stepLabel} ({items.length})
+      </Typography>
+      <Box
+        aria-labelledby={headingId}
+        component="ul"
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 1,
+          listStyle: 'none',
+          m: 0,
+          p: 0,
+        }}
+      >
+        {items.map((item) => (
+          <li key={item.id}>
+            <FeedbackThread
+              feedback={feedback}
+              fieldLabel={
+                getFieldLabel(t, feedback.application, item) ??
+                t('applicationFeedback.wholeStep')
+              }
+              item={item}
+              onDeleted={onDeleted}
+            />
+          </li>
+        ))}
+      </Box>
+    </Box>
   );
 }
 
@@ -196,24 +269,31 @@ export function FeedbackStep({
           sx={{
             display: 'flex',
             flexDirection: 'column',
-            gap: 1,
+            gap: 3,
             listStyle: 'none',
             m: 0,
             p: 0,
           }}
         >
-          {items.map((item) => (
-            <li key={item.id}>
-              <FeedbackThread
-                fieldLabel={
-                  getFieldLabel(t, application, item) ??
-                  t('applicationFeedback.wholeStep')
-                }
-                item={item}
-                stepLabel={stepLabels[item.category]}
-              />
-            </li>
-          ))}
+          {feedbackCategories.map((category) => {
+            const categoryItems = items.filter(
+              (item) => item.category === category,
+            );
+            if (categoryItems.length === 0) return null;
+            return (
+              <li key={category}>
+                <FeedbackGroup
+                  feedback={feedback}
+                  items={categoryItems}
+                  onDeleted={() => {
+                    setStatus(t('applicationFeedback.deleted'));
+                    requestFocus(draft ? categoryId : buttonId);
+                  }}
+                  stepLabel={stepLabels[category]}
+                />
+              </li>
+            );
+          })}
         </Box>
       ) : (
         <Typography>{t('applicationFeedback.empty')}</Typography>

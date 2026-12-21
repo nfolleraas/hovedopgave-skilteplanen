@@ -1,4 +1,4 @@
-import { Box, Link, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AreaMapExcerpt } from '../../../components/ui/map/AreaMapExcerpt.js';
@@ -21,6 +21,7 @@ import {
   roadSectionLabelKeys,
   roadSideLabelKeys,
 } from '../../areas-page/area-labels.js';
+import DocumentsTable from '../../documents-page/components/documents-table.js';
 import { getUsageLabel } from '../feedback-labels.js';
 import type { FeedbackEditor } from '../use-application-feedback.js';
 import { ReviewItem } from './review-item.js';
@@ -376,50 +377,25 @@ export function DocumentsSection({
   feedback,
   headingLevel = 'h3',
 }: SectionProps): ReactElement {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
   return (
     <ReviewItem
       feedback={feedback}
-      heading={t('documents.listTitle')}
+      heading={t('documents.title')}
       headingLevel={headingLevel}
       target={{ category: 'documents', itemId: null }}
     >
-      {application.documents.length > 0 ? (
-        <PermitTable
-          columns={[
-            { label: t('documents.table.name') },
-            { label: t('documents.table.documentType') },
-            { label: t('documents.table.createdAt') },
-          ]}
-          label={t('documents.listTitle')}
-          rows={application.documents.map((document) => ({
-            id: document.uuid,
-            cells: [
-              // A new tab keeps the comments that are not sent yet.
-              <Link
-                href={document.url}
-                key="name"
-                rel="noopener noreferrer"
-                sx={{
-                  alignItems: 'center',
-                  display: 'inline-flex',
-                  minHeight: 44,
-                }}
-                target="_blank"
-              >
-                {t('applicationFeedback.openDocument', { name: document.name })}
-              </Link>,
-              document.documentType === 'SignPlan'
-                ? t('documents.documentTypes.signPlan')
-                : t('documents.documentTypes.other'),
-              formatReadableDate(document.date, i18n.resolvedLanguage),
-            ],
-          }))}
-        />
-      ) : (
-        <Typography>{t('documents.empty')}</Typography>
-      )}
+      {/* Caseworkers only read the documents, so none can be deleted. */}
+      <DocumentsTable
+        documentsState={{
+          documents: application.documents,
+          error: null,
+          isLoading: false,
+          loadStatusMessage: '',
+        }}
+        headingLevel={headingLevel === 'h3' ? 'h4' : 'h5'}
+      />
     </ReviewItem>
   );
 }
