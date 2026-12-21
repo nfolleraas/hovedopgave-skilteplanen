@@ -198,6 +198,9 @@ function RoadPermitForm({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [applicantReference, setApplicantReference] = useState(
+    draft.applicantReference ?? '',
+  );
   const [title, setTitle] = useState(draft.title ?? '');
   const [municipalityName, setMunicipalityName] = useState<string | null>(
     draft.municipalityName ?? null,
@@ -308,6 +311,7 @@ function RoadPermitForm({
     applicantId: draft.applicantId,
     caseWorkerId: draft.caseWorkerId,
     confirmed,
+    applicantReference,
     title,
     municipalityName,
     materials,
@@ -434,11 +438,13 @@ function RoadPermitForm({
       validationErrors: getValidationErrors(municipalityErrors),
       content: (showErrors) => (
         <ChooseMunicipalityAndTitlePage
+          applicantReference={applicantReference}
           errors={
             showErrors || municipalityRejected ? municipalityErrors : undefined
           }
           municipalities={municipalities}
           municipalityName={municipalityName}
+          onApplicantReferenceChange={setApplicantReference}
           onMunicipalityChange={setMunicipalityName}
           onRetryMunicipalities={retryMunicipalities}
           onTitleChange={setTitle}
@@ -538,6 +544,7 @@ function RoadPermitForm({
               draft.applicant?.department ??
               t('permit.summary.exampleDepartment'),
           }}
+          applicantReference={applicantReference}
           confirmationError={showErrors ? confirmationError : undefined}
           confirmed={confirmed}
           contactPersons={contacts.rows}

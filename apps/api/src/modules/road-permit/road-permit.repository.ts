@@ -211,6 +211,7 @@ export class RoadPermitRepository {
           ? { status: Status.Draft }
           : {
               title: dto.title?.trim(),
+              applicantReference: dto.applicantReference,
               roadPermitDraft: JSON.parse(
                 JSON.stringify(dto),
               ) as Prisma.InputJsonObject,
@@ -226,6 +227,7 @@ export class RoadPermitRepository {
           where: { caseNumber: id },
           data: {
             title: dto.title?.trim(),
+            applicantReference: dto.applicantReference,
             roadPermitDraft: JSON.parse(
               JSON.stringify(dto),
             ) as Prisma.InputJsonObject,

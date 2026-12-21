@@ -119,11 +119,17 @@ describe('RoadPermitService', /**
     const result = { caseNumber: 'permit-1' };
     repository.submit.mockResolvedValue(result);
 
-    await expect(service.submit('permit-1', application)).resolves.toBe(result);
+    await expect(
+      service.submit('permit-1', {
+        ...application,
+        applicantReference: 'Project 007',
+      }),
+    ).resolves.toBe(result);
     expect(repository.submit).toHaveBeenCalledExactlyOnceWith(
       'permit-1',
       expect.objectContaining({
         title: 'Road work',
+        applicantReference: 'Project 007',
         type: ApplicationType.RoadUsePermit,
         trafficChanges: [],
         accessWays: null,

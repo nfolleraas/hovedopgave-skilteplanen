@@ -46,7 +46,7 @@ export function mapCreateRoadPermit(
       ? { caseWorker: { connect: { employeeNumber: dto.caseWorkerId } } }
       : {}),
     title: dto.title,
-    applicantReference: '', // TODO: Supply the applicant reference.
+    applicantReference: dto.applicantReference ?? '',
     type: isEvent
       ? ApplicationType.RoadUsePermitEvent
       : ApplicationType.RoadUsePermit,

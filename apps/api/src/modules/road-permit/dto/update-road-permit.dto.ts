@@ -8,6 +8,7 @@ export class UpdateRoadPermitDto {
   documents?: CreateRoadPermitDto['documents'];
   applicant?: Partial<CreateRoadPermitDto['applicant']>;
   applicantId?: string;
+  applicantReference?: string;
   caseWorkerId?: string;
   confirmed?: boolean;
   contactInformation?: Partial<CreateRoadPermitDto['contactInformation']>;

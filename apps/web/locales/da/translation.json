@@ -680,6 +680,8 @@
       "retry": "Prøv at indlæse kommuner igen",
       "search": "Søg efter kommune",
       "searchPlaceholder": "Søg efter kommune*",
+      "applicantReference": "Ansøgers reference (valgfri)",
+      "applicantReferenceHelp": "Angiv dit eget projektnavn eller projektnummer for ansøgningen.",
       "title": "Titel",
       "titlePlaceholder": "Indtast en titel på ansøgningen"
     },

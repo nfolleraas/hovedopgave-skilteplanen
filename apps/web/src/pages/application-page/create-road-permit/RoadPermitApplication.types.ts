@@ -20,6 +20,7 @@ export type RoadPermitApplication = {
   documents?: Document[];
   applicantId?: string;
   caseWorkerId?: string;
+  applicantReference?: string;
   title: string;
   municipalityName: string | null;
   materials: MaterialEntry[];
@@ -32,7 +33,12 @@ export type RoadPermitApplication = {
 
 export type RoadPermitDraft = Pick<
   RoadPermitApplication,
-  'title' | 'municipalityName' | 'materials' | 'usageDetails' | 'roadMarking'
+  | 'applicantReference'
+  | 'title'
+  | 'municipalityName'
+  | 'materials'
+  | 'usageDetails'
+  | 'roadMarking'
 > & {
   materialDraft: MaterialDraft;
   areas?: Area[];
@@ -54,6 +60,7 @@ export type RoadPermitDraftSnapshot = Partial<{
   applicantId: string;
   caseWorkerId: string;
   confirmed: boolean;
+  applicantReference: string;
   title: string;
   municipalityName: string | null;
   materials: MaterialEntry[];

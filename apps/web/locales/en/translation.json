@@ -680,6 +680,8 @@
       "retry": "Retry loading municipalities",
       "search": "Search for a municipality",
       "searchPlaceholder": "Search for a municipality*",
+      "applicantReference": "Applicant reference (optional)",
+      "applicantReferenceHelp": "Enter your project name or project number for this application.",
       "title": "Title",
       "titlePlaceholder": "Enter a title for the application"
     },

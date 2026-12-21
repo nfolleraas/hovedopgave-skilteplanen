@@ -17,6 +17,8 @@ import type { validateMunicipalityAndTitle } from '../validation';
 type ChooseMunicipalityAndTitlePageProps = {
   errors?: ReturnType<typeof validateMunicipalityAndTitle>;
   title: string;
+  applicantReference: string;
+  onApplicantReferenceChange: (reference: string) => void;
   municipalities: Municipality[] | null | undefined;
   municipalityName: string | null;
   onTitleChange: (title: string) => void;
@@ -24,8 +26,14 @@ type ChooseMunicipalityAndTitlePageProps = {
   onRetryMunicipalities: () => void;
 };
 
-/** Collects the title and lets the user filter and select a municipality. */
+/**
+ * Collects the application title, optional project reference and municipality.
+ * @param props - Form values, municipality choices and change handlers
+ * @returns The first permit form step
+ */
 export function ChooseMunicipalityAndTitlePage({
+  applicantReference,
+  onApplicantReferenceChange,
   errors,
   title,
   municipalities,
@@ -68,6 +76,16 @@ export function ChooseMunicipalityAndTitlePage({
         placeholder={t('permit.municipality.titlePlaceholder')}
         required
         value={title}
+      />
+
+      <TextField
+        fullWidth
+        helperText={t('permit.municipality.applicantReferenceHelp')}
+        id="applicant-reference"
+        label={t('permit.municipality.applicantReference')}
+        name="applicantReference"
+        onChange={(event) => onApplicantReferenceChange(event.target.value)}
+        value={applicantReference}
       />
       <Box>
         <Box

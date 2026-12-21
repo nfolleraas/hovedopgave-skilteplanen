@@ -176,6 +176,7 @@ const draftShape = object(
       },
       true,
     ),
+    applicantReference: string,
     applicantId: string,
     caseWorkerId: string,
     confirmed: boolean,
@@ -346,6 +347,8 @@ export function parseRoadPermitSubmission(
 ): CreateRoadPermitDto & { municipalityName: string } {
   submissionShape(value, '');
   const extra = value as CreateRoadPermitDto;
+  if (extra.applicantReference !== undefined)
+    string(extra.applicantReference, 'applicantReference');
   validateAreaDrafts(extra.areas ?? []);
   validateActorDrafts(extra.actors ?? [], true);
   validateDraftDocuments(extra.documents ?? []);

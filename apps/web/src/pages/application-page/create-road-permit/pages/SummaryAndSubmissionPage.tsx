@@ -41,6 +41,7 @@ import type {
 } from '../validation';
 
 type SummaryAndSubmissionPageProps = {
+  applicantReference?: string;
   title: string;
   municipalityName: string | null;
   materials: MaterialEntry[];
@@ -211,8 +212,13 @@ function SummarySection({
   );
 }
 
-/** Displays the permit details for review and reports the submission result. */
+/**
+ * Displays the permit details for review and reports the submission result.
+ * @param props - Application details, validation errors and submission handlers
+ * @returns The permit review and confirmation step
+ */
 export function SummaryAndSubmissionPage({
+  applicantReference,
   title,
   municipalityName,
   materials,
@@ -302,6 +308,14 @@ export function SummaryAndSubmissionPage({
               municipalityName,
               validationErrors?.municipality.municipality,
             ],
+            ...(applicantReference
+              ? [
+                  [
+                    t('permit.municipality.applicantReference'),
+                    applicantReference,
+                  ] as [string, string],
+                ]
+              : []),
             [
               t('permit.usage.startDate'),
               formatDate(usageDetails.startDate),

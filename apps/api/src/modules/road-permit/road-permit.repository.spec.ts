@@ -34,6 +34,7 @@ const data: CreateRoadPermitData = {
 };
 
 const savedDraft = {
+  applicantReference: 'Project 007',
   title: 'Road work',
   municipalityName: null,
   materials: [],
@@ -165,7 +166,11 @@ describe('RoadPermitRepository', () => {
         status: Status.Draft,
         roadUsePermit: null,
       },
-      data: { title: 'Road work', roadPermitDraft: savedDraft },
+      data: {
+        title: 'Road work',
+        applicantReference: 'Project 007',
+        roadPermitDraft: savedDraft,
+      },
     });
     expect(prisma.application.create).not.toHaveBeenCalled();
   });

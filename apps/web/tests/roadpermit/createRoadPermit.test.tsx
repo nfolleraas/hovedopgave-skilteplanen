@@ -628,6 +628,7 @@ describe('Road permit application', () => {
       applicationType: 'RoadUsePermit',
       draft: {
         title: 'Saved title',
+        applicantReference: 'Project 007',
         municipalityName: 'Odense',
         usageDetails: { road: 'Adamsgade' },
       },
@@ -637,6 +638,11 @@ describe('Road permit application', () => {
       name: /title/i,
     });
     expect(title.value).toBe('Saved title');
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', {
+        name: /applicant reference/i,
+      }).value,
+    ).toBe('Project 007');
     expect(
       (await screen.findByRole<HTMLInputElement>('radio', { name: 'Odense' }))
         .checked,
@@ -771,6 +777,10 @@ describe('Road permit application', () => {
     saveDraft.mockRejectedValueOnce(new Error('Save failed'));
     await renderPermitFlow();
     await user.type(
+      screen.getByRole('textbox', { name: /applicant reference/i }),
+      '007',
+    );
+    await user.type(
       screen.getByRole('textbox', { name: /title/i }),
       'Road work',
     );
@@ -785,7 +795,10 @@ describe('Road permit application', () => {
     );
     expect(saveDraft).toHaveBeenCalledExactlyOnceWith(
       draftId,
-      expect.objectContaining({ title: 'Road work' }),
+      expect.objectContaining({
+        title: 'Road work',
+        applicantReference: '007',
+      }),
     );
 
     await user.click(button('Save and leave'));
