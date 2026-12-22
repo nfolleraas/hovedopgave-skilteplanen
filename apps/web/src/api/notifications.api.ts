@@ -25,7 +25,6 @@ export interface CaseNotification {
   application: {
     caseNumber: string;
     title: string;
-    applicantReference: string;
     status: (typeof statuses)[number];
   };
   message?: (typeof events)[number];
@@ -61,8 +60,6 @@ function valid(value: unknown): value is CaseNotification {
     typeof application.caseNumber === 'string' &&
     'title' in application &&
     typeof application.title === 'string' &&
-    'applicantReference' in application &&
-    typeof application.applicantReference === 'string' &&
     'status' in application &&
     typeof application.status === 'string' &&
     (statuses as readonly string[]).includes(application.status) &&

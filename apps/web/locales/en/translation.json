@@ -258,7 +258,6 @@
       "error": "Could not load notifications. Try again later.",
       "saveError": "Could not mark as read. Reopen the notification.",
       "close": "Close",
-      "reference": "Applicant reference",
       "status": "Status",
       "Draft": "Draft",
       "InProgress": "In progress",

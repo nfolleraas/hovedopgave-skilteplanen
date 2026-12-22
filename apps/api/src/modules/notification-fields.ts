@@ -45,7 +45,6 @@ export const notificationFields = {
     select: {
       caseNumber: true,
       title: true,
-      applicantReference: true,
       status: true,
     },
   },

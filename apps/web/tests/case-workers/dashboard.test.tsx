@@ -17,7 +17,6 @@ async function openMessage(): Promise<void> {
       caseNumber: '2026-0012',
       title: 'Vej',
       status: 'InProgress',
-      applicantReference: 'Ref',
     },
     feedback: { message: 'Se den nye tegning' },
   };
@@ -67,7 +66,7 @@ async function openMessage(): Promise<void> {
       '/api/case-workers/notifications/7/abc/application',
       expect.objectContaining({ cache: 'no-store' }),
     );
-    expect(screen.getByText(/Ansøgers reference: Ref/)).toBeTruthy();
+    expect(screen.queryByText(/Ansøgers reference/)).toBeNull();
     fireEvent.click(
       screen.getByRole('link', { name: 'Tilbage til dashboard' }),
     );
@@ -93,7 +92,6 @@ async function switchMessages(): Promise<void> {
       caseNumber: '2026-0012',
       title: 'Vej',
       status: 'InProgress',
-      applicantReference: 'Ref',
     },
     feedback: { message: 'Første besked' },
   };

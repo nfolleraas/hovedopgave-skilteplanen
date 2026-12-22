@@ -77,6 +77,7 @@ async function openDecision(): Promise<void> {
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Stillads' }),
     );
+    expect(dialog.queryByText(/Ansøgers reference/)).toBeNull();
     expect(dialog.getByText('Din ansøgning er afvist')).toBeTruthy();
     expect(dialog.getByText(/Stilladset er for bredt/)).toBeTruthy();
     expect(dialog.getByRole('link').getAttribute('href')).toBe(
