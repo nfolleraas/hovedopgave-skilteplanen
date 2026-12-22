@@ -1,10 +1,12 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AxiosError, AxiosHeaders, type AxiosRequestConfig } from 'axios';
+import { AxiosError, type AxiosRequestConfig } from 'axios';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import { axiosClient } from '../../src/api/client.api';
-import { pages, routes } from '../../src/app/router';
+import { routePaths } from '../../src/app/route-paths';
+import ApplicationFeedbackPage from '../../src/pages/application-feedback-page';
+import ReviewApplicationsPage from '../../src/pages/review-applications-page';
 import type { ApplicationFeedback } from '../../src/types/application-feedback.types';
 import { renderWithTranslations } from '../renderWithTranslations';
 
@@ -70,35 +72,36 @@ afterEach(() => {
  * @returns The spy on the API client
  */
 function fakeApi(send: () => Promise<ApplicationFeedback>) {
-  const { caseNumber, title, type, status } = loaded.application;
   return vi
     .spyOn(axiosClient, 'request')
     .mockImplementation(async ({ url, method }: AxiosRequestConfig) => {
       if (method === 'POST') return { data: await send() };
-      if (url === '/feedback/applications') {
-        return { data: [{ caseNumber, title, type, status, startDate: null }] };
-      }
+      // The application list shown after a send.
+      if (url === '/applications') return { data: [] };
       return { data: loaded };
     });
 }
 
 /**
- * Opens the application from the overview.
+ * Opens the feedback page of the application.
  * @returns The simulated user
  */
 async function openApplication() {
   const user = userEvent.setup();
   const router = createMemoryRouter(
-    [routes.applicationOverview, routes.applicationFeedback].map((path) => ({
-      path,
-      Component: pages[path],
-    })),
-    { initialEntries: [routes.applicationOverview] },
+    [
+      {
+        path: routePaths.reviewApplications,
+        Component: ReviewApplicationsPage,
+      },
+      {
+        path: routePaths.reviewApplicationFeedback,
+        Component: ApplicationFeedbackPage,
+      },
+    ],
+    { initialEntries: ['/sagsbehandler/ansoegninger/APP-1/feedback'] },
   );
   await renderWithTranslations(<RouterProvider router={router} />);
-  await user.click(
-    await screen.findByRole('link', { name: 'Facade on Vestergade' }),
-  );
   await screen.findByRole('heading', {
     level: 1,
     name: 'Facade on Vestergade',
@@ -167,7 +170,7 @@ test('adds a comment on a material and sends the feedback', async () => {
       'The feedback on "Facade on Vestergade" has been sent, and the status has been changed to Changes required.',
     ),
   ).toBeTruthy();
-  screen.getByRole('heading', { level: 1, name: 'Applications' });
+  screen.getByRole('heading', { level: 1, name: 'Submitted applications' });
   expect(api).toHaveBeenCalledWith({
     url: '/feedback',
     method: 'POST',
@@ -182,38 +185,6 @@ test('adds a comment on a material and sends the feedback', async () => {
       ],
     },
   });
-});
-
-test('says when no caseworker is set up to send the feedback', async () => {
-  vi.spyOn(console, 'error').mockReturnValue(undefined);
-  fakeApi(() =>
-    Promise.reject(
-      new AxiosError(
-        'Service Unavailable',
-        'ERR_BAD_RESPONSE',
-        undefined,
-        {},
-        {
-          status: 503,
-          statusText: 'Service Unavailable',
-          data: {},
-          headers: {},
-          config: { headers: new AxiosHeaders() },
-        },
-      ),
-    ),
-  );
-  const user = await openApplication();
-  await commentOnContainer(user);
-  await user.click(screen.getByRole('button', { name: 'Send feedback' }));
-  await user.click(screen.getByRole('button', { name: 'Yes' }));
-
-  expect(
-    await screen.findByText(
-      'The feedback was not sent because no caseworker is set up in the system.',
-    ),
-  ).toBeTruthy();
-  expect(screen.getByText('Status: In progress')).toBeTruthy();
 });
 
 test('keeps the comments when sending fails and warns about unfinished ones', async () => {

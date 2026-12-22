@@ -2,6 +2,7 @@ import { Box, Typography } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AreaMapExcerpt } from '../../../components/ui/map/AreaMapExcerpt.js';
+import { SummaryFacts } from '../../../components/ui/summary/summary-parts.js';
 import {
   availabilityLabelKeys,
   formatPhoneNumber,
@@ -9,7 +10,6 @@ import {
 import type { ReviewApplication } from '../../../types/application-feedback.types.js';
 import { formatReadableDate } from '../../../utils/format-date.js';
 import { PermitTable } from '../../application-page/create-road-permit/PermitTable.js';
-import { SummaryFacts } from '../../application-page/create-road-permit/pages/SummaryAndSubmissionPage.js';
 import {
   getMaterialTypes,
   getTrafficChangeLabels,

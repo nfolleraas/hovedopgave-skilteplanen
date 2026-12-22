@@ -1,4 +1,20 @@
-import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { expect, type Page, test } from '@playwright/test';
+
+/**
+ * Opens registration with a matching pending MitID session.
+ * @param page - The isolated browser page.
+ * @param route - The registration form path.
+ * @returns A promise that resolves after navigation.
+ */
+async function openRegistration(page: Page, route: string): Promise<void> {
+  const type = route === '/opret-privat' ? 'Private' : 'Business';
+  const state = JSON.parse(
+    await readFile(`${process.env.PLAYWRIGHT_SESSION_DIR}/${type}`, 'utf8'),
+  );
+  await page.context().addCookies(state.cookies);
+  await page.goto(route);
+}
 
 const address = 'Vestergade 1, 8000 Aarhus C';
 
@@ -60,12 +76,24 @@ for (const { route, applicantType, heading } of [
   test(`creates a ${applicantType} applicant from the browser`, async ({
     page,
   }) => {
-    await page.goto(route);
+    await openRegistration(page, route);
     await expect(
       page.getByRole('heading', { level: 1, name: heading }),
     ).toBeVisible();
     const name = page.getByRole('textbox', { name: 'Navn', exact: true });
     const email = page.getByRole('textbox', { name: 'E-mail' });
+    const cvr = page.getByRole('textbox', { name: 'CVR-nummer' });
+    if (applicantType === 'Business') {
+      await expect(cvr).toHaveValue('12345678');
+      await expect(cvr).not.toBeEditable();
+      await expect(name).toHaveValue('Eksempel A/S');
+      await expect(email).toHaveValue('business+test@example.com');
+      await expect(page.getByRole('combobox', { name: 'Adresse' })).toHaveValue(
+        address,
+      );
+    } else {
+      await expect(cvr).toHaveCount(0);
+    }
     await name.fill('Søren 😊');
     expect(
       await name.evaluate((input: HTMLInputElement) => input.validity.valid),
@@ -87,16 +115,6 @@ for (const { route, applicantType, heading } of [
       page.waitForResponse('https://adressevaelger.dk/husnumre/test-house?*'),
       page.getByRole('option', { name: address, exact: true }).click(),
     ]);
-
-    const cvr = page.getByRole('textbox', { name: 'CVR-nummer' });
-    if (applicantType === 'Business') {
-      await cvr.fill('12345678');
-      await expect(name).toHaveValue('Eksempel A/S');
-      await expect(email).toHaveValue(emailAddress);
-      await expect(addressField).toHaveValue(address);
-    } else {
-      await expect(cvr).toHaveCount(0);
-    }
 
     const saved = page.waitForResponse(
       (response) =>
@@ -125,7 +143,7 @@ test('shows specific messages when no address matches or saving fails', async ({
     }),
   );
 
-  await page.goto('/opret-privat');
+  await openRegistration(page, '/opret-privat');
   const addressField = page.getByRole('combobox', { name: 'Adresse' });
   await addressField.fill('Xyzqvej');
   await expect(addressField).toHaveAccessibleDescription(
@@ -151,17 +169,40 @@ test('shows specific messages when no address matches or saving fails', async ({
   await expect(email).toHaveValue('test@example.dk');
 });
 
+/**
+ * Provides an independent session for business cases that never submit.
+ * @param page - The isolated browser page.
+ * @returns A promise resolving when the session route is ready.
+ */
+async function mockBusinessSession(page: Page): Promise<void> {
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({
+      json: {
+        subject: 'pending',
+        actor: 'APPLICANT',
+        tokenUse: 'ONBOARDING',
+        applicantType: 'Business',
+        cvrNumber: '12345678',
+      },
+    }),
+  );
+}
+
 test('shows validation errors beside the applicant fields', async ({
   page,
 }) => {
+  await mockBusinessSession(page);
+  await page.route('https://apicvr.dk/api/v1/12345678', (route) =>
+    route.fulfill({ json: { vat: 12345678, name: 'Eksempel A/S' } }),
+  );
   await page.goto('/opret-erhverv');
+  await page.getByRole('textbox', { name: 'Navn', exact: true }).clear();
   await page.getByRole('button', { name: 'Gem ansøger' }).click();
 
   for (const [label, message] of [
     ['Navn', 'Indtast virksomhedens navn.'],
     ['Telefonnummer', 'Indtast et telefonnummer med præcis 8 cifre.'],
     ['E-mail', 'Indtast en gyldig e-mailadresse, fx navn@eksempel.dk.'],
-    ['CVR-nummer', 'Indtast et CVR-nummer med præcis 8 cifre.'],
   ]) {
     const field = page.getByRole('textbox', { name: label, exact: true });
     await expect(field).toHaveAccessibleDescription(message);
@@ -176,7 +217,7 @@ test('shows validation errors beside the applicant fields', async ({
 test('shows a focus ring when entering applicant details by keyboard', async ({
   page,
 }) => {
-  await page.goto('/opret-privat');
+  await openRegistration(page, '/opret-privat');
   await page.getByRole('textbox', { name: 'Navn', exact: true }).focus();
   await page.keyboard.press('Tab');
 
@@ -190,18 +231,27 @@ test('shows a focus ring when entering applicant details by keyboard', async ({
   );
 });
 
-test('shows English registration fields and validation messages', async ({
+test('retries a failed company lookup and shows English registration fields', async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'));
+  await mockBusinessSession(page);
+  let unavailable = true;
+  await page.route('https://apicvr.dk/api/v1/12345678', (route) =>
+    unavailable ? route.fulfill({ status: 503 }) : route.fallback(),
+  );
   await page.goto('/opret-erhverv');
+  await expect(page.getByRole('alert')).toContainText(
+    'The CVR number could not be verified.',
+  );
+  unavailable = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
 
   await expect(
     page.getByRole('heading', { name: 'Register as a business applicant' }),
   ).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Address' })).toBeVisible();
-  await page.getByRole('button', { name: 'Save applicant' }).click();
-  await expect(
-    page.getByRole('textbox', { name: 'CVR number' }),
-  ).toHaveAccessibleDescription('Enter a CVR number with exactly 8 digits.');
+  await expect(page.getByRole('textbox', { name: 'CVR number' })).toHaveValue(
+    '12345678',
+  );
 });

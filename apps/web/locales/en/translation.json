@@ -48,6 +48,7 @@
     "label": "Address"
   },
   "applicantRegistration": {
+    "retry": "Try again",
     "businessTitle": "Register as a business applicant",
     "privateTitle": "Register as a private applicant",
     "type": "Applicant type",
@@ -89,6 +90,14 @@
     }
   },
   "application": {
+    "picker": {
+      "title": "Select an applicant",
+      "loading": "Loading applicants…",
+      "empty": "There are no active applicants.",
+      "loadError": "Could not load applicants. Close the dialog and try again.",
+      "cancel": "Cancel",
+      "confirm": "Create draft"
+    },
     "createDraftError": "The application draft could not be created. Try again.",
     "creatingDraft": "Creating draft…",
     "drafts": {
@@ -103,9 +112,8 @@
     "unavailable": "Coming later"
   },
   "applicationFeedback": {
-    "backToApplications": "Back to applications",
+    "backToApplication": "Back to the application",
     "cancel": "Cancel",
-    "caseWorkerNotConfigured": "The feedback was not sent because no caseworker is set up in the system.",
     "category": "Category",
     "categoryRequired": "Select a category.",
     "characterCount": "{{length}} of {{max}} characters",
@@ -141,6 +149,7 @@
       "yes": "Yes"
     },
     "sendFailed": "Could not save the feedback. Try again later or contact support.",
+    "sent": "The feedback on \"{{title}}\" has been sent, and the status has been changed to Changes required.",
     "step": "Feedback",
     "summary": "Summary",
     "title": "Feedback on application",
@@ -148,15 +157,96 @@
     "updated": "The feedback has been updated.",
     "wholeStep": "The whole step"
   },
+  "applicationReview": {
+    "retry": "Try again",
+    "statuses": {
+      "Approved": "Approved",
+      "ChangeRequired": "Changes required",
+      "Draft": "Draft",
+      "InProgress": "Awaiting review",
+      "Rejected": "Rejected"
+    },
+    "types": {
+      "ExcavationPermit": "Excavation permit",
+      "RoadUsePermit": "Road use permit",
+      "RoadUsePermitEvent": "Road use permit (event)"
+    },
+    "list": {
+      "title": "Submitted applications",
+      "description": "Choose an application to view it. Applications with the status “Awaiting review” can be approved or rejected.",
+      "loading": "Loading applications…",
+      "empty": "There are no submitted applications yet.",
+      "loadError": "The applications could not be loaded.",
+      "untitled": "Untitled application",
+      "columns": {
+        "title": "Title",
+        "startDate": "Start date",
+        "status": "Status",
+        "type": "Type"
+      }
+    },
+    "details": {
+      "title": "Application",
+      "back": "Back to applications",
+      "loading": "Loading the application…",
+      "notFound": "The application is not available. It does not exist or has not been submitted yet.",
+      "loadError": "The application could not be loaded.",
+      "heading": "Application details",
+      "caseNumber": "Case number",
+      "status": "Status",
+      "type": "Application type",
+      "usageDescription": "Usage description",
+      "notes": "Notes",
+      "noMaterials": "The application has no materials.",
+      "noActors": "The application has no actors.",
+      "contactsFor": "Contact persons for {{name}}",
+      "noAreas": "The application has no location details.",
+      "opensInNewTab": " (opens in a new tab)",
+      "applicant": "Applicant",
+      "noApplicant": "The application is not linked to an applicant.",
+      "giveFeedback": "Give feedback",
+      "viewFeedback": "View feedback"
+    },
+    "filters": {
+      "heading": "Filter",
+      "type": "Application type",
+      "allTypes": "All types",
+      "status": "Application status",
+      "allStatuses": "All statuses",
+      "dateOrder": "Date",
+      "newestFirst": "Newest first",
+      "oldestFirst": "Oldest first",
+      "reset": "Reset filters",
+      "showing": "Showing {{shown}} of {{total}} applications.",
+      "noMatches": "No applications match the filters. Choose other filters or reset them."
+    },
+    "decision": {
+      "heading": "Decision",
+      "approve": "Approve application",
+      "reject": "Reject application",
+      "approving": "Approving…",
+      "rejecting": "Rejecting…",
+      "cancel": "Cancel",
+      "confirmApproveTitle": "Approve the application?",
+      "confirmRejectTitle": "Reject the application?",
+      "confirmApprove": "“{{title}}” will be registered as approved, and the applicant will be notified by email. The decision cannot be undone.",
+      "confirmReject": "“{{title}}” will be registered as rejected, and the applicant will be notified by email. The decision cannot be undone.",
+      "approved": "The application is approved. The applicant will be notified by email.",
+      "rejected": "The application is rejected. The applicant will be notified by email.",
+      "notDecidable": "The application has the status “{{status}}” and cannot be approved or rejected.",
+      "errors": {
+        "approveFailed": "The approval could not be registered. The application has not changed. Try again.",
+        "rejectFailed": "The rejection could not be registered. The application has not changed. Try again.",
+        "alreadyDecided": "The application has already been decided. Go back to the overview to see its status.",
+        "notFound": "The application is no longer available.",
+        "outcomeUnknown": "We could not confirm whether the decision was registered. The application may already have been decided. Reload the page to see its current status."
+      }
+    }
+  },
   "applicationWizard": {
     "caseNotFound": "The application was not found."
   },
   "applications": {
-    "caseNumber": "Case number",
-    "description": "Select an application to read it and give feedback.",
-    "empty": "There are no applications yet.",
-    "feedbackSent": "The feedback on \"{{title}}\" has been sent, and the status has been changed to Changes required.",
-    "loadFailed": "Could not load the applications. Try again.",
     "loading": "Loading…",
     "retry": "Try again",
     "status": {
@@ -166,9 +256,7 @@
       "InProgress": "In progress",
       "Rejected": "Rejected"
     },
-    "statusLabel": "Status",
-    "title": "Applications",
-    "type": "Application type"
+    "statusLabel": "Status"
   },
   "areas": {
     "addManually": "+ Add road manually",
@@ -470,12 +558,44 @@
     "createDiggingPermit": "Apply for a digging permit",
     "createRoadPermit": "Apply for a road occupancy permit",
     "createRoadPermitEvent": "Apply for a road occupancy permit for event",
+    "welcome": "Welcome, {{name}}!",
     "intro": "Welcome to Applicantplatform.",
     "title": "Applicantplatform"
   },
   "login": {
-    "formPlaceholder": "The login form will appear here.",
-    "title": "Log in"
+    "closeAlert": "Dismiss message",
+    "municipalityService": "{{municipality}} Municipality",
+    "administratorService": "The Skilteplanen administrator sign-in service",
+    "authenticationService": "The sign-in service",
+    "administrator": "Administrator",
+    "applicantType": "Applicant type",
+    "business": "Sign in with MitID Business",
+    "businessTab": "Business",
+    "cancelled": "Sign-in was cancelled. You can try again.",
+    "checkingSession": "Checking whether you are signed in …",
+    "closeLogout": "Close",
+    "email": "Email",
+    "expired": "Your session expired. Sign in again.",
+    "failed": "Sign-in could not be completed. Try again.",
+    "forbidden": "Your account does not have access. Contact your administrator.",
+    "invalidCredentials": "The email or password is incorrect.",
+    "loggedOut": "You are signed out.",
+    "logoutFailed": "Could not sign out. Try again.",
+    "municipality": "Municipality",
+    "continueMunicipalityLogin": "Continue to municipality login",
+    "municipalityHelp": "Select your municipality to continue to its login.",
+    "odense": "Sign in with Odense Municipality",
+    "password": "Password",
+    "private": "Sign in with MitID Private",
+    "privateTab": "Private",
+    "providerUnavailable": "{{service}} is currently unreachable. Try again later.",
+    "retryLogout": "Try again",
+    "sessionUnavailable": "Could not check your session with Skilteplanen. Try again.",
+    "signingIn": "Signing in …",
+    "signingOut": "Signing out …",
+    "title": "Log in",
+    "tryLater": "Too many sign-in attempts. Try again later.",
+    "with": "Log in with"
   },
   "mapStep": {
     "noResults": "No roads found",
@@ -544,8 +664,9 @@
     }
   },
   "navigation": {
+    "blocked": "Navigation was blocked because you do not have access to that page.",
+    "dismissBlocked": "Dismiss notification",
     "application": "Application",
-    "applications": "Applications",
     "danish": "Danish",
     "english": "English",
     "language": "Language",
@@ -553,6 +674,7 @@
     "main": "Main navigation",
     "openUserMenu": "Open user menu",
     "profile": "Profile",
+    "reviewApplications": "Review applications",
     "settings": "Settings",
     "skipToMain": "Skip to main content"
   },
@@ -847,6 +969,7 @@
     }
   },
   "profile": {
+    "managedIdentity": "Your municipality manages names and email addresses in Keycloak. Changes appear the next time the case worker signs in.",
     "cancel": "Cancel",
     "connectionError": "The changes could not be saved because of a connection problem. Try again in a moment.",
     "cvrNumber": "CVR number",
@@ -861,7 +984,7 @@
     "save": "Save",
     "saved": "Your profile has been updated.",
     "saveError": "Could not save the changes. Try again.",
-    "unavailable": "No active test profile is available."
+    "unavailable": "Your profile is unavailable."
   },
   "routeError": {
     "description": "The page could not be shown. Go to the front page and try again.",

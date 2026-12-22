@@ -6,17 +6,15 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
-import { CaseWorkersService } from '../case-workers/case-workers.service.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { SendFeedbackDto } from './dto/send-feedback.dto.js';
 import {
   FeedbackRepository,
   type ReviewApplication,
 } from './feedback.repository.js';
 import {
-  type ApplicationSummaryResponse,
   type FeedbackResponse,
   type ReviewApplicationResponse,
-  toApplicationSummaryResponse,
   toFeedbackResponses,
   toReviewApplicationResponse,
 } from './mappers/feedback.mapper.js';
@@ -38,33 +36,28 @@ export class FeedbackService {
   /**
    * Creates the service for feedback business rules.
    * @param feedback - Repository for feedback data access
-   * @param caseWorkers - Service that identifies the acting caseworker
+   * @param authorization - The signed-in caseworker and their access scope
    */
   constructor(
     private readonly feedback: FeedbackRepository,
-    private readonly caseWorkers: CaseWorkersService,
+    private readonly authorization: AuthorizationService,
   ) {}
-
-  /**
-   * Lists the submitted applications.
-   * @returns The applications in the caseworker's list
-   */
-  async findApplications(): Promise<ApplicationSummaryResponse[]> {
-    const applications = await this.feedback.getSubmittedApplications();
-    return applications.map(toApplicationSummaryResponse);
-  }
 
   /**
    * Finds a submitted application and the feedback on it.
    * @param applicationId - The case number of the application
    * @returns The application and its feedback
-   * @throws NotFoundException if there is no such submitted application
+   * @throws NotFoundException if there is no such submitted application in
+   * the caseworker's municipality
    */
   async findByApplication(applicationId: string): Promise<ApplicationFeedback> {
     return toApplicationFeedback(
       await translateNotFound(
         applicationId,
-        this.feedback.getSubmittedApplication(applicationId),
+        this.feedback.getSubmittedApplication(
+          applicationId,
+          this.authorization.applicationScope(),
+        ),
       ),
     );
   }
@@ -74,13 +67,13 @@ export class FeedbackService {
    * for changes (UC-011).
    * @param dto - The application ID and the comments to send
    * @returns The application with its new status and all of its feedback
-   * @throws NotFoundException if there is no such submitted application
+   * @throws NotFoundException if there is no such submitted application in
+   * the caseworker's municipality
    * @throws ConflictException if the application is not under review
    * @throws BadRequestException if a commented item is not on the application
    */
   async send(dto: SendFeedbackDto): Promise<ApplicationFeedback> {
-    // TODO: Use the signed-in caseworker when login exists.
-    const employeeNumber = this.caseWorkers.resolveDemoActor();
+    const employeeNumber = this.authorization.principal().subject;
     const application = await translateNotFound(
       dto.applicationId,
       this.feedback.send(
@@ -92,6 +85,7 @@ export class FeedbackService {
             itemId: itemId ?? null,
             message: message.trim(),
           })),
+          scope: this.authorization.applicationScope(),
         },
         (locked) => {
           this.assertUnderReview(locked);

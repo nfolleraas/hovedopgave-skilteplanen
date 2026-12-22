@@ -5,9 +5,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import {
+  type AuthorizationMock,
+  applicationScope,
+  createAuthorizationMock,
+} from '../../../test/fixtures/authorization.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { ApplicationType, Status } from '../../generated/prisma/enums.js';
-import { CaseWorkersService } from '../case-workers/case-workers.service.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import {
   type FeedbackBatch,
   type FeedbackCheck,
@@ -36,22 +41,27 @@ const application = {
 
 describe('FeedbackService', () => {
   const repository = {
-    getSubmittedApplications: vi.fn(),
     getSubmittedApplication: vi.fn(),
     send: vi.fn(),
   };
-  const caseWorkers = { resolveDemoActor: vi.fn() };
+  let authorization: AuthorizationMock;
   let service: FeedbackService;
 
   beforeEach(async () => {
     vi.resetAllMocks();
     vi.spyOn(Logger.prototype, 'log').mockReturnValue(undefined);
-    caseWorkers.resolveDemoActor.mockReturnValue('SB-1');
+    authorization = createAuthorizationMock();
+    authorization.principal.mockReturnValue({
+      actor: 'CASE_WORKER',
+      subject: 'SB-1',
+      municipalityId: 10017,
+      isSuperUser: false,
+    });
     const module = await Test.createTestingModule({
       providers: [
         FeedbackService,
         { provide: FeedbackRepository, useValue: repository },
-        { provide: CaseWorkersService, useValue: caseWorkers },
+        { provide: AuthorizationService, useValue: authorization },
       ],
     }).compile();
     service = module.get(FeedbackService);
@@ -90,6 +100,7 @@ describe('FeedbackService', () => {
           { category: 'title', itemId: null, message: 'Uklar titel.' },
           { category: 'areas', itemId: 'area-1', message: 'Forkert husnr.' },
         ],
+        scope: applicationScope,
       },
       expect.any(Function),
     );
@@ -126,6 +137,10 @@ describe('FeedbackService', () => {
     await expect(
       service.findByApplication(applicationId),
     ).rejects.toBeInstanceOf(NotFoundException);
+    expect(repository.getSubmittedApplication).toHaveBeenCalledWith(
+      applicationId,
+      applicationScope,
+    );
 
     const error = new Error('Connection lost');
     repository.getSubmittedApplication.mockRejectedValueOnce(error);

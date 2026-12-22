@@ -1,17 +1,17 @@
 import { Box, Button, Chip, Typography } from '@mui/material';
 import { type ReactElement, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { generatePath, Link, useParams } from 'react-router';
 import { getApiErrorStatus } from '../../api/client.api.js';
 import { getApplicationFeedback } from '../../api/feedback.api.js';
-import { routes } from '../../app/router.js';
+import { routePaths } from '../../app/route-paths.js';
 import {
   type DetailItem,
   MasterDetailGrid,
 } from '../../components/layout/masterDetail/masterDetail.js';
+import { SummarySection } from '../../components/ui/summary/summary-parts.js';
 import { useLoad } from '../../hooks/use-load.js';
 import type { ApplicationFeedback } from '../../types/application-feedback.types.js';
-import { SummarySection } from '../application-page/create-road-permit/pages/SummaryAndSubmissionPage.js';
 import {
   ActorsSection,
   DocumentsSection,
@@ -187,9 +187,9 @@ export default function ApplicationFeedbackPage(): ReactElement {
       <Button
         component={Link}
         sx={{ mb: 2, minHeight: 44 }}
-        to={routes.applicationOverview}
+        to={generatePath(routePaths.reviewApplication, { caseNumber })}
       >
-        {t('applicationFeedback.backToApplications')}
+        {t('applicationFeedback.backToApplication')}
       </Button>
       <ApplicationLoader caseNumber={caseNumber} key={caseNumber} />
     </Box>

@@ -1,13 +1,25 @@
 import { Button, Container, Typography } from '@mui/material';
 import { type ReactElement, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { matchPath, Outlet, useLocation, useRouteError } from 'react-router';
+import {
+  createPath,
+  matchPath,
+  Outlet,
+  useLocation,
+  useRevalidator,
+  useRouteError,
+} from 'react-router';
 import Footer from '../components/layout/footer/footer.js';
 import Navbar from '../components/layout/navbar/navbar.js';
 import { reportError } from '../lib/report-error.js';
-import { routes } from './router.js';
+import { NavigationBlockedToast } from './navigation-blocked-toast.js';
+import { rememberCurrentPage } from './navigation-feedback.js';
+import { routePaths } from './route-paths.js';
 
-/** Renders the translated fallback for routes that do not match a page. */
+/**
+ * Renders the translated fallback for routes that do not match a page.
+ * @returns The not-found page.
+ */
 export function NotFoundPage(): ReactElement {
   const { t } = useTranslation();
 
@@ -23,8 +35,8 @@ export function NotFoundPage(): ReactElement {
 }
 
 /**
- * Renders the translated fallback when a page fails, instead of React
- * Router's developer error screen, and reports the error for diagnosis.
+ * Reports routing errors and displays a translated fallback.
+ * @returns The route error page.
  */
 export function RouteErrorPage(): ReactElement {
   const { t } = useTranslation();
@@ -55,25 +67,32 @@ export function RouteErrorPage(): ReactElement {
  */
 export default function App(): ReactElement {
   const { t } = useTranslation();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
+  const isLoginPage = Boolean(matchPath(routePaths.login, pathname));
+  const { revalidate } = useRevalidator();
   const isCreateApplicantPage =
-    pathname === routes.createPrivateApplicant ||
-    pathname === routes.createBusinessApplicant;
+    pathname === routePaths.createPrivateApplicant ||
+    pathname === routePaths.createBusinessApplicant;
   const previousPath = useRef(pathname);
   const isCaseWorkerPage =
-    matchPath(routes.caseworkerMunicipality, pathname) !== null ||
-    matchPath(routes.caseWorkerList, pathname) !== null ||
-    matchPath(routes.updateMunicipality, pathname) !== null;
+    matchPath(routePaths.caseworkerMunicipality, pathname) !== null ||
+    matchPath(routePaths.caseWorkerList, pathname) !== null ||
+    matchPath(routePaths.updateMunicipality, pathname) !== null;
   const hasSkipTarget =
     isCaseWorkerPage ||
-    pathname === routes.home ||
-    pathname === routes.application ||
-    pathname === routes.applicationOverview ||
-    matchPath(routes.applicationFeedback, pathname) !== null ||
-    pathname === routes.profile ||
-    pathname === routes.createRoadPermit ||
-    pathname === routes.createMunicipality ||
+    pathname === routePaths.home ||
+    pathname === routePaths.application ||
+    matchPath(routePaths.reviewApplicationFeedback, pathname) !== null ||
+    pathname === routePaths.login ||
+    pathname === routePaths.profile ||
+    pathname === routePaths.createRoadPermit ||
+    pathname === routePaths.createMunicipality ||
     isCreateApplicantPage;
+
+  useEffect(() => {
+    rememberCurrentPage(createPath(location));
+  }, [location]);
 
   useEffect(() => {
     if (previousPath.current !== pathname && hasSkipTarget) {
@@ -85,6 +104,23 @@ export default function App(): ReactElement {
     previousPath.current = pathname;
   }, [hasSkipTarget, pathname]);
 
+  useEffect(() => {
+    if (isLoginPage) return;
+
+    /**
+     * Rechecks the protected route session when the platform regains focus.
+     * @returns Nothing.
+     */
+    function checkSessionOnFocus(): void {
+      void revalidate();
+    }
+
+    window.addEventListener('focus', checkSessionOnFocus);
+    return () => {
+      window.removeEventListener('focus', checkSessionOnFocus);
+    };
+  }, [isLoginPage, revalidate]);
+
   return (
     <>
       {hasSkipTarget && (
@@ -94,6 +130,7 @@ export default function App(): ReactElement {
       )}
       <Navbar />
       <Outlet />
+      <NavigationBlockedToast />
       {!isCreateApplicantPage && <Footer />}
     </>
   );

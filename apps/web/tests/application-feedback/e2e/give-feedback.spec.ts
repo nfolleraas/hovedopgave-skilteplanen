@@ -3,7 +3,10 @@ import type { ApplicationFeedback } from '../../../src/types/application-feedbac
 
 // The language detector prefers an exact match, so en-GB would fall back to
 // the document's own language.
-test.use({ locale: 'en' });
+test.use({
+  locale: 'en',
+  storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/worker`,
+});
 
 const loaded: ApplicationFeedback = {
   application: {
@@ -40,11 +43,10 @@ const comment = {
  * @returns A promise that resolves when the flow is verified
  */
 async function verifyFeedback({ page }: { page: Page }): Promise<void> {
-  const { caseNumber, title, type, status } = loaded.application;
-  await page.route('**/api/feedback/applications', (route) =>
-    route.fulfill({
-      json: [{ caseNumber, title, type, status, startDate: null }],
-    }),
+  const { caseNumber, title } = loaded.application;
+  // The application list shown after a send.
+  await page.route('**/api/applications', (route) =>
+    route.fulfill({ json: [] }),
   );
   await page.route('**/api/feedback?applicationId=APP-1', (route) =>
     route.fulfill({ json: loaded }),
@@ -80,8 +82,7 @@ async function verifyFeedback({ page }: { page: Page }): Promise<void> {
     await route.fulfill({ status: 201, json: sent });
   });
 
-  await page.goto('/ansoegninger');
-  await page.getByRole('link', { name: title }).click();
+  await page.goto(`/sagsbehandler/ansoegninger/${caseNumber}/feedback`);
   await page.getByRole('button', { name: 'Materials' }).click();
   await page
     .getByRole('button', { name: 'Give feedback on Container' })
@@ -108,11 +109,11 @@ async function verifyFeedback({ page }: { page: Page }): Promise<void> {
   await send.click();
   await page.getByRole('button', { name: 'Yes' }).click();
 
-  // A saved send returns to the overview, which confirms it.
-  await expect(page).toHaveURL(/\/ansoegninger$/);
+  // A saved send returns to the application list, which confirms it.
+  await expect(page).toHaveURL(/\/sagsbehandler\/ansoegninger$/);
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Applications' }),
-  ).toBeFocused();
+    page.getByRole('heading', { level: 1, name: 'Submitted applications' }),
+  ).toBeVisible();
   await expect(
     page.getByText(`The feedback on "${title}" has been sent`),
   ).toBeVisible();

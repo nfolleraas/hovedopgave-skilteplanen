@@ -3,14 +3,6 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { Status } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-export const applicationSummarySelect = {
-  caseNumber: true,
-  title: true,
-  type: true,
-  status: true,
-  roadUsePermit: { select: { startDate: true } },
-} as const satisfies Prisma.ApplicationSelect;
-
 export const reviewApplicationInclude = {
   applicant: { select: { name: true } },
   municipality: { select: { name: true } },
@@ -31,10 +23,6 @@ export const reviewApplicationInclude = {
   },
 } as const satisfies Prisma.ApplicationInclude;
 
-export type ApplicationSummary = Prisma.ApplicationGetPayload<{
-  select: typeof applicationSummarySelect;
-}>;
-
 export type ReviewApplication = Prisma.ApplicationGetPayload<{
   include: typeof reviewApplicationInclude;
 }>;
@@ -50,6 +38,7 @@ export interface FeedbackBatch {
   caseNumber: string;
   employeeNumber: string;
   comments: NewFeedback[];
+  scope: Prisma.ApplicationWhereInput;
 }
 
 /**
@@ -67,27 +56,18 @@ export class FeedbackRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Gets all submitted applications, ordered by title.
-   * @returns The fields shown in the caseworker's list
-   */
-  async getSubmittedApplications(): Promise<ApplicationSummary[]> {
-    return await this.prisma.application.findMany({
-      where: { status: { not: Status.Draft } },
-      select: applicationSummarySelect,
-      orderBy: [{ title: 'asc' }, { caseNumber: 'asc' }],
-    });
-  }
-
-  /**
    * Gets a submitted application with its feedback. Throws Prisma's not-found
-   * error if it does not exist or is still the applicant's own draft.
+   * error if it does not exist, is outside the caller's scope or is still the
+   * applicant's own draft.
    * @param caseNumber - The case number of the application
+   * @param scope - The caller's application access filter
    * @returns The application with its relations
    */
   async getSubmittedApplication(
     caseNumber: string,
+    scope: Prisma.ApplicationWhereInput,
   ): Promise<ReviewApplication> {
-    return await findSubmittedApplication(this.prisma, caseNumber);
+    return await findSubmittedApplication(this.prisma, caseNumber, scope);
   }
 
   /**
@@ -99,7 +79,7 @@ export class FeedbackRepository {
    * @returns The application with its new status and all of its feedback
    */
   async send(
-    { caseNumber, employeeNumber, comments }: FeedbackBatch,
+    { caseNumber, employeeNumber, comments, scope }: FeedbackBatch,
     check: FeedbackCheck,
   ): Promise<ReviewApplication> {
     return await this.prisma.$transaction(async (tx) => {
@@ -108,7 +88,7 @@ export class FeedbackRepository {
       await tx.$queryRaw`
         SELECT 1 FROM "Application" WHERE "caseNumber" = ${caseNumber} FOR UPDATE
       `;
-      const application = await findSubmittedApplication(tx, caseNumber);
+      const application = await findSubmittedApplication(tx, caseNumber, scope);
       check(application);
 
       await tx.feedback.createMany({
@@ -146,24 +126,27 @@ export class FeedbackRepository {
         });
       }
 
-      return await findSubmittedApplication(tx, caseNumber);
+      return await findSubmittedApplication(tx, caseNumber, scope);
     });
   }
 }
 
 /**
  * Reads a submitted application with everything the caseworker sees. Throws
- * Prisma's not-found error if it does not exist or is still a draft.
+ * Prisma's not-found error if it does not exist, is outside the scope or is
+ * still a draft.
  * @param client - The Prisma client or the transaction to read with
  * @param caseNumber - The case number of the application
+ * @param scope - The caller's application access filter
  * @returns The application with its relations
  */
 async function findSubmittedApplication(
   client: Pick<Prisma.TransactionClient, 'application'>,
   caseNumber: string,
+  scope: Prisma.ApplicationWhereInput,
 ): Promise<ReviewApplication> {
   return await client.application.findFirstOrThrow({
-    where: { caseNumber, status: { not: Status.Draft } },
+    where: { AND: [scope, { caseNumber, status: { not: Status.Draft } }] },
     include: reviewApplicationInclude,
   });
 }

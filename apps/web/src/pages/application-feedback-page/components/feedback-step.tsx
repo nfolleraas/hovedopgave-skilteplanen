@@ -11,8 +11,8 @@ import {
 import { type ReactElement, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { getApiErrorCode, getApiErrorStatus } from '../../../api/client.api.js';
-import { routes } from '../../../app/router.js';
+import { getApiErrorCode } from '../../../api/client.api.js';
+import { routePaths } from '../../../app/route-paths.js';
 import { usePendingFocus } from '../../../hooks/use-pending-focus.js';
 import { reportError } from '../../../lib/report-error.js';
 import {
@@ -223,7 +223,7 @@ export function FeedbackStep({
   const categoryId = `${id}-category`;
 
   /**
-   * Sends the feedback and returns to the application overview, which confirms
+   * Sends the feedback and returns to the application list, which confirms
    * it. The comments are kept when sending fails.
    * @returns A promise that resolves when the result is shown
    */
@@ -234,7 +234,7 @@ export function FeedbackStep({
     try {
       await feedback.send();
       const state: SentFeedbackState = { sentFeedbackTitle: application.title };
-      await navigate(routes.applicationOverview, { state });
+      await navigate(routePaths.reviewApplications, { state });
     } catch (error) {
       reportError('Sending feedback failed.', error);
       setSendError(getSendErrorMessage(error));
@@ -249,10 +249,6 @@ export function FeedbackStep({
   function getSendErrorMessage(error: unknown): string {
     if (getApiErrorCode(error) === 'APPLICATION_NOT_IN_PROGRESS') {
       return t('applicationFeedback.notInProgress');
-    }
-    // Until login exists, the API answers 503 when no demo caseworker is set.
-    if (getApiErrorStatus(error) === 503) {
-      return t('applicationFeedback.caseWorkerNotConfigured');
     }
     return t('applicationFeedback.sendFailed');
   }

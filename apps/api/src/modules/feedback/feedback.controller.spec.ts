@@ -10,7 +10,6 @@ const comment = { category: 'title', message: 'Uklar titel.' };
 
 describe('FeedbackController', () => {
   const service = {
-    findApplications: vi.fn(),
     findByApplication: vi.fn(),
     send: vi.fn(),
   };
@@ -37,13 +36,11 @@ describe('FeedbackController', () => {
     );
   }
 
-  it('lists applications, reads one, and sends feedback', async () => {
+  it('reads an application and sends feedback', async () => {
     const dto = await validate([comment]);
-    service.findApplications.mockResolvedValue(['list']);
     service.findByApplication.mockResolvedValue('one');
     service.send.mockResolvedValue('sent');
 
-    await expect(controller.findApplications()).resolves.toEqual(['list']);
     await expect(controller.findByApplication({ applicationId })).resolves.toBe(
       'one',
     );

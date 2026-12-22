@@ -52,7 +52,6 @@ Koden ligger i
 
 | Endpoint                           | Formål                                     |
 | ---------------------------------- | ------------------------------------------ |
-| `GET /api/feedback/applications`   | Alle indsendte ansøgninger                 |
 | `GET /api/feedback?applicationId=` | Én indsendt ansøgning og feedbacken på den |
 | `POST /api/feedback`               | Send en eller flere kommentarer på én gang |
 
@@ -66,7 +65,8 @@ og DTO'erne:
 - Kategorien er `title`, `areas`, `materials`, `actors`, `roadMarking` eller
   `documents`. `itemId` kan kun bruges på områder, materialer og aktører og skal
   findes på ansøgningen (`FEEDBACK_ITEM_NOT_FOUND`).
-- Kladder vises ikke for sagsbehandleren (`APPLICATION_NOT_FOUND`).
+- Kladder og ansøgninger fra andre kommuner vises ikke for sagsbehandleren
+  (`APPLICATION_NOT_FOUND`).
 
 Afsendelsen sker i én transaktion med en lås på ansøgningens række. Den gemmer
 kommentarerne, ændrer status, skriver `application.feedbackSent` i `AuditLog` og
@@ -77,10 +77,10 @@ har kun plads til én besked pr. ansøger, så en ny besked erstatter den gamle.
 `feature-notify-caseworker`. API'et viser den som et svar på den seneste
 kommentar med samme kategori og `itemId`.
 
-Endpoints bruger den lokale demosagsbehandler, indtil der er login. Se, hvordan
-API'et startes med `CASE_WORKER_DEMO_EMPLOYEE_NUMBER`, i
-[Kør projektet](../development/run-project.md). Uden den kan ansøgninger læses,
-men feedback kan ikke sendes (503).
+Endpoints kræver en logget ind sagsbehandler (`CASE_WORKER`). Feedbacken gemmes
+med sagsbehandlerens medarbejdernummer, og kun ansøgninger i sagsbehandlerens
+kommune kan læses, ligesom i [Behandling af ansøgninger](application-review.md).
+Listen over ansøgninger kommer fra `GET /api/applications`.
 
 ## Web
 
@@ -88,13 +88,16 @@ men feedback kan ikke sendes (503).
 | ------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | API-kald                  | [`api/feedback.api.ts`](../../apps/web/src/api/feedback.api.ts)                                                 |
 | Typer                     | [`types/application-feedback.types.ts`](../../apps/web/src/types/application-feedback.types.ts)                 |
-| Liste (`/ansoegninger`)   | [`applications-page/`](../../apps/web/src/pages/applications-page/)                                             |
 | Feedback på en ansøgning  | [`application-feedback-page/`](../../apps/web/src/pages/application-feedback-page/)                             |
 | Kommentarer og afsendelse | [`use-application-feedback.ts`](../../apps/web/src/pages/application-feedback-page/use-application-feedback.ts) |
 
+Siden ligger på `/sagsbehandler/ansoegninger/:caseNumber/feedback`. Den åbnes
+med knappen "Giv feedback" (eller "Se feedback", når ansøgningen ikke er til
+behandling) på ansøgningens side i
+[`review-applications-page/`](../../apps/web/src/pages/review-applications-page/).
 Nye kommentarer ligger kun i browseren, indtil sagsbehandleren vælger "Send
 feedback" i trinnet **Feedback**. Når feedbacken er gemt, vender siden tilbage
-til listen over ansøgninger og viser en bekræftelse. Fejler afsendelsen, bliver de stående (UC-011
+til listen over indsendte ansøgninger og viser en bekræftelse. Fejler afsendelsen, bliver de stående (UC-011
 F3). Mens der sendes, kan der ikke tilføjes nye kommentarer.
 
 ## Test
@@ -110,7 +113,6 @@ F3). Mens der sendes, kan der ikke tilføjes nye kommentarer.
 
 - Mail til ansøgeren med link til ansøgningen. API'et skriver kun
   `application.notificationPlaceholder` i konsollen.
-- Login. Alle indsendte ansøgninger vises uanset kommune.
 - Kommentarer, der ikke er sendt, går tabt, hvis siden forlades eller
   genindlæses.
 - Ansøgeren kan endnu ikke åbne og rette en ansøgning med status

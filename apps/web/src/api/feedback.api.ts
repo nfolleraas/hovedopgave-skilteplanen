@@ -2,7 +2,6 @@ import { ApplicationType, Status } from '../constants/domain-enums.js';
 import type { WizardApplication } from '../types/application.types.js';
 import {
   type ApplicationFeedback,
-  type ApplicationSummary,
   type Feedback,
   type FeedbackInput,
   type FeedbackMessage,
@@ -61,20 +60,6 @@ function isWizardApplication(
     typeof value.caseNumber === 'string' &&
     Object.values<unknown>(ApplicationType).includes(value.type) &&
     Object.values<unknown>(Status).includes(value.status)
-  );
-}
-
-/**
- * Checks an application in the caseworker's list.
- * @param value - The untrusted API response value
- * @returns Whether the value is an application summary
- */
-function isApplicationSummary(value: unknown): value is ApplicationSummary {
-  return (
-    isRecord(value) &&
-    isWizardApplication(value) &&
-    typeof value.title === 'string' &&
-    isStringOrNull(value.startDate)
   );
 }
 
@@ -179,24 +164,6 @@ function toApplicationFeedback(value: unknown): ApplicationFeedback {
     throw new Error('Invalid application feedback in API response');
   }
   return { application: value.application, feedback: value.feedback };
-}
-
-/**
- * Fetches the submitted applications a caseworker can read.
- * @returns The submitted applications
- * @throws Error if the response is not a list of applications
- */
-export async function getSubmittedApplications(): Promise<
-  ApplicationSummary[]
-> {
-  const applications = await apiClient.get<unknown>('/feedback/applications');
-  if (
-    !Array.isArray(applications) ||
-    !applications.every(isApplicationSummary)
-  ) {
-    throw new Error('Invalid application list in API response');
-  }
-  return applications;
 }
 
 /**

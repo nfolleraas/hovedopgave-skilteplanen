@@ -8,6 +8,7 @@ const batch = {
   caseNumber: 'APP-1',
   employeeNumber: 'SB-1',
   comments: [comment],
+  scope: { municipalityId: 7 },
 };
 
 describe('FeedbackRepository', () => {
@@ -48,6 +49,16 @@ describe('FeedbackRepository', () => {
     expect(transaction.$queryRaw).toHaveBeenCalledExactlyOnceWith(
       expect.anything(),
       'APP-1',
+    );
+    expect(transaction.application.findFirstOrThrow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            { municipalityId: 7 },
+            { caseNumber: 'APP-1', status: { not: Status.Draft } },
+          ],
+        },
+      }),
     );
     expect(check).toHaveBeenCalledExactlyOnceWith(application);
     expect(transaction.feedback.createMany).not.toHaveBeenCalled();

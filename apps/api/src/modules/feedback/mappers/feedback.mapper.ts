@@ -16,21 +16,9 @@ import {
   type ContactPersonResponse,
   toContactPersonResponse,
 } from '../../contact-persons/mappers/contact-person.mapper.js';
-import type {
-  ApplicationSummary,
-  ReviewApplication,
-} from '../feedback.repository.js';
+import type { ReviewApplication } from '../feedback.repository.js';
 
 type StoredFeedback = ReviewApplication['feedbacks'][number];
-
-/** An application in the caseworker's list. */
-export interface ApplicationSummaryResponse {
-  caseNumber: string;
-  title: string;
-  type: ApplicationType;
-  status: Status;
-  startDate: Date | null;
-}
 
 interface ActorResponse {
   uuid: string;
@@ -93,18 +81,6 @@ export interface FeedbackResponse extends FeedbackMessageResponse {
   category: string;
   itemId: string | null;
   replies: FeedbackMessageResponse[];
-}
-
-/**
- * Maps a stored application to a row in the caseworker's list.
- * @param application - The stored application
- * @returns The summary returned by the API
- */
-export function toApplicationSummaryResponse({
-  roadUsePermit,
-  ...application
-}: ApplicationSummary): ApplicationSummaryResponse {
-  return { ...application, startDate: roadUsePermit?.startDate ?? null };
 }
 
 /**

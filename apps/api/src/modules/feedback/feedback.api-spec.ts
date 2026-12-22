@@ -16,6 +16,7 @@ import {
 } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { R2Service } from '../r2/r2.service.js';
+import { JwtService } from '../security/jwt/jwt.service.js';
 
 // This suite writes to PostgreSQL. Use a disposable database with migrations applied.
 const databaseUrl = process.env.DATABASE_URL;
@@ -36,9 +37,9 @@ describe.skipIf(!databaseUrl)('Feedback API (PostgreSQL)', () => {
   let prisma: PrismaService;
   let municipalityId: number | undefined;
   let actorId: string;
+  let caseworker: ReturnType<typeof request.agent>;
 
   beforeAll(async () => {
-    vi.stubEnv('CASE_WORKER_DEMO_EMPLOYEE_NUMBER', employeeNumber);
     const fixture = await Test.createTestingModule({ imports: [AppModule] })
       // Feedback never uses file storage, so the suite needs no R2 settings.
       .overrideProvider(R2Service)
@@ -50,6 +51,12 @@ describe.skipIf(!databaseUrl)('Feedback API (PostgreSQL)', () => {
     app.useGlobalPipes(createApiValidationPipe());
     await app.init();
     prisma = fixture.get(PrismaService);
+    const token = app
+      .get(JwtService)
+      .createAccessToken({ actor: 'CASE_WORKER', subject: employeeNumber });
+    caseworker = request
+      .agent(app.getHttpServer())
+      .set('Cookie', `sk_access=${token}`);
 
     const municipality = await prisma.municipality.create({
       data: {
@@ -67,7 +74,6 @@ describe.skipIf(!databaseUrl)('Feedback API (PostgreSQL)', () => {
         employeeNumber,
         name: 'Mette Test',
         email: `${marker}@example.test`,
-        passwordHash: 'unused',
         phoneNumber: '12345678',
         municipalityId,
       },
@@ -77,6 +83,8 @@ describe.skipIf(!databaseUrl)('Feedback API (PostgreSQL)', () => {
         uuid: applicantId,
         name: 'Anders Test',
         type: ApplicantType.Private,
+        // Private applicants must have a MitID identity.
+        mitIdKey: `mitid-${marker}`,
         phoneNumber: '12345678',
         email: `applicant-${marker}@example.test`,
       },
@@ -119,16 +127,17 @@ describe.skipIf(!databaseUrl)('Feedback API (PostgreSQL)', () => {
       await prisma.address.deleteMany({ where: { uuid: { in: addressIds } } });
     }
     await app?.close();
-    vi.unstubAllEnvs();
   }, 30_000);
 
   /**
    * Creates an application with an area, a material and a contact person.
    * @param status - The status of the application
+   * @param inMunicipality - Whether it belongs to the caseworker's municipality
    * @returns The case number of the application
    */
   async function createApplication(
     status: Status = Status.InProgress,
+    inMunicipality = true,
   ): Promise<string> {
     const caseNumber = randomUUID();
     caseNumbers.push(caseNumber);
@@ -141,6 +150,9 @@ describe.skipIf(!databaseUrl)('Feedback API (PostgreSQL)', () => {
         type: ApplicationType.RoadUsePermit,
         status,
         applicant: { connect: { uuid: applicantId } },
+        ...(inMunicipality && {
+          municipality: { connect: { id: municipalityId } },
+        }),
         actors: { connect: { uuid: actorId } },
         areas: { create: { roadName: 'Strandvej', postalCode: '5000' } },
         contactPersons: {
@@ -182,16 +194,14 @@ describe.skipIf(!databaseUrl)('Feedback API (PostgreSQL)', () => {
    * @returns The pending request
    */
   function send(applicationId: string, comments: object[]): request.Test {
-    return request(app.getHttpServer())
-      .post('/api/feedback')
-      .send({ applicationId, comments });
+    return caseworker.post('/api/feedback').send({ applicationId, comments });
   }
 
   it('reads an application and sends several comments at once', async () => {
     const applicationId = await createApplication();
     await createApplication();
 
-    const { body: before } = await request(app.getHttpServer())
+    const { body: before } = await caseworker
       .get('/api/feedback')
       .query({ applicationId })
       .expect(200);
@@ -270,22 +280,36 @@ describe.skipIf(!databaseUrl)('Feedback API (PostgreSQL)', () => {
     ).resolves.toMatchObject({ status: Status.InProgress, feedbacks: [] });
   });
 
-  it('lists submitted applications and hides drafts', async () => {
-    const submitted = await createApplication();
+  it('requires a caseworker session', async () => {
+    const applicationId = await createApplication();
+    const anonymous = request(app.getHttpServer());
+
+    await anonymous.get('/api/feedback').query({ applicationId }).expect(401);
+    await anonymous
+      .post('/api/feedback')
+      .send({ applicationId, comments: [] })
+      .expect(401);
+  });
+
+  it('hides drafts and applications outside the caseworker municipality', async () => {
     const draft = await createApplication(Status.Draft);
-    const server = app.getHttpServer();
+    const foreign = await createApplication(Status.InProgress, false);
 
-    const { body } = await request(server)
-      .get('/api/feedback/applications')
-      .expect(200);
-    const listed = body.map((row: { caseNumber: string }) => row.caseNumber);
-    expect(listed).toContain(submitted);
-    expect(listed).not.toContain(draft);
-
-    const { body: error } = await request(server)
-      .get('/api/feedback')
-      .query({ applicationId: draft })
-      .expect(404);
-    expect(error.code).toBe('APPLICATION_NOT_FOUND');
+    for (const applicationId of [draft, foreign]) {
+      const { body: error } = await caseworker
+        .get('/api/feedback')
+        .query({ applicationId })
+        .expect(404);
+      expect(error.code).toBe('APPLICATION_NOT_FOUND');
+    }
+    await send(foreign, [
+      { category: 'title', message: 'Uklar titel.' },
+    ]).expect(404);
+    await expect(
+      prisma.application.findUniqueOrThrow({
+        where: { caseNumber: foreign },
+        include: { feedbacks: true },
+      }),
+    ).resolves.toMatchObject({ status: Status.InProgress, feedbacks: [] });
   });
 });

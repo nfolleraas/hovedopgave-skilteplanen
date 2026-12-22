@@ -48,12 +48,6 @@ export interface FeedbackInput extends FeedbackTarget {
   message: string;
 }
 
-/** An application in the caseworker's list. */
-export interface ApplicationSummary extends WizardApplication {
-  title: string;
-  startDate: string | null;
-}
-
 /** A submitted application with everything the caseworker reads. */
 export interface ReviewApplication extends WizardApplication {
   title: string;
@@ -68,7 +62,7 @@ export interface ReviewApplication extends WizardApplication {
   documents: Document[];
 }
 
-/** The router state the application overview shows after a send. */
+/** The router state the application list shows after a send. */
 export interface SentFeedbackState {
   sentFeedbackTitle: string;
 }

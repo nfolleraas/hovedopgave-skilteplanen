@@ -108,7 +108,7 @@ function describeMunicipalitiesService(): void {
     expect(log).toHaveBeenCalledExactlyOnceWith({
       municipalityId: municipality.id,
       employeeNumber: 'DEMO-001',
-      employeeNumberSource: 'mock',
+      employeeNumberSource: 'authenticated',
       timestamp: expect.any(String),
       type: 'municipality',
       change: 'updated',
