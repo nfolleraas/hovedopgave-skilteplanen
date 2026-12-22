@@ -117,23 +117,27 @@ export default function DocumentsDesktopTable({
                   scope="row"
                   sx={{ overflowWrap: 'anywhere' }}
                 >
-                  <Link
-                    aria-label={t('documents.openPreview', {
-                      name: document.name,
-                    })}
-                    component="button"
-                    onClick={
-                      /**
-                       * Opens the selected document in the preview.
-                       * @returns Nothing
-                       */
-                      () => onPreview(document)
-                    }
-                    sx={{ font: 'inherit', textAlign: 'left' }}
-                    type="button"
-                  >
-                    {document.name}
-                  </Link>
+                  {document.url ? (
+                    <Link
+                      aria-label={t('documents.openPreview', {
+                        name: document.name,
+                      })}
+                      component="button"
+                      onClick={
+                        /**
+                         * Opens the selected document in the preview.
+                         * @returns Nothing
+                         */
+                        () => onPreview(document)
+                      }
+                      sx={{ font: 'inherit', textAlign: 'left' }}
+                      type="button"
+                    >
+                      {document.name}
+                    </Link>
+                  ) : (
+                    document.name
+                  )}
                 </TableCell>
                 <TableCell>
                   {documentTypeLabels[document.documentType]}

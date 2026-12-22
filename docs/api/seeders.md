@@ -156,5 +156,11 @@ same applicant IDs returned by the normal login flow.
 
 Submitted demo cases are assigned to the [seeded Keycloak caseworkers](keycloak.md)
 in their own municipality. Those caseworkers can sign in through the standard
-municipality login and see cases in their municipality. Drafts remain
-unassigned. Reseeding keeps previously seeded Odense cases in Odense.
+municipality login and see only cases in their own municipality, regardless of
+which caseworker is assigned. There is no separate “Mine” filter for
+caseworkers. Drafts remain unassigned. Reseeding keeps previously seeded
+Odense cases in Odense.
+
+Demo sign plans are metadata only. They appear in document lists without a
+preview or download, and seeding does not upload files to object storage.
+Rerun the seed command to update existing demo sign plans.

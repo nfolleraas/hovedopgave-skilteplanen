@@ -20,6 +20,7 @@ import {
   TrafficChange,
   Usage,
 } from '../../src/generated/prisma/enums.js';
+import { metadataOnlyDocumentKeyPrefix } from '../../src/modules/documents/document-file-url.js';
 import { readDocumentUploads } from '../../src/modules/documents/document-uploads.validation.js';
 import { parseRoadPermitDraft } from '../../src/modules/road-permit/road-permit.validation.js';
 
@@ -97,16 +98,16 @@ async function seedDemoSignPlan(
     applicationId: caseNumber,
     name: 'Demo-skilteplan.pdf',
     documentType: DocumentType.SignPlan,
-    url: `/api/documents/uploads/${uuid}/file?applicationId=${encodeURIComponent(caseNumber)}`,
+    url: '',
     date: date.toISOString(),
   };
-  const r2ObjectKey = `seed-placeholder/${caseNumber}/demo-skilteplan.pdf`;
+  const r2ObjectKey = `${metadataOnlyDocumentKeyPrefix}${caseNumber}/demo-skilteplan.pdf`;
   const signPlan = { signPlanType: SignPlanType.AttachSpecificMarkingPlan };
 
   if (status !== Status.Draft) {
     await tx.document.upsert({
       where: { uuid },
-      update: { name: reference.name, r2ObjectKey },
+      update: { name: reference.name, url: reference.url, r2ObjectKey },
       create: {
         ...reference,
         date,
@@ -148,6 +149,7 @@ async function seedDemoSignPlan(
     documentType: reference.documentType,
     r2ObjectKey,
     date: reference.date,
+    // The metadata receipt is finalized without a stored file.
     completed: true,
     deleting: false,
     saved: true,

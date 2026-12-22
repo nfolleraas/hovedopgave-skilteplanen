@@ -63,23 +63,27 @@ export default function DocumentsMobileList({
                 sx={{ overflowWrap: 'anywhere' }}
                 variant="subtitle1"
               >
-                <Link
-                  aria-label={t('documents.openPreview', {
-                    name: document.name,
-                  })}
-                  component="button"
-                  onClick={
-                    /**
-                     * Opens the selected document in the preview.
-                     * @returns Nothing
-                     */
-                    () => onPreview(document)
-                  }
-                  sx={{ font: 'inherit', textAlign: 'left' }}
-                  type="button"
-                >
-                  {document.name}
-                </Link>
+                {document.url ? (
+                  <Link
+                    aria-label={t('documents.openPreview', {
+                      name: document.name,
+                    })}
+                    component="button"
+                    onClick={
+                      /**
+                       * Opens the selected document in the preview.
+                       * @returns Nothing
+                       */
+                      () => onPreview(document)
+                    }
+                    sx={{ font: 'inherit', textAlign: 'left' }}
+                    type="button"
+                  >
+                    {document.name}
+                  </Link>
+                ) : (
+                  document.name
+                )}
               </Typography>
 
               <Box
