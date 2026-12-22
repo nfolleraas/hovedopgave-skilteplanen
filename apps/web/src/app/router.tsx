@@ -14,7 +14,7 @@ import LoginPage from '../pages/login-page';
 import ProfilePage from '../pages/profile-page/index.js';
 import type { AuthSession } from '../types/auth.types.js';
 import { NotFoundPage } from './App.js';
-import { routePaths } from './route-paths.js';
+import { protectedRouteId, routePaths } from './route-paths.js';
 import {
   requireActors,
   requireMunicipalSuperuser,
@@ -45,6 +45,7 @@ export const routes = [
     Component: LoginPage,
   },
   {
+    id: protectedRouteId,
     middleware: [sessionMiddleware],
     Component: SessionOutlet,
     loader: sessionLoader,

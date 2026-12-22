@@ -63,11 +63,6 @@ export default function ApplicationDetails({
           <Typography component="h2" variant="h5">
             {application.title}
           </Typography>
-          {application.applicantReference && (
-            <Typography>
-              {t('reference')}: {application.applicantReference}
-            </Typography>
-          )}
           <Typography>
             {t('status')}: {t(application.status)}
           </Typography>

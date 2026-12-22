@@ -1,3 +1,8 @@
+import { generatePath } from 'react-router';
+import type { AuthSession } from '../types/auth.types.js';
+
+export const protectedRouteId = 'protected';
+
 const caseworkerMunicipality = '/sagsbehandler/kommuner/:municipalityId';
 
 export const routePaths = {
@@ -28,4 +33,17 @@ export function applicantRegistrationPath(
   return applicantType === 'Private'
     ? routePaths.createPrivateApplicant
     : routePaths.createBusinessApplicant;
+}
+
+/**
+ * Resolves the dashboard from the verified account, independently of the URL.
+ * @param session - The current session, if the protected route is active.
+ * @returns The municipal dashboard for caseworkers or the platform homepage.
+ */
+export function dashboardPath(session: AuthSession | undefined): string {
+  return session?.actor === 'CASE_WORKER'
+    ? generatePath(routePaths.dashboard, {
+        municipalityId: String(session.municipalityId),
+      })
+    : routePaths.home;
 }

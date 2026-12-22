@@ -12,7 +12,6 @@ const notification = {
     caseNumber: '2026-0012',
     title: 'Stillads',
     status: 'InProgress',
-    applicantReference: '',
   },
   feedback: { message: 'Ny tegning' },
 };
@@ -94,6 +93,14 @@ async function viewApplication({ page }: { page: Page }): Promise<void> {
   await expect(action).toHaveCSS('border-top-color', 'rgb(21, 98, 173)');
   await action.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Stillads' });
+  const close = dialog.getByRole('button', { name: 'Luk' });
+  await expect(close).toHaveCSS('border-top-color', 'rgb(21, 98, 173)');
+  await expect(close).toHaveCSS('border-top-style', 'solid');
+  await close.focus();
+  await page.keyboard.press('Tab');
+  await expect(
+    dialog.getByRole('link', { name: 'Gå til ansøgning' }),
+  ).toBeFocused();
   await expect(dialog).toContainText('Status: Igangværende');
   await expect(dialog).not.toContainText('Ansøgers reference');
   await dialog.getByRole('link', { name: 'Gå til ansøgning' }).press('Enter');

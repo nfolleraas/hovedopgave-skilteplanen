@@ -48,20 +48,20 @@ export default function NotificationDialog({
                 {selected.feedback.message}
               </Typography>
             ) : (
-              <>
-                {selected.application.applicantReference.trim() && (
-                  <Typography>
-                    {t('reference')}: {selected.application.applicantReference}
-                  </Typography>
-                )}
-                <Typography>
-                  {t('status')}: {t(selected.application.status)}
-                </Typography>
-              </>
+              <Typography>
+                {t('status')}: {t(selected.application.status)}
+              </Typography>
             )}
             {saveFailed && <Alert severity="error">{t('saveError')}</Alert>}
           </DialogContent>
           <DialogActions>
+            <Button
+              onClick={close}
+              sx={{ minHeight: 44, borderColor: 'primary.main' }}
+              variant="outlined"
+            >
+              {t('close')}
+            </Button>
             <Button
               component={Link}
               onClick={close}
@@ -75,7 +75,6 @@ export default function NotificationDialog({
             >
               {t('goToApplication')}
             </Button>
-            <Button onClick={close}>{t('close')}</Button>
           </DialogActions>
         </>
       )}

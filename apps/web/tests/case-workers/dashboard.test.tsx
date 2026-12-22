@@ -17,7 +17,6 @@ async function openMessage(): Promise<void> {
       caseNumber: '2026-0012',
       title: 'Vej',
       status: 'InProgress',
-      applicantReference: 'Ref',
     },
     feedback: { message: 'Se den nye tegning' },
   };
@@ -49,7 +48,10 @@ async function openMessage(): Promise<void> {
       'da',
     );
     expect(await screen.findByText('Notifikationer (1 ulæst)')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Vej – Ulæst' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Vej' })).toBeTruthy();
+    expect(screen.getByText('Ulæst')).toBeTruthy();
+    expect(screen.getByText('Hændelse')).toBeTruthy();
+    expect(screen.getByText('Modtaget')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Se besked – Vej' }));
     expect(await screen.findByRole('dialog', { name: 'Vej' })).toBeTruthy();
     expect(await screen.findByText('Se den nye tegning')).toBeTruthy();
@@ -66,7 +68,7 @@ async function openMessage(): Promise<void> {
       '/api/case-workers/notifications/7/abc/application',
       expect.objectContaining({ cache: 'no-store' }),
     );
-    expect(screen.getByText(/Ansøgers reference: Ref/)).toBeTruthy();
+    expect(screen.queryByText(/Ansøgers reference/)).toBeNull();
     fireEvent.click(
       screen.getByRole('link', { name: 'Tilbage til dashboard' }),
     );
@@ -92,7 +94,6 @@ async function switchMessages(): Promise<void> {
       caseNumber: '2026-0012',
       title: 'Vej',
       status: 'InProgress',
-      applicantReference: 'Ref',
     },
     feedback: { message: 'Første besked' },
   };

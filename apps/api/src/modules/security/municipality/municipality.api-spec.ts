@@ -54,6 +54,7 @@ describe('Municipality authentication API', () => {
         .mockResolvedValue('http://localhost:8080/realms/demo/authorize'),
       callback: vi.fn().mockResolvedValue({
         loginType: 'MUNICIPALITY',
+        redirectPath: '/sagsbehandler/kommuner/10017/dashboard',
         returnPath: '/cases',
         status: 'authenticated',
         session: {
@@ -168,6 +169,18 @@ describe('Municipality authentication API', () => {
       'Municipality authentication is unavailable.',
     );
     expect(response.headers['set-cookie']).toBeUndefined();
+  });
+
+  /**
+   * Verifies that a successful browser callback bypasses the homepage.
+   * @returns A promise resolving after checking the dashboard redirect.
+   */
+  it('redirects a signed-in worker directly to the municipal dashboard', async () => {
+    await request(app.getHttpServer())
+      .get('/api/auth/municipality/callback?state=state&code=code')
+      .accept('html')
+      .expect(303)
+      .expect('Location', '/sagsbehandler/kommuner/10017/dashboard');
   });
 
   /**

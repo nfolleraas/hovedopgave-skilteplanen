@@ -22,15 +22,19 @@ import {
 import { type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  generatePath,
   Link,
   matchPath,
   useLocation,
-  useMatches,
   useRevalidator,
+  useRouteLoaderData,
 } from 'react-router';
 import { logout } from '../../../api/auth.api.js';
-import { routePaths } from '../../../app/route-paths.js';
+import {
+  dashboardPath,
+  protectedRouteId,
+  routePaths,
+} from '../../../app/route-paths.js';
+import type { AuthSession } from '../../../types/auth.types.js';
 
 /**
  * Renders translated navigation, marks the active section, and provides session actions.
@@ -39,30 +43,10 @@ import { routePaths } from '../../../app/route-paths.js';
 export default function Navbar(): ReactElement {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
-  const matches = useMatches();
-  const municipalityId = matchPath(
-    { path: routePaths.caseworkerMunicipality, end: false },
-    pathname,
-  )?.params.municipalityId;
-  const dashboardPath =
-    municipalityId &&
-    matches.some(
-      ({ loaderData: data }) =>
-        typeof data === 'object' &&
-        data !== null &&
-        'actor' in data &&
-        data.actor === 'CASE_WORKER',
-    )
-      ? generatePath(routePaths.dashboard, { municipalityId })
-      : routePaths.home;
+  const session = useRouteLoaderData<AuthSession>(protectedRouteId);
+  const dashboard = dashboardPath(session);
   const { revalidate } = useRevalidator();
-  const isAuthenticated = matches.some(
-    ({ loaderData: data }) =>
-      typeof data === 'object' &&
-      data !== null &&
-      'tokenUse' in data &&
-      data.tokenUse === 'ACCESS',
-  );
+  const isAuthenticated = session?.tokenUse === 'ACCESS';
   const [logoutState, setLogoutState] = useState<'idle' | 'pending' | 'failed'>(
     'idle',
   );
@@ -107,7 +91,7 @@ export default function Navbar(): ReactElement {
   }
 
   const navigationItems = [
-    { label: t('caseworker.dashboard.title'), path: dashboardPath },
+    { label: t('caseworker.dashboard.title'), path: dashboard },
     { label: t('navigation.application'), path: routePaths.application },
   ];
   const activeTab = navigationItems.findIndex(
@@ -219,7 +203,7 @@ export default function Navbar(): ReactElement {
               maxWidth: { xs: 'calc(100% - 64px)', sm: 'none' },
               width: 280,
             }}
-            to={dashboardPath}
+            to={dashboard}
           >
             <Box
               alt="Skilteplanen"

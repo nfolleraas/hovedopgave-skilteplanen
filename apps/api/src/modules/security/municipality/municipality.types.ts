@@ -31,6 +31,7 @@ export type VerifiedKeycloakIdentity = {
 
 export type CompletedMunicipalityAuthentication = {
   loginType: 'MUNICIPALITY';
+  redirectPath: string;
   returnPath: string | null;
   status: 'authenticated';
   session: RefreshSessionTokens;

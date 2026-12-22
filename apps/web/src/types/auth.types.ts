@@ -2,7 +2,12 @@ export type AuthSession = {
   subject: string;
 } & (
   | {
-      actor: 'APPLICANT' | 'CASE_WORKER' | 'ADMINISTRATOR';
+      actor: 'CASE_WORKER';
+      tokenUse: 'ACCESS';
+      municipalityId: number;
+    }
+  | {
+      actor: 'APPLICANT' | 'ADMINISTRATOR';
       tokenUse: 'ACCESS';
     }
   | {

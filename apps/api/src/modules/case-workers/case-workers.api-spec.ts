@@ -114,6 +114,12 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
         `sk_access=${jwt.createAccessToken({ actor: 'CASE_WORKER', subject: actorEmployeeNumber })}`,
       );
 
+    await client.get('/api/auth/me').expect(200, {
+      subject: actorEmployeeNumber,
+      actor: 'CASE_WORKER',
+      tokenUse: 'ACCESS',
+      municipalityId: fixture.id,
+    });
     const invalidCreate = await client
       .post(collectionPath)
       .send({ ...input, employeeNumber: 123, password: false })
@@ -169,6 +175,12 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
         'Cookie',
         `sk_access=${jwt.createAccessToken({ actor: 'CASE_WORKER', subject: input.employeeNumber })}`,
       );
+    await worker.get('/api/auth/me').expect(200, {
+      subject: input.employeeNumber,
+      actor: 'CASE_WORKER',
+      tokenUse: 'ACCESS',
+      municipalityId: fixture.id,
+    });
     await worker.get(collectionPath).expect(403);
     await worker.get(workerPath).expect(403);
     await worker.delete(workerPath).expect(403);
@@ -443,6 +455,9 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     });
     const feed = await worker.get(dashboard).expect(200);
     expect(feed.body).toHaveLength(2);
+    for (const item of feed.body) {
+      expect(item.application).not.toHaveProperty('applicantReference');
+    }
     expect(feed.body).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
