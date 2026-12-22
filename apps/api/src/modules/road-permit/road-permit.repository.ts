@@ -1,13 +1,17 @@
 import {
+  BadRequestException,
   ConflictException,
+  HttpStatus,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { ApplicationType, Status } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import type { CreateRoadPermitData } from './mappers/road-permit.mapper.js';
+import type { ApplicantChoice } from './road-permit.types.js';
 
 const editableDraft = {
   type: {
@@ -21,8 +25,8 @@ const editableDraft = {
 export class RoadPermitRepository {
   /**
    * Receives the Prisma client that runs road-permit transactions.
-   * @param prisma - The application-managed database client
-   * @returns The initialized class instance
+   * @param prisma - The shared database client.
+   * @returns The road-permit repository.
    */
   constructor(private readonly prisma: PrismaService) {}
 
@@ -53,85 +57,137 @@ export class RoadPermitRepository {
   }
 
   /**
-   * Creates an application before its permit, applicant, or location details exist.
-   * @returns The assigned case number and Draft status
+   * Selects only the fields needed to identify an active applicant.
+   * @returns Applicant choices sorted by name and email.
    */
-  async create() {
-    return this.prisma.application.create({
-      data: {
-        title: '',
-        applicantReference: '',
-        type: ApplicationType.RoadUsePermit,
-        status: Status.Draft,
-        roadPermitDraft: {},
-      },
-      select: { caseNumber: true, status: true },
+  listApplicants(): Promise<ApplicantChoice[]> {
+    return this.prisma.applicant.findMany({
+      where: { isActive: true },
+      select: { uuid: true, name: true, email: true },
+      orderBy: [{ name: 'asc' }, { email: 'asc' }],
     });
   }
 
   /**
-   * Finalizes the draft and creates its linked records in one transaction.
-   * @param id - The draft application's case number
-   * @param data - The validated application and permit fields to persist
-   * @param writeRelated - Related module writes using the same transaction
-   * @returns The submitted case number and InProgress status
+   * Creates a draft for an applicant who is still active at creation time.
+   * @param applicantId - The validated session or selected applicant identifier.
+   * @returns The created draft identifier and status.
+   */
+  async create(applicantId: string) {
+    try {
+      return await this.prisma.application.create({
+        data: {
+          applicant: { connect: { uuid: applicantId, isActive: true } },
+          title: '',
+          applicantReference: '',
+          type: ApplicationType.RoadUsePermit,
+          status: Status.Draft,
+          roadPermitDraft: {},
+        },
+        select: { caseNumber: true, status: true },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      )
+        throw new NotFoundException('Applicant unavailable.');
+      throw error;
+    }
+  }
+
+  /**
+   * Finalizes an accessible draft and creates its linked records atomically.
+   * @param id - The draft case number.
+   * @param data - The validated permit and municipality linkage.
+   * @param scope - The caller's application access filter.
+   * @param writeRelated - Writes linked records in the same transaction.
+   * @returns The submitted application identifier and status.
    */
   async submit(
     id: string,
     data: CreateRoadPermitData,
+    scope: Prisma.ApplicationWhereInput,
     writeRelated: (transaction: Prisma.TransactionClient) => Promise<void>,
   ) {
     if (typeof writeRelated !== 'function') {
       throw new Error('Road-permit submission requires related record writes.');
     }
-    return this.prisma.$transaction(
-      /**
-       * Claims the draft and persists all submission records atomically.
-       * @param prisma - The transaction client for these writes
-       * @returns The submitted case number and status
-       */
-      async (prisma) => {
-        const draft = await prisma.application.updateMany({
-          where: { ...editableDraft, caseNumber: id },
-          data: { status: Status.InProgress },
+    return this.prisma.$transaction(async (prisma) => {
+      const draft = await prisma.application.updateMany({
+        where: {
+          AND: [
+            scope,
+            editableDraft,
+            { caseNumber: id, applicant: { isActive: true } },
+          ],
+        },
+        data: { status: Status.InProgress },
+      });
+      if (!draft.count) {
+        throw new ConflictException(
+          'The application is no longer an editable draft.',
+        );
+      }
+      await writeRelated(prisma);
+      if (!(await prisma.area.count({ where: { applicationId: id } }))) {
+        throw new UnprocessableEntityException({
+          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+          error: 'Unprocessable Entity',
+          message: 'The application must have at least one area.',
+          code: 'AREAS_REQUIRED',
         });
-        if (!draft.count) {
-          throw new ConflictException(
-            'The application is no longer an editable draft.',
-          );
-        }
-        await writeRelated(prisma);
-        const { roadUsePermit, ...applicationData } = data;
-        const application = await prisma.application.update({
-          where: { caseNumber: id },
-          data: {
-            ...applicationData,
-            roadPermitDraft: Prisma.DbNull,
+      }
+      const contactPersons = await prisma.contactPerson.count({
+        where: { applicationId: id },
+      });
+      // Private actors supply their own details and cannot have a separate contact.
+      if (
+        !contactPersons &&
+        !(await prisma.actor.count({
+          where: {
+            applications: { some: { caseNumber: id } },
+            role: 'Private',
           },
+        }))
+      ) {
+        throw new BadRequestException({
+          statusCode: HttpStatus.BAD_REQUEST,
+          error: 'Bad Request',
+          message: 'The application must have at least one contact person.',
+          code: 'CONTACT_PERSON_REQUIRED',
         });
-        await prisma.roadUsePermit.create({
-          data: {
-            ...roadUsePermit.create,
-            applicationId: application.caseNumber,
-            application: { connect: { caseNumber: application.caseNumber } },
-          },
-        });
+      }
 
-        return {
-          caseNumber: application.caseNumber,
-          status: application.status,
-        };
-      },
-    );
+      const { roadUsePermit, ...applicationData } = data;
+      // The scoped update above locked this row and moved it out of Draft.
+      const application = await prisma.application.update({
+        where: { caseNumber: id, status: Status.InProgress },
+        data: {
+          ...applicationData,
+          roadPermitDraft: Prisma.DbNull,
+        },
+      });
+      await prisma.roadUsePermit.create({
+        data: {
+          ...roadUsePermit.create,
+          applicationId: application.caseNumber,
+          application: { connect: { caseNumber: application.caseNumber } },
+        },
+      });
+
+      return { caseNumber: application.caseNumber, status: application.status };
+    });
   }
 
   /**
-   * Lists draft summaries and identifies drafts that the road-permit form can open.
-   * @returns Draft case numbers and titles, with a flag indicating which drafts can be resumed
+   * Lists only draft summaries within the caller's resource scope.
+   * @param scope - The caller's application access filter.
+   * @returns The accessible draft summaries.
    */
-  async findAll() {
+  async findAll(scope: Prisma.ApplicationWhereInput) {
     const drafts = await this.prisma.application.findMany({
-      where: { status: Status.Draft },
+      where: { AND: [scope, { status: Status.Draft }] },
       select: {
         caseNumber: true,
         title: true,
@@ -151,13 +207,14 @@ export class RoadPermitRepository {
   }
 
   /**
-   * Returns the saved form snapshot for an editable draft.
-   * @param id - The draft application's case number
-   * @returns The case number, type, status, and saved JSON snapshot
+   * Loads an editable draft within the caller's scope.
+   * @param id - The draft case number.
+   * @param scope - The caller's application access filter.
+   * @returns The saved draft snapshot.
    */
-  async findOne(id: string) {
+  async findOne(id: string, scope: Prisma.ApplicationWhereInput) {
     const draft = await this.prisma.application.findFirst({
-      where: { ...editableDraft, caseNumber: id },
+      where: { AND: [scope, editableDraft, { caseNumber: id }] },
       select: {
         caseNumber: true,
         type: true,
@@ -173,12 +230,14 @@ export class RoadPermitRepository {
    * Saves the complete draft and its upload references under one application lock.
    * @param id - The application's case number
    * @param dto - The structurally validated draft snapshot
+   * @param scope - The caller’s application access filter.
    * @param saveUploads - Optional module-owned upload retention work
    * @returns The saved case number and Draft status
    */
   async update(
     id: string,
     dto: UpdateRoadPermitDto,
+    scope: Prisma.ApplicationWhereInput,
     saveUploads?: (transaction: Prisma.TransactionClient) => Promise<void>,
   ) {
     /**
@@ -188,7 +247,7 @@ export class RoadPermitRepository {
      */
     const save = async (transaction: Prisma.TransactionClient) => {
       const draft = await transaction.application.updateMany({
-        where: { ...editableDraft, caseNumber: id },
+        where: { AND: [scope, editableDraft, { caseNumber: id }] },
         data: saveUploads
           ? { status: Status.Draft }
           : {

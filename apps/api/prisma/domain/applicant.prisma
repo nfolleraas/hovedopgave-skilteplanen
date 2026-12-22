@@ -5,7 +5,7 @@ model Applicant {
   phoneNumber     String
   email           String         @unique
   cvrNumber       String?        @unique
-  mitIdKey        String?
+  mitIdKey        String?        @unique
   skilteplanenKey String?
   isActive        Boolean        @default(true)
   addressId       String?

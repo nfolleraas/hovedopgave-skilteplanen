@@ -3,9 +3,11 @@ import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { JwtService } from '../security/jwt/jwt.service.js';
+import { SecurityModule } from '../security/security.module.js';
 import { MunicipalitiesModule } from './municipalities.module.js';
 
 describe('Municipality creation API' /**
@@ -53,7 +55,7 @@ describe('Municipality creation API' /**
      */
     async () => {
       const moduleRef = await Test.createTestingModule({
-        imports: [PrismaModule, MunicipalitiesModule],
+        imports: [PrismaModule, SecurityModule, MunicipalitiesModule],
       }).compile();
       app = moduleRef.createNestApplication();
       app.setGlobalPrefix('api');
@@ -77,6 +79,7 @@ describe('Municipality creation API' /**
     async () => {
       try {
         if (prisma) {
+          await prisma.administrator.deleteMany({ where: { uuid: marker } });
           await prisma.$transaction(
             /**
              * Deletes fixture municipalities and their addresses together.
@@ -154,7 +157,25 @@ describe('Municipality creation API' /**
    * @returns A promise that resolves after the assertions
    */, async () => {
     if (!app) throw new Error('The test application did not start');
-    const client = request(app.getHttpServer());
+    if (!prisma) throw new Error('Missing fixture database');
+    await prisma.administrator.create({
+      data: {
+        uuid: marker,
+        name: 'Test Admin',
+        email: `${marker}@example.test`,
+        passwordHash: 'unused-fixture',
+      },
+    });
+    const token = app
+      .get(JwtService)
+      .createAccessToken({ actor: 'ADMINISTRATOR', subject: marker });
+    const client = request
+      .agent(app.getHttpServer())
+      .set('Cookie', `sk_access=${token}`);
+    await request(app.getHttpServer())
+      .post('/api/municipalities')
+      .send(initial)
+      .expect(401);
     await client
       .post('/api/municipalities')
       .send({ ...initial, name: 'Odense Kommune 😊' })
@@ -248,58 +269,93 @@ describe('Municipality creation API' /**
       isSuperUser: false,
     };
 
-    vi.stubEnv('NODE_ENV', 'development');
-    vi.stubEnv('ENABLE_LOCAL_FIRST_SUPERUSER', 'false');
-    try {
-      await client.post(path).send(superUser).expect(404);
-      vi.stubEnv('ENABLE_LOCAL_FIRST_SUPERUSER', 'true');
-      await client.post(path).send(superUser).expect(404);
-      const results = await Promise.all([
-        client
-          .post(path)
-          .set('Host', 'localhost:5173')
-          .set('Origin', 'http://localhost:5173')
-          .set('Sec-Fetch-Site', 'same-origin')
-          .send(superUser),
-        client
-          .post(path)
-          .set('Host', 'localhost:5173')
-          .set('Origin', 'http://localhost:5173')
-          .set('Sec-Fetch-Site', 'same-origin')
-          .send({
-            ...superUser,
-            employeeNumber: secondSuperUserNumber,
-            email: `superuser-${secondSuperUserNumber}@example.test`,
-          }),
-      ]);
-      const [first, second] =
-        results[0].status === 201 ? results : [results[1], results[0]];
-      expect(first.status).toBe(201);
-      expect(first.body).toMatchObject({
-        municipalityId: created.body.id,
+    await request(app.getHttpServer()).post(path).send(superUser).expect(401);
+    const results = await Promise.all([
+      client.post(path).send(superUser),
+      client.post(path).send({
+        ...superUser,
+        employeeNumber: secondSuperUserNumber,
+        email: `superuser-${secondSuperUserNumber}@example.test`,
+      }),
+    ]);
+    const [first, second] =
+      results[0].status === 201 ? results : [results[1], results[0]];
+    expect(first.status).toBe(201);
+    expect(first.body).toMatchObject({
+      municipalityId: created.body.id,
+      isSuperUser: true,
+    });
+    if (!prisma) throw new Error('The Prisma test fixture did not start');
+    const saved = await prisma.caseWorker.findMany({
+      where: { municipalityId: created.body.id, isSuperUser: true },
+      select: { employeeNumber: true },
+    });
+    expect(saved).toEqual([
+      {
+        employeeNumber: first.body.employeeNumber,
+      },
+    ]);
+    const audit = await prisma.auditLog.findFirst({
+      where: {
+        targetEmployeeNumber: first.body.employeeNumber,
+        action: 'caseWorker.created',
+      },
+    });
+    expect(audit?.details).toMatchObject({ administratorId: marker });
+    expect(second.status).toBe(409);
+    expect(second.body).toMatchObject({ code: 'superUserExists' });
+    const municipalityPath = `/api/municipalities/${created.body.id}`;
+    const directory = `${municipalityPath}/case-workers`;
+    await client.get(municipalityPath).expect(200);
+    await client
+      .patch(municipalityPath)
+      .send({
+        email: `updated-${marker}@example.test`,
+        expected: { email: initial.email },
+      })
+      .expect(200);
+    const list = await client.get(directory).expect(200);
+    expect(list.body).toMatchObject([
+      { employeeNumber: first.body.employeeNumber },
+    ]);
+    const worker =
+      first.body.employeeNumber === firstSuperUserNumber
+        ? secondSuperUserNumber
+        : firstSuperUserNumber;
+    await client
+      .post(directory)
+      .send({
+        ...superUser,
+        employeeNumber: worker,
+        email: `worker-${worker}@example.test`,
+      })
+      .expect(201);
+    await client
+      .delete(`${directory}/${first.body.employeeNumber}`)
+      .expect(409);
+    const promoted = await client
+      .patch(`${directory}/${worker}`)
+      .send({
+        phoneNumber: superUser.phoneNumber,
         isSuperUser: true,
-      });
-      expect(first.body).not.toHaveProperty('passwordHash');
-      if (!prisma) throw new Error('The Prisma test fixture did not start');
-      const saved = await prisma.caseWorker.findMany({
-        where: { municipalityId: created.body.id, isSuperUser: true },
-        select: { employeeNumber: true, passwordHash: true },
-      });
-      expect(saved).toEqual([
-        {
-          employeeNumber: first.body.employeeNumber,
-          passwordHash: 'unprovisioned',
-        },
-      ]);
-      expect(second.status).toBe(409);
-      expect(second.body).toMatchObject({ code: 'superUserExists' });
-      const publicList = await client.get('/api/municipalities').expect(200);
-      expect(publicList.body).toContainEqual({
-        id: created.body.id,
-        name: initial.name,
-      });
-    } finally {
-      vi.unstubAllEnvs();
-    }
+      })
+      .expect(200);
+    expect(promoted.body.isSuperUser).toBe(true);
+    await prisma.notification.deleteMany({ where: { caseWorkerId: worker } });
+    await client.delete(`${directory}/${worker}`).expect(204);
+    const deletion = await prisma.auditLog.findFirst({
+      where: { targetEmployeeNumber: worker, action: 'caseWorker.deleted' },
+    });
+    expect(deletion?.details).toMatchObject({
+      administratorId: marker,
+      municipalityId: created.body.id,
+    });
+    const publicList = await request(app.getHttpServer())
+      .get('/api/municipalities')
+      .expect(200);
+    expect(publicList.body).toContainEqual({
+      id: created.body.id,
+      name: initial.name,
+    });
   });
 });

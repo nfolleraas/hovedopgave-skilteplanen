@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
+test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/worker` });
+
 const dashboard = '/sagsbehandler/kommuner/7/dashboard';
 const feed = '**/api/case-workers/notifications/7';
 const notification = {

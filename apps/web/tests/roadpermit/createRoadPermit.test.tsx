@@ -23,10 +23,11 @@ import {
   getRoadPermitMaterialTypes,
   getRoadPermitTrafficChanges,
   listApplicationDrafts,
+  listDraftApplicants,
   saveRoadPermitDraft,
   submitRoadPermitApplication,
 } from '../../src/api/roadPermit.api';
-import { routes } from '../../src/app/router';
+import { routePaths } from '../../src/app/route-paths';
 import ApplicationPage from '../../src/pages/application-page';
 import CreateRoadPermitPage from '../../src/pages/application-page/create-road-permit';
 import type { Document } from '../../src/pages/documents-page/document.types';
@@ -40,6 +41,7 @@ vi.mock('../../src/api/roadPermit.api', () => ({
   getRoadPermitMaterialTypes: vi.fn(),
   getRoadPermitTrafficChanges: vi.fn(),
   listApplicationDrafts: vi.fn(),
+  listDraftApplicants: vi.fn(),
   saveRoadPermitDraft: vi.fn(),
   submitRoadPermitApplication: vi.fn(),
 }));
@@ -188,28 +190,28 @@ const existingDocument: Document = {
 
 /**
  * Renders the permit form and its redirect destination in a memory router.
- * @param initialEntry - The initial URL passed to the memory router
- * @param waitForDraft - Whether to wait until the draft form has loaded
- * @param language - The locale used to render the form and locate its heading
- * @returns The rendered view and its test utilities
+ * @param initialEntry - The initial URL for the permit flow.
+ * @param waitForDraft - Whether to wait for the draft form to load.
+ * @param language - The language used to render the flow.
+ * @returns A promise resolving to the rendered view.
  */
 async function renderPermitFlow(
-  initialEntry = `${routes.createRoadPermit}?draft=${draftId}`,
-  waitForDraft = initialEntry.startsWith(routes.createRoadPermit),
+  initialEntry = `${routePaths.createRoadPermit}?draft=${draftId}`,
+  waitForDraft = initialEntry.startsWith(routePaths.createRoadPermit),
   language: 'en' | 'da' = 'en',
 ) {
   const router = createMemoryRouter(
     [
       {
-        path: routes.createRoadPermit,
+        path: routePaths.createRoadPermit,
         element: (
           <>
-            <Link to={routes.application}>Application overview</Link>
+            <Link to={routePaths.application}>Application overview</Link>
             <CreateRoadPermitPage />
           </>
         ),
       },
-      { path: routes.application, element: <ApplicationPage /> },
+      { path: routePaths.application, element: <ApplicationPage /> },
     ],
     { initialEntries: [initialEntry] },
   );
@@ -496,9 +498,56 @@ describe('Road permit application', () => {
     expect(screen.getByText('87654321')).toBeTruthy();
   });
 
+  /**
+   * Checks that an administrator confirms a selection before creating a draft.
+   * @returns A promise resolving after keyboard selection and confirmation.
+   */
+  it('creates a draft for the applicant selected by an administrator', async () => {
+    const user = userEvent.setup();
+    vi.mocked(listDraftApplicants).mockResolvedValue([
+      { uuid: 'first', name: 'Anna', email: 'a@example.com' },
+      { uuid: 'second', name: 'Bo', email: 'b@example.com' },
+    ]);
+    listDrafts.mockResolvedValueOnce([
+      { caseNumber: 'existing', title: 'Existing draft', canResume: true },
+    ]);
+    const router = createMemoryRouter(
+      [
+        { path: '/', element: <ApplicationPage /> },
+        {
+          path: routePaths.createRoadPermit,
+          loader: () => ({ actor: 'ADMINISTRATOR' }),
+          element: <CreateRoadPermitPage />,
+        },
+      ],
+      { hydrationData: { loaderData: { '0': { actor: 'ADMINISTRATOR' } } } },
+    );
+    await renderWithTranslations(<RouterProvider router={router} />, 'en');
+    const existing = await screen.findByRole('link', {
+      name: 'Existing draft',
+    });
+    expect(existing.getAttribute('href')).toContain('draft=existing');
+    await user.click(button('Apply for a road occupancy permit'));
+    await screen.findByRole('radio', { name: /Anna/ });
+    expect(createDraft).not.toHaveBeenCalled();
+    await user.tab();
+    await user.keyboard(' {ArrowDown}');
+    await user.click(button('Create draft'));
+    expect(createDraft).toHaveBeenCalledExactlyOnceWith('second');
+    await screen.findByRole('heading', { name: 'Municipality & title' });
+    expect(getActors).not.toHaveBeenCalled();
+    expect(loadContacts).not.toHaveBeenCalled();
+    expect(loadDocuments).not.toHaveBeenCalled();
+    await user.click(button('Review & submission'));
+    expect(
+      screen.getByRole('heading', { name: 'Review & submission' }),
+    ).toBeTruthy();
+    expect(loadDraft).toHaveBeenCalledExactlyOnceWith(draftId);
+  });
+
   it('creates the draft from the application overview before opening the form', async () => {
     const user = userEvent.setup();
-    await renderPermitFlow(routes.application);
+    await renderPermitFlow(routePaths.application);
     expect(createDraft).not.toHaveBeenCalled();
 
     await user.click(button('Apply for a road occupancy permit'));
@@ -522,7 +571,7 @@ describe('Road permit application', () => {
       applicationType: 'RoadUsePermit',
       draft: { title: 'Road work' },
     });
-    await renderPermitFlow(routes.application);
+    await renderPermitFlow(routePaths.application);
 
     const draftList = within(
       await screen.findByRole('region', { name: 'Drafts (3)' }),
@@ -544,14 +593,14 @@ describe('Road permit application', () => {
   });
 
   it('shows an empty state when there are no drafts', async () => {
-    await renderPermitFlow(routes.application);
+    await renderPermitFlow(routePaths.application);
 
     expect(await screen.findByText('There are no drafts yet.')).toBeTruthy();
   });
 
   it('reports a draft list failure while keeping the create action available', async () => {
     listDrafts.mockRejectedValueOnce(new Error('Connection failed'));
-    await renderPermitFlow(routes.application);
+    await renderPermitFlow(routePaths.application);
 
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Drafts could not be loaded.',

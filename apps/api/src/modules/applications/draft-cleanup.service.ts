@@ -4,6 +4,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { DocumentsService } from '../documents/documents.service.js';
 import { ApplicationsRepository } from './applications.repository.js';
 
@@ -19,12 +20,12 @@ export class DraftCleanupService implements OnModuleInit, OnModuleDestroy {
   /**
    * Initializes the cleanup dependencies.
    * @param applications - The application persistence layer
-   * @param documents - The orphaned-upload cleanup service
+   * @param moduleRef - Resolves the request-scoped document service for each run.
    * @returns The initialized service
    */
   constructor(
     private readonly applications: ApplicationsRepository,
-    private readonly documents: DocumentsService,
+    private readonly moduleRef: ModuleRef,
   ) {}
 
   /**
@@ -65,7 +66,12 @@ export class DraftCleanupService implements OnModuleInit, OnModuleDestroy {
       const cutoff = new Date(Date.now() - draftRetentionMs);
       const deleted = await this.applications.deleteExpiredDrafts(cutoff);
       if (deleted) this.logger.log(`Deleted ${deleted} inactive drafts.`);
-      await this.documents.cleanup();
+      const documents = await this.moduleRef.resolve(
+        DocumentsService,
+        undefined,
+        { strict: false },
+      );
+      await documents.cleanup();
     } catch (error) {
       this.logger.error('Daily draft cleanup failed.', error);
     } finally {

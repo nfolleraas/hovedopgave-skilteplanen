@@ -1,6 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import { mockAddressSearch, municipality } from './municipality.fixture';
 
+test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/worker` });
+
 /**
  * Checks that municipality details can be edited from the caseworker sidebar.
  * @param props - The Playwright fixtures containing the page

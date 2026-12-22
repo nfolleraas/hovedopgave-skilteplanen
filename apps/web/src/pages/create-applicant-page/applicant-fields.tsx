@@ -19,12 +19,9 @@ interface ApplicantFieldsProps {
   contact: ApplicantContact;
   cvr: string;
   errors: ApplicantErrors;
-  lookingUpCompany: boolean;
   initialAddress?: VerifiedAddress;
-  addressVersion: number;
   onContactChange: (field: keyof ApplicantContact, value: string) => void;
   onAddressChange: (address: VerifiedAddress | null) => void;
-  onCvrChange: (value: string) => void;
 }
 
 /**
@@ -37,28 +34,26 @@ export default function ApplicantFields({
   contact,
   cvr,
   errors,
-  lookingUpCompany,
   initialAddress,
-  addressVersion,
   onContactChange,
   onAddressChange,
-  onCvrChange,
 }: ApplicantFieldsProps): ReactElement {
   const { t } = useTranslation();
   return (
     <>
-      <TextField
-        disabled
-        fullWidth
-        label={t('applicantRegistration.type')}
-        sx={{ mb: 3 }}
-        value={
-          isBusiness
-            ? t('applicantRegistration.business')
-            : t('applicantRegistration.private')
-        }
-      />
-
+      {isBusiness && (
+        <TextField
+          error={Boolean(errors.cvrNumber)}
+          fullWidth
+          helperText={errors.cvrNumber}
+          id="applicant-cvr"
+          label={t('applicantRegistration.cvrNumber')}
+          name="cvr"
+          slotProps={{ htmlInput: { readOnly: true } }}
+          sx={{ mb: 3 }}
+          value={cvr}
+        />
+      )}
       <Box sx={applicantFieldGridStyles}>
         <TextField
           autoComplete={isBusiness ? 'organization' : 'name'}
@@ -130,34 +125,9 @@ export default function ApplicantFields({
         <AddressSearch
           error={errors.address}
           initialAddress={initialAddress}
-          key={addressVersion}
           onChange={onAddressChange}
           variant="applicant"
         />
-        {isBusiness && (
-          <TextField
-            error={Boolean(errors.cvrNumber)}
-            helperText={
-              lookingUpCompany
-                ? t('applicantRegistration.cvrLookup')
-                : errors.cvrNumber
-            }
-            id="applicant-cvr"
-            label={t('applicantRegistration.cvrNumber')}
-            name="cvr"
-            onChange={(event) => onCvrChange(event.target.value)}
-            placeholder={t('applicantRegistration.eightDigits')}
-            required
-            slotProps={{
-              htmlInput: {
-                inputMode: 'numeric',
-                pattern: '[0-9]{8}',
-                maxLength: 8,
-              },
-            }}
-            value={cvr}
-          />
-        )}
       </Box>
     </>
   );

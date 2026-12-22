@@ -6,10 +6,13 @@ import { AppModule } from './../src/app.module.js';
 import { TrafficChange } from './../src/generated/prisma/enums.js';
 import { PrismaService } from '../src/modules/prisma/prisma.service.js';
 import { R2Service } from '../src/modules/r2/r2.service.js';
+import { JwtService } from '../src/modules/security/jwt/jwt.service.js';
 
 describe('AppModule (e2e)', () => {
   let app: INestApplication<App>;
+  let cookie: string;
   const prisma = {
+    applicant: { findUnique: vi.fn() },
     $queryRaw: vi.fn(),
     $transaction: vi.fn(async (run) => run(prisma)),
     municipality: { findMany: vi.fn() },
@@ -40,6 +43,8 @@ describe('AppModule (e2e)', () => {
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
     await app.init();
+    prisma.applicant.findUnique.mockResolvedValue({ isActive: true });
+    cookie = `sk_access=${app.get(JwtService).createAccessToken({ subject: 'test-applicant', actor: 'APPLICANT' })}`;
   });
 
   it('serves the health endpoint required by the development launcher', async () => {
@@ -89,16 +94,19 @@ describe('AppModule (e2e)', () => {
 
     await request(app.getHttpServer())
       .post('/api/road-permit')
+      .set('Cookie', cookie)
       .send({})
       .expect(201)
       .expect(draft);
     await request(app.getHttpServer())
       .patch('/api/road-permit/permit-1')
+      .set('Cookie', cookie)
       .send(snapshot)
       .expect(200)
       .expect(draft);
     await request(app.getHttpServer())
       .get('/api/road-permit/permit-1')
+      .set('Cookie', cookie)
       .expect(200)
       .expect({
         ...draft,
@@ -115,6 +123,7 @@ describe('AppModule (e2e)', () => {
   it('exposes the road-permit choices as Prisma traffic change values', async () => {
     await request(app.getHttpServer())
       .get('/api/road-permit/traffic-changes')
+      .set('Cookie', cookie)
       .expect(200)
       .expect(({ body }) => {
         expect(body).toHaveLength(5);
@@ -132,6 +141,7 @@ describe('AppModule (e2e)', () => {
   it('rejects bad submission and draft fields with a field-specific 400', async () => {
     await request(app.getHttpServer())
       .post('/api/road-permit/permit-1/submit')
+      .set('Cookie', cookie)
       .send({ title: 42 })
       .expect(400)
       .expect(({ body }) =>
@@ -139,6 +149,7 @@ describe('AppModule (e2e)', () => {
       );
     await request(app.getHttpServer())
       .patch('/api/road-permit/permit-1')
+      .set('Cookie', cookie)
       .send({ roadMarking: { trafficChanges: [42] } })
       .expect(400)
       .expect(({ body }) =>
@@ -157,6 +168,7 @@ describe('AppModule (e2e)', () => {
     });
     await request(app.getHttpServer())
       .get('/api/road-permit/permit-1')
+      .set('Cookie', cookie)
       .expect(422)
       .expect(({ body }) =>
         expect(body.message).toContain('usageDetails.endDate'),

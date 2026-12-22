@@ -6,8 +6,13 @@ export interface CaseWorkerInput {
   isSuperUser: boolean;
 }
 
-export type CaseWorkerUpdateInput = Omit<CaseWorkerInput, 'employeeNumber'>;
+export type CaseWorkerUpdateInput = Pick<
+  CaseWorkerInput,
+  'phoneNumber' | 'isSuperUser'
+> &
+  Partial<Pick<CaseWorkerInput, 'name' | 'email'>>;
 
 export type CaseWorker = CaseWorkerInput & {
   municipalityId: number;
+  identityManaged?: boolean;
 };

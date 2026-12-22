@@ -3,14 +3,16 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
   ParseIntPipe,
   Patch,
   Post,
-  UseGuards,
 } from '@nestjs/common';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
+import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import type {
   AssignedApplication,
   CaseNotification,
@@ -19,17 +21,31 @@ import type {
 import { CaseWorkersService } from './case-workers.service.js';
 import { CreateCaseWorkerDto } from './dto/create-case-worker.dto.js';
 import { UpdateCaseWorkerDto } from './dto/update-case-worker.dto.js';
-import { LocalDemoGuard } from './local-demo.guard.js';
+import { UpdateCaseWorkerProfileDto } from './dto/update-case-worker-profile.dto.js';
 
-@UseGuards(LocalDemoGuard)
+@RequireRoles({ actors: ['CASE_WORKER'], municipalSuperuser: true })
 @Controller('case-workers')
 export class CaseWorkersController {
-  /**
-   * Connects the caseworker routes to the use-case service.
-   * @param service - The caseworker use-case service
-   * @returns Nothing
-   */
-  constructor(private readonly service: CaseWorkersService) {}
+  constructor(
+    private readonly service: CaseWorkersService,
+    private readonly authorization: AuthorizationService,
+  ) {}
+
+  @Get('me')
+  @RequireRoles({ actors: ['CASE_WORKER'] })
+  @Header('Cache-Control', 'no-store')
+  getProfile(): Promise<CaseWorkerDetails> {
+    return this.service.getProfile(this.authorization.principal());
+  }
+
+  @Patch('me')
+  @RequireRoles({ actors: ['CASE_WORKER'] })
+  @Header('Cache-Control', 'no-store')
+  updateProfile(
+    @Body() data: UpdateCaseWorkerProfileDto,
+  ): Promise<CaseWorkerDetails> {
+    return this.service.updateProfile(this.authorization.principal(), data);
+  }
 
   /**
    * Returns read-only details for an assigned application.
@@ -38,11 +54,17 @@ export class CaseWorkersController {
    * @returns The application visible to the acting worker
    */
   @Get('notifications/:municipalityId/:uuid/application')
+  @RequireRoles({ actors: ['CASE_WORKER'] })
+  @Header('Cache-Control', 'no-store')
   async assignedApplication(
     @Param('municipalityId', ParseIntPipe) municipalityId: number,
     @Param('uuid') uuid: string,
   ): Promise<AssignedApplication> {
-    return this.service.assignedApplication(municipalityId, uuid);
+    return this.service.assignedApplication(
+      this.authorization.principal().subject,
+      municipalityId,
+      uuid,
+    );
   }
 
   /**
@@ -51,10 +73,15 @@ export class CaseWorkersController {
    * @returns Notifications ordered by date
    */
   @Get('notifications/:municipalityId')
+  @RequireRoles({ actors: ['CASE_WORKER'] })
+  @Header('Cache-Control', 'no-store')
   async notifications(
     @Param('municipalityId', ParseIntPipe) municipalityId: number,
   ): Promise<CaseNotification[]> {
-    return this.service.notifications(municipalityId);
+    return this.service.notifications(
+      this.authorization.principal().subject,
+      municipalityId,
+    );
   }
 
   /**
@@ -64,25 +91,30 @@ export class CaseWorkersController {
    * @returns Nothing
    */
   @Patch('notifications/:municipalityId/:uuid/read')
+  @RequireRoles({ actors: ['CASE_WORKER'] })
   @HttpCode(HttpStatus.NO_CONTENT)
   async markRead(
     @Param('municipalityId', ParseIntPipe) municipalityId: number,
     @Param('uuid') uuid: string,
   ): Promise<void> {
-    await this.service.markRead(municipalityId, uuid);
+    await this.service.markRead(
+      this.authorization.principal().subject,
+      municipalityId,
+      uuid,
+    );
   }
 
   /**
-   * Lists caseworkers in the configured superuser’s municipality.
+   * Lists caseworkers in the signed-in superuser’s municipality.
    * @returns The caseworkers in the superuser’s municipality
    */
   @Get()
   async findAll(): Promise<CaseWorkerDetails[]> {
-    return this.service.findAll(this.service.resolveDemoActor());
+    return this.service.findAll(this.authorization.principal().subject);
   }
 
   /**
-   * Retrieves one caseworker in the configured superuser’s municipality.
+   * Retrieves one caseworker in the signed-in superuser’s municipality.
    * @param employeeNumber - The selected caseworker’s employee number
    * @returns The selected caseworker
    */
@@ -91,19 +123,19 @@ export class CaseWorkersController {
     @Param('employeeNumber') employeeNumber: string,
   ): Promise<CaseWorkerDetails> {
     return this.service.findOne(
-      this.service.resolveDemoActor(),
+      this.authorization.principal().subject,
       employeeNumber,
     );
   }
 
   /**
-   * Creates a caseworker in the configured superuser’s municipality.
+   * Creates a caseworker in the signed-in superuser’s municipality.
    * @param data - The submitted caseworker details
    * @returns The created caseworker
    */
   @Post()
   async create(@Body() data: CreateCaseWorkerDto): Promise<CaseWorkerDetails> {
-    return this.service.create(this.service.resolveDemoActor(), data);
+    return this.service.create(this.authorization.principal().subject, data);
   }
 
   /**
@@ -118,7 +150,7 @@ export class CaseWorkersController {
     @Body() data: UpdateCaseWorkerDto,
   ): Promise<CaseWorkerDetails> {
     return this.service.update(
-      this.service.resolveDemoActor(),
+      this.authorization.principal().subject,
       employeeNumber,
       data,
     );
@@ -132,6 +164,9 @@ export class CaseWorkersController {
   @Delete(':employeeNumber')
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(@Param('employeeNumber') employeeNumber: string): Promise<void> {
-    await this.service.delete(this.service.resolveDemoActor(), employeeNumber);
+    await this.service.delete(
+      this.authorization.principal().subject,
+      employeeNumber,
+    );
   }
 }

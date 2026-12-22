@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import type { MunicipalityManager } from '../security/authorization/authorization.types.js';
 import { CreateMunicipalityDto } from './dto/create-municipality.dto.js';
 import { UpdateMunicipalityDto } from './dto/update-municipality.dto.js';
 import {
@@ -94,24 +95,25 @@ export class MunicipalitiesService {
    * exists before updating it. Returns the saved record.
    * @param id - The municipality identifier
    * @param data - The submitted contact details and address
-   * @param employeeNumber - The employee number authorized for this update
+   * @param manager - The account authorized for this update.
    * @returns The saved municipality with its address
    */
   async update(
     id: number,
     data: UpdateMunicipalityDto,
-    employeeNumber: string,
+    manager: MunicipalityManager,
   ): Promise<MunicipalityWithAddress> {
     validateUpdateMunicipality(data);
 
     const { municipality, changedFields } =
-      await this.municipalitiesRepository.update(id, data, employeeNumber);
+      await this.municipalitiesRepository.update(id, data, manager);
 
     if (changedFields.length > 0) {
       this.logger.log({
         municipalityId: municipality.id,
-        employeeNumber,
-        employeeNumberSource: 'mock',
+        ...(typeof manager === 'string'
+          ? { employeeNumber: manager, employeeNumberSource: 'authenticated' }
+          : { administratorId: manager.administratorId }),
         timestamp: new Date().toISOString(),
         type: 'municipality',
         change: 'updated',

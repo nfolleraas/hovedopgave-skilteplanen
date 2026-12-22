@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { mockAddressSearch, municipality } from './municipality.fixture';
 
+test.use({
+  storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/administrator`,
+});
+
 test('creates a municipality from the administrator form' /**
  * Checks validation, save errors, and successful submission in the administrator form.
  * @param options - The Playwright fixtures

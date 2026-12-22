@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsEmail,
@@ -7,6 +8,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { ApplicantType } from '../../../generated/prisma/enums.js';
 import {
   applicantCvrPattern,
   applicantPhonePattern,
@@ -16,19 +18,23 @@ import {
 import { ApplicantAddressDto } from './applicant-address.dto.js';
 
 export class CreateApplicantDto {
+  @ApiProperty()
   @Transform(trimApplicantField)
   @Matches(businessNamePattern, { message: 'Enter a valid applicant name' })
   name!: string;
 
+  @ApiProperty({ enum: ApplicantType, default: ApplicantType.Private })
   @IsIn(['private', 'business'])
   type!: 'private' | 'business';
 
+  @ApiProperty()
   @Transform(trimApplicantField)
   @Matches(applicantPhonePattern, {
     message: 'Phone number must contain 8 digits',
   })
   phoneNumber!: string;
 
+  @ApiProperty()
   @Transform(trimApplicantField)
   @IsEmail(
     { allow_utf8_local_part: false },
@@ -36,6 +42,7 @@ export class CreateApplicantDto {
   )
   email!: string;
 
+  @ApiProperty()
   @Transform(trimApplicantField)
   @ValidateIf(
     (dto: CreateApplicantDto, value: unknown) =>
@@ -44,6 +51,7 @@ export class CreateApplicantDto {
   @Matches(applicantCvrPattern, { message: 'CVR number must contain 8 digits' })
   cvrNumber?: string;
 
+  @ApiProperty()
   @IsObject()
   @ValidateNested()
   @Type(() => ApplicantAddressDto)
