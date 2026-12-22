@@ -90,8 +90,6 @@ export function AreaDialog({
         houseNumberTo: values.houseNumberTo.trim(),
         locationDescription: values.alternativeDescription.trim(),
         city: values.city.trim(),
-        startDate: values.startDate,
-        endDate: values.endDate,
       });
       if (map) map.onConfirm();
       else onClose();
