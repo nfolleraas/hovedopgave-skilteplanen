@@ -4,20 +4,22 @@ import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import { Box, Link, List, ListItem, Paper, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link as RouterLink, useNavigate } from 'react-router';
+import { Link as RouterLink, useLoaderData, useNavigate } from 'react-router';
 import {
   type ApplicationDraftSummary,
   createRoadPermitDraft,
   listApplicationDrafts,
 } from '../../api/roadPermit.api';
-import { routes } from '../../app/router.js';
+import { routePaths } from '../../app/route-paths.js';
 import CTAButton from '../../components/ui/button/CTAButton.js';
 import { visuallyHidden } from '../../components/ui/visuallyHidden';
+import type { AuthSession } from '../../types/auth.types';
+import ApplicantDialog from './ApplicantDialog';
 
 /** Builds the form URL for a saved or newly created road-permit draft. */
 function draftLocation(caseNumber: string) {
   return {
-    pathname: routes.createRoadPermit,
+    pathname: routePaths.createRoadPermit,
     search: new URLSearchParams({ draft: caseNumber }).toString(),
   };
 }
@@ -109,10 +111,15 @@ function ApplicationDraftList() {
   );
 }
 
-/** Lists application types and the saved drafts. */
+/**
+ * Lists application types and the current session's accessible drafts.
+ * @returns The application overview for the current session.
+ */
 export default function ApplicationPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const isAdmin = useLoaderData<AuthSession>()?.actor === 'ADMINISTRATOR';
+  const [choosing, setChoosing] = useState(false);
   const [creatingDraft, setCreatingDraft] = useState(false);
   const [draftError, setDraftError] = useState(false);
 
@@ -172,7 +179,7 @@ export default function ApplicationPage() {
               ? t('application.creatingDraft')
               : t('home.createRoadPermit')
           }
-          onClick={startDraft}
+          onClick={isAdmin ? () => setChoosing(true) : startDraft}
         />
         <CTAButton
           icon={<EventOutlinedIcon />}
@@ -191,7 +198,13 @@ export default function ApplicationPage() {
       >
         {draftError && t('application.createDraftError')}
       </Typography>
-      {import.meta.env.DEV && <ApplicationDraftList />}
+      {isAdmin && choosing && (
+        <ApplicantDialog
+          onClose={() => setChoosing(false)}
+          onCreated={(caseNumber) => void navigate(draftLocation(caseNumber))}
+        />
+      )}
+      {(isAdmin || import.meta.env.DEV) && <ApplicationDraftList />}
     </Box>
   );
 }

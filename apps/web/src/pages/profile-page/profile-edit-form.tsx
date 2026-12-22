@@ -1,26 +1,24 @@
 import { Alert, Box, Button, Stack, TextField } from '@mui/material';
 import type { FormEvent, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import type {
-  ApplicantProfileError,
-  ApplicantProfileInput,
-} from '../../api/applicants.api.js';
+import type { ProfileError, ProfileInput } from '../../api/current-user.api.js';
 import { applicantFieldGridStyles } from '../create-applicant-page/applicant-styles.js';
 
 export type ProfileSaveError = 'saveError' | 'connectionError';
 
 interface ProfileEditFormProps {
-  draft: ApplicantProfileInput;
+  draft: ProfileInput;
   fields: {
-    name: keyof ApplicantProfileInput;
+    name: keyof ProfileInput;
     label: string;
     type?: string;
+    readOnly?: boolean;
     autoComplete: string;
   }[];
-  fieldError?: ApplicantProfileError;
+  fieldError?: ProfileError;
   hasChanges: boolean;
   onCancel: () => void;
-  onChange: (name: keyof ApplicantProfileInput, value: string) => void;
+  onChange: (name: keyof ProfileInput, value: string) => void;
   onSave: (event: FormEvent<HTMLFormElement>) => void;
   saveError?: ProfileSaveError;
   saving: boolean;
@@ -56,7 +54,7 @@ export default function ProfileEditForm({
           </Alert>
         )}
         <Box sx={applicantFieldGridStyles}>
-          {fields.map(({ name, label, type, autoComplete }) => {
+          {fields.map(({ name, label, type, autoComplete, readOnly }) => {
             const invalid = invalidFields.has(name);
             return (
               <TextField
@@ -75,7 +73,8 @@ export default function ProfileEditForm({
                 label={label}
                 name={name}
                 onChange={(event) => onChange(name, event.target.value)}
-                required
+                required={!readOnly}
+                slotProps={{ input: { readOnly } }}
                 type={type}
                 value={draft[name]}
               />

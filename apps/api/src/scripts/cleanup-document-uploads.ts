@@ -9,7 +9,8 @@ import { DocumentsService } from '../modules/documents/documents.service.js';
 async function cleanup(): Promise<void> {
   const app = await NestFactory.createApplicationContext(AppModule);
   try {
-    await app.get(DocumentsService).cleanup();
+    const documents = await app.resolve(DocumentsService);
+    await documents.cleanup();
   } finally {
     await app.close();
   }

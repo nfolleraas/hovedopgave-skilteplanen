@@ -7,14 +7,24 @@ trin den 9. oktober 2026.
 ## Hvad du får
 
 Et enkelt VS Code-devcontainer, der kører to apps fra samme repo samtidig,
-en PostgreSQL-database og pgweb som webbaseret databaseklient.
+en PostgreSQL-database, pgweb som webbaseret databaseklient samt en lokal
+Keycloak-installation med sin egen PostgreSQL-database.
 
-| Del                         | Hvor                    | Kører på                                           |
-| --------------------------- | ----------------------- | -------------------------------------------------- |
-| React + TypeScript (Vite 8) | `apps/web`              | container port 5173                                |
-| NestJS 12 + TypeScript      | `apps/api`              | container port 3000, ruter under `/api`            |
-| Postgres 17                 | `db` compose service    | hostname `db`, port 5432, kun på compose-netværket |
-| pgweb                       | `pgweb` compose service | `http://localhost:8081`, forbinder til `db`        |
+| Del                         | Hvor                          | Kører på                                           |
+| --------------------------- | ----------------------------- | -------------------------------------------------- |
+| React + TypeScript (Vite 8) | `apps/web`                    | container port 5173                                |
+| NestJS 12 + TypeScript      | `apps/api`                    | container port 3000, ruter under `/api`            |
+| Postgres 17                 | `db` compose service          | hostname `db`, port 5432, kun på compose-netværket |
+| pgweb                       | `pgweb` compose service       | `http://localhost:8081`, forbinder til `db`        |
+| Keycloak 26                 | `keycloak` compose service    | `http://localhost:8080`, kommunal SSO-simulation   |
+| Keycloak Postgres 17        | `keycloak-db` compose service | hostname `keycloak-db`, kun på compose-netværket   |
+
+Keycloak importerer `odense-municipality`-realmet fra
+`.devcontainer/keycloak/odense-municipality-realm.json` første gang databasen er
+tom. Importen opretter den fortrolige backend-klient, claims, roller og fiktive
+medarbejdere. Begge fiktive medarbejdere har med vilje den usikre adgangskode
+`password`, fordi kontiene aldrig bruges som rigtige brugere. Klienthemmeligheden
+indsættes fortsat fra den lokale `.devcontainer/.env`.
 
 Start alt fra repo-roden inde i containeren:
 
@@ -32,7 +42,7 @@ viderebehandles af Vite til Nest, så browseren kun kommunikerer med én oprinde
 ├── .devcontainer/
 │   ├── devcontainer.json       # hvad VS Code tilslutter sig og installerer
 │   ├── Dockerfile              # app-image og systempakker som ripgrep
-│   ├── compose.yaml            # containere: app + db + pgweb
+│   ├── compose.yaml            # containere: app + db + pgweb + Keycloak
 │   ├── devcontainer-lock.json  # låste feature-versioner, kom det med i repoet
 │   └── setup-zsh.sh            # Oh My Zsh plugins og tema
 ├── apps/
@@ -118,6 +128,63 @@ afhængigheder følger `bun.lock`. Ved tilføjelse af en workspace-app skal dens
         "workbench.startupEditor": "none",
         "workbench.iconTheme": "material-icon-theme",
         "editor.defaultFormatter": "biomejs.biome",
+        "[astro]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[css]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[graphql]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[grit]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[html]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[javascript]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[javascriptreact]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[json]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[jsonc]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[markdown]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[scss]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[snippets]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[svelte]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[tailwindcss]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[typescript]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[typescriptreact]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[vue]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[xml]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[yaml]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
         "editor.formatOnSave": true,
         "editor.codeActionsOnSave": {
           "source.fixAll.biome": "explicit",
@@ -166,11 +233,18 @@ afhængigheder følger `bun.lock`. Ved tilføjelse af en workspace-app skal dens
   `chat.agentHost.claudeAgent.enabled`, `chat.agentHost.codexAgent.enabled` og
   `chat.editor.codex.preferAgentHost`. Codex bruger den persistente
   `/home/node/.codex`-mappe, mens den neddownloadede Agent SDK bevares i
-  `codex-sdk-cache`.
+  `codex-sdk-cache`. Indstillingerne ligger i `.vscode/settings.json`, så de
+  følger workspace-rooten uden at Dev Containers omskriver containerens
+  maskinindstillinger ved hver oprettelse.
 - **`customizations.vscode.settings`** er editor-indstillinger, der kun anvendes
   inde i containeren. `workbench.iconTheme` vælger Material Icon Theme for alle,
   fordi at installere selve extensionen alene ikke aktiverer den. Resten gør
-  Biome til formatter og linter: formatér ved hver gem, og ved en eksplicit gem
+  Biome til formatter og linter. Eksplicitte formattervalg pr. sprog sikrer,
+  at brugerens sprogspecifikke formattervalg ikke tilsidesætter containerens
+  Biome-standard. Listen følger de sprog, som Biome-extensionen registrerer;
+  selve formateringen afhænger stadig af den installerede Biome-version og
+  repoets ekskluderinger. Genopbyg containeren for at anvende ændrede
+  editorindstillinger. Formatér ved hver gem, og ved en eksplicit gem
   anvendes også sikre lint-fixes, import-organisation og sortering af JSX-
   attributter. Biome læser den enkelte `biome.json` i repo-roten og finder sit
   binary i `node_modules`, derfor er `@biomejs/biome` en root dev dependency
@@ -285,7 +359,7 @@ docker compose config
   "private": true,
   "workspaces": ["apps/*"],
   "scripts": {
-    "dev": "bun run --filter '*' dev",
+    "dev": "bun run scripts/dev.mjs",
     "check": "biome check",
     "check:fix": "biome check --write",
     "lint": "biome lint",
@@ -298,13 +372,12 @@ docker compose config
 }
 ```
 
-`--filter '*'` kører `dev`-scriptet for hvert workspace-package parallelt, med
-output præfikset med pakkenavnet. Begge apps skal derfor have et script kaldet
-`dev`. Biome-scriptene filtreres ikke: Biome går gennem hele repoet fra roden og
-respekterer `.gitignore` via `vcs`-indstillingen, og de per-app `lint`-scripts
-kalder blot `biome lint .` for bekvemmelighed. `check` er den, der skal køre i CI,
-fordi den dækker lint, format og import-order i et enkelt gennemløb. Nest-appens
-`dev` blev tilføjet manuelt som et alias:
+Alle Bun-kommandoer køres fra repo-roden. Root-scripts køres med `bun run`;
+app-scripts køres med `bun run --cwd apps/web <script>` eller
+`bun run --cwd apps/api <script>`. Biome-scriptene på root går gennem hele
+repoet fra roden og respekterer `.gitignore` via `vcs`-indstillingen.
+`check` er den, der skal køre i CI, fordi den dækker lint, format og import-order
+i et enkelt gennemløb. Nest-appens `dev` blev tilføjet manuelt som et alias:
 
 ```json
 "dev": "nest start --watch"

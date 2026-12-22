@@ -18,6 +18,9 @@ how to register and link to new paths. Feature guides, such as
 [placeholder guide](../features/placeholders.md) explains which parts of the
 application flow are temporary and how to replace them.
 
+See [reading the signed-in user's profile](../api/authorization.md#reading-the-signed-in-users-profile)
+for the session flow, role-specific endpoints and home page greeting.
+
 The [stylesheet](styles/stylesheet.md) documents the colours, typography, and
 component styles to use when implementing the UI.
 
@@ -49,10 +52,12 @@ submission payload until that contract changes; an empty list sends blank fields
 Run these from the repository root:
 
 ```bash
-bun run --filter web dev
-bun run --filter web build
-bun run --filter web lint
-bun run --filter web test
+bun run --cwd apps/web dev
+bun run --cwd apps/web build
+bun run --cwd apps/web lint
+bun run --cwd apps/web test
+bun run --cwd apps/web test:unit
+bun run --cwd apps/web test:e2e
 ```
 
 ## Tests
@@ -77,20 +82,19 @@ interactions, with permit submission and map service responses mocked.
 The Playwright tests in [`roadpermit/e2e/`](../../apps/web/tests/roadpermit/e2e/)
 load runtime values from `.devcontainer/.env`, API values from `apps/api/.env`,
 and frontend values from `apps/web/.env`, then run Vite and the API against
-`DATABASE_URL`. The tests create and submit applications in that database. The
+a temporary PostgreSQL database. The account in `DATABASE_URL` needs permission
+to create databases. Playwright applies migrations, seeds test accounts, and
+removes the database and session files after the run. The
 dev container installs Chromium and its system dependencies on creation and
 caches the browser in the `playwright-browsers` Docker volume. Rebuild an
 existing dev container to pick up this setup, then run the following from the
 repository root inside the container:
 
 ```bash
-bun run --filter api db:generate
-bun run --filter api db:deploy
-bun run --filter api db:seed
-bun run --filter web test:e2e
+bun run --cwd apps/web test:e2e
 ```
 
-Playwright starts the web app on port `4173` and the API on port `4300`.
+Playwright starts the web app on port `4173` and the API on port `3190` by default.
 The tests supply fixture responses for the external address and map services.
 
 For interactive testing, run `bun run --filter web test:ui` and open the
@@ -104,7 +108,7 @@ Playwright runs the browser suite in desktop Chromium and mobile Chromium
 
 ```bash
 bun run --cwd apps/web playwright install --with-deps chromium
-bun run --filter web test:e2e
+bun run --cwd apps/web test:e2e
 bun run --cwd apps/web test:ui
 ```
 
@@ -113,8 +117,7 @@ It covers navigation, keyboard skip navigation, Danish and English language
 detection and fallback, actor details, validation, editing, deletion, and
 recovery from API errors. Actor API responses are intercepted in the browser,
 while each actor test opens a real application draft from the overview and
-uses step 4. The test servers therefore require the development API and
-database. Address and company lookups use fixture responses. These tests do
+uses step 4. Address and company lookups use fixture responses. These tests do
 not verify actor persistence or external integrations.
 
 Actor tests live in
@@ -123,7 +126,7 @@ tests for creating, updating, and deleting an actor. Navigation tests live in
 [`apps/web/tests/navigation/`](../../apps/web/tests/navigation/), and configuration is in
 [`playwright.config.ts`](../../apps/web/playwright.config.ts). The test server
 starts Vite directly to avoid rewriting translation catalogs via `dev`.
-Run `bun run --filter web locale:check` separately to verify extracted keys
+Run `bun run --cwd apps/web locale:check` separately to verify extracted keys
 against the catalogs and parser configuration.
 
 After a run, open the HTML report with:

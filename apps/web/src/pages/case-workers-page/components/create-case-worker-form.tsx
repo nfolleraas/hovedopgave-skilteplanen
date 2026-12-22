@@ -28,6 +28,7 @@ import type {
 type Field = 'name' | 'employeeNumber' | 'email' | 'phoneNumber';
 
 interface Props {
+  administratorMunicipalityId?: number;
   onCancel: () => void;
   onSaved: (worker: CaseWorker) => void;
   worker?: CaseWorker;
@@ -44,19 +45,23 @@ const emailPattern =
 /**
  * Validates caseworker details and returns invalid fields in focus order.
  * @param input - The submitted caseworker details
- * @param creating - Whether the form requires a new employee number
+ * @param worker - Existing account with its identity ownership, if editing.
  * @returns The fields that failed validation
  */
 function validateCaseWorker(
   input: CaseWorkerInput,
-  creating: boolean,
+  worker: CaseWorker | undefined,
 ): Field[] {
   const errors: Field[] = [];
-  if (!namePattern.test(input.name) || !/\p{L}/u.test(input.name))
+  if (
+    !worker?.identityManaged &&
+    (!namePattern.test(input.name) || !/\p{L}/u.test(input.name))
+  )
     errors.push('name');
-  if (creating && !employeeNumberPattern.test(input.employeeNumber))
+  if (!worker && !employeeNumberPattern.test(input.employeeNumber))
     errors.push('employeeNumber');
-  if (!emailPattern.test(input.email)) errors.push('email');
+  if (!worker?.identityManaged && !emailPattern.test(input.email))
+    errors.push('email');
   if (!/^\d{8}$/.test(input.phoneNumber)) errors.push('phoneNumber');
   return errors;
 }
@@ -65,6 +70,7 @@ function validateCaseWorker(
  * Saves a caseworker through the endpoint that matches the dialog mode.
  * @param input - The validated caseworker fields
  * @param worker - The existing worker when editing
+ * @param administratorMunicipalityId - The municipality selected for management.
  * @param firstSuperUserMunicipalityId - The municipality receiving its first superuser
  * @returns The saved caseworker
  */
@@ -72,21 +78,27 @@ async function saveCaseWorker(
   input: CaseWorkerInput,
   worker: CaseWorker | undefined,
   firstSuperUserMunicipalityId: number | undefined,
+  administratorMunicipalityId: number | undefined,
 ): Promise<CaseWorker> {
   if (worker) {
-    return updateCaseWorker(worker.employeeNumber, {
-      name: input.name,
-      email: input.email,
-      phoneNumber: input.phoneNumber,
-      isSuperUser: input.isSuperUser,
-    });
+    return updateCaseWorker(
+      worker.employeeNumber,
+      {
+        ...(worker.identityManaged
+          ? {}
+          : { name: input.name, email: input.email }),
+        phoneNumber: input.phoneNumber,
+        isSuperUser: input.isSuperUser,
+      },
+      administratorMunicipalityId,
+    );
   }
 
   if (firstSuperUserMunicipalityId !== undefined) {
     return createFirstSuperUser(firstSuperUserMunicipalityId, input);
   }
 
-  return createCaseWorker(input);
+  return createCaseWorker(input, administratorMunicipalityId);
 }
 
 /**
@@ -109,6 +121,7 @@ function saveErrorCode(
  * @returns The caseworker form dialog
  */
 export default function CreateCaseWorkerForm({
+  administratorMunicipalityId,
   firstSuperUserMunicipalityId,
   municipalityName,
   municipalityDetails,
@@ -154,7 +167,7 @@ export default function CreateCaseWorkerForm({
       isSuperUser: data.has('isSuperUser'),
     };
 
-    const errors = validateCaseWorker(input, !worker);
+    const errors = validateCaseWorker(input, worker);
 
     setInvalid(errors);
     setFailure(undefined);
@@ -167,7 +180,12 @@ export default function CreateCaseWorkerForm({
     setSaving(true);
     try {
       onSaved(
-        await saveCaseWorker(input, worker, firstSuperUserMunicipalityId),
+        await saveCaseWorker(
+          input,
+          worker,
+          firstSuperUserMunicipalityId,
+          administratorMunicipalityId,
+        ),
       );
     } catch (error) {
       setFailure(saveErrorCode(error, Boolean(worker)));
@@ -219,6 +237,9 @@ export default function CreateCaseWorkerForm({
               </Typography>
             )}
             {municipalityDetails}
+            {worker?.identityManaged && (
+              <Alert severity="info">{t('profile.managedIdentity')}</Alert>
+            )}
             {failure && (
               <Alert severity="error">{failureMessages[failure]}</Alert>
             )}
@@ -278,6 +299,7 @@ function CaseWorkerFields({
         label={t('caseworker.management.name')}
         name="name"
         required
+        slotProps={{ input: { readOnly: worker?.identityManaged } }}
       />
       <TextField
         defaultValue={worker?.employeeNumber}
@@ -298,6 +320,7 @@ function CaseWorkerFields({
         label={t('caseworker.management.email')}
         name="email"
         required
+        slotProps={{ input: { readOnly: worker?.identityManaged } }}
         type="email"
       />
       <TextField

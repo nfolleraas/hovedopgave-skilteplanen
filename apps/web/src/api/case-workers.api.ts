@@ -6,6 +6,17 @@ import type {
 
 const apiUrl = '/api/case-workers';
 
+/**
+ * Selects the administrator's explicit municipality or the superuser's own scope.
+ * @param municipalityId - The administrator's selected municipality, if applicable.
+ * @returns The caseworker collection URL.
+ */
+function caseWorkerUrl(municipalityId?: number): string {
+  return municipalityId === undefined
+    ? apiUrl
+    : `/api/municipalities/${municipalityId}/case-workers`;
+}
+
 const knownSaveErrors = [
   'duplicateEmployeeNumber',
   'duplicateEmail',
@@ -44,6 +55,8 @@ function isCaseWorker(value: unknown): value is CaseWorker {
   if (typeof value !== 'object' || value === null) return false;
 
   return (
+    (!('identityManaged' in value) ||
+      typeof value.identityManaged === 'boolean') &&
     'employeeNumber' in value &&
     typeof value.employeeNumber === 'string' &&
     'name' in value &&
@@ -105,14 +118,18 @@ async function readSavedCaseWorker(
 }
 
 /**
- * Loads the caseworkers available to the current superuser.
+ * Loads the caseworkers available to the current manager.
+ * @param administratorMunicipalityId - The municipality selected by an administrator.
  * @param signal - An optional signal for cancelling the request
  * @returns The available caseworkers
  */
 export async function getCaseWorkers(
   signal: AbortSignal,
+  administratorMunicipalityId?: number,
 ): Promise<CaseWorker[]> {
-  const response = await fetch(apiUrl, { signal });
+  const response = await fetch(caseWorkerUrl(administratorMunicipalityId), {
+    signal,
+  });
   if (!response.ok) throw new Error('Could not load caseworkers');
   const workers: unknown = await response.json();
   if (!Array.isArray(workers) || !workers.every(isCaseWorker)) {
@@ -124,12 +141,14 @@ export async function getCaseWorkers(
 /**
  * Creates a caseworker and reports the reason if the API rejects the save.
  * @param input - The submitted caseworker details
+ * @param administratorMunicipalityId - The municipality selected by an administrator.
  * @returns The created caseworker
  */
 export async function createCaseWorker(
   input: CaseWorkerInput,
+  administratorMunicipalityId?: number,
 ): Promise<CaseWorker> {
-  const response = await fetch(apiUrl, {
+  const response = await fetch(caseWorkerUrl(administratorMunicipalityId), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
@@ -165,17 +184,22 @@ export async function createFirstSuperUser(
  * Updates a caseworker and returns the saved details.
  * @param employeeNumber - The selected caseworker’s employee number
  * @param input - The submitted caseworker details
+ * @param administratorMunicipalityId - The municipality selected by an administrator.
  * @returns The updated caseworker
  */
 export async function updateCaseWorker(
   employeeNumber: string,
   input: CaseWorkerUpdateInput,
+  administratorMunicipalityId?: number,
 ): Promise<CaseWorker> {
-  const response = await fetch(`${apiUrl}/${employeeNumber}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-  });
+  const response = await fetch(
+    `${caseWorkerUrl(administratorMunicipalityId)}/${encodeURIComponent(employeeNumber)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    },
+  );
 
   return readSavedCaseWorker(response, 'updateSaveError');
 }
@@ -183,12 +207,19 @@ export async function updateCaseWorker(
 /**
  * Deletes a caseworker and releases their assigned applications.
  * @param employeeNumber - The selected caseworker’s employee number
+ * @param administratorMunicipalityId - The municipality selected by an administrator.
  * @returns Nothing
  */
-export async function deleteCaseWorker(employeeNumber: string): Promise<void> {
-  const response = await fetch(`${apiUrl}/${employeeNumber}`, {
-    method: 'DELETE',
-  });
+export async function deleteCaseWorker(
+  employeeNumber: string,
+  administratorMunicipalityId?: number,
+): Promise<void> {
+  const response = await fetch(
+    `${caseWorkerUrl(administratorMunicipalityId)}/${encodeURIComponent(employeeNumber)}`,
+    {
+      method: 'DELETE',
+    },
+  );
 
   if (!response.ok) {
     const error = new Error('Could not delete caseworker');

@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
+test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/worker` });
+
 /**
  * Checks that a caseworker can be edited from the municipality list.
  * @param props - The Playwright fixtures containing the page
@@ -74,3 +76,55 @@ async function verifyCaseWorkerUpdate({ page }: { page: Page }): Promise<void> {
 }
 
 test('updates a caseworker from the municipality list', verifyCaseWorkerUpdate);
+
+/**
+ * Checks the municipal edit form for an account managed by Keycloak.
+ * @param options - Browser fixture for the superuser.
+ * @returns A promise resolving after checking the update payload.
+ */
+async function verifyLinkedWorker({ page }: { page: Page }): Promise<void> {
+  const worker = {
+    employeeNumber: 'SB002',
+    identityManaged: true,
+    municipalityId: 1,
+    isSuperUser: false,
+    name: 'Anne Jensen',
+    email: 'anne@example.test',
+    phoneNumber: '12345678',
+  };
+  await page.route('**/api/case-workers', (route) =>
+    route.fulfill({ json: [worker] }),
+  );
+  await page.route('**/api/case-workers/SB002', (route) =>
+    route.fulfill({ json: { ...worker, phoneNumber: '87654321' } }),
+  );
+  await page.goto('/sagsbehandler/kommuner/1/sagsbehandlere');
+  const row = page.getByRole('row', { name: /SB002/ });
+  await row.getByRole('button', { name: 'Opdater' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(
+    dialog.getByRole('textbox', { name: 'Navn' }),
+  ).not.toBeEditable();
+  await expect(
+    dialog.getByRole('textbox', { name: /E-mail/i }),
+  ).not.toBeEditable();
+  await dialog.getByRole('textbox', { name: /Telefon/i }).fill('87654321');
+  const sent = page.waitForRequest('**/api/case-workers/SB002');
+  await dialog.getByRole('button', { name: 'Gem ændringer' }).click();
+  expect((await sent).postDataJSON()).toEqual({
+    phoneNumber: '87654321',
+    isSuperUser: false,
+  });
+  await expect(dialog).toBeHidden();
+  await row.getByRole('button', { name: 'Opdater' }).click();
+  await expect(dialog.getByRole('textbox', { name: /Telefon/i })).toHaveValue(
+    '87654321',
+  );
+  await expect(
+    dialog.getByRole('textbox', { name: 'Navn' }),
+  ).not.toBeEditable();
+}
+test(
+  'protects linked identity fields for municipal superusers',
+  verifyLinkedWorker,
+);
