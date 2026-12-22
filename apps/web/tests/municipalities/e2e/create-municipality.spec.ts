@@ -13,7 +13,7 @@ test('creates a municipality from the administrator form' /**
   await mockAddressSearch(page);
   const rows: (typeof municipality)[] = [];
   await page.route(
-    '**/api/admin/municipalities',
+    '**/api/administrators/municipalities',
     /**
      * Returns the municipalities saved during this test.
      * @param route - The list request.

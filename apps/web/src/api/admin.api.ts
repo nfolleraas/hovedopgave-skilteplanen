@@ -114,7 +114,7 @@ function isAdministrator(row: unknown): row is AdminAdministrator {
 export function getAdminMunicipalities(
   signal?: AbortSignal,
 ): Promise<AdminMunicipality[]> {
-  return loadList('/admin/municipalities', isMunicipality, signal);
+  return loadList('/administrators/municipalities', isMunicipality, signal);
 }
 
 /**
@@ -125,7 +125,7 @@ export function getAdminMunicipalities(
 export function getAdminCaseWorkers(
   signal?: AbortSignal,
 ): Promise<AdminCaseWorker[]> {
-  return loadList('/admin/case-workers', isCaseWorker, signal);
+  return loadList('/administrators/case-workers', isCaseWorker, signal);
 }
 
 /**
@@ -136,5 +136,5 @@ export function getAdminCaseWorkers(
 export function getAdminAdministrators(
   signal?: AbortSignal,
 ): Promise<AdminAdministrator[]> {
-  return loadList('/admin/administrators', isAdministrator, signal);
+  return loadList('/administrators', isAdministrator, signal);
 }

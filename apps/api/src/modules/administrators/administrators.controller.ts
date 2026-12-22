@@ -33,4 +33,34 @@ export class AdministratorsController {
       data,
     );
   }
+
+  /**
+   * Retrieves the administrator view of municipalities.
+   * @returns The dashboard rows ordered by name.
+   */
+  @Get('municipalities')
+  @Header('Cache-Control', 'no-store')
+  municipalities(): ReturnType<AdministratorsService['municipalities']> {
+    return this.service.municipalities();
+  }
+
+  /**
+   * Retrieves the administrator view of case workers.
+   * @returns The dashboard rows ordered by name.
+   */
+  @Get('case-workers')
+  @Header('Cache-Control', 'no-store')
+  caseWorkers(): ReturnType<AdministratorsService['caseWorkers']> {
+    return this.service.caseWorkers();
+  }
+
+  /**
+   * Retrieves the administrator view of administrators.
+   * @returns The dashboard rows ordered by name.
+   */
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  administrators(): ReturnType<AdministratorsService['administrators']> {
+    return this.service.administrators();
+  }
 }

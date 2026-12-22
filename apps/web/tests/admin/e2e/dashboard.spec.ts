@@ -26,9 +26,9 @@ test('filters caseworkers and returns to the dashboard' /**
     isSuperUser: false,
   };
   await page.route(
-    '**/api/admin/case-workers',
+    '**/api/administrators/case-workers',
     /**
-     * Simulates the admin/case-workers endpoint.
+     * Simulates the administrators/case-workers endpoint.
      * @param route - The intercepted HTTP request.
      * @returns A promise that resolves after responding.
      */
@@ -84,9 +84,9 @@ test('shows a failed list request and recovers after reload' /**
  * @returns A promise that resolves after the browser assertions.
  */, async ({ page }) => {
   await page.route(
-    '**/api/admin/municipalities',
+    '**/api/administrators/municipalities',
     /**
-     * Simulates the admin/municipalities endpoint.
+     * Simulates the administrators/municipalities endpoint.
      * @param route - The intercepted HTTP request.
      * @returns A promise that resolves after responding.
      */
@@ -97,9 +97,9 @@ test('shows a failed list request and recovers after reload' /**
     'Listen kunne ikke hentes',
   );
   await page.route(
-    '**/api/admin/municipalities',
+    '**/api/administrators/municipalities',
     /**
-     * Simulates the admin/municipalities endpoint.
+     * Simulates the administrators/municipalities endpoint.
      * @param route - The intercepted HTTP request.
      * @returns A promise that resolves after responding.
      */
@@ -119,7 +119,7 @@ test('translates the dashboard, overview and list error' /**
  * @returns A promise that resolves after checking the failed list.
  */, async ({ page }) => {
   await page.route(
-    '**/api/admin/administrators',
+    '**/api/administrators',
     /**
      * Simulates an unavailable list.
      * @param route - The intercepted list request.
@@ -152,15 +152,7 @@ test('refreshes administrators after a successful retry' /**
  */, async ({ page }) => {
   const admin = { name: 'Anna Lund', email: 'anna@example.test' };
   const rows: (typeof admin & { uuid: string })[] = [];
-  await page.route(
-    '**/api/admin/administrators',
-    /**
-     * Simulates the admin/administrators endpoint.
-     * @param route - The intercepted HTTP request.
-     * @returns A promise that resolves after responding.
-     */
-    (route) => route.fulfill({ json: rows }),
-  );
+  let firstSubmission = true;
   await page.route(
     '**/api/administrators',
     /**
@@ -169,21 +161,18 @@ test('refreshes administrators after a successful retry' /**
      * @returns A promise that resolves after responding.
      */
     (route) => {
+      if (route.request().method() === 'GET') {
+        return route.fulfill({ json: rows });
+      }
       expect(route.request().method()).toBe('POST');
       expect(route.request().postDataJSON()).toEqual(admin);
+      if (firstSubmission) {
+        firstSubmission = false;
+        return route.fulfill({ status: 401 });
+      }
       rows.push({ ...admin, uuid: 'new-admin' });
       return route.fulfill({ status: 201, json: { uuid: 'new-admin' } });
     },
-  );
-  await page.route(
-    '**/api/administrators',
-    /**
-     * Rejects the first submission before the successful retry.
-     * @param route - The intercepted creation request.
-     * @returns A promise that resolves after responding.
-     */
-    (route) => route.fulfill({ status: 401 }),
-    { times: 1 },
   );
   await page.goto('/admin');
   await page.getByRole('link', { name: /^Administratorer/ }).click();
