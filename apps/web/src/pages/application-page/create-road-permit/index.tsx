@@ -263,9 +263,9 @@ function RoadPermitForm({
     areaDraft: areas.state,
     actors: actorContext.actors.map(
       /**
-       * Serializes an actor for a draft that supports one contact per actor.
-       * @param actor - The editable actor whose first contact is used
-       * @returns The actor draft, including its contact if present
+       * Serializes an actor and its contact persons for the draft.
+       * @param actor - The editable actor
+       * @returns The actor draft, including its contact persons
        */
       (actor) => ({
         uuid: actor.uuid,
@@ -281,14 +281,19 @@ function RoadPermitForm({
           postalCode: actor.address.postalCode,
           city: actor.address.city,
         },
-        contactPerson: actor.contactPersons[0]
-          ? {
-              name: actor.contactPersons[0].name,
-              email: actor.contactPersons[0].email,
-              phoneNumber: actor.contactPersons[0].phoneNumber,
-              availability: actor.contactPersons[0].availability,
-            }
-          : undefined,
+        contactPersons: actor.contactPersons.map(
+          /**
+           * Drops the local editing ID from a contact person.
+           * @param contact - The editable contact person
+           * @returns The contact person's draft values
+           */
+          (contact) => ({
+            name: contact.name,
+            email: contact.email,
+            phoneNumber: contact.phoneNumber,
+            availability: contact.availability,
+          }),
+        ),
       }),
     ),
     documents: documentsState.documents,

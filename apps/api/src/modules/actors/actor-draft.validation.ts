@@ -9,6 +9,31 @@ import {
 } from './dto/actor-draft.dto.js';
 
 /**
+ * Checks that a nested draft value is an object whose known fields are text.
+ * @param value - The untrusted nested value
+ * @param fields - The fields that must be strings when present
+ * @returns Whether the value is an object with text-only known fields
+ */
+function hasTextFields(value: unknown, fields: string[]): boolean {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    fields.every(
+      /**
+       * Checks that one known field is absent or text.
+       * @param key - The field name to check
+       * @returns Whether the field is absent or a string
+       */
+      (key) => {
+        const field = (value as Record<string, unknown>)[key];
+        return field === undefined || typeof field === 'string';
+      },
+    )
+  );
+}
+
+/**
  * Validates incomplete draft structure or complete actor/contact data using actor-owned rules.
  * @param value - Untrusted actor drafts
  * @param complete - Whether submission validation is required
@@ -34,10 +59,15 @@ export function validateActorDrafts(
       throw new BadRequestException('Each actor must have a unique draft ID.');
     const { uuid, ...actorFields } = actor;
     keys.add(uuid);
-    if (actor.role === ActorRole.Private && actor.contactPerson !== undefined) {
-      throw new BadRequestException(
-        'Private actors cannot have a contact person.',
-      );
+    if (actor.contactPersons !== undefined) {
+      if (!Array.isArray(actor.contactPersons))
+        throw new BadRequestException(
+          'actors.contactPersons must be an array.',
+        );
+      if (actor.role === ActorRole.Private && actor.contactPersons.length)
+        throw new BadRequestException(
+          'Private actors cannot have a contact person.',
+        );
     }
     for (const field of [
       'role',
@@ -50,21 +80,26 @@ export function validateActorDrafts(
       if (actor[field] !== undefined && typeof actor[field] !== 'string')
         throw new BadRequestException(`actors.${field} must be a string.`);
     }
-    for (const [field, fields] of Object.entries({
-      address: ['street', 'houseNumber', 'postalCode', 'city'],
-      contactPerson: ['name', 'email', 'phoneNumber', 'availability'],
-    })) {
-      const nested = actor[field];
-      if (
-        nested !== undefined &&
-        (!nested ||
-          typeof nested !== 'object' ||
-          Array.isArray(nested) ||
-          fields.some(
-            (key) =>
-              nested[key] !== undefined && typeof nested[key] !== 'string',
-          ))
-      )
+    for (const [field, nested, fields] of [
+      [
+        'address',
+        actor.address,
+        ['street', 'houseNumber', 'postalCode', 'city'],
+      ],
+      ...(actor.contactPersons ?? []).map(
+        /**
+         * Pairs a contact person with the text fields it may contain.
+         * @param contact - The unvalidated contact person
+         * @returns The field name, contact value and allowed text fields
+         */
+        (contact: unknown) => [
+          'contactPersons',
+          contact,
+          ['name', 'email', 'phoneNumber', 'availability'],
+        ],
+      ),
+    ] as [string, unknown, string[]][]) {
+      if (nested !== undefined && !hasTextFields(nested, fields))
         throw new BadRequestException(
           `actors.${field} must contain text fields.`,
         );
@@ -79,16 +114,21 @@ export function validateActorDrafts(
         whitelist: true,
         forbidNonWhitelisted: true,
       }).length ||
-      (dto.contactPerson &&
-        findInvalidContactPersonFields(
-          ApplicationType.RoadUsePermit,
-          dto.contactPerson,
-        ).length)
+      dto.contactPersons?.some(
+        /**
+         * Checks a complete contact person against road permit rules.
+         * @param contact - The contact person to check
+         * @returns Whether the contact person has invalid fields
+         */
+        (contact) =>
+          findInvalidContactPersonFields(ApplicationType.RoadUsePermit, contact)
+            .length,
+      )
     )
       throw new BadRequestException(
         'Actor or contact-person details are invalid.',
       );
-    if (dto.role !== ActorRole.Private && !dto.contactPerson) {
+    if (dto.role !== ActorRole.Private && !dto.contactPersons?.length) {
       throw new BadRequestException(
         'A contact person is required for non-private actors.',
       );
