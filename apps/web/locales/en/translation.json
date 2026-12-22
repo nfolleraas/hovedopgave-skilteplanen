@@ -226,7 +226,7 @@
       "overview": "Overview",
       "heading_one": "Notifications ({{count}} unread)",
       "heading_other": "Notifications ({{count}} unread)",
-      "case": "Case no. {{number}}",
+      "application": "Application",
       "read": "Read",
       "unread": "Unread",
       "message": "New message from applicant",

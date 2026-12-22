@@ -90,16 +90,17 @@ async function viewApplication({ page }: { page: Page }): Promise<void> {
     },
   );
   await page.goto(dashboard);
-  const action = page.getByRole('button', { name: /Se ansøgning/ });
+  const action = page.getByRole('button', { name: 'Se ansøgning – Stillads' });
   await expect(action).toHaveCSS('border-top-color', 'rgb(21, 98, 173)');
   await action.press('Enter');
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByRole('dialog', { name: 'Stillads' });
   await expect(dialog).toContainText('Status: Igangværende');
   await expect(dialog).not.toContainText('Ansøgers reference');
   await dialog.getByRole('link', { name: 'Gå til ansøgning' }).press('Enter');
   await expect(page).toHaveURL(`${dashboard}?sag=2026-0012`);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Stillads' })).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText('2026-0012');
   await expect(
     page.getByText('Vestergade 14, 5000 Odense C, 24 m²'),
   ).toBeVisible();

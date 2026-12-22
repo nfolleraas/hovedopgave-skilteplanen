@@ -190,7 +190,7 @@ function NotificationList({
   for (const item of items) {
     const isRead = item.isRead || opened.has(item.uuid);
     if (!isRead) count++;
-    const label = t('case', { number: item.application.caseNumber });
+    const label = item.application.title;
     const action = t(item.feedback ? 'viewMessage' : 'viewCase');
     /**
      * Opens this card's case or message.
@@ -273,12 +273,11 @@ export default function DashboardPage(): ReactElement {
   const { t } = useTranslation('translation', {
     keyPrefix: 'caseworker.dashboard',
   });
-  const number = params.get('sag');
   return (
     <CaseWorkerLayout
       renderContent={renderNotifications}
       section="dashboard"
-      title={number ? t('case', { number }) : t('title')}
+      title={params.has('sag') ? t('application') : t('title')}
     />
   );
 }
