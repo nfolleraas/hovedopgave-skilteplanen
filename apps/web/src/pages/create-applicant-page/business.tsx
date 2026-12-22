@@ -45,6 +45,7 @@ function BusinessRegistration({
   useEffect(() => {
     if (failed) return;
     const controller = new AbortController();
+    let ignore = false;
 
     /**
      * Loads company details for the verified CVR and ignores cancelled lookups.
@@ -56,16 +57,19 @@ function BusinessRegistration({
           cvrNumber,
           controller.signal,
         );
-        if (!controller.signal.aborted) setCompany(result);
+        if (!ignore) setCompany(result);
       } catch (error: unknown) {
-        if (controller.signal.aborted) return;
+        if (ignore) return;
         reportError('Applicant CVR lookup failed', error);
         setFailed(true);
       }
     }
 
     void loadCompany();
-    return () => controller.abort();
+    return () => {
+      ignore = true;
+      controller.abort();
+    };
   }, [cvrNumber, failed]);
 
   if (company)
