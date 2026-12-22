@@ -30,12 +30,14 @@ including the not-found page.
 
 ### Current routes
 
-| Constant                      | URL                               | Component              |
-| ----------------------------- | --------------------------------- | ---------------------- |
-| `routePaths.home`             | `/`                               | `HomePage`             |
-| `routePaths.application`      | `/ansoegning`                     | `ApplicationPage`      |
-| `routePaths.createRoadPermit` | `/ansoegning/opret-vejtilladelse` | `CreateRoadPermitPage` |
-| `routePaths.login`            | `/login`                          | `LoginPage`            |
+| Constant                        | URL                                       | Component                |
+| ------------------------------- | ----------------------------------------- | ------------------------ |
+| `routePaths.home`               | `/`                                       | `HomePage`               |
+| `routePaths.application`        | `/ansoegning`                             | `ApplicationPage`        |
+| `routePaths.createRoadPermit`   | `/ansoegning/opret-vejtilladelse`         | `CreateRoadPermitPage`   |
+| `routePaths.login`              | `/login`                                  | `LoginPage`              |
+| `routePaths.reviewApplications` | `/sagsbehandler/ansoegninger`             | `ReviewApplicationsPage` |
+| `routePaths.reviewApplication`  | `/sagsbehandler/ansoegninger/:caseNumber` | `ApplicationReviewPage`  |
 
 These page routes are siblings under the session-protected parent. A URL such as
 `/ansoegning/opret-vejtilladelse` does not automatically render inside
