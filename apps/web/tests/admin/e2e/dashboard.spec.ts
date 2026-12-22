@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 
+test.use({
+  storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/administrator`,
+});
+
 test('filters caseworkers and returns to the dashboard' /**
  * Checks that the dashboard filters caseworkers and returns to the dashboard.
  * @param options - The browser fixtures.

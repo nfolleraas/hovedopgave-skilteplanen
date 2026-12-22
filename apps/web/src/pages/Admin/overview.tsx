@@ -2,7 +2,7 @@ import { Button, Stack, Typography } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { routes } from '../../app/router.js';
+import { routePaths } from '../../app/route-paths.js';
 
 type OverviewProps = {
   title: string;
@@ -39,7 +39,7 @@ export default function Overview({
       tabIndex={-1}
     >
       <title>{`${title}`}</title>
-      <Button component={Link} to={routes.adminDashboard}>
+      <Button component={Link} to={routePaths.adminDashboard}>
         {t('admin.back')}
       </Button>
       <Stack

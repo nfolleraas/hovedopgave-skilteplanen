@@ -6,7 +6,7 @@ import { Stack, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { routes } from '../../../../app/router';
+import { routePaths } from '../../../../app/route-paths.js';
 
 type AdminBoxProps = {
   Icon: typeof DashboardOutlined;
@@ -83,19 +83,19 @@ export function AdminDashboard(): ReactElement {
       Icon: AccountBalanceOutlined,
       Title: t('admin.municipalities'),
       Detail: t('admin.manageMunicipalities'),
-      Route: routes.adminMunicipalities,
+      Route: routePaths.adminMunicipalities,
     },
     {
       Icon: GroupsOutlined,
       Title: t('admin.caseworkers'),
       Detail: t('admin.manageCaseworkers'),
-      Route: routes.adminCaseworkers,
+      Route: routePaths.adminCaseworkers,
     },
     {
       Icon: PersonAddOutlined,
       Title: t('admin.administrators'),
       Detail: t('admin.manageAdministrators'),
-      Route: routes.adminAdministrators,
+      Route: routePaths.adminAdministrators,
     },
   ];
 
