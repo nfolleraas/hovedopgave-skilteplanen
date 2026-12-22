@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { vi } from 'vitest';
+import { applicationScope } from '../../../test/fixtures/authorization.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import {
   ApplicationType,
@@ -16,7 +17,6 @@ const applicationData = {
   applicantReference: 'ref-1',
   type: ApplicationType.RoadUsePermit,
   trafficChanges: [TrafficChange.SpeedLimitWorkZone],
-  applicant: { connect: { uuid: 'applicant-1', isActive: true } },
 } satisfies Omit<CreateRoadPermitData, 'roadUsePermit'>;
 
 const permitData = {
@@ -57,6 +57,7 @@ describe('RoadPermitRepository', () => {
   const transaction = {
     application: { updateMany: vi.fn(), update: vi.fn() },
     contactPerson: { count: vi.fn() },
+    actor: { count: vi.fn() },
     area: { count: vi.fn() },
     roadUsePermit: { create: vi.fn() },
   };
@@ -73,7 +74,7 @@ describe('RoadPermitRepository', () => {
       run(transaction),
     ),
   };
-  const writeRelated = vi.fn<Parameters<RoadPermitRepository['submit']>[2]>();
+  const writeRelated = vi.fn<Parameters<RoadPermitRepository['submit']>[3]>();
   let repository: RoadPermitRepository;
 
   beforeEach(async () => {
@@ -133,9 +134,10 @@ describe('RoadPermitRepository', () => {
   it('creates an empty application in Draft status', async () => {
     const draft = { caseNumber: 'generated-case', status: Status.Draft };
     prisma.application.create.mockResolvedValue(draft);
-    await expect(repository.create()).resolves.toEqual(draft);
+    await expect(repository.create('test-applicant')).resolves.toEqual(draft);
     expect(prisma.application.create).toHaveBeenCalledExactlyOnceWith({
       data: {
+        applicant: { connect: { uuid: 'test-applicant', isActive: true } },
         title: '',
         applicantReference: '',
         type: ApplicationType.RoadUsePermit,
@@ -149,22 +151,27 @@ describe('RoadPermitRepository', () => {
   it('saves an incomplete draft against its existing case number', async () => {
     prisma.application.updateMany.mockResolvedValue({ count: 1 });
     await expect(
-      repository.update('generated-case', savedDraft),
+      repository.update('generated-case', savedDraft, applicationScope),
     ).resolves.toEqual({
       caseNumber: 'generated-case',
       status: Status.Draft,
     });
     expect(prisma.application.updateMany).toHaveBeenCalledExactlyOnceWith({
       where: {
-        caseNumber: 'generated-case',
-        type: {
-          in: [
-            ApplicationType.RoadUsePermit,
-            ApplicationType.RoadUsePermitEvent,
-          ],
-        },
-        status: Status.Draft,
-        roadUsePermit: null,
+        AND: [
+          applicationScope,
+          {
+            type: {
+              in: [
+                ApplicationType.RoadUsePermit,
+                ApplicationType.RoadUsePermitEvent,
+              ],
+            },
+            status: Status.Draft,
+            roadUsePermit: null,
+          },
+          { caseNumber: 'generated-case' },
+        ],
       },
       data: {
         title: 'Road work',
@@ -191,12 +198,12 @@ describe('RoadPermitRepository', () => {
       },
     ]);
 
-    await expect(repository.findAll()).resolves.toEqual([
+    await expect(repository.findAll(applicationScope)).resolves.toEqual([
       { caseNumber: 'draft-1', title: 'Road work', canResume: true },
       { caseNumber: 'draft-2', title: 'Linked permit', canResume: false },
     ]);
     expect(prisma.application.findMany).toHaveBeenCalledExactlyOnceWith({
-      where: { status: Status.Draft },
+      where: { AND: [applicationScope, { status: Status.Draft }] },
       select: {
         caseNumber: true,
         title: true,
@@ -210,7 +217,7 @@ describe('RoadPermitRepository', () => {
   it('rejects writes against applications outside the editable draft state', async () => {
     prisma.application.updateMany.mockResolvedValue({ count: 0 });
     await expect(
-      repository.update('generated-case', savedDraft),
+      repository.update('generated-case', savedDraft, applicationScope),
     ).rejects.toThrow('The application is no longer an editable draft.');
   });
 
@@ -224,20 +231,25 @@ describe('RoadPermitRepository', () => {
         roadPermitDraft: savedDraft,
       };
       prisma.application.findFirst.mockResolvedValue(draft);
-      await expect(repository.findOne('generated-case')).resolves.toEqual(
-        draft,
-      );
+      await expect(
+        repository.findOne('generated-case', applicationScope),
+      ).resolves.toEqual(draft);
       expect(prisma.application.findFirst).toHaveBeenCalledExactlyOnceWith({
         where: {
-          caseNumber: 'generated-case',
-          type: {
-            in: [
-              ApplicationType.RoadUsePermit,
-              ApplicationType.RoadUsePermitEvent,
-            ],
-          },
-          status: Status.Draft,
-          roadUsePermit: null,
+          AND: [
+            applicationScope,
+            {
+              type: {
+                in: [
+                  ApplicationType.RoadUsePermit,
+                  ApplicationType.RoadUsePermitEvent,
+                ],
+              },
+              status: Status.Draft,
+              roadUsePermit: null,
+            },
+            { caseNumber: 'generated-case' },
+          ],
         },
         select: {
           caseNumber: true,
@@ -260,19 +272,29 @@ describe('RoadPermitRepository', () => {
     transaction.area.count.mockResolvedValue(1);
 
     await expect(
-      repository.submit(application.caseNumber, data, writeRelated),
+      repository.submit(
+        application.caseNumber,
+        data,
+        applicationScope,
+        writeRelated,
+      ),
     ).resolves.toEqual(application);
     expect(transaction.application.updateMany).toHaveBeenCalledExactlyOnceWith({
       where: {
-        caseNumber: application.caseNumber,
-        type: {
-          in: [
-            ApplicationType.RoadUsePermit,
-            ApplicationType.RoadUsePermitEvent,
-          ],
-        },
-        status: Status.Draft,
-        roadUsePermit: null,
+        AND: [
+          applicationScope,
+          {
+            type: {
+              in: [
+                ApplicationType.RoadUsePermit,
+                ApplicationType.RoadUsePermitEvent,
+              ],
+            },
+            status: Status.Draft,
+            roadUsePermit: null,
+          },
+          { caseNumber: application.caseNumber, applicant: { isActive: true } },
+        ],
       },
       data: { status: Status.InProgress },
     });
@@ -281,7 +303,7 @@ describe('RoadPermitRepository', () => {
     );
     expect(writeRelated).toHaveBeenCalledExactlyOnceWith(transaction);
     expect(transaction.application.update).toHaveBeenCalledExactlyOnceWith({
-      where: { caseNumber: application.caseNumber },
+      where: { caseNumber: application.caseNumber, status: Status.InProgress },
       data: { ...applicationData, roadPermitDraft: Prisma.DbNull },
     });
     expect(transaction.roadUsePermit.create).toHaveBeenCalledExactlyOnceWith({
@@ -296,8 +318,66 @@ describe('RoadPermitRepository', () => {
   it('skips creating a second permit when the draft cannot be claimed', async () => {
     transaction.application.updateMany.mockResolvedValue({ count: 0 });
     await expect(
-      repository.submit('generated-case', data, writeRelated),
+      repository.submit('generated-case', data, applicationScope, writeRelated),
     ).rejects.toThrow('The application is no longer an editable draft.');
+    expect(transaction.application.update).not.toHaveBeenCalled();
+    expect(transaction.roadUsePermit.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a draft without areas before writing the permit', async () => {
+    transaction.application.updateMany.mockResolvedValue({ count: 1 });
+    transaction.area.count.mockResolvedValue(0);
+
+    await expect(
+      repository.submit('generated-case', data, applicationScope, writeRelated),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'AREAS_REQUIRED' }),
+    });
+    expect(transaction.area.count).toHaveBeenCalledExactlyOnceWith({
+      where: { applicationId: 'generated-case' },
+    });
+    expect(transaction.application.update).not.toHaveBeenCalled();
+    expect(transaction.roadUsePermit.create).not.toHaveBeenCalled();
+  });
+
+  it('accepts a private actor as their own contact', /**
+   * Verifies that private actors need no separate contact record.
+   * @returns A promise resolving after submission succeeds.
+   */ async () => {
+    transaction.application.updateMany.mockResolvedValue({ count: 1 });
+    transaction.area.count.mockResolvedValue(1);
+    transaction.contactPerson.count.mockResolvedValue(0);
+    transaction.actor.count.mockResolvedValue(1);
+    transaction.application.update.mockResolvedValue({
+      caseNumber: 'generated-case',
+      status: Status.InProgress,
+    });
+    await repository.submit(
+      'generated-case',
+      data,
+      applicationScope,
+      writeRelated,
+    );
+    expect(transaction.actor.count).toHaveBeenCalledWith({
+      where: {
+        applications: { some: { caseNumber: 'generated-case' } },
+        role: 'Private',
+      },
+    });
+  });
+
+  it('rejects a submission without a contact person', async () => {
+    transaction.application.updateMany.mockResolvedValue({ count: 1 });
+    transaction.area.count.mockResolvedValue(1);
+    transaction.contactPerson.count.mockResolvedValue(0);
+    await expect(
+      repository.submit('generated-case', data, applicationScope, writeRelated),
+    ).rejects.toMatchObject({
+      response: { code: 'CONTACT_PERSON_REQUIRED' },
+    });
+    expect(transaction.contactPerson.count).toHaveBeenCalledExactlyOnceWith({
+      where: { applicationId: 'generated-case' },
+    });
     expect(transaction.application.update).not.toHaveBeenCalled();
     expect(transaction.roadUsePermit.create).not.toHaveBeenCalled();
   });
@@ -307,10 +387,10 @@ describe('RoadPermitRepository', () => {
    * @returns A promise that resolves after verifying the rejected call
    */
   async function verifyMissingRelatedWrites(): Promise<void> {
-    // @ts-expect-error Deliberately omit the required callback at runtime.
-    await expect(repository.submit('generated-case', data)).rejects.toThrow(
-      'Road-permit submission requires related record writes.',
-    );
+    await expect(
+      // @ts-expect-error Deliberately omit the required callback at runtime.
+      repository.submit('generated-case', data, applicationScope),
+    ).rejects.toThrow('Road-permit submission requires related record writes.');
     expect(prisma.$transaction).not.toHaveBeenCalled();
   }
 
@@ -327,7 +407,7 @@ describe('RoadPermitRepository', () => {
     transaction.roadUsePermit.create.mockRejectedValue(error);
 
     await expect(
-      repository.submit('generated-case', data, writeRelated),
+      repository.submit('generated-case', data, applicationScope, writeRelated),
     ).rejects.toBe(error);
   });
 });

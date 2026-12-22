@@ -3,6 +3,10 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  applicationScope,
+  createAuthorizationMock,
+} from '../../../test/fixtures/authorization.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import {
   ActorRole,
@@ -11,6 +15,7 @@ import {
 } from '../../generated/prisma/enums.js';
 import { AddressService } from '../address/address.service.js';
 import { ApplicationsRepository } from '../applications/applications.repository.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { ActorsRepository } from './actors.repository.js';
 import { ActorsService } from './actors.service.js';
 import type { CreateActorDto } from './dto/create-actor.dto.js';
@@ -64,6 +69,7 @@ describe('ActorsService', () => {
     findApplication.mockReset();
     findApplication.mockResolvedValue({ type: ApplicationType.RoadUsePermit });
     service = new ActorsService(
+      createAuthorizationMock() as unknown as AuthorizationService,
       { get: findApplication } as unknown as ApplicationsRepository,
       {
         withTransaction: (
@@ -500,7 +506,7 @@ describe('ActorsService', () => {
     getAll.mockResolvedValue(actors);
 
     await expect(service.findAll()).resolves.toBe(actors);
-    expect(getAll).toHaveBeenCalledExactlyOnceWith();
+    expect(getAll).toHaveBeenCalledExactlyOnceWith(undefined, applicationScope);
   });
 
   it('propagates a failed repository create', async () => {
@@ -584,7 +590,7 @@ describe('ActorsService', () => {
     getAll.mockResolvedValue(actors);
 
     await expect(service.findAll()).resolves.toBe(actors);
-    expect(getAll).toHaveBeenCalledExactlyOnceWith();
+    expect(getAll).toHaveBeenCalledExactlyOnceWith(undefined, applicationScope);
   });
 
   it('supports finding one actor through the repository', async () => {

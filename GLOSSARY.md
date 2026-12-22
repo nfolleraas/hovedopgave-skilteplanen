@@ -21,8 +21,6 @@ Danish translations of the domain names declared in the Prisma schema. The Engli
 | `ExcavationPermit`      | Gravetilladelse        |
 | `Feedback`              | Feedback               |
 | `Material`              | Materiel               |
-| `Message`               | Besked                 |
-| `MessageThread`         | Beskedtråd             |
 | `Municipality`          | Kommune                |
 | `Notification`          | Notifikation           |
 | `Permission`            | Tilladelse             |

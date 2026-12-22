@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { lookupCompany, parseCompanyLookup } from './companies.api.js';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  lookupApplicantCompany,
+  lookupCompany,
+  parseCompanyLookup,
+} from './companies.api.js';
 
 const company = {
   vat: 30714024,
@@ -12,6 +16,37 @@ const company = {
 };
 
 describe('APICVR lookup', () => {
+  it('resolves only the sandbox applicant locally in development', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 404 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { signal } = new AbortController();
+    try {
+      vi.stubEnv('DEV', true);
+      await expect(
+        lookupApplicantCompany('93644300', signal),
+      ).resolves.toMatchObject({
+        cvrNumber: '93644300',
+        name: 'Testorganisation nr. 93644300',
+        email: 'testfirma-93644300@example.test',
+        address: null,
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+      await expect(lookupApplicantCompany('12345678', signal)).rejects.toThrow(
+        /ikke fundet/,
+      );
+      vi.stubEnv('DEV', false);
+      await expect(lookupApplicantCompany('93644300', signal)).rejects.toThrow(
+        /ikke fundet/,
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('maps the public company fields and separates street from house number', () => {
     expect(parseCompanyLookup(company, '30714024')).toStrictEqual({
       cvrNumber: '30714024',

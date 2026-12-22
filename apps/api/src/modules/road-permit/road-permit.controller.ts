@@ -4,21 +4,27 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Logger,
   NotFoundException,
   Param,
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { MaterialType, type Usage } from '../../generated/prisma/enums.js';
+import type { AuthenticatedRequest } from '../security/auth-request.types.js';
+import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { RoadPermitService } from './road-permit.service.js';
+import type { ApplicantChoice } from './road-permit.types.js';
 import {
   type RoadPermitType,
   roadPermitTrafficChanges,
   usagesForPermit,
 } from './road-permit-options.js';
 
+@RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
 @Controller('road-permit')
 export class RoadPermitController {
   /** Receives the road-permit service used by the HTTP handlers. */
@@ -27,8 +33,15 @@ export class RoadPermitController {
 
   /** Creates a blank draft and returns its case number. */
   @Post()
-  create() {
-    return this.roadPermitService.create();
+  create(@Body('applicantId') applicantId?: unknown) {
+    return this.roadPermitService.create(applicantId);
+  }
+
+  @Get('applicants')
+  @RequireRoles({ actors: ['ADMINISTRATOR'] })
+  @Header('Cache-Control', 'no-store')
+  listApplicants(): Promise<ApplicantChoice[]> {
+    return this.roadPermitService.listApplicants();
   }
 
   /** Passes the untrusted body to the service's submission parser. */
@@ -44,10 +57,19 @@ export class RoadPermitController {
     }
   }
 
-  /** Lists drafts in development while application ownership is unavailable. */
+  /**
+   * Lists drafts for administrators and enables the applicant overview in development.
+   * @param request - The request with the current principal resolved by the guard.
+   * @returns The draft summaries in the caller's scope.
+   */
   @Get('drafts')
-  findAll() {
-    if (process.env.NODE_ENV !== 'development') throw new NotFoundException();
+  @Header('Cache-Control', 'no-store')
+  findAll(@Req() request: Pick<AuthenticatedRequest, 'principal'>) {
+    if (
+      process.env.NODE_ENV !== 'development' &&
+      request.principal?.actor !== 'ADMINISTRATOR'
+    )
+      throw new NotFoundException();
     return this.roadPermitService.findAll();
   }
 

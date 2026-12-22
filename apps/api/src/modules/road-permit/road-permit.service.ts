@@ -9,9 +9,10 @@ import { ApplicationType } from '../../generated/prisma/enums.js';
 import { ActorsService } from '../actors/actors.service.js';
 import { AreasService } from '../areas/areas.service.js';
 import { DocumentsService } from '../documents/documents.service.js';
-import { MunicipalitiesService } from '../municipalities/municipalities.service.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { mapCreateRoadPermit } from './mappers/road-permit.mapper.js';
 import { RoadPermitRepository } from './road-permit.repository.js';
+import type { ApplicantChoice } from './road-permit.types.js';
 import {
   parseRoadPermitDraft,
   parseRoadPermitSubmission,
@@ -21,35 +22,53 @@ import { usagesForPermit, usageTypes } from './road-permit-options.js';
 @Injectable()
 export class RoadPermitService {
   /**
-   * Initializes the module dependencies.
-   * @param roadPermitRepository - Persistence for drafts and submissions
-   * @param municipalities - The lookup service for supported municipalities
-   * @param areas - The area lifecycle service
-   * @param actors - The service that persists actors on submission
-   * @param documents - The document lifecycle service
-   * @returns The initialized class instance
+   * Creates the service for authorized draft operations.
+   * @param roadPermitRepository - The repository for scoped application writes.
+   * @param authorization - The current request's ownership and municipality checks.
+   * @param actors - Persists submitted actors and contacts.
+   * @param areas - Validates and persists submitted areas.
+   * @param documents - Saves and attaches upload references.
+   * @returns The road-permit service.
    */
   constructor(
     private readonly roadPermitRepository: RoadPermitRepository,
-    private readonly municipalities: MunicipalitiesService,
+    private readonly authorization: AuthorizationService,
     private readonly actors: ActorsService,
     private readonly areas: AreasService,
     private readonly documents: DocumentsService,
   ) {}
 
   /**
-   * Starts a blank road-permit application.
-   * @returns The assigned case number and Draft status
+   * Lists active applicants for the administrator's draft dialog.
+   * @returns The available applicant choices.
    */
-  create() {
-    return this.roadPermitRepository.create();
+  listApplicants(): Promise<ApplicantChoice[]> {
+    return this.roadPermitRepository.listApplicants();
   }
 
   /**
-   * Checks the required submission fields and sends the existing draft for processing.
-   * @param id - The draft application's case number
-   * @param input - The unvalidated permit form payload
-   * @returns The submitted case number and InProgress status
+   * Starts a draft for the signed-in applicant or an administrator's selection.
+   * @param applicantId - The applicant selected by an administrator.
+   * @returns The created draft identifier and status.
+   */
+  create(applicantId?: unknown) {
+    if (this.authorization.principal().actor === 'ADMINISTRATOR') {
+      if (typeof applicantId !== 'string' || !applicantId.trim())
+        throw new BadRequestException('Select an applicant.');
+      return this.roadPermitRepository.create(applicantId);
+    }
+    if (applicantId !== undefined)
+      throw new BadRequestException(
+        'Only administrators can select an applicant.',
+      );
+    return this.roadPermitRepository.create(this.authorization.applicantId());
+  }
+
+  /**
+   * Submits an accessible draft linked to the selected supported municipality.
+   * @param id - The draft case number.
+   * @param input - The untrusted submitted form values.
+   * @returns The submitted application identifier and status.
    */
   async submit(id: string, input: unknown) {
     const dto = parseRoadPermitSubmission(input);
@@ -65,8 +84,10 @@ export class RoadPermitService {
         'usageDetails.usage is unavailable for this permit type.',
       );
     }
-    const data = mapCreateRoadPermit(dto, draftType);
-    if (!(await this.municipalities.exists(dto.municipalityName))) {
+    const municipalityId = await this.authorization.municipalityId(
+      dto.municipalityName,
+    );
+    if (municipalityId === null) {
       throw new BadRequestException({
         statusCode: HttpStatus.BAD_REQUEST,
         error: 'Bad Request',
@@ -86,6 +107,7 @@ export class RoadPermitService {
     ) {
       throw new NotFoundException('Caseworker not found.');
     }
+    const data = mapCreateRoadPermit(dto, municipalityId, draftType);
     const areaData = this.areas.prepareSubmission(
       id,
       data.type as ApplicationType,
@@ -94,6 +116,7 @@ export class RoadPermitService {
     return this.roadPermitRepository.submit(
       id,
       data,
+      this.authorization.applicationScope(),
       /**
        * Writes the related records as part of the permit submission.
        * @param transaction - The transaction client for these writes
@@ -112,20 +135,25 @@ export class RoadPermitService {
   }
 
   /**
-   * Returns the summaries of applications in Draft status.
-   * @returns Draft case numbers and titles, with a flag indicating which drafts can be resumed
+   * Lists all drafts for administrators and owned drafts for applicants.
+   * @returns The accessible draft summaries.
    */
   findAll() {
-    return this.roadPermitRepository.findAll();
+    return this.roadPermitRepository.findAll(
+      this.authorization.applicationScope(),
+    );
   }
 
   /**
-   * Loads the saved form values for the given draft case number.
-   * @param id - The draft application's case number
-   * @returns The draft metadata and structurally validated form snapshot
+   * Loads and validates an accessible draft snapshot.
+   * @param id - The draft case number.
+   * @returns The accessible draft and its parsed form values.
    */
   async findOne(id: string) {
-    const draft = await this.roadPermitRepository.findOne(id);
+    const draft = await this.roadPermitRepository.findOne(
+      id,
+      this.authorization.applicationScope(),
+    );
     try {
       return {
         ...draft,
@@ -151,6 +179,7 @@ export class RoadPermitService {
     return this.roadPermitRepository.update(
       id,
       dto,
+      this.authorization.applicationScope(),
       /**
        * Stores canonical document references before the snapshot is saved.
        * @param transaction - The transaction client for these writes
@@ -167,9 +196,9 @@ export class RoadPermitService {
   }
 
   /**
-   * Returns the removal placeholder without deleting a permit.
-   * @param id - The numeric permit ID included in the message
-   * @returns A placeholder message; no record is deleted
+   * Passes the numeric permit ID to the repository for removal.
+   * @param id - The permit identifier.
+   * @returns The repository removal result.
    */
   remove(id: number) {
     return this.roadPermitRepository.remove(id);

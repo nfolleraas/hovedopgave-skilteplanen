@@ -62,7 +62,7 @@ describe('RoadPermitController', () => {
     service.create.mockResolvedValue(draft);
 
     await expect(controller.create()).resolves.toBe(draft);
-    expect(service.create).toHaveBeenCalledExactlyOnceWith();
+    expect(service.create).toHaveBeenCalledExactlyOnceWith(undefined);
   });
 
   it('propagates creation failures to Nest', async () => {
@@ -89,14 +89,37 @@ describe('RoadPermitController', () => {
     const permits = [{ caseNumber: 'permit-1' }];
     service.findAll.mockReturnValue(permits);
 
-    expect(controller.findAll()).toBe(permits);
+    expect(
+      controller.findAll({
+        principal: { actor: 'APPLICANT', subject: 'applicant-1' },
+      }),
+    ).toBe(permits);
     expect(service.findAll).toHaveBeenCalledExactlyOnceWith();
   });
 
-  it('keeps the shared draft list unavailable in production', () => {
+  /**
+   * Checks administrator access to the production draft overview.
+   * @returns Nothing after checking the list response.
+   */
+  it('lists drafts for administrators in production', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const drafts = [{ caseNumber: 'permit-1' }, { caseNumber: 'permit-2' }];
+    service.findAll.mockReturnValue(drafts);
+    expect(
+      controller.findAll({
+        principal: { actor: 'ADMINISTRATOR', subject: 'admin-1' },
+      }),
+    ).toBe(drafts);
+  });
+
+  it('keeps the applicant draft list unavailable in production', () => {
     vi.stubEnv('NODE_ENV', 'production');
 
-    expect(() => controller.findAll()).toThrow(NotFoundException);
+    expect(() =>
+      controller.findAll({
+        principal: { actor: 'APPLICANT', subject: 'applicant-1' },
+      }),
+    ).toThrow(NotFoundException);
     expect(service.findAll).not.toHaveBeenCalled();
   });
 

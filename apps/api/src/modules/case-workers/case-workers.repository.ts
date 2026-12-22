@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { MunicipalityManager } from '../security/authorization/authorization.types.js';
 import type { UpdateCaseWorkerDto } from './dto/update-case-worker.dto.js';
 
 const publicFields = {
@@ -14,7 +15,11 @@ const publicFields = {
 
 export type CaseWorkerDetails = Prisma.CaseWorkerGetPayload<{
   select: typeof publicFields;
-}>;
+}> & { identityManaged?: boolean };
+
+export type CaseWorkerCreator =
+  | { employeeNumber: string }
+  | { administratorId: string; firstSuperUser: boolean };
 
 type CreateResult =
   | { caseWorker: CaseWorkerDetails }
@@ -27,9 +32,41 @@ type CreateResult =
         | 'superUserExists';
     };
 
+const managementFields = {
+  ...publicFields,
+  _count: {
+    select: {
+      externalIdentities: {
+        where: { municipalityProvider: { provider: 'KEYCLOAK' } },
+      },
+    },
+  },
+} satisfies Prisma.CaseWorkerSelect;
+
+/**
+ * Exposes identity ownership without returning external account identifiers.
+ * @param worker - The selected worker and provider link count.
+ * @returns Contact fields with a read-only indicator for linked workers.
+ */
+function managementDetails(
+  worker: Prisma.CaseWorkerGetPayload<{ select: typeof managementFields }>,
+): CaseWorkerDetails {
+  const { _count, ...details } = worker;
+  return _count.externalIdentities
+    ? { ...details, identityManaged: true }
+    : details;
+}
+
 type UpdateResult =
   | { caseWorker: CaseWorkerDetails; changed: boolean }
-  | { conflict: 'forbidden' | 'notFound' | 'lastSuperUser' | 'email' };
+  | {
+      conflict:
+        | 'forbidden'
+        | 'notFound'
+        | 'lastSuperUser'
+        | 'email'
+        | 'managedIdentity';
+    };
 
 type DeleteResult =
   | { releasedCases: number }
@@ -38,13 +75,26 @@ type DeleteResult =
 /**
  * Locks the municipality before checking the actor’s current permissions.
  * @param tx - The active database transaction
- * @param employeeNumber - The selected caseworker’s employee number
+ * @param manager - The authenticated administrator or municipal superuser.
  * @returns The authorized municipality identifier, if any
  */
 async function lockActorMunicipality(
   tx: Prisma.TransactionClient,
-  employeeNumber: string,
+  manager: MunicipalityManager,
 ): Promise<number | null> {
+  if (typeof manager !== 'string') {
+    const rows = await tx.$queryRaw<
+      { id: number }[]
+    >`SELECT id FROM "Municipality"
+      WHERE id = ${manager.municipalityId} FOR NO KEY UPDATE`;
+    if (!rows.length) return null;
+    const administrator = await tx.administrator.findUnique({
+      where: { uuid: manager.administratorId },
+      select: { uuid: true },
+    });
+    return administrator ? manager.municipalityId : null;
+  }
+  const employeeNumber = manager;
   const actor = await tx.caseWorker.findUnique({
     where: { employeeNumber },
     select: { municipalityId: true },
@@ -99,6 +149,42 @@ export class CaseWorkersRepository {
    * @returns Nothing
    */
   constructor(private readonly prisma: PrismaService) {}
+  /**
+   * Saves the local phone number without changing provider data.
+   * @param municipalityId - Current municipality identifier.
+   * @param employeeNumber - Signed-in worker identifier.
+   * @param phoneNumber - Validated local phone number.
+   * @returns The updated profile or null for a missing worker.
+   */
+  updateProfile(
+    municipalityId: number,
+    employeeNumber: string,
+    phoneNumber: string,
+  ): Promise<CaseWorkerDetails | null> {
+    return this.prisma.$transaction(
+      /**
+       * Commits the phone change and audit record together.
+       * @param tx - Active database transaction.
+       * @returns The updated profile or null.
+       */
+      async (tx) => {
+        const where = { employeeNumber, municipalityId };
+        const result = await tx.caseWorker.updateMany({
+          where,
+          data: { phoneNumber },
+        });
+        if (!result.count) return null;
+        await tx.auditLog.create({
+          data: {
+            action: 'caseWorker.updated',
+            actorEmployeeNumber: employeeNumber,
+            targetEmployeeNumber: employeeNumber,
+          },
+        });
+        return tx.caseWorker.findUnique({ where, select: publicFields });
+      },
+    );
+  }
 
   /**
    * Looks up the acting caseworker’s permissions and municipality.
@@ -123,11 +209,12 @@ export class CaseWorkersRepository {
   async findAllByMunicipality(
     municipalityId: number,
   ): Promise<CaseWorkerDetails[]> {
-    return this.prisma.caseWorker.findMany({
+    const workers = await this.prisma.caseWorker.findMany({
       where: { municipalityId },
       orderBy: [{ name: 'asc' }, { employeeNumber: 'asc' }],
-      select: publicFields,
+      select: managementFields,
     });
+    return workers.map(managementDetails);
   }
 
   /**
@@ -148,12 +235,12 @@ export class CaseWorkersRepository {
 
   /**
    * Stores a caseworker or reports which duplicate prevented creation.
-   * @param actorEmployeeNumber - The acting superuser, if using the regular caseworker flow
+   * @param creator - The authenticated account creating this case worker.
    * @param data - The caseworker record to store
    * @returns The created caseworker or a conflict
    */
   async create(
-    actorEmployeeNumber: string | undefined,
+    creator: CaseWorkerCreator,
     data: Prisma.CaseWorkerUncheckedCreateInput,
   ): Promise<CreateResult> {
     try {
@@ -165,20 +252,23 @@ export class CaseWorkersRepository {
          */
         async (tx) => {
           const { municipalityId } = data;
-          if (actorEmployeeNumber === undefined) {
-            const rows = await tx.$queryRaw<
-              { id: number }[]
-            >`SELECT id FROM "Municipality"
-              WHERE id = ${municipalityId} FOR NO KEY UPDATE`;
-            if (!rows.length) return { conflict: 'municipalityNotFound' };
-
-            const existing = await tx.caseWorker.findFirst({
-              where: { municipalityId, isSuperUser: true },
-              select: { employeeNumber: true },
-            });
-            if (existing) return { conflict: 'superUserExists' };
+          if ('administratorId' in creator) {
+            if (
+              (await lockActorMunicipality(tx, {
+                administratorId: creator.administratorId,
+                municipalityId,
+              })) === null
+            )
+              return { conflict: 'municipalityNotFound' };
+            if (creator.firstSuperUser) {
+              const existing = await tx.caseWorker.findFirst({
+                where: { municipalityId, isSuperUser: true },
+                select: { employeeNumber: true },
+              });
+              if (existing) return { conflict: 'superUserExists' };
+            }
           } else if (
-            (await lockActorMunicipality(tx, actorEmployeeNumber)) !==
+            (await lockActorMunicipality(tx, creator.employeeNumber)) !==
             municipalityId
           ) {
             return { conflict: 'forbidden' };
@@ -195,11 +285,14 @@ export class CaseWorkersRepository {
           await tx.auditLog.create({
             data: {
               action: 'caseWorker.created',
-              actorEmployeeNumber,
+              actorEmployeeNumber:
+                'employeeNumber' in creator
+                  ? creator.employeeNumber
+                  : undefined,
               targetEmployeeNumber: caseWorker.employeeNumber,
               details:
-                actorEmployeeNumber === undefined
-                  ? { municipalityId, source: 'localDevelopment' }
+                'administratorId' in creator
+                  ? { municipalityId, administratorId: creator.administratorId }
                   : { municipalityId },
             },
           });
@@ -220,13 +313,13 @@ export class CaseWorkersRepository {
 
   /**
    * Checks municipality access and saves the update and notification atomically.
-   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * @param manager - The authenticated administrator or municipal superuser.
    * @param employeeNumber - The selected caseworker’s employee number
    * @param data - The submitted caseworker details
    * @returns The updated caseworker or a conflict
    */
   async update(
-    actorEmployeeNumber: string,
+    manager: MunicipalityManager,
     employeeNumber: string,
     data: UpdateCaseWorkerDto,
   ): Promise<UpdateResult> {
@@ -237,21 +330,24 @@ export class CaseWorkersRepository {
        * @returns The updated caseworker or a conflict
        */
       async (tx) => {
-        const municipalityId = await lockActorMunicipality(
-          tx,
-          actorEmployeeNumber,
-        );
+        const municipalityId = await lockActorMunicipality(tx, manager);
         if (municipalityId === null) {
           return { conflict: 'forbidden' };
         }
 
-        const current = await tx.caseWorker.findFirst({
+        const record = await tx.caseWorker.findFirst({
           where: { employeeNumber, municipalityId: municipalityId },
-          select: publicFields,
+          select: managementFields,
         });
-        if (!current) {
+        if (!record) {
           return { conflict: 'notFound' };
         }
+        const current = managementDetails(record);
+        if (
+          current.identityManaged &&
+          (data.name !== undefined || data.email !== undefined)
+        )
+          return { conflict: 'managedIdentity' };
         if (current.isSuperUser && !data.isSuperUser) {
           const superUsers = await tx.caseWorker.count({
             where: { municipalityId: municipalityId, isSuperUser: true },
@@ -262,6 +358,7 @@ export class CaseWorkersRepository {
         }
 
         if (
+          data.email !== undefined &&
           current.email.toLowerCase() !== data.email &&
           (await isEmailInUse(tx, municipalityId, data.email, employeeNumber))
         ) {
@@ -269,8 +366,8 @@ export class CaseWorkersRepository {
         }
 
         if (
-          current.name === data.name &&
-          current.email === data.email &&
+          (data.name === undefined || current.name === data.name) &&
+          (data.email === undefined || current.email === data.email) &&
           current.phoneNumber === data.phoneNumber &&
           current.isSuperUser === data.isSuperUser
         ) {
@@ -287,14 +384,16 @@ export class CaseWorkersRepository {
               },
             },
           },
-          select: publicFields,
+          select: managementFields,
         });
         await tx.auditLog.create({
           data: {
             action: 'caseWorker.updated',
-            actorEmployeeNumber,
+            actorEmployeeNumber:
+              typeof manager === 'string' ? manager : undefined,
             targetEmployeeNumber: employeeNumber,
             details: {
+              ...(typeof manager === 'string' ? {} : manager),
               name: data.name,
               email: data.email,
               phoneNumber: data.phoneNumber,
@@ -302,19 +401,19 @@ export class CaseWorkersRepository {
             },
           },
         });
-        return { caseWorker, changed: true };
+        return { caseWorker: managementDetails(caseWorker), changed: true };
       },
     );
   }
 
   /**
    * Releases the worker’s cases and deletes the worker in one transaction.
-   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * @param manager - The authenticated administrator or municipal superuser.
    * @param employeeNumber - The selected caseworker’s employee number
    * @returns The number of released cases or a conflict
    */
   async delete(
-    actorEmployeeNumber: string,
+    manager: MunicipalityManager,
     employeeNumber: string,
   ): Promise<DeleteResult> {
     return this.prisma.$transaction(
@@ -324,11 +423,8 @@ export class CaseWorkersRepository {
        * @returns The number of released cases or a conflict
        */
       async (tx) => {
-        const municipalityId = await lockActorMunicipality(
-          tx,
-          actorEmployeeNumber,
-        );
-        if (municipalityId === null || actorEmployeeNumber === employeeNumber) {
+        const municipalityId = await lockActorMunicipality(tx, manager);
+        if (municipalityId === null || manager === employeeNumber) {
           return { conflict: 'forbidden' };
         }
 
@@ -366,9 +462,16 @@ export class CaseWorkersRepository {
         await tx.auditLog.create({
           data: {
             action: 'caseWorker.deleted',
-            actorEmployeeNumber,
+            actorEmployeeNumber:
+              typeof manager === 'string' ? manager : undefined,
             targetEmployeeNumber: employeeNumber,
-            details: { releasedCases: count, municipalityId },
+            details: {
+              releasedCases: count,
+              municipalityId,
+              ...(typeof manager === 'string'
+                ? {}
+                : { administratorId: manager.administratorId }),
+            },
           },
         });
         return { releasedCases: count };

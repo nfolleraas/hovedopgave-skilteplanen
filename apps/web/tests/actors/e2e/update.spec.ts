@@ -7,6 +7,8 @@ import {
   startApplication,
 } from '../actors.helpers';
 
+test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/applicant` });
+
 test('edit saves changed details and returns to the actor list', async ({
   page,
 }) => {

@@ -10,6 +10,29 @@ export interface CompanyDetails {
 }
 
 /**
+ * Resolves the MitID sandbox organisation locally during development registration.
+ * @param cvrNumber - CVR entered by the business applicant
+ * @param signal - Signal to cancel an outdated lookup
+ * @returns Sandbox contact details or the public company record
+ */
+export async function lookupApplicantCompany(
+  cvrNumber: string,
+  signal: AbortSignal,
+): Promise<CompanyDetails> {
+  if (import.meta.env.DEV && cvrNumber === '93644300') {
+    return {
+      cvrNumber,
+      name: 'Testorganisation nr. 93644300',
+      phoneNumber: '12345678',
+      email: `testfirma-${cvrNumber}@example.test`,
+      address: null,
+      addressId: null,
+    };
+  }
+  return lookupCompany(cvrNumber, signal);
+}
+
+/**
  * Looks up an eight-digit CVR number with a ten-second timeout and returns
  * normalized company details.
  * @param cvrNumber - Eight-digit CVR number to look up
