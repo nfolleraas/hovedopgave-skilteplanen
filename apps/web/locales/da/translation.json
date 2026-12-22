@@ -181,7 +181,8 @@
         "approveFailed": "Godkendelsen kunne ikke registreres. Ansøgningen er ikke ændret. Prøv igen.",
         "rejectFailed": "Afvisningen kunne ikke registreres. Ansøgningen er ikke ændret. Prøv igen.",
         "alreadyDecided": "Ansøgningen er allerede behandlet. Gå tilbage til oversigten for at se dens status.",
-        "notFound": "Ansøgningen er ikke længere tilgængelig."
+        "notFound": "Ansøgningen er ikke længere tilgængelig.",
+        "outcomeUnknown": "Vi kunne ikke bekræfte, om beslutningen blev registreret. Ansøgningen kan allerede være behandlet. Genindlæs siden for at se dens aktuelle status."
       }
     }
   },

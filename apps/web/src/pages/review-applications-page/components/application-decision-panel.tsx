@@ -41,6 +41,10 @@ function getDecisionErrorMessage(
       return t('applicationReview.decision.errors.notFound');
     case 409:
       return t('applicationReview.decision.errors.alreadyDecided');
+    case undefined:
+      // No answer (timeout, lost connection) or an invalid one: the server
+      // may already have registered the decision.
+      return t('applicationReview.decision.errors.outcomeUnknown');
     default:
       // UC-008 F2 and F3: the decision could not be registered.
       return decision === 'approve'

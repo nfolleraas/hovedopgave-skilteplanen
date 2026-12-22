@@ -181,7 +181,8 @@
         "approveFailed": "The approval could not be registered. The application has not changed. Try again.",
         "rejectFailed": "The rejection could not be registered. The application has not changed. Try again.",
         "alreadyDecided": "The application has already been decided. Go back to the overview to see its status.",
-        "notFound": "The application is no longer available."
+        "notFound": "The application is no longer available.",
+        "outcomeUnknown": "We could not confirm whether the decision was registered. The application may already have been decided. Reload the page to see its current status."
       }
     }
   },

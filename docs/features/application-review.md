@@ -80,6 +80,11 @@ Alle fejl har formen `{ code, message }`.
    beslutningen ikke kan fortrydes. Efter beslutningen vises en bekræftelse,
    som får fokus, og knapperne forsvinder.
 5. Fejler beslutningen, vises fejlen i dialogen, og ansøgningen er uændret.
+   Svarer API'et ikke (timeout, mistet forbindelse) eller med et ugyldigt
+   svar, er udfaldet ukendt: dialogen beder sagsbehandleren genindlæse siden
+   for at se den aktuelle status.
+6. Alle svar fra API'et valideres i `applications.api.ts`, før siden bruger
+   dem.
 
 ## Test
 

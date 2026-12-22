@@ -187,6 +187,25 @@ test('keeps the application unchanged when approval fails (F2)', async ({
   ).toBeVisible();
 });
 
+test('reports an unknown outcome when the connection is lost', async ({
+  page,
+}) => {
+  await page.route(`**/api/applications/${caseNumber}/approve`, (route) =>
+    route.abort('connectionfailed'),
+  );
+  await openApplication(page);
+
+  await page.getByRole('button', { name: 'Godkend ansøgning' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Godkend ansøgning' }).click();
+
+  await expect(
+    dialog.getByText('Genindlæs siden for at se dens aktuelle status.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+});
+
 test('lists an approved application without decision buttons', async ({
   page,
 }) => {
