@@ -55,12 +55,12 @@ describe('ApplicationsService authorization' /**
     const { service } = fixture();
     await expect(service.scopes()).resolves.toEqual(['mine']);
   });
-  it('offers both scopes to verified caseworkers' /**
-   * Verifies that a recognized caseworker is offered both scopes.
+  it('offers only municipality-wide listings to caseworkers' /**
+   * Verifies that a caseworker is offered only the municipality-wide list.
    * @returns A promise that resolves after the assertions
    */, async () => {
     const { service } = fixture(worker);
-    await expect(service.scopes()).resolves.toEqual(['all', 'mine']);
+    await expect(service.scopes()).resolves.toEqual(['all']);
   });
   it('lets the owner edit changes-required applications but not other submitted statuses' /**
    * Verifies that corrections are editable only by the owner in the right status.
@@ -85,7 +85,7 @@ describe('ApplicationsService authorization' /**
     request.principal = worker;
     await expect(service.detail('revision')).resolves.toMatchObject({
       canEdit: false,
-      summaryOnly: false,
+      summaryOnly: true,
     });
     request.principal = owner;
     repository.detail.mockResolvedValue({

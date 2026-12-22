@@ -736,7 +736,6 @@ export default function ApplicationOverview() {
                             aria-label={`Åbn ansøgning ${item.caseNumber}`}
                             component={Link}
                             size="small"
-                            state={{ applicantView: !scopes.includes('all') }}
                             sx={{ borderColor: 'primary.main', minHeight: 32 }}
                             to={`${routePaths.applicationDetails}?case=${encodeURIComponent(item.caseNumber)}`}
                             variant="outlined"

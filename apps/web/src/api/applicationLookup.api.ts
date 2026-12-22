@@ -22,6 +22,8 @@ export function getApplicationScopes(): Promise<ApplicationScope[]> {
  * @param scope - The selected application scope
  * @returns Authorized application summaries
  */
-export function listApplications(scope: string): Promise<ApplicationSummary[]> {
+export function listApplications(
+  scope: ApplicationScope,
+): Promise<ApplicationSummary[]> {
   return apiClient.get(`/applications?scope=${scope}`);
 }

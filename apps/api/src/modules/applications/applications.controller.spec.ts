@@ -51,8 +51,21 @@ describe('ApplicationsController' /**
     service.list.mockResolvedValue([]);
     await expect(controller.findAll('mine')).resolves.toEqual([]);
     expect(service.list).toHaveBeenLastCalledWith(true);
+    await controller.findAll('all');
+    expect(service.list).toHaveBeenLastCalledWith(false);
     await controller.findAll();
     expect(service.list).toHaveBeenLastCalledWith(false);
+  });
+  it('rejects unsupported scopes before listing applications' /**
+   * Verifies that invalid and empty scope values fail with a bad request.
+   * @returns Nothing
+   */, () => {
+    for (const scope of ['min', '']) {
+      expect(() => controller.findAll(scope)).toThrow(
+        'scope must be either all or mine.',
+      );
+    }
+    expect(service.list).not.toHaveBeenCalled();
   });
   it('requests scope choices for the current session' /**
    * Verifies that scope choices are resolved by the request-scoped service.

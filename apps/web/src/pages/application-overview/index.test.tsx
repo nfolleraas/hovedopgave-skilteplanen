@@ -63,11 +63,11 @@ describe('Application overview' /**
     expect(screen.getByRole('heading', { name: 'Ansøgninger' })).toBeTruthy();
     expect(listApplications).not.toHaveBeenCalledWith('all');
   });
-  it('retains both scope choices for caseworkers' /**
-   * Verifies that caseworkers can switch between both scopes.
+  it('shows municipal cases without a scope selector for caseworkers' /**
+   * Verifies that caseworkers request the municipality-wide list only.
    * @returns A promise that resolves after the assertions
    */, async () => {
-    vi.mocked(getApplicationScopes).mockResolvedValue(['all', 'mine']);
+    vi.mocked(getApplicationScopes).mockResolvedValue(['all']);
     render(
       <MemoryRouter>
         <ApplicationOverview />
@@ -80,31 +80,10 @@ describe('Application overview' /**
        */
       () => expect(listApplications).toHaveBeenCalledWith('all'),
     );
-    fireEvent.mouseDown(
-      screen.getByRole('combobox', { name: 'Vis ansøgninger' }),
-    );
     expect(
-      screen.getByRole('option', { name: 'Alle ansøgninger' }),
-    ).toBeTruthy();
-    fireEvent.click(screen.getByRole('option', { name: 'Ansøgninger' }));
-    await waitFor(
-      /**
-       * Waits for the filtered own-applications request.
-       * @returns Nothing after checking the scoped request
-       */
-      () => expect(listApplications).toHaveBeenCalledWith('mine'),
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Nulstil filtre' }));
-    await waitFor(
-      /**
-       * Waits for the heading to reflect the selected scope.
-       * @returns Nothing after checking the heading
-       */
-      () =>
-        expect(
-          screen.getByRole('heading', { name: 'Alle ansøgninger' }),
-        ).toBeTruthy(),
-    );
+      screen.queryByRole('combobox', { name: 'Vis ansøgninger' }),
+    ).toBeNull();
+    expect(listApplications).not.toHaveBeenCalledWith('mine');
   });
 
   /**

@@ -1,7 +1,6 @@
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
-import { getApplicationScopes } from '../../api/applicationLookup.api';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { apiClient } from '../../api/client.api';
 import { routePaths } from '../../app/route-paths';
 import { usePendingRead } from '../../hooks/use-pending-read';
@@ -15,7 +14,6 @@ interface ApplicationDetail {
   type: ApplicationType;
   status: string;
   canEdit: boolean;
-  summaryOnly?: boolean;
   formValues: RoadPermitDraftSnapshot | null;
   areas?: Area[];
 }
@@ -31,14 +29,11 @@ function getApplicationDetail(caseNumber: string): Promise<ApplicationDetail> {
 
 /**
  * Opens owned drafts and corrections for editing, and submitted cases for viewing.
- * @returns The editable form, read-only form, or loading/error state
+ * @returns The editable form, read-only summary, or loading/error state
  */
 export default function ApplicationDetails() {
   const [params] = useSearchParams();
   const caseNumber = params.get('case');
-  const { state } = useLocation();
-  const applicantView =
-    typeof state?.applicantView === 'boolean' ? state.applicantView : undefined;
   const [data, setData] = useState<ApplicationDetail>();
   const [error, setError] = useState(false);
   const loadDetail = usePendingRead(getApplicationDetail);
@@ -56,33 +51,12 @@ export default function ApplicationDetails() {
         return;
       }
       void loadDetail(caseNumber)
-        .then(
-          /**
-           * Uses the authorized detail or the overview's display hint for older APIs.
-           * @param result - The authorized application detail
-           * @returns A promise that resolves after setting the view
-           */
-          async (result) => {
-            if (!active) return;
-            const summaryOnly =
-              result.summaryOnly ??
-              (!result.canEdit &&
-                result.formValues !== null &&
-                result.type !== 'ExcavationPermit' &&
-                (applicantView ??
-                  !(await getApplicationScopes()).includes('all')));
-            if (active) setData({ ...result, summaryOnly });
-          },
-        )
-        .catch(
-          /**
-           * Reports a failure to load the application or its viewing mode.
-           * @returns Nothing
-           */
-          () => {
-            if (active) setError(true);
-          },
-        );
+        .then((result) => {
+          if (active) setData(result);
+        })
+        .catch(() => {
+          if (active) setError(true);
+        });
       /**
        * Prevents an obsolete detail request from updating the view.
        * @returns Nothing
@@ -91,7 +65,7 @@ export default function ApplicationDetails() {
         active = false;
       };
     },
-    [applicantView, caseNumber, loadDetail],
+    [caseNumber, loadDetail],
   );
   if (
     data?.canEdit &&
@@ -135,25 +109,20 @@ export default function ApplicationDetails() {
       </Box>
     );
   const revision = data.canEdit && data.status === 'ChangeRequired';
-  const outlinedBack = data.summaryOnly || revision;
 
   return (
     <>
       <Box sx={{ px: 4, pt: 2 }}>
         <Button
           component={Link}
-          sx={outlinedBack ? { borderColor: 'primary.main' } : undefined}
+          sx={{ borderColor: 'primary.main' }}
           to={routePaths.applicationOverview}
-          variant={outlinedBack ? 'outlined' : 'text'}
+          variant="outlined"
         >
           Tilbage til ansøgninger
         </Button>
-        {!data.summaryOnly && (
-          <Typography>
-            {data.canEdit
-              ? 'Ret ansøgningen og indsend den igen.'
-              : 'Ansøgningen vises skrivebeskyttet.'}
-          </Typography>
+        {revision && (
+          <Typography>Ret ansøgningen og indsend den igen.</Typography>
         )}
       </Box>
       <RoadPermitForm
@@ -164,7 +133,6 @@ export default function ApplicationDetails() {
         readOnly={!data.canEdit}
         revision={revision}
         savedAreas={data.areas}
-        summaryOnly={data.summaryOnly}
       />
     </>
   );

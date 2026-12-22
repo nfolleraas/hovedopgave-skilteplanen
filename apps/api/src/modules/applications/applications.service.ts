@@ -80,7 +80,6 @@ export class ApplicationsService {
   async scopes(): Promise<ApplicationScope[]> {
     const { actor } = this.authorization.principal();
     if (actor === 'APPLICANT') return ['mine'];
-    if (actor === 'CASE_WORKER') return ['all', 'mine'];
     return ['all'];
   }
 
@@ -171,7 +170,6 @@ export class ApplicationsService {
       canEdit,
       summaryOnly:
         !canEdit &&
-        principal.actor !== 'CASE_WORKER' &&
         formValues !== null &&
         application.type !== 'ExcavationPermit',
       formValues,

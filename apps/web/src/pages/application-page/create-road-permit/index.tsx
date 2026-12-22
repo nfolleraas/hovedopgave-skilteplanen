@@ -207,9 +207,9 @@ function usePermitChoices<T>(load: () => Promise<T[]>, enabled: boolean) {
 }
 
 /**
- * Connects saved form values to editable or read-only permit steps.
+ * Connects saved form values to editable permit steps or a read-only summary.
  * @param props - The saved application and viewing mode
- * @returns The application step layout
+ * @returns The editable wizard or read-only summary
  */
 export function RoadPermitForm({
   applicationType,
@@ -218,7 +218,6 @@ export function RoadPermitForm({
   readOnly = false,
   revision = false,
   savedAreas,
-  summaryOnly = false,
 }: {
   applicationType: ApplicationType;
   caseNumber: string;
@@ -226,7 +225,6 @@ export function RoadPermitForm({
   readOnly?: boolean;
   revision?: boolean;
   savedAreas?: Area[];
-  summaryOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -235,11 +233,11 @@ export function RoadPermitForm({
     draft.municipalityName ?? null,
   );
   const { choices: municipalities, retry: retryMunicipalities } =
-    usePermitChoices(getMunicipalities, !summaryOnly);
+    usePermitChoices(getMunicipalities, !readOnly);
   const { choices: materialTypes, retry: retryMaterialTypes } =
-    usePermitChoices(getRoadPermitMaterialTypes, !summaryOnly);
+    usePermitChoices(getRoadPermitMaterialTypes, !readOnly);
   const { choices: trafficChangeChoices, retry: retryTrafficChanges } =
-    usePermitChoices(getRoadPermitTrafficChanges, !summaryOnly);
+    usePermitChoices(getRoadPermitTrafficChanges, !readOnly);
   const [materials, setMaterials] = useState<MaterialEntry[]>(
     draft.materials ?? [],
   );
@@ -290,7 +288,7 @@ export function RoadPermitForm({
     applicationType,
     draft.areaDraft,
     savedAreas ?? draft.areas,
-    persisted && (!summaryOnly || savedAreas === undefined),
+    persisted && (!readOnly || savedAreas === undefined),
   );
 
   const applicant = draft.applicant
@@ -497,7 +495,7 @@ export function RoadPermitForm({
             t('permit.summary.exampleDepartment'),
         }}
         applicationAreas={
-          summaryOnly
+          readOnly
             ? (savedAreas ??
               areas.state.entries.flatMap(
                 /**
@@ -510,7 +508,7 @@ export function RoadPermitForm({
             : undefined
         }
         areaLoadStatus={
-          summaryOnly && savedAreas === undefined ? areas.load.status : 'ready'
+          readOnly && savedAreas === undefined ? areas.load.status : 'ready'
         }
         confirmationError={showErrors ? confirmationError : undefined}
         confirmed={confirmed}
@@ -520,7 +518,7 @@ export function RoadPermitForm({
         municipalityName={municipalityName}
         onConfirmedChange={setConfirmed}
         onSubmissionComplete={finishSubmission}
-        readOnly={summaryOnly}
+        readOnly={readOnly}
         roadMarking={roadMarking}
         submissionError={submissionError}
         submissionStatus={submissionStatus}
@@ -704,7 +702,7 @@ export function RoadPermitForm({
           {t(revision ? 'permit.actions.save' : 'permit.actions.saveDraft')}
         </Button>
       </Box>
-      {summaryOnly ? (
+      {readOnly ? (
         <Box sx={{ maxWidth: 1000, mx: 'auto' }}>
           <Typography component="h2" sx={{ mb: 3 }} variant="h5">
             {t('permit.summary.overviewTitle')}
@@ -713,36 +711,9 @@ export function RoadPermitForm({
         </Box>
       ) : (
         <MasterDetailGrid
-          items={
-            readOnly
-              ? steps.map(
-                  /**
-                   * Removes editing controls and validation from a read-only step.
-                   * @param item - The editable step configuration
-                   * @returns The step configured for read-only rendering
-                   */
-                  (item) => ({
-                    ...item,
-                    validationErrors: undefined,
-                    content: (
-                      <Box
-                        component="fieldset"
-                        disabled
-                        sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}
-                      >
-                        <Box inert>
-                          {typeof item.content === 'function'
-                            ? item.content(false)
-                            : item.content}
-                        </Box>
-                      </Box>
-                    ),
-                  }),
-                )
-              : steps
-          }
+          items={steps}
           onSubmit={
-            !readOnly && canSubmit
+            canSubmit
               ? /**
                  * Submits the confirmed permit from an editable form.
                  * @returns A promise that resolves after the submission attempt
@@ -750,7 +721,7 @@ export function RoadPermitForm({
                 () => handleSubmit(confirmed)
               : undefined
           }
-          showStepValidation={!readOnly}
+          showStepValidation
         />
       )}
       <Dialog

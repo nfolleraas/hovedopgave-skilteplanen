@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -31,12 +32,15 @@ export class ApplicationsController {
 
   /**
    * Lists applications visible to the authenticated user.
-   * @param scope - Optional own-application scope
+   * @param scope - Optional list scope, either all or mine
    * @returns Authorized application summaries
    */
   @Get()
   @RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
   findAll(@Query('scope') scope?: string): Promise<ApplicationSummary[]> {
+    if (scope !== undefined && scope !== 'all' && scope !== 'mine') {
+      throw new BadRequestException('scope must be either all or mine.');
+    }
     return this.applicationsService.list(scope === 'mine');
   }
 

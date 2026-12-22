@@ -422,12 +422,10 @@ describe('Road permit application' /**
   /**
    * Verifies that a submitted application opens as a read-only summary.
    * @param summaryOnly - The view flag, omitted by older API responses
-   * @param fromOverview - Whether navigation includes the overview's display hint
    * @returns A promise that resolves after navigating back to the overview
    */
-  async function verifyApplicantSummary(
-    summaryOnly: true | undefined,
-    fromOverview: boolean,
+  async function verifyReadOnlySummary(
+    summaryOnly: boolean | undefined,
   ): Promise<void> {
     const user = userEvent.setup();
     const savedAreas = [
@@ -459,9 +457,6 @@ describe('Road permit application' /**
           : { summaryOnly, areas: savedAreas }),
         formValues: { title: 'Submitted permit' },
       });
-    if (summaryOnly === undefined && !fromOverview) {
-      vi.mocked(apiClient.get).mockResolvedValueOnce(['mine']);
-    }
     loadDocuments.mockResolvedValueOnce([existingDocument]);
     const router = createMemoryRouter(
       [
@@ -479,7 +474,6 @@ describe('Road permit application' /**
           {
             pathname: routePaths.applicationDetails,
             search: `?case=${draftId}`,
-            state: fromOverview ? { applicantView: true } : undefined,
           },
         ],
       },
@@ -487,9 +481,7 @@ describe('Road permit application' /**
     await renderWithTranslations(<RouterProvider router={router} />, 'en');
 
     await screen.findByRole('heading', { name: 'Application summary' });
-    expect(apiClient.get).toHaveBeenCalledTimes(
-      summaryOnly || fromOverview ? 1 : 2,
-    );
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
     expect(loadMunicipalities).not.toHaveBeenCalled();
     expect(loadMaterialTypes).not.toHaveBeenCalled();
     expect(loadTrafficChanges).not.toHaveBeenCalled();
@@ -498,7 +490,7 @@ describe('Road permit application' /**
     ).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Vestergade' })).toBeTruthy();
     expect(screen.getByText('Beskrivelse for det andet område')).toBeTruthy();
-    expect(loadAreas).toHaveBeenCalledTimes(summaryOnly ? 0 : 1);
+    expect(loadAreas).toHaveBeenCalledTimes(summaryOnly === undefined ? 1 : 0);
     expect(screen.getByText('Submitted permit')).toBeTruthy();
     expect(
       screen.queryByRole('heading', { name: 'Municipality & title' }),
@@ -516,13 +508,9 @@ describe('Road permit application' /**
     expect(screen.getByText('Application list')).toBeTruthy();
   }
 
-  it.each([
-    [true, false],
-    [undefined, false],
-    [undefined, true],
-  ] as const)(
-    'shows only the summary for a submitted permit (API flag: %s, from overview: %s)',
-    verifyApplicantSummary,
+  it.each([true, false, undefined])(
+    'shows only the summary for a non-editable permit (API flag: %s)',
+    verifyReadOnlySummary,
   );
 
   it('opens actor creation inside step four using the current application', async () => {
