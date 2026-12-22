@@ -1,4 +1,12 @@
-import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Paper,
+  Stack,
+  Typography,
+} from '@mui/material';
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -213,19 +221,55 @@ function NotificationList({
           overflowWrap: 'anywhere',
         }}
       >
-        <Box sx={{ flex: 1 }}>
-          <Typography component="h3" sx={{ fontWeight: 600 }}>
-            {label} – {t(isRead ? 'read' : 'unread')}
-          </Typography>
-          <Typography>{t(eventLabel(item))}</Typography>
-          <Typography
-            color="text.secondary"
-            component="time"
-            dateTime={item.date}
-            variant="body2"
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 1,
+            }}
           >
-            {formatter.format(new Date(item.date))}
-          </Typography>
+            <Typography component="h3" sx={{ fontWeight: 600 }}>
+              {label}
+            </Typography>
+            <Chip
+              label={isRead ? t('read') : t('unread')}
+              size="small"
+              sx={{
+                bgcolor: isRead ? '#F5F5F5' : '#F7F9FC',
+                color: isRead ? '#616161' : 'primary.main',
+                fontSize: '0.875rem',
+                fontWeight: 600,
+              }}
+            />
+          </Box>
+          <Box
+            component="dl"
+            sx={{
+              m: 0,
+              mt: 1,
+              display: 'grid',
+              gridTemplateColumns: 'auto minmax(0, 1fr)',
+              columnGap: 1.5,
+              rowGap: 0.5,
+              '& dt': { color: 'text.secondary', fontWeight: 600 },
+              '& dd': { m: 0 },
+            }}
+          >
+            <Typography component="dt" variant="body2">
+              {t('event')}
+            </Typography>
+            <Typography component="dd">{t(eventLabel(item))}</Typography>
+            <Typography component="dt" variant="body2">
+              {t('received')}
+            </Typography>
+            <Typography color="text.secondary" component="dd" variant="body2">
+              <time dateTime={item.date}>
+                {formatter.format(new Date(item.date))}
+              </time>
+            </Typography>
+          </Box>
         </Box>
         <Button
           aria-label={`${action} – ${label}`}

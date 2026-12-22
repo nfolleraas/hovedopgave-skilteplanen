@@ -65,9 +65,12 @@ async function openDecision(): Promise<void> {
       '/api/applicants/notifications',
       expect.objectContaining({ cache: 'no-store' }),
     );
-    expect(
-      screen.getAllByRole('heading', { name: 'Stillads – Ulæst' }),
-    ).toHaveLength(2);
+    expect(screen.getAllByRole('heading', { name: 'Stillads' })).toHaveLength(
+      2,
+    );
+    expect(screen.getAllByText('Ulæst')).toHaveLength(2);
+    expect(screen.getAllByText('Hændelse')).toHaveLength(2);
+    expect(screen.getAllByText('Modtaget')).toHaveLength(2);
     fireEvent.click(
       screen.getByRole('button', { name: 'Se ansøgning – Stillads' }),
     );

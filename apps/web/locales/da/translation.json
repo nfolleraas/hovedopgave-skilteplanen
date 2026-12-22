@@ -232,6 +232,8 @@
       "overview": "Oversigt",
       "heading_one": "Notifikationer ({{count}} ulæst)",
       "heading_other": "Notifikationer ({{count}} ulæste)",
+      "event": "Hændelse",
+      "received": "Modtaget",
       "application": "Ansøgning",
       "read": "Læst",
       "unread": "Ulæst",

@@ -49,7 +49,8 @@ async function openMessage(): Promise<void> {
       'da',
     );
     expect(await screen.findByText('Notifikationer (1 ulæst)')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Vej – Ulæst' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Vej' })).toBeTruthy();
+    expect(screen.getByText('Ulæst')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Se besked – Vej' }));
     expect(await screen.findByRole('dialog', { name: 'Vej' })).toBeTruthy();
     expect(await screen.findByText('Se den nye tegning')).toBeTruthy();

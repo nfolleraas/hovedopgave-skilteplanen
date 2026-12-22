@@ -232,6 +232,8 @@
       "overview": "Overview",
       "heading_one": "Notifications ({{count}} unread)",
       "heading_other": "Notifications ({{count}} unread)",
+      "event": "Event",
+      "received": "Received",
       "application": "Application",
       "read": "Read",
       "unread": "Unread",
