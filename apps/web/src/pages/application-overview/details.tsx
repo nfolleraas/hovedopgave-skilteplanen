@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
 import { getApplicationScopes } from '../../api/applicationLookup.api';
 import { apiClient } from '../../api/client.api';
-import { routes } from '../../app/router';
+import { routePaths } from '../../app/route-paths';
 import { usePendingRead } from '../../hooks/use-pending-read';
 import type { ApplicationType } from '../../types/application.types';
 import type { Area } from '../../types/area.types';
@@ -101,7 +101,7 @@ export default function ApplicationDetails() {
     return (
       <Navigate
         replace
-        to={`${routes.createRoadPermit}?draft=${encodeURIComponent(data.caseNumber)}`}
+        to={`${routePaths.createRoadPermit}?draft=${encodeURIComponent(data.caseNumber)}`}
       />
     );
   }
@@ -127,7 +127,7 @@ export default function ApplicationDetails() {
         <Button
           component={Link}
           sx={{ borderColor: 'primary.main', mt: 2 }}
-          to={routes.applicationOverview}
+          to={routePaths.applicationOverview}
           variant="outlined"
         >
           Tilbage til ansøgninger
@@ -143,7 +143,7 @@ export default function ApplicationDetails() {
         <Button
           component={Link}
           sx={outlinedBack ? { borderColor: 'primary.main' } : undefined}
-          to={routes.applicationOverview}
+          to={routePaths.applicationOverview}
           variant={outlinedBack ? 'outlined' : 'text'}
         >
           Tilbage til ansøgninger

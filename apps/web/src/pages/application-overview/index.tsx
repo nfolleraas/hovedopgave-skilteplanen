@@ -18,7 +18,7 @@ import {
   getApplicationScopes,
   listApplications,
 } from '../../api/applicationLookup.api';
-import { routes } from '../../app/router';
+import { routePaths } from '../../app/route-paths';
 import DateFilters, {
   type DateSelection,
 } from '../../components/ui/date-filters/date-filters';
@@ -738,7 +738,7 @@ export default function ApplicationOverview() {
                             size="small"
                             state={{ applicantView: !scopes.includes('all') }}
                             sx={{ borderColor: 'primary.main', minHeight: 32 }}
-                            to={`${routes.applicationDetails}?case=${encodeURIComponent(item.caseNumber)}`}
+                            to={`${routePaths.applicationDetails}?case=${encodeURIComponent(item.caseNumber)}`}
                             variant="outlined"
                           >
                             Åbn ›

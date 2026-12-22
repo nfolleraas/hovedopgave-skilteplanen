@@ -3,6 +3,8 @@ const caseworkerMunicipality = '/sagsbehandler/kommuner/:municipalityId';
 export const routePaths = {
   home: '/',
   application: '/ansoegning',
+  applicationOverview: '/ansoegninger',
+  applicationDetails: '/ansoegninger/vis',
   createRoadPermit: '/ansoegning/opret-vejtilladelse',
   profile: '/profil',
   login: '/login',
