@@ -1,6 +1,10 @@
 import { Box, Divider, Link, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  SummaryFacts,
+  SummarySection,
+} from '../../../components/ui/summary/summary-parts.js';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden.js';
 import { availabilityLabelKeys } from '../../../features/contact-persons/contact-person-labels.js';
 import type {
@@ -8,10 +12,6 @@ import type {
   ReviewAddress,
 } from '../../../types/application-review.types.js';
 import { PermitTable } from '../../application-page/create-road-permit/PermitTable.js';
-import {
-  SummaryFacts,
-  SummarySection,
-} from '../../application-page/create-road-permit/pages/SummaryAndSubmissionPage.js';
 import {
   getMaterialTypes,
   getTrafficChangeLabels,
@@ -210,6 +210,7 @@ export function ApplicationReviewSummary({
             columns={[
               { label: t('permit.roadMarking.measureColumn') },
               { label: t('permit.roadMarking.protectionColumn') },
+              { label: t('permit.roadMarking.scopeColumn') },
               { label: t('permit.roadMarking.descriptionColumn') },
             ]}
             label={t('permit.roadMarking.selectedMeasures')}
@@ -218,6 +219,7 @@ export function ApplicationReviewSummary({
               cells: [
                 measure.type,
                 measure.protectionLevel,
+                trafficMeasures[measure.type]?.scope ?? measure.scope,
                 trafficMeasures[measure.type]?.description ??
                   measure.description,
               ],

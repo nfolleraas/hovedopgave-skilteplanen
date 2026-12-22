@@ -44,7 +44,15 @@ const details: ApplicationDetails = {
       alternativeDescription: null,
     },
   ],
-  trafficCalmingMeasures: [],
+  trafficCalmingMeasures: [
+    {
+      id: 't1',
+      type: 'C',
+      protectionLevel: '2',
+      scope: 'Forbipasserende trafik',
+      description: 'Afspærring af kørebane',
+    },
+  ],
   actors: [],
   documents: [
     {
@@ -112,6 +120,15 @@ test('lists submitted applications and shows the selected one', async ({
 
   await expect(page.getByText('Til behandling').first()).toBeVisible();
   await expect(page.getByRole('rowheader', { name: 'Stillads' })).toBeVisible();
+  const measures = page.getByRole('table', {
+    name: 'Valgte trafikforanstaltninger',
+  });
+  await expect(
+    measures.getByRole('columnheader', { name: 'Virkeområde' }),
+  ).toBeVisible();
+  await expect(
+    measures.getByRole('cell', { name: 'Forbipasserende trafik' }),
+  ).toBeVisible();
   await expect(
     page.getByRole('link', { name: /skilteplan\.pdf/ }),
   ).toHaveAttribute('href', details.documents[0].url);
