@@ -233,7 +233,7 @@
       "overview": "Oversigt",
       "heading_one": "Notifikationer ({{count}} ulæst)",
       "heading_other": "Notifikationer ({{count}} ulæste)",
-      "case": "Sagsnr. {{number}}",
+      "application": "Ansøgning",
       "read": "Læst",
       "unread": "Ulæst",
       "message": "Ny besked fra ansøger",

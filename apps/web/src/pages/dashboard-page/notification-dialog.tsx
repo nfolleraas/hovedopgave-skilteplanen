@@ -43,12 +43,9 @@ export default function NotificationDialog({
       {selected && (
         <>
           <DialogTitle id="notification-case">
-            {t('case', { number: selected.application.caseNumber })}
+            {selected.application.title}
           </DialogTitle>
           <DialogContent>
-            <Typography sx={{ fontWeight: 600 }}>
-              {selected.application.title}
-            </Typography>
             {selected.feedback ? (
               <Typography sx={{ whiteSpace: 'pre-wrap' }}>
                 {selected.message === 'Feedback' && (

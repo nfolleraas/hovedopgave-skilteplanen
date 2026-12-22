@@ -190,7 +190,7 @@ function NotificationList({
   for (const item of items) {
     const isRead = item.isRead || opened.has(item.uuid);
     if (!isRead) count++;
-    const label = t('case', { number: item.application.caseNumber });
+    const label = item.application.title;
     const action = t(item.feedback ? 'viewMessage' : 'viewCase');
     /**
      * Opens this card's case or message.

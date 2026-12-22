@@ -20,14 +20,13 @@ function renderNotifications(municipalityId: number): ReactElement {
 export default function DashboardPage(): ReactElement {
   const [params] = useSearchParams();
   const { t } = useTranslation();
-  const number = params.get('sag');
   return (
     <CaseWorkerLayout
       renderContent={renderNotifications}
       section="dashboard"
       title={
-        number
-          ? t('caseworker.dashboard.case', { number })
+        params.has('sag')
+          ? t('caseworker.dashboard.application')
           : t('caseworker.dashboard.title')
       }
     />

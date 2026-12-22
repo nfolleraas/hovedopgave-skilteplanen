@@ -65,8 +65,15 @@ async function openDecision(): Promise<void> {
       '/api/applicants/notifications',
       expect.objectContaining({ cache: 'no-store' }),
     );
-    fireEvent.click(screen.getByRole('button', { name: /Se ansøgning/ }));
-    const dialog = within(await screen.findByRole('dialog'));
+    expect(
+      screen.getAllByRole('heading', { name: 'Stillads – Ulæst' }),
+    ).toHaveLength(2);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Se ansøgning – Stillads' }),
+    );
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Stillads' }),
+    );
     expect(dialog.getByText('Din ansøgning er afvist')).toBeTruthy();
     expect(dialog.getByText(/Stilladset er for bredt/)).toBeTruthy();
     expect(dialog.getByRole('link').getAttribute('href')).toBe(

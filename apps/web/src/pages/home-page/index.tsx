@@ -18,9 +18,8 @@ export default function HomePage(): ReactElement {
   const applicant =
     session.actor === 'APPLICANT' && session.tokenUse === 'ACCESS';
   const number = applicant ? params.get('sag') : null;
-  const title = number
-    ? t('caseworker.dashboard.case', { number })
-    : t('home.title');
+  const title =
+    number !== null ? t('caseworker.dashboard.application') : t('home.title');
   const previous = useRef(number);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -74,7 +73,7 @@ export default function HomePage(): ReactElement {
       <h1 data-route-heading="" ref={heading} tabIndex={-1}>
         {title}
       </h1>
-      {!number && (
+      {number === null && (
         <Box
           aria-live="polite"
           component="p"

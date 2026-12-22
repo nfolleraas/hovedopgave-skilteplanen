@@ -49,9 +49,9 @@ async function openMessage(): Promise<void> {
       'da',
     );
     expect(await screen.findByText('Notifikationer (1 ulæst)')).toBeTruthy();
-    fireEvent.click(
-      screen.getByRole('button', { name: /Se besked – Sagsnr. 2026-0012/ }),
-    );
+    expect(screen.getByRole('heading', { name: 'Vej – Ulæst' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Se besked – Vej' }));
+    expect(await screen.findByRole('dialog', { name: 'Vej' })).toBeTruthy();
     expect(await screen.findByText('Se den nye tegning')).toBeTruthy();
     expect(await screen.findByText('Notifikationer (0 ulæste)')).toBeTruthy();
     expect(request).toHaveBeenCalledWith(
