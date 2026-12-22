@@ -39,7 +39,11 @@ export default function Overview({
       tabIndex={-1}
     >
       <title>{`${title}`}</title>
-      <Button component={Link} variant='outlined' to={routePaths.adminDashboard}>
+      <Button
+        component={Link}
+        to={routePaths.adminDashboard}
+        variant="outlined"
+      >
         {t('admin.back')}
       </Button>
       <Stack
