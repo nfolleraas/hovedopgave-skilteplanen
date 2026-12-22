@@ -109,6 +109,10 @@ export default function Navbar(): ReactElement {
   const navigationItems = [
     { label: t('caseworker.dashboard.title'), path: dashboardPath },
     { label: t('navigation.application'), path: routePaths.application },
+    {
+      label: t('navigation.reviewApplications'),
+      path: routePaths.reviewApplications,
+    },
   ];
   const activeTab = navigationItems.findIndex(
     (item) =>
@@ -263,7 +267,8 @@ export default function Navbar(): ReactElement {
                   alignItems: 'center',
                   minHeight: 48,
                   minWidth: 0,
-                  px: 2,
+                  // Keeps all tabs on one row on a 412 px wide phone.
+                  px: { xs: 1.5, md: 2 },
                   color: 'common.white',
                   fontWeight: 600,
                   overflowWrap: 'anywhere',

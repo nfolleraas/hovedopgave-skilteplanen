@@ -10,11 +10,16 @@ export const routePaths = {
   createPrivateApplicant: '/opret-privat',
   createMunicipality: '/admin/kommuner/opret',
   createAdministrator: '/admin/brugere/opret',
+  adminDashboard: '/admin',
+  adminAdministrators: '/admin/administratorer',
+  adminCaseworkers: '/admin/sagsbehandlere',
   adminMunicipalities: '/admin/kommuner',
   caseworkerMunicipality,
   dashboard: `${caseworkerMunicipality}/dashboard`,
   caseWorkerList: `${caseworkerMunicipality}/sagsbehandlere`,
   updateMunicipality: `${caseworkerMunicipality}/opdater`,
+  reviewApplications: '/sagsbehandler/ansoegninger',
+  reviewApplication: '/sagsbehandler/ansoegninger/:caseNumber',
 } as const;
 
 /**

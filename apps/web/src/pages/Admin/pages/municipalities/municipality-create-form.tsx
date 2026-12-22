@@ -3,18 +3,18 @@ import type { TFunction } from 'i18next';
 import type { ChangeEvent, FormEvent, ReactElement } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { VerifiedAddress } from '../../api/addresses.api.js';
+import type { VerifiedAddress } from '../../../../api/addresses.api.js';
 import {
   createMunicipality,
   MunicipalityRequestError,
   MunicipalityValidationError,
-} from '../../api/municipalities.api.js';
-import MunicipalityContactFields from '../../components/municipality/municipality-contact-fields.js';
-import { AddressSearch } from '../../components/ui/address-search/address-search.js';
+} from '../../../../api/municipalities.api.js';
+import MunicipalityContactFields from '../../../../components/municipality/municipality-contact-fields.js';
+import { AddressSearch } from '../../../../components/ui/address-search/address-search.js';
 import type {
   CreateMunicipality,
   Municipality,
-} from '../../types/municipality.types.js';
+} from '../../../../types/municipality.types.js';
 
 const initialValues: CreateMunicipality = {
   name: '',
@@ -85,20 +85,25 @@ function getAddressError(
 
 /**
  * Renders and validates the municipality creation form.
- * @param props - Whether to focus the name and the callback that receives the saved municipality
+ * @param props - Focus, dialog actions, and the shared saving state.
  * @returns The municipality creation form
  */
 export default function MunicipalityCreateForm({
   focusName,
+  onCancel,
   onCreated,
+  saving,
+  setSaving,
 }: {
+  onCancel: () => void;
+  saving: boolean;
+  setSaving: (saving: boolean) => void;
   focusName: boolean;
   onCreated: (municipality: Municipality) => void;
 }): ReactElement {
   const { t } = useTranslation();
 
   const [form, setForm] = useState<CreateMunicipality>(initialValues);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<
     MunicipalityRequestError['code'] | 'unknown'
   >();
@@ -106,7 +111,6 @@ export default function MunicipalityCreateForm({
     MunicipalityValidationError['code'][]
   >([]);
   const [addressError, setAddressError] = useState(false);
-  const [addressKey, setAddressKey] = useState(0);
 
   /**
    * Updates the selected form field while keeping the other draft values.
@@ -172,33 +176,6 @@ export default function MunicipalityCreateForm({
   function handleAddressChange(address: VerifiedAddress | null): void {
     setAddressError(false);
     updateField('address', address ?? initialValues.address);
-  }
-
-  /**
-   * Clears the creation draft and resets the address field.
-   * @returns Nothing
-   */
-  function resetForm(): void {
-    setForm(initialValues);
-    setAddressError(false);
-    setAddressKey(
-      /**
-       * Advances the key so the address search field remounts.
-       * @param key - The current address field key
-       * @returns The next address field key
-       */
-      (key) => key + 1,
-    );
-  }
-
-  /**
-   * Clears the draft and the result of the last submission.
-   * @returns Nothing
-   */
-  function handleCancel(): void {
-    resetForm();
-    setError(undefined);
-    setValidation([]);
   }
 
   /**
@@ -303,7 +280,6 @@ export default function MunicipalityCreateForm({
           <AddressSearch
             disabled={saving}
             error={getAddressError(validation, addressError, t)}
-            key={addressKey}
             onChange={handleAddressChange}
             size="medium"
           />
@@ -317,7 +293,7 @@ export default function MunicipalityCreateForm({
             mt: { xs: 3, md: 8 },
           }}
         >
-          <Button disabled={saving} onClick={handleCancel} variant="outlined">
+          <Button disabled={saving} onClick={onCancel} variant="outlined">
             {t('municipality.create.cancel')}
           </Button>
 
