@@ -10,7 +10,7 @@ test('filters caseworkers and returns to the dashboard' /**
     name: 'Anna Lund',
     email: 'office@example.test',
     phoneNumber: '12345678',
-    municipalityId: 907,
+    municipalityId: 107,
     isSuperUser: true,
   };
   const other = {
@@ -39,7 +39,7 @@ test('filters caseworkers and returns to the dashboard' /**
   await expect(anna.getByRole('cell')).toHaveText([
     'A7',
     worker.name,
-    '907',
+    '107',
     worker.phoneNumber,
     worker.email,
     'Ja',
@@ -60,7 +60,7 @@ test('filters caseworkers and returns to the dashboard' /**
     await expect(anna).toBeVisible();
     await expect(bo).toHaveCount(0);
   }
-  for (const query of ['missing', 'A7', '907', 'true']) {
+  for (const query of ['missing', 'A7', '107', 'true']) {
     await search.fill(query);
     await expect(table).toContainText('Ingen resultater fundet');
   }
