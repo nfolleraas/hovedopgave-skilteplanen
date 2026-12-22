@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ActorsModule } from './modules/actors/actors.module.js';
+import { AddressModule } from './modules/address/address.module.js';
 import { AdministratorsModule } from './modules/administrators/administrators.module.js';
 import { ApplicantsModule } from './modules/applicants/applicants.module.js';
-import { ApplicationsRepository } from './modules/applications/applications.repository.js';
+import { ApplicationsModule } from './modules/applications/applications.module.js';
 import { DraftCleanupService } from './modules/applications/draft-cleanup.service.js';
 import { AreasModule } from './modules/areas/areas.module.js';
 import { CaseWorkersModule } from './modules/case-workers/case-workers.module.js';
@@ -13,16 +14,20 @@ import { MunicipalitiesModule } from './modules/municipalities/municipalities.mo
 import { PrismaModule } from './modules/prisma/prisma.module.js';
 import { R2Module } from './modules/r2/r2.module.js';
 import { RoadPermitModule } from './modules/road-permit/road-permit.module.js';
+import { SecurityModule } from './modules/security/security.module.js';
 import { SignPlansModule } from './modules/sign-plans/sign-plans.module.js';
 
 @Module({
-  providers: [ApplicationsRepository, DraftCleanupService],
+  providers: [DraftCleanupService],
   imports: [
+    ActorsModule,
+    AddressModule,
+    AdministratorsModule,
     HealthModule,
     PrismaModule,
+    SecurityModule,
+    ApplicationsModule,
     AreasModule,
-    ActorsModule,
-    AdministratorsModule,
     CaseWorkersModule,
     MunicipalitiesModule,
     ApplicantsModule,

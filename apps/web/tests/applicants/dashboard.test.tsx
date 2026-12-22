@@ -1,8 +1,12 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { expect, it, vi } from 'vitest';
 import HomePage from '../../src/pages/home-page';
 import { renderWithTranslations } from '../renderWithTranslations';
+
+vi.mock('../../src/api/current-user.api.js', () => ({
+  getCurrentUserName: async () => 'Test',
+}));
 
 /**
  * Opens an applicant decision and checks the event against a later case status.
@@ -41,9 +45,19 @@ async function openDecision(): Promise<void> {
   vi.stubGlobal('fetch', request);
   try {
     await renderWithTranslations(
-      <MemoryRouter>
-        <HomePage />
-      </MemoryRouter>,
+      <RouterProvider
+        router={createMemoryRouter([
+          {
+            path: '/',
+            Component: HomePage,
+            loader: () => ({
+              actor: 'APPLICANT',
+              subject: 'test',
+              tokenUse: 'ACCESS',
+            }),
+          },
+        ])}
+      />,
       'da',
     );
     expect(await screen.findByText('Notifikationer (2 ulæste)')).toBeTruthy();

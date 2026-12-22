@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 110
     environment: staging
     steps:
-      - name: Deploy API, verify health, then deploy web
+      - name: Start and sync Keycloak, then deploy API and web
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -27,6 +27,11 @@ jobs:
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           BACKEND: ${{ vars.COOLIFY_BACKEND_UUID }}
           FRONTEND: ${{ vars.COOLIFY_FRONTEND_UUID }}
+          COOLIFY_KEYCLOAK_URL: ${{ vars.COOLIFY_KEYCLOAK_URL }}
+          KEYCLOAK: ${{ vars.COOLIFY_KEYCLOAK_UUID }}
+          KEYCLOAK_USER: ${{ secrets.KEYCLOAK_USER }}
+          KEYCLOAK_PASSWORD: ${{ secrets.KEYCLOAK_PASSWORD }}
+          KEYCLOAK_CLIENT_SECRET: ${{ secrets.KEYCLOAK_CLIENT_SECRET }}
         run: |
           set -euo pipefail
           umask 077
@@ -139,9 +144,62 @@ jobs:
           }
 
           site=https://hmdrrwko6xl2x4wpe71i4hca.157.180.76.21.sslip.io
+
+          : "${COOLIFY_KEYCLOAK_URL:?}" "${KEYCLOAK:?}" "${KEYCLOAK_USER:?}"
+          : "${KEYCLOAK_PASSWORD:?}" "${KEYCLOAK_CLIENT_SECRET:?}"
+          export KEYCLOAK_URL="${COOLIFY_KEYCLOAK_URL%/}"
+          [[ $KEYCLOAK_URL == https://* ]] || exit 1
+
+          # Start a stopped Coolify service without restarting a running one.
+          status=$(coolify "services/$KEYCLOAK" | jq -er '
+            .status // (.applications[]? | select(.image | contains("keycloak/keycloak")) | .status)
+          ')
+          case "${status%%:*}" in
+            exited|stopped) coolify "services/$KEYCLOAK/start" -X POST >/dev/null ;;
+            running|starting|restarting) ;;
+            *) echo "::error::Unexpected Keycloak service status: $status"; exit 1 ;;
+          esac
+          curl -fsS --max-time 5 --retry 30 --retry-delay 5 --retry-all-errors \
+            "$KEYCLOAK_URL/realms/master/.well-known/openid-configuration" >/dev/null
+
+          mkdir "$tmp/realms"
           for rollout in {1..3}; do
             target=$(staging_sha)
             echo "Rollout $rollout/3 for Staging $target"
+            # Apply the exact rollout revision without importing development passwords.
+            for realm in odense-municipality aarhus-municipality; do
+              file="$realm-realm.json"
+              gh api -H 'Accept: application/vnd.github.raw+json' \
+                "repos/$GITHUB_REPOSITORY/contents/.devcontainer/keycloak/$file?ref=$target" |
+                jq -e --arg callback "$site/api/auth/municipality/callback" '
+                  del(.users[].credentials) |
+                  (.clients[] | select(.clientId == "municipal-api")) |=
+                    (.redirectUris = [$callback] | .secret = env.KEYCLOAK_CLIENT_SECRET)
+                ' > "$tmp/realms/$file"
+            done
+            docker run --rm --user "$(id -u):$(id -g)" \
+              -e KEYCLOAK_URL -e KEYCLOAK_USER -e KEYCLOAK_PASSWORD \
+              -e 'IMPORT_FILES_LOCATIONS=/config/*.json' \
+              -v "$tmp/realms:/config:ro" adorsys/keycloak-config-cli:6.5.1-26
+
+            # Verify both municipal Keycloak realms before deploying the API.
+            for realm in odense-municipality aarhus-municipality; do
+              issuer="${COOLIFY_KEYCLOAK_URL%/}/realms/$realm"
+              echo "Checking Keycloak realm: $realm"
+              for attempt in {1..30}; do
+                if curl -fsS --max-time 5 \
+                  "$issuer/.well-known/openid-configuration" |
+                  jq -e --arg issuer "$issuer" '.issuer == $issuer' >/dev/null; then
+                  break
+                fi
+                if (( attempt == 30 )); then
+                  echo "::error::Keycloak realm $realm is unavailable or has an unexpected issuer"
+                  exit 1
+                fi
+                sleep 5
+              done
+            done
+
             deploy Backend "$BACKEND"
             backend_sha=$deployed_sha
             for attempt in {1..12}; do

@@ -1,12 +1,9 @@
-import { IsBoolean, IsString } from 'class-validator';
+import { IntersectionType, PartialType, PickType } from '@nestjs/swagger';
+import { CreateCaseWorkerDto } from './create-case-worker.dto.js';
 
-export class UpdateCaseWorkerDto {
-  @IsString()
-  name!: string;
-  @IsString()
-  email!: string;
-  @IsString()
-  phoneNumber!: string;
-  @IsBoolean()
-  isSuperUser!: boolean;
-}
+export class UpdateCaseWorkerDto extends IntersectionType(
+  PickType(CreateCaseWorkerDto, ['phoneNumber', 'isSuperUser']),
+  PartialType(PickType(CreateCaseWorkerDto, ['name', 'email']), {
+    skipNullProperties: false,
+  }),
+) {}

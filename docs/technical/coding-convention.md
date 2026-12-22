@@ -7,17 +7,17 @@ change.
 
 ## Quick lookup
 
-| Convention                  | What to do                                                                      |
-| --------------------------- | ------------------------------------------------------------------------------- |
-| Comments                    | Explain non-obvious purpose and complex reasoning. Keep comments accurate.      |
-| Error handling              | Handle failures with useful, actionable messages and preserve relevant context. |
-| Single responsibility       | Give each function, class, and module one clear job.                            |
-| Low coupling, high cohesion | Keep related behavior together and reduce unnecessary dependencies.             |
-| DRY                         | Reuse shared behavior when it improves clarity; avoid duplicated logic.         |
-| KISS                        | Prefer the simplest design that meets the requirement.                          |
-| Offensive programming       | Reject invalid input early and fail visibly when internal contracts are broken. |
-| TypeScript                  | Use meaningful types and follow the official guidance for declaration files.    |
-| Formatting                  | Follow Biome: spaces, 80-character line width, single quotes, trailing commas.  |
+| Convention                  | What to do                                                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Comments                    | Add summary comments to non-boilerplate functions and methods. Explain complex reasoning and keep comments accurate. |
+| Error handling              | Handle failures with useful, actionable messages and preserve relevant context.                                      |
+| Single responsibility       | Give each function, class, and module one clear job.                                                                 |
+| Low coupling, high cohesion | Keep related behavior together and reduce unnecessary dependencies.                                                  |
+| DRY                         | Reuse shared behavior when it improves clarity; avoid duplicated logic.                                              |
+| KISS                        | Prefer the simplest design that meets the requirement.                                                               |
+| Offensive programming       | Reject invalid input early and fail visibly when internal contracts are broken.                                      |
+| TypeScript                  | Use meaningful types and follow the official guidance for declaration files.                                         |
+| Formatting                  | Follow Biome: spaces, 80-character line width, single quotes, trailing commas.                                       |
 
 ## Comments and documentation
 
@@ -26,6 +26,22 @@ relevant parameters and return values in the documentation. Comment on
 complex logic to explain intent, reasoning, or a non-obvious constraint. Do
 not comment every line or repeat what the code says.
 Update or remove comments when behavior changes.
+
+Constructors are exempt from the function and method JSDoc requirements. Add
+only a summary when a constructor runs important initialization logic, such as
+validation or side effects. Constructors that only inject dependencies or assign
+fields need no documentation.
+
+Controller methods that implement basic create, read, update, or delete (CRUD)
+operations are also exempt from the summary and JSDoc requirements. Document
+controller methods outside CRUD using the normal function and method JSDoc
+requirements.
+
+Simple frontend lambdas (arrow functions) are exempt from the summary and
+JSDoc requirements, with or without a few parameters. This includes
+straightforward event handlers, state setters, property selectors, and
+mapping or filtering callbacks. Document frontend lambdas when their logic is
+complex or non-obvious.
 
 ```ts
 /**
