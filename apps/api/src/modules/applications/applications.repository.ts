@@ -140,32 +140,6 @@ export class ApplicationsRepository {
   }
 
   /**
-   * Loads current caseworker membership from persistence.
-   * @param employeeNumber - The authenticated employee identity
-   * @returns The current municipality or null
-   */
-  findCaseworker(
-    employeeNumber: string,
-  ): Promise<{ municipalityId: number } | null> {
-    return this.prisma.caseWorker.findUnique({
-      where: { employeeNumber },
-      select: { municipalityId: true },
-    });
-  }
-
-  /**
-   * Looks up an active applicant identity.
-   * @param uuid - The authenticated applicant identity
-   * @returns The active identity or null
-   */
-  findActiveApplicant(uuid: string): Promise<{ uuid: string } | null> {
-    return this.prisma.applicant.findFirst({
-      where: { uuid, isActive: true },
-      select: { uuid: true },
-    });
-  }
-
-  /**
    * Lists summaries within the service-resolved access scope.
    * @param where - The service-resolved access scope
    * @returns Authorized application summaries

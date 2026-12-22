@@ -5,17 +5,29 @@ import {
 } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { RoadPermitService } from '../road-permit/road-permit.service.js';
+import type { AuthenticatedRequest } from '../security/auth-request.types.js';
+import type { AuthorizationRepository } from '../security/authorization/authorization.repository.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
+import type { Principal } from '../security/authorization/authorization.types.js';
 import type { ApplicationsRepository } from './applications.repository.js';
 import { ApplicationsService } from './applications.service.js';
 
+const owner = { actor: 'APPLICANT', subject: 'owner' } satisfies Principal;
+const worker = {
+  actor: 'CASE_WORKER',
+  subject: 'worker',
+  municipalityId: 7,
+  isSuperUser: false,
+} satisfies Principal;
+
 /**
  * Creates isolated service dependencies for authorization tests.
+ * @param principal - The current principal resolved by the global guard
  * @returns The service and its repository and permit service doubles
  */
-function fixture() {
+function fixture(principal: Principal | null = owner) {
+  const request = { principal: principal ?? undefined } as AuthenticatedRequest;
   const repository = {
-    findActiveApplicant: vi.fn().mockResolvedValue({ uuid: 'owner' }),
-    findCaseworker: vi.fn().mockResolvedValue({ municipalityId: 7 }),
     list: vi.fn().mockResolvedValue([]),
     detail: vi.fn().mockResolvedValue(null),
   };
@@ -23,9 +35,11 @@ function fixture() {
   return {
     repository,
     permits,
+    request,
     service: new ApplicationsService(
       repository as unknown as ApplicationsRepository,
       permits as unknown as RoadPermitService,
+      new AuthorizationService(request, {} as AuthorizationRepository),
     ),
   };
 }
@@ -39,24 +53,20 @@ describe('ApplicationsService authorization' /**
    * @returns A promise that resolves after the assertions
    */, async () => {
     const { service } = fixture();
-    await expect(service.scopes({ applicantId: 'owner' })).resolves.toEqual([
-      'mine',
-    ]);
+    await expect(service.scopes()).resolves.toEqual(['mine']);
   });
   it('offers both scopes to verified caseworkers' /**
    * Verifies that a recognized caseworker is offered both scopes.
    * @returns A promise that resolves after the assertions
    */, async () => {
-    const { service } = fixture();
-    await expect(service.scopes({ employeeNumber: 'worker' })).resolves.toEqual(
-      ['all', 'mine'],
-    );
+    const { service } = fixture(worker);
+    await expect(service.scopes()).resolves.toEqual(['all', 'mine']);
   });
   it('lets the owner edit changes-required applications but not other submitted statuses' /**
    * Verifies that corrections are editable only by the owner in the right status.
    * @returns A promise that resolves after the assertions
    */, async () => {
-    const { service, repository } = fixture();
+    const { service, repository, request } = fixture();
     const application = {
       caseNumber: 'revision',
       type: 'RoadUsePermit',
@@ -67,29 +77,32 @@ describe('ApplicationsService authorization' /**
       roadUsePermit: null,
     };
     repository.detail.mockResolvedValue(application);
-    await expect(
-      service.detail({ applicantId: 'owner' }, 'revision'),
-    ).resolves.toMatchObject({
+    await expect(service.detail('revision')).resolves.toMatchObject({
       canEdit: true,
       summaryOnly: false,
       formValues: { title: 'Rettelser' },
     });
-    await expect(
-      service.detail({ employeeNumber: 'worker' }, 'revision'),
-    ).resolves.toMatchObject({ canEdit: false, summaryOnly: false });
+    request.principal = worker;
+    await expect(service.detail('revision')).resolves.toMatchObject({
+      canEdit: false,
+      summaryOnly: false,
+    });
+    request.principal = owner;
     repository.detail.mockResolvedValue({
       ...application,
       status: 'InProgress',
     });
-    await expect(
-      service.detail({ applicantId: 'owner' }, 'revision'),
-    ).resolves.toMatchObject({ canEdit: false, formValues: null });
+    request.principal = worker;
+    await expect(service.detail('revision')).resolves.toMatchObject({
+      canEdit: false,
+      formValues: null,
+    });
   });
   it('rejects correction writes by caseworkers before calling the permit service' /**
    * Verifies that a non-owner cannot save or resubmit corrections.
    * @returns A promise that resolves after the assertions
    */, async () => {
-    const { service, repository, permits } = fixture();
+    const { service, repository, permits } = fixture(worker);
     repository.detail.mockResolvedValue({
       caseNumber: 'revision',
       status: 'ChangeRequired',
@@ -98,11 +111,10 @@ describe('ApplicationsService authorization' /**
       areas: [],
       roadUsePermit: null,
     });
-    const identity = { employeeNumber: 'worker' };
-    await expect(
-      service.saveRevision(identity, 'revision', {}),
-    ).rejects.toThrow(ForbiddenException);
-    await expect(service.resubmit(identity, 'revision', {})).rejects.toThrow(
+    await expect(service.saveRevision('revision', {})).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(service.resubmit('revision', {})).rejects.toThrow(
       ForbiddenException,
     );
     expect(permits.saveRevision).not.toHaveBeenCalled();
@@ -112,7 +124,7 @@ describe('ApplicationsService authorization' /**
    * Verifies that only the owner can edit a draft.
    * @returns A promise that resolves after the assertions
    */, async () => {
-    const { service, repository } = fixture();
+    const { service, repository, request } = fixture();
     repository.detail.mockResolvedValue({
       caseNumber: 'draft',
       status: 'Draft',
@@ -121,15 +133,14 @@ describe('ApplicationsService authorization' /**
       areas: [],
       roadUsePermit: null,
     });
-    await expect(
-      service.detail({ applicantId: 'owner' }, 'draft'),
-    ).resolves.toMatchObject({
+    await expect(service.detail('draft')).resolves.toMatchObject({
       canEdit: true,
       formValues: { title: 'Kladde' },
     });
-    await expect(
-      service.detail({ employeeNumber: 'worker' }, 'draft'),
-    ).resolves.toMatchObject({ canEdit: false });
+    request.principal = worker;
+    await expect(service.detail('draft')).resolves.toMatchObject({
+      canEdit: false,
+    });
   });
   it('reconstructs submitted applications without a draft snapshot' /**
    * Verifies that submitted permit data reconstructs the form without a snapshot.
@@ -163,9 +174,7 @@ describe('ApplicationsService authorization' /**
         ],
       },
     });
-    await expect(
-      service.detail({ applicantId: 'owner' }, 'submitted'),
-    ).resolves.toMatchObject({
+    await expect(service.detail('submitted')).resolves.toMatchObject({
       canEdit: false,
       summaryOnly: true,
       formValues: {
@@ -188,47 +197,44 @@ describe('ApplicationsService authorization' /**
    * @returns A promise that resolves after the assertions
    */, async () => {
     const { service, repository } = fixture();
-    await service.list({ applicantId: 'owner' }, false);
+    await service.list(false);
     expect(repository.list).toHaveBeenCalledWith({ applicantId: 'owner' });
   });
-  it('resolves caseworker municipality from the database' /**
-   * Verifies that caseworker access comes from current database membership.
+  it('uses the caseworker municipality on the verified principal' /**
+   * Verifies that caseworker access uses the current municipality resolved by the guard.
    * @returns A promise that resolves after the assertions
    */, async () => {
-    const { service, repository } = fixture();
-    await service.list({ employeeNumber: 'worker' }, false);
+    const { service, repository } = fixture(worker);
+    await service.list(false);
     expect(repository.list).toHaveBeenCalledWith({ municipalityId: 7 });
   });
   it('does not treat municipality applications as own submissions' /**
    * Verifies that the own-submissions scope does not include municipal cases.
    * @returns A promise that resolves after the assertions
    */, async () => {
-    const { service, repository } = fixture();
-    await service.list({ employeeNumber: 'worker' }, true);
-    expect(repository.list).toHaveBeenCalledWith({ caseNumber: { in: [] } });
+    const { service, repository } = fixture(worker);
+    await service.list(true);
+    expect(repository.list).not.toHaveBeenCalled();
   });
   it('applies the same scope to direct case URLs' /**
    * Verifies that a direct case lookup uses the same access rules as the list.
    * @returns A promise that resolves after the assertions
    */, async () => {
     const { service, repository } = fixture();
-    await expect(
-      service.detail({ applicantId: 'owner' }, 'other-case'),
-    ).rejects.toThrow(NotFoundException);
+    await expect(service.detail('other-case')).rejects.toThrow(
+      NotFoundException,
+    );
     expect(repository.detail).toHaveBeenCalledWith(
       { applicantId: 'owner' },
       'other-case',
     );
   });
-  it('rejects inactive applicants before querying applications' /**
-   * Verifies that an inactive applicant is rejected before any application lookup.
+  it('rejects requests without a verified principal before querying applications' /**
+   * Verifies that a missing principal is rejected before any application lookup.
    * @returns A promise that resolves after the assertions
    */, async () => {
-    const { service, repository } = fixture();
-    repository.findActiveApplicant.mockResolvedValue(null);
-    await expect(
-      service.list({ applicantId: 'inactive' }, false),
-    ).rejects.toThrow(UnauthorizedException);
+    const { service, repository } = fixture(null);
+    await expect(service.list(false)).rejects.toThrow(UnauthorizedException);
     expect(repository.list).not.toHaveBeenCalled();
   });
 });

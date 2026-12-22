@@ -232,7 +232,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
         authenticated: false,
         status: 401,
       },
-      { path: '/api/applications', authenticated: true, status: 403 },
+      { path: '/api/applications', authenticated: false, status: 401 },
+      { path: '/api/applications', authenticated: true, status: 200 },
+      { path: '/api/road-permit/applicants', authenticated: true, status: 403 },
     ])(
       'requires authentication and an explicit policy ($path)',
       async ({ path, authenticated, status }) => {

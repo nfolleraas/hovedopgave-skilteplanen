@@ -1,7 +1,5 @@
-import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApplicationAuthGuard } from './application-auth.guard.js';
-import type { AuthenticatedApplicationRequest } from './application-reader.js';
+import { ROLE_POLICY } from '../security/authorization/require-roles.decorator.js';
 import { ApplicationsController } from './applications.controller.js';
 import type { ApplicationsService } from './applications.service.js';
 
@@ -17,9 +15,6 @@ describe('ApplicationsController' /**
     saveRevision: vi.fn(),
     resubmit: vi.fn(),
   };
-  const request = {
-    user: { applicantId: 'owner' },
-  } as AuthenticatedApplicationRequest;
   beforeEach(
     /**
      * Resets the service doubles and recreates the controller.
@@ -32,31 +27,40 @@ describe('ApplicationsController' /**
       );
     },
   );
-  it('guards every application endpoint' /**
-   * Checks that the controller applies the authentication guard.
+  it('requires an applicant for revision endpoints' /**
+   * Checks that only applicants can access the correction routes.
    * @returns Nothing
    */, () => {
     expect(
-      Reflect.getMetadata(GUARDS_METADATA, ApplicationsController),
-    ).toContain(ApplicationAuthGuard);
+      Reflect.getMetadata(
+        ROLE_POLICY,
+        ApplicationsController.prototype.saveRevision,
+      ),
+    ).toEqual({ actors: ['APPLICANT'] });
+    expect(
+      Reflect.getMetadata(
+        ROLE_POLICY,
+        ApplicationsController.prototype.resubmit,
+      ),
+    ).toEqual({ actors: ['APPLICANT'] });
   });
-  it('passes identity and requested scope to the service' /**
-   * Verifies that listing forwards the identity and requested scope.
+  it('passes the requested scope to the service' /**
+   * Verifies that listing forwards the requested scope.
    * @returns A promise that resolves after the assertions
    */, async () => {
     service.list.mockResolvedValue([]);
-    await expect(controller.findAll(request, 'mine')).resolves.toEqual([]);
-    expect(service.list).toHaveBeenLastCalledWith(request.user, true);
-    await controller.findAll(request);
-    expect(service.list).toHaveBeenLastCalledWith(request.user, false);
+    await expect(controller.findAll('mine')).resolves.toEqual([]);
+    expect(service.list).toHaveBeenLastCalledWith(true);
+    await controller.findAll();
+    expect(service.list).toHaveBeenLastCalledWith(false);
   });
-  it('requests scope choices using the authenticated identity' /**
-   * Verifies that scope choices are resolved for the authenticated user.
+  it('requests scope choices for the current session' /**
+   * Verifies that scope choices are resolved by the request-scoped service.
    * @returns A promise that resolves after the assertions
    */, async () => {
     service.scopes.mockResolvedValue(['mine']);
-    await expect(controller.scopes(request)).resolves.toEqual(['mine']);
-    expect(service.scopes).toHaveBeenCalledWith(request.user);
+    await expect(controller.scopes()).resolves.toEqual(['mine']);
+    expect(service.scopes).toHaveBeenCalledWith();
   });
   it('preserves string case numbers when loading an application' /**
    * Verifies that case numbers are forwarded without numeric conversion.
@@ -64,27 +68,17 @@ describe('ApplicationsController' /**
    */, async () => {
     const application = { caseNumber: 'case-uuid' };
     service.detail.mockResolvedValue(application);
-    await expect(controller.findOne(request, 'case-uuid')).resolves.toBe(
-      application,
-    );
-    expect(service.detail).toHaveBeenCalledWith(request.user, 'case-uuid');
+    await expect(controller.findOne('case-uuid')).resolves.toBe(application);
+    expect(service.detail).toHaveBeenCalledWith('case-uuid');
   });
-  it('delegates corrections with identity and input unchanged' /**
-   * Verifies that both correction endpoints forward the original identity and input.
+  it('delegates corrections with input unchanged' /**
+   * Verifies that both correction endpoints forward the original input.
    * @returns A promise that resolves after the assertions
    */, async () => {
     const input = { title: 'Rettelser' };
-    await controller.saveRevision(request, 'case-uuid', input);
-    expect(service.saveRevision).toHaveBeenCalledWith(
-      request.user,
-      'case-uuid',
-      input,
-    );
-    await controller.resubmit(request, 'case-uuid', input);
-    expect(service.resubmit).toHaveBeenCalledWith(
-      request.user,
-      'case-uuid',
-      input,
-    );
+    await controller.saveRevision('case-uuid', input);
+    expect(service.saveRevision).toHaveBeenCalledWith('case-uuid', input);
+    await controller.resubmit('case-uuid', input);
+    expect(service.resubmit).toHaveBeenCalledWith('case-uuid', input);
   });
 });
