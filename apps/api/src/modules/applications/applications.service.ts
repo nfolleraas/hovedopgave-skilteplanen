@@ -91,8 +91,9 @@ export class ApplicationsService {
 
   /**
    * Checks the preconditions, registers the decision with its audit entry,
-   * and notifies the applicant. A failure leaves the status unchanged and is
-   * logged (UC-008 F2, F3).
+   * and notifies the applicant. A failure before the decision is saved leaves
+   * the status unchanged and is logged (UC-008 F2, F3). A failure after it is
+   * saved is logged separately and does not fail the request.
    * @param caseNumber - The application's case number
    * @param decision - Approved or Rejected
    * @returns The application's new status
@@ -102,6 +103,34 @@ export class ApplicationsService {
     decision: ApplicationDecision,
   ): Promise<ApplicationDecisionResponse> {
     const action = getDecisionAuditAction(decision);
+    const application = await this.registerDecision(
+      caseNumber,
+      decision,
+      action,
+    );
+    try {
+      this.logDecision(action, application, decision);
+      this.notifyApplicant(application, decision);
+    } catch (error) {
+      this.logPostCommitFailure(action, caseNumber, error);
+    }
+
+    return { caseNumber, status: decision };
+  }
+
+  /**
+   * Checks the preconditions and saves the decision with its audit entry.
+   * Any failure is logged as an unregistered decision and rethrown.
+   * @param caseNumber - The application's case number
+   * @param decision - Approved or Rejected
+   * @param action - The audit action to register
+   * @returns The application the decision was saved for
+   */
+  private async registerDecision(
+    caseNumber: string,
+    decision: ApplicationDecision,
+    action: string,
+  ): Promise<DecisionTarget> {
     try {
       const application = await this.getDecisionTarget(caseNumber);
       const registered = await this.applications.decide({
@@ -120,9 +149,7 @@ export class ApplicationsService {
         throw applicationAlreadyDecided(caseNumber);
       }
 
-      this.logDecision(action, application, decision);
-      this.notifyApplicant(application, decision);
-      return { caseNumber, status: decision };
+      return application;
     } catch (error) {
       this.logFailedDecision(action, caseNumber, error);
       throw error;
@@ -215,6 +242,30 @@ export class ApplicationsService {
     }
 
     this.logger.error(entry, error instanceof Error ? error.stack : undefined);
+  }
+
+  /**
+   * Logs a failure that happened after the decision was saved. The decision
+   * stays registered, so the entry does not describe it as failed.
+   * @param action - The registered audit action
+   * @param caseNumber - The application's case number
+   * @param error - The reason the follow-up step failed
+   * @returns Nothing
+   */
+  private logPostCommitFailure(
+    action: string,
+    caseNumber: string,
+    error: unknown,
+  ): void {
+    this.logger.error(
+      {
+        action: `${action}.postCommitFailed`,
+        caseNumber,
+        message: 'The decision was registered, but a follow-up step failed.',
+        timestamp: new Date().toISOString(),
+      },
+      error instanceof Error ? error.stack : undefined,
+    );
   }
 }
 

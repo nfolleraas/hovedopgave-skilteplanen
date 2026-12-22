@@ -254,4 +254,26 @@ describe('ApplicationsService', () => {
     );
     expect(Logger.prototype.log).not.toHaveBeenCalled();
   });
+
+  it('keeps a saved decision when a post-commit step fails', async () => {
+    const failure = new Error('Logging unavailable');
+    vi.mocked(Logger.prototype.log).mockImplementationOnce(() => {
+      throw failure;
+    });
+
+    await expect(service.approve('CASE-1')).resolves.toEqual({
+      caseNumber: 'CASE-1',
+      status: Status.Approved,
+    });
+    expect(Logger.prototype.error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'application.approved.postCommitFailed',
+      }),
+      failure.stack,
+    );
+    expect(Logger.prototype.error).not.toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'application.approved.failed' }),
+      expect.anything(),
+    );
+  });
 });
