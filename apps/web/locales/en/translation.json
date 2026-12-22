@@ -222,6 +222,7 @@
   },
   "caseworker": {
     "dashboard": {
+      "title": "Dashboard",
       "decisionApproved": "Your application has been approved",
       "decisionRejected": "Your application has been rejected",
       "decisionChangeRequired": "Your application needs more information",

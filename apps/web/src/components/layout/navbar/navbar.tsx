@@ -107,7 +107,7 @@ export default function Navbar(): ReactElement {
   }
 
   const navigationItems = [
-    { label: 'Dashboard', path: dashboardPath },
+    { label: t('caseworker.dashboard.title'), path: dashboardPath },
     { label: t('navigation.application'), path: routePaths.application },
   ];
   const activeTab = navigationItems.findIndex(

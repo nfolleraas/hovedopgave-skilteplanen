@@ -25,7 +25,11 @@ export default function DashboardPage(): ReactElement {
     <CaseWorkerLayout
       renderContent={renderNotifications}
       section="dashboard"
-      title={number ? t('caseworker.dashboard.case', { number }) : 'Dashboard'}
+      title={
+        number
+          ? t('caseworker.dashboard.case', { number })
+          : t('caseworker.dashboard.title')
+      }
     />
   );
 }

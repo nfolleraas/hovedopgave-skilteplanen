@@ -8,6 +8,7 @@ import {
   loadNotifications,
   markRead,
 } from '../../api/notifications.api.js';
+import { reportError } from '../../lib/report-error.js';
 import ApplicationDetails from './application-details.js';
 import NotificationDialog from './notification-dialog.js';
 
@@ -66,8 +67,9 @@ export function Notifications({
             },
           );
           setFailed(false);
-        } catch {
+        } catch (error: unknown) {
           if (cancelled) return;
+          reportError('Loading notifications failed', error);
           setFailed(true);
         }
         timer = window.setTimeout(load, 30000);
@@ -107,7 +109,8 @@ export function Notifications({
          */
         (previous) => new Set(previous).add(item.uuid),
       );
-    } catch {
+    } catch (error: unknown) {
+      reportError('Marking a notification as read failed', error);
       if (latestOpen.current === attempt) setFailedRead(item.uuid);
     }
   }
