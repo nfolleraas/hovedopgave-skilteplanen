@@ -35,13 +35,13 @@ export async function seed(): Promise<void> {
   console.log('Seeded case workers:', caseWorkers);
   const superUser = caseWorkers.find(
     /**
-     * Selects the first municipal superuser for the demo cases.
+     * Selects the Odense superuser for the demo cases.
      * @param worker - A seeded caseworker
-     * @returns Whether the caseworker is a superuser
+     * @returns Whether the caseworker is the Odense demo superuser
      */
-    (worker) => worker.isSuperUser,
+    (worker) => worker.employeeNumber === 'ODENSE001' && worker.isSuperUser,
   );
-  if (!superUser) throw new Error('Missing seeded municipal superuser.');
+  if (!superUser) throw new Error('Missing seeded Odense superuser ODENSE001.');
   await seedDemoNotifications(
     prisma,
     superUser,
