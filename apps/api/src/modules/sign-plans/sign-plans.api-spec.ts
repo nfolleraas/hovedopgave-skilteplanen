@@ -122,6 +122,7 @@ describe.skipIf(!databaseUrl)('Sign plans API (PostgreSQL)', () => {
       });
     await request(app.getHttpServer())
       .get(`/api/documents/${createdSignPlan.documentId}/file`)
+      .set('Cookie', authenticated.cookie)
       .expect(200)
       .expect('Cache-Control', 'private, no-store')
       .expect('Content-Type', /application\/pdf/);

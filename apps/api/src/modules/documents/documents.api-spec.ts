@@ -124,6 +124,7 @@ describe.skipIf(!databaseUrl)('Documents API (PostgreSQL)', () => {
     );
     await request(app.getHttpServer())
       .get(createdDocument.url)
+      .set('Cookie', authenticated.cookie)
       .expect(200)
       .expect('Content-Type', /application\/pdf/)
       .expect(({ body }) => {
