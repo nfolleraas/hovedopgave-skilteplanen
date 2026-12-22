@@ -76,7 +76,7 @@ export default function ApplicationReviewPage(): ReactElement {
         component="h1"
         key={state.status}
         ref={state.status === 'loaded' ? focusHeading : undefined}
-        sx={{ overflowWrap: 'anywhere', outline: 'none' }}
+        sx={{ overflowWrap: 'anywhere' }}
         tabIndex={-1}
         variant="h4"
       >

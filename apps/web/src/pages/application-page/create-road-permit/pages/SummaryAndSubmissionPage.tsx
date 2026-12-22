@@ -15,7 +15,14 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { type ReactNode, useEffect, useId, useMemo, useRef } from 'react';
+import {
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { visuallyHidden } from '../../../../components/ui/visuallyHidden';
 import type { SavedActor } from '../../../actors-page/actor.types';
@@ -88,7 +95,7 @@ export function SummaryFacts({
 }: {
   entries: [label: string, value: ReactNode, error?: string][];
   singleColumn?: boolean;
-}) {
+}): ReactElement {
   const { t } = useTranslation();
   const factsId = useId();
   return (
@@ -203,7 +210,7 @@ export function SummarySection({
 }: {
   title: string;
   children: ReactNode;
-}) {
+}): ReactElement {
   const headingId = useId();
   return (
     <Box

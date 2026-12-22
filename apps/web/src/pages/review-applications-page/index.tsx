@@ -56,12 +56,21 @@ export default function ReviewApplicationsPage(): ReactElement {
     void attempt;
     const controller = new AbortController();
     setState({ status: 'loading' });
-    getSubmittedApplications(controller.signal).then(
-      (applications) => setState({ status: 'loaded', applications }),
-      () => {
+
+    /**
+     * Loads the applications and stores the result unless the effect ended.
+     * @returns A promise that settles when the list is loaded or has failed
+     */
+    async function load(): Promise<void> {
+      try {
+        const applications = await getSubmittedApplications(controller.signal);
+        setState({ status: 'loaded', applications });
+      } catch {
         if (!controller.signal.aborted) setState({ status: 'error' });
-      },
-    );
+      }
+    }
+
+    void load();
     return () => controller.abort();
   }, [attempt]);
 

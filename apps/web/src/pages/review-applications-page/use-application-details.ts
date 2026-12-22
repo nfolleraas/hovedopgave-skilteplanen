@@ -31,16 +31,28 @@ export function useApplicationDetails(caseNumber: string): {
     void attempt;
     const controller = new AbortController();
     setState({ status: 'loading' });
-    getApplicationDetails(caseNumber, controller.signal).then(
-      (application) => setState({ status: 'loaded', application }),
-      (error: unknown) => {
+
+    /**
+     * Loads the application and stores the result unless the effect ended.
+     * @returns A promise that settles when the application is loaded or failed
+     */
+    async function load(): Promise<void> {
+      try {
+        const application = await getApplicationDetails(
+          caseNumber,
+          controller.signal,
+        );
+        setState({ status: 'loaded', application });
+      } catch (error: unknown) {
         if (controller.signal.aborted) return;
         // UC-008 F1: the application is missing or not submitted.
         setState({
           status: getApiErrorStatus(error) === 404 ? 'notFound' : 'error',
         });
-      },
-    );
+      }
+    }
+
+    void load();
     return () => controller.abort();
   }, [attempt, caseNumber]);
 
