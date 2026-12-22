@@ -186,7 +186,7 @@ test('refreshes administrators after a successful retry' /**
   await open.click();
   await dialog.getByRole('textbox', { name: 'Navn' }).fill(admin.name);
   await dialog.getByRole('textbox', { name: 'E-mail' }).fill(admin.email);
-  const save = dialog.getByRole('button', { name: 'Gem' });
+  const save = dialog.getByRole('button', { name: 'Opret' });
   await save.click();
   await expect(dialog.getByRole('alert')).toContainText(
     'logget ind som administrator',

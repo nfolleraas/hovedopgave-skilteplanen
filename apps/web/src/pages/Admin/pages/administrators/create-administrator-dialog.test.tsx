@@ -41,7 +41,7 @@ it('creates an administrator using the keyboard and announces success' /**
   );
   await user.tab();
   expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: 'Gem' }),
+    screen.getByRole('button', { name: 'Opret' }),
   );
   await user.keyboard('{Enter}');
 
@@ -76,7 +76,7 @@ async function showsFieldErrors(): Promise<void> {
   const email = screen.getByRole<HTMLInputElement>('textbox', {
     name: 'E-mail',
   });
-  const save = screen.getByRole('button', { name: 'Gem' });
+  const save = screen.getByRole('button', { name: 'Opret' });
   await user.click(save);
   expect(api).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(name);
