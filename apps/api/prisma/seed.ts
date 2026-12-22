@@ -34,17 +34,7 @@ export async function seed(): Promise<void> {
   const caseWorkers = await seedCaseWorkers(prisma);
   console.log('Seeded case workers:', caseWorkers);
 
-  const demoCaseWorker = caseWorkers.find(
-    (caseWorker) => caseWorker.employeeNumber === 'ODENSE001',
-  );
-  if (!demoCaseWorker)
-    throw new Error('The Odense demo superuser was not seeded.');
-  await seedDemoApplications(
-    prisma,
-    demoCaseWorker.municipalityId,
-    demoCaseWorker.employeeNumber,
-    applicants,
-  );
+  await seedDemoApplications(prisma, caseWorkers, applicants);
 }
 
 try {

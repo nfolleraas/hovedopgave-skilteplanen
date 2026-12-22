@@ -120,8 +120,8 @@ for its first administrator.
 ## Applicant login test data
 
 The applicant seeder creates an active private applicant and an active business
-applicant so existing-account login can be tested before registration is
-integrated. The seeder uses these fixed identities.
+applicant so existing-account login can be tested. The seeder uses these fixed
+identities.
 
 | Applicant | Name                          | Lookup identity                                   |
 | --------- | ----------------------------- | ------------------------------------------------- |
@@ -143,6 +143,18 @@ sandbox test users as described in [Signicat setup](signicat.md). Start private
 login at `/api/auth/mitid/private/start` and business login at
 `/api/auth/mitid/business/start`. With matching verified provider claims, the
 callback issues an applicant session. `/api/auth/me` then returns that
-applicant's UUID and `actor: APPLICANT`. A different UUID or CVR continues to
-return `registration-required` until the applicant registration branch is
-integrated. Applicants do not have a local email/password login.
+applicant's UUID and `actor: APPLICANT`. Applicants use the normal MitID
+login; there is no development identity override or local email/password
+login for applicants.
+
+## Application and caseworker test data
+
+On a fresh database, the same seed command creates 20 road-use applications
+for the private applicant and 10 for the business applicant. Each account has
+cases in all five statuses in Odense and Aarhus. The applications use the
+same applicant IDs returned by the normal login flow.
+
+Submitted demo cases are assigned to the [seeded Keycloak caseworkers](keycloak.md)
+in their own municipality. Those caseworkers can sign in through the standard
+municipality login and see cases in their municipality. Drafts remain
+unassigned. Reseeding keeps previously seeded Odense cases in Odense.

@@ -1,11 +1,11 @@
-import { developmentApplicantId } from '../../src/common/development-applicant.js';
 import type {
+  Applicant,
+  CaseWorker,
   Prisma,
   PrismaClient,
 } from '../../src/generated/prisma/client.js';
 import {
   ActorRole,
-  ApplicantType,
   ApplicationType,
   Availability,
   DocumentType,
@@ -23,23 +23,9 @@ import {
 import { readDocumentUploads } from '../../src/modules/documents/document-uploads.validation.js';
 import { parseRoadPermitDraft } from '../../src/modules/road-permit/road-permit.validation.js';
 
-const demoApplicants = [
-  {
-    uuid: developmentApplicantId,
-    name: 'Testansøger',
-    email: 'road-permit-applicant@example.test',
-  },
-  {
-    uuid: 'bca7108d-d4dd-4fef-a9c9-a90eb60abc83',
-    name: 'Testansøger 2',
-    email: 'road-permit-applicant-2@example.test',
-  },
-];
-
 const demoArea = {
   roadName: 'Vestergade',
   roadOwnership: RoadOwnership.Municipality,
-  postalCode: '5000',
   houseNumberFrom: '10',
   houseNumberTo: '14',
   isManual: true,
@@ -49,12 +35,22 @@ const demoAreaDetail = {
   roadSide: RoadSide.Right,
 };
 const demoAreaSize = { lengthInMeters: 8, widthInMeters: 3 };
-const demoAddress = {
-  street: 'Vestergade',
-  houseNumber: '10',
-  postalCode: '5000',
-  city: 'Odense C',
-};
+const demoLocations = [
+  {
+    municipalityId: 10_017,
+    municipalityName: 'Odense',
+    postalCode: '5000',
+    city: 'Odense C',
+  },
+  {
+    municipalityId: 10_025,
+    municipalityName: 'Aarhus',
+    postalCode: '8000',
+    city: 'Aarhus C',
+  },
+] as const;
+type DemoLocation = (typeof demoLocations)[number];
+
 const demoActor = {
   role: ActorRole.Contractor,
   name: 'Demo Entreprise',
@@ -169,52 +165,66 @@ async function seedDemoSignPlan(
 
 /**
  * Builds the form snapshot that the road-use draft editor loads.
- * @param options - The title, application identifier, applicant, and permit dates
+ * @param options - The application identity, applicant, location, and permit dates
  * @returns The populated demo draft
  */
 function createDemoDraft({
   title,
   caseNumber,
   applicant,
+  location,
   startDate,
   endDate,
 }: {
   title: string;
   caseNumber: string;
-  applicant: (typeof demoApplicants)[number];
+  applicant: Applicant;
+  location: DemoLocation;
   startDate: Date;
   endDate: Date;
 }): Prisma.InputJsonObject {
+  const { city, municipalityName, postalCode } = location;
   return {
     title,
-    municipalityName: 'Demokommune',
+    municipalityName,
     applicant: {
       name: applicant.name,
       email: applicant.email,
-      address1: `${demoAddress.street} ${demoAddress.houseNumber}`,
-      postalCode: demoAddress.postalCode,
-      city: demoAddress.city,
-      companyPhone: demoContact.phoneNumber,
+      address1: `${demoArea.roadName} ${demoArea.houseNumberFrom}`,
+      postalCode,
+      city,
+      companyPhone: applicant.phoneNumber,
     },
     usageDetails: {
       usage: 'Byggearbejde',
       startDate: startDate.toISOString().slice(0, 10),
       endDate: endDate.toISOString().slice(0, 10),
       road: demoArea.roadName,
-      postalCode: demoArea.postalCode,
-      city: demoAddress.city,
+      postalCode,
+      city,
       houseNumberFrom: demoArea.houseNumberFrom,
       houseNumberTo: demoArea.houseNumberTo,
     },
     areas: [
-      { uuid: caseNumber, ...demoArea, ...demoAreaDetail, ...demoAreaSize },
+      {
+        uuid: caseNumber,
+        ...demoArea,
+        postalCode,
+        ...demoAreaDetail,
+        ...demoAreaSize,
+      },
     ],
     actors: [
       {
         uuid: caseNumber,
         ...demoActor,
-        address: demoAddress,
-        contactPerson: demoContact,
+        address: {
+          street: demoArea.roadName,
+          houseNumber: demoArea.houseNumberFrom,
+          postalCode,
+          city,
+        },
+        contactPersons: [demoContact],
       },
     ],
     materials: [
@@ -237,12 +247,15 @@ function createDemoDraft({
  * Populates missing detail sections on a submitted demo application.
  * @param tx - The transaction that owns the application write
  * @param caseNumber - The submitted demo application identifier
+ * @param location - The seeded municipality and address locality
  * @returns A promise that resolves when the missing details are saved
  */
 async function seedSubmittedDetails(
   tx: Prisma.TransactionClient,
   caseNumber: string,
+  location: DemoLocation,
 ): Promise<void> {
+  const { city, postalCode } = location;
   const application = await tx.application.findUniqueOrThrow({
     where: { caseNumber },
     select: {
@@ -264,7 +277,8 @@ async function seedSubmittedDetails(
         : {
             create: {
               ...demoArea,
-              city: demoAddress.city,
+              postalCode,
+              city,
               areaDetail: { create: demoAreaDetail },
               areaSize: {
                 create: {
@@ -280,7 +294,14 @@ async function seedSubmittedDetails(
         : {
             create: {
               ...demoActor,
-              address: { create: demoAddress },
+              address: {
+                create: {
+                  street: demoArea.roadName,
+                  houseNumber: demoArea.houseNumberFrom,
+                  postalCode,
+                  city,
+                },
+              },
               contactPersons: {
                 create: {
                   ...demoContact,
@@ -306,17 +327,44 @@ async function seedSubmittedDetails(
 }
 
 /**
- * Seeds 20 road-use applications for the default applicant and 10 for the second.
+ * Seeds road-use applications for both Signicat accounts across both municipalities.
  * @param prisma - The development database client
- * @param municipalityId - The demo municipality identifier
- * @param employeeNumber - The demo caseworker identifier
+ * @param caseWorkers - Caseworkers linked to the standard Keycloak login flow
+ * @param options - The authenticated sandbox applicants
  * @returns A promise that resolves when the demo applications are seeded
  */
 export async function seedDemoApplications(
   prisma: PrismaClient,
-  municipalityId: number,
-  employeeNumber: string,
+  caseWorkers: CaseWorker[],
+  {
+    privateApplicant,
+    businessApplicant,
+  }: { privateApplicant: Applicant; businessApplicant: Applicant },
 ): Promise<void> {
+  const assignments = demoLocations.map(
+    /**
+     * Collects the authenticated caseworkers for one fixture municipality.
+     * @param location - The municipality that owns the cases
+     * @returns The location and its seeded caseworkers
+     */
+    (location) => {
+      const workers = caseWorkers.filter(
+        /**
+         * Matches a login account to its municipality.
+         * @param worker - The seeded caseworker
+         * @returns Whether this worker belongs to the fixture municipality
+         */
+        (worker) => worker.municipalityId === location.municipalityId,
+      );
+      if (!workers.length) {
+        throw new Error(
+          `No caseworkers were seeded for ${location.municipalityName}.`,
+        );
+      }
+      return { location, workers };
+    },
+  );
+  const demoApplicants = [privateApplicant, businessApplicant];
   const statuses = [
     Status.Draft,
     Status.InProgress,
@@ -333,23 +381,24 @@ export async function seedDemoApplications(
      */
     async (tx) => {
       for (const [applicantIndex, applicant] of demoApplicants.entries()) {
-        await tx.applicant.upsert({
-          where: { uuid: applicant.uuid },
-          update: {},
-          create: {
-            ...applicant,
-            type: ApplicantType.Private,
-            phoneNumber: '00000000',
-          },
-        });
-
-        // Add a second set for the default applicant without renumbering cases 1–10.
+        // Give the private applicant a second set of cases.
         const examples =
-          applicant.uuid === developmentApplicantId ? [1, 2, 11, 12] : [1, 2];
+          applicant.uuid === privateApplicant.uuid ? [1, 2, 11, 12] : [1, 2];
         for (const [statusIndex, status] of statuses.entries()) {
           for (const example of examples) {
             const number = statusIndex * 2 + example;
-            const caseNumber = `${applicant.uuid.slice(0, -2)}${String(number).padStart(2, '0')}`;
+            const locationIndex = (example - 1) % assignments.length;
+            const { location, workers } = assignments[locationIndex];
+            const worker =
+              workers[(statusIndex + applicantIndex) % workers.length];
+            const assignment = {
+              municipalityId: location.municipalityId,
+              caseWorkerId:
+                status === Status.Draft ? null : worker.employeeNumber,
+            };
+            // Use a separate range for Aarhus so reruns do not move existing Odense cases.
+            const caseSuffix = number + locationIndex * 20;
+            const caseNumber = `${applicant.uuid.slice(0, -2)}${String(caseSuffix).padStart(2, '0')}`;
             const title = `${applicant.name} – vejbrug ${number}`;
             const createdAt = new Date(
               number <= 10
@@ -362,6 +411,7 @@ export async function seedDemoApplications(
               title,
               caseNumber,
               applicant,
+              location,
               startDate,
               endDate,
             });
@@ -375,13 +425,12 @@ export async function seedDemoApplications(
                 title,
                 applicantReference: `Demo ${number}`,
                 applicantId: applicant.uuid,
-                municipalityId,
+                ...assignment,
                 type: ApplicationType.RoadUsePermit,
                 status,
                 ...(status === Status.Draft
                   ? { roadPermitDraft }
                   : {
-                      caseWorkerId: employeeNumber,
                       roadUsePermit: {
                         create: {
                           applicationId: caseNumber,
@@ -407,7 +456,7 @@ export async function seedDemoApplications(
                 data: { roadPermitDraft },
               });
             } else {
-              await seedSubmittedDetails(tx, caseNumber);
+              await seedSubmittedDetails(tx, caseNumber, location);
             }
             await seedDemoSignPlan(tx, {
               caseNumber,
