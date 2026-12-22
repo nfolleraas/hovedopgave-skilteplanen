@@ -14,6 +14,8 @@ export const routePaths = {
   caseworkerMunicipality,
   caseWorkerList: `${caseworkerMunicipality}/sagsbehandlere`,
   updateMunicipality: `${caseworkerMunicipality}/opdater`,
+  reviewApplications: '/sagsbehandler/ansoegninger',
+  reviewApplication: '/sagsbehandler/ansoegninger/:caseNumber',
 } as const;
 
 /**
