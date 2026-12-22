@@ -1,13 +1,10 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
-import { localAdministratorEnabled } from '../src/modules/administrators/local-administrator.js';
-import { seedLocalAdministrator } from './seeders/administrator.seeder.js';
+import { seedAdministrator } from './seeders/administrator.seeder.js';
+import { seedApplicants } from './seeders/applicant.seeder.js';
 import { seedDemoApplications } from './seeders/application.seeder.js';
-import { seedDemoSuperUser } from './seeders/case-worker.seeder.js';
-import {
-  seedMunicipalities,
-  seedMunicipality,
-} from './seeders/municipality.seeder.js';
+import { seedCaseWorkers } from './seeders/case-worker.seeder.js';
+import { seedMunicipalities } from './seeders/municipality.seeder.js';
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -20,27 +17,34 @@ const prisma = new PrismaClient({
 });
 
 /**
- * Seeds the demo data and prints the municipality URL and superuser number.
+ * Seeds development accounts and municipalities in dependency order.
  * @returns A promise that resolves when all seeders have completed
  */
 export async function seed(): Promise<void> {
+  const administrator = await seedAdministrator(prisma);
+  console.log('Seeded demo administrator:', administrator.email);
+
   const municipalities = await seedMunicipalities(prisma);
   console.log('Seeded municipalities:', municipalities.length);
 
-  const municipality = await seedMunicipality(prisma);
-  console.log(
-    'Demo municipality:',
-    `http://localhost:5173/sagsbehandler/kommuner/${municipality.id}`,
+  const applicants = await seedApplicants(prisma);
+  console.log('Seeded private applicant:', applicants.privateApplicant.uuid);
+  console.log('Seeded business applicant:', applicants.businessApplicant.uuid);
+
+  const caseWorkers = await seedCaseWorkers(prisma);
+  console.log('Seeded case workers:', caseWorkers);
+
+  const demoCaseWorker = caseWorkers.find(
+    (caseWorker) => caseWorker.employeeNumber === 'ODENSE001',
   );
-
-  const superUser = await seedDemoSuperUser(prisma, municipality.id);
-  console.log('Demo superuser:', superUser.employeeNumber);
-
-  if (localAdministratorEnabled()) {
-    await seedLocalAdministrator(prisma);
-  }
-
-  await seedDemoApplications(prisma, municipality.id, superUser.employeeNumber);
+  if (!demoCaseWorker)
+    throw new Error('The Odense demo superuser was not seeded.');
+  await seedDemoApplications(
+    prisma,
+    demoCaseWorker.municipalityId,
+    demoCaseWorker.employeeNumber,
+    applicants,
+  );
 }
 
 try {

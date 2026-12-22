@@ -9,7 +9,7 @@ import {
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, Link, useParams } from 'react-router';
-import { routes } from '../../../app/router.js';
+import { routePaths } from '../../../app/route-paths.js';
 import SidebarLayout from './sidebar-layout.js';
 
 /**
@@ -46,8 +46,8 @@ export default function CaseWorkerLayout({
   const validId =
     /^\d+$/.test(municipalityId ?? '') && id > 0 && id <= 2147483647;
   const params = { municipalityId: String(id) };
-  const listPath = generatePath(routes.caseWorkerList, params);
-  const editPath = generatePath(routes.updateMunicipality, params);
+  const listPath = generatePath(routePaths.caseWorkerList, params);
+  const editPath = generatePath(routePaths.updateMunicipality, params);
 
   return (
     <SidebarLayout

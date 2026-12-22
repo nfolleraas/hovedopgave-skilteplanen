@@ -3,6 +3,10 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  applicationScope,
+  createAuthorizationMock,
+} from '../../../test/fixtures/authorization.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import {
   ActorRole,
@@ -11,6 +15,7 @@ import {
 } from '../../generated/prisma/enums.js';
 import { AddressService } from '../address/address.service.js';
 import { ApplicationsRepository } from '../applications/applications.repository.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { ActorsRepository } from './actors.repository.js';
 import { ActorsService } from './actors.service.js';
 import type { CreateActorDto } from './dto/create-actor.dto.js';
@@ -64,6 +69,7 @@ describe('ActorsService', () => {
     findApplication.mockReset();
     findApplication.mockResolvedValue({ type: ApplicationType.RoadUsePermit });
     service = new ActorsService(
+      createAuthorizationMock() as unknown as AuthorizationService,
       { get: findApplication } as unknown as ApplicationsRepository,
       {
         withTransaction: (
@@ -132,13 +138,15 @@ describe('ActorsService', () => {
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         contactPersons: {
-          create: {
-            name: 'Jane Doe',
-            email: 'jane@example.com',
-            phoneNumber: '87654321',
-            availability: Availability.Day,
-            application: { connect: { caseNumber: 'CASE-123' } },
-          },
+          create: [
+            {
+              name: 'Jane Doe',
+              email: 'jane@example.com',
+              phoneNumber: '87654321',
+              availability: Availability.Day,
+              application: { connect: { caseNumber: 'CASE-123' } },
+            },
+          ],
         },
       }),
     );
@@ -281,7 +289,7 @@ describe('ActorsService', () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it('maps only allowed contact fields into the submission transaction', /**
+  it('maps every allowed contact field into the submission transaction', /**
    * Checks that persistence receives contact details and server-owned relations only.
    * @returns A promise that resolves after checking the nested write
    */ async (): Promise<void> => {
@@ -296,19 +304,35 @@ describe('ActorsService', () => {
     };
 
     await service.createForSubmission(transaction, 'CASE-123', [
-      { ...dto, uuid: 'local-actor', contactPerson },
+      {
+        ...dto,
+        uuid: 'local-actor',
+        contactPersons: [
+          contactPerson,
+          { ...contactPerson, name: 'John Doe', email: 'john@example.com' },
+        ],
+      },
     ]);
 
     expect(create).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         contactPersons: {
-          create: {
-            name: 'Jane Doe',
-            email: 'jane@example.com',
-            phoneNumber: '87654321',
-            availability: Availability.Day,
-            application: { connect: { caseNumber: 'CASE-123' } },
-          },
+          create: [
+            {
+              name: 'Jane Doe',
+              email: 'jane@example.com',
+              phoneNumber: '87654321',
+              availability: Availability.Day,
+              application: { connect: { caseNumber: 'CASE-123' } },
+            },
+            {
+              name: 'John Doe',
+              email: 'john@example.com',
+              phoneNumber: '87654321',
+              availability: Availability.Day,
+              application: { connect: { caseNumber: 'CASE-123' } },
+            },
+          ],
         },
       }),
       transaction,
@@ -482,7 +506,7 @@ describe('ActorsService', () => {
     getAll.mockResolvedValue(actors);
 
     await expect(service.findAll()).resolves.toBe(actors);
-    expect(getAll).toHaveBeenCalledExactlyOnceWith();
+    expect(getAll).toHaveBeenCalledExactlyOnceWith(undefined, applicationScope);
   });
 
   it('propagates a failed repository create', async () => {
@@ -566,7 +590,7 @@ describe('ActorsService', () => {
     getAll.mockResolvedValue(actors);
 
     await expect(service.findAll()).resolves.toBe(actors);
-    expect(getAll).toHaveBeenCalledExactlyOnceWith();
+    expect(getAll).toHaveBeenCalledExactlyOnceWith(undefined, applicationScope);
   });
 
   it('supports finding one actor through the repository', async () => {

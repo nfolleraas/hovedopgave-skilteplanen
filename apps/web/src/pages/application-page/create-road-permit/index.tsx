@@ -18,7 +18,7 @@ import {
   getRoadPermitMaterialTypes,
   getRoadPermitTrafficChanges,
 } from '../../../api/roadPermit.api';
-import { routes } from '../../../app/router';
+import { routePaths } from '../../../app/route-paths';
 import {
   type DetailItem,
   MasterDetailGrid,
@@ -77,7 +77,7 @@ function getValidationErrors(errors: Record<string, string | undefined>) {
 export default function CreateRoadPermitPage() {
   const [params] = useSearchParams();
   const caseNumber = params.get('draft');
-  if (!caseNumber) return <Navigate replace to={routes.application} />;
+  if (!caseNumber) return <Navigate replace to={routePaths.application} />;
 
   return <RoadPermitDraftPage caseNumber={caseNumber} key={caseNumber} />;
 }
@@ -136,7 +136,7 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
             <Button
               component={Link}
               sx={{ minHeight: 44 }}
-              to={routes.application}
+              to={routePaths.application}
             >
               {t('permit.draft.backToApplications')}
             </Button>
@@ -310,9 +310,9 @@ export function RoadPermitForm({
       areaDraft: areas.state,
       actors: actorContext.actors.map(
         /**
-         * Serializes an actor for a draft that supports one contact per actor.
-         * @param actor - The editable actor whose first contact is used
-         * @returns The actor draft, including its contact if present
+         * Serializes an actor and its contacts for a draft.
+         * @param actor - The editable actor
+         * @returns The actor draft, including its contacts
          */
         (actor) => ({
           uuid: actor.uuid,
@@ -328,22 +328,27 @@ export function RoadPermitForm({
             postalCode: actor.address.postalCode,
             city: actor.address.city,
           },
-          contactPerson: actor.contactPersons[0]
-            ? {
-                name: actor.contactPersons[0].name,
-                email: actor.contactPersons[0].email,
-                phoneNumber: actor.contactPersons[0].phoneNumber,
-                availability: actor.contactPersons[0].availability,
-              }
-            : undefined,
+          contactPersons: actor.contactPersons.map(
+            /**
+             * Drops the local editing ID from a contact person.
+             * @param contact - The editable contact person
+             * @returns The contact person's draft values
+             */
+            (contact) => ({
+              name: contact.name,
+              email: contact.email,
+              phoneNumber: contact.phoneNumber,
+              availability: contact.availability,
+            }),
+          ),
         }),
       ),
       documents: documentsState.documents,
-      applicant,
-      applicantId: draft.applicantId,
-      caseWorkerId: draft.caseWorkerId,
-      confirmed,
     }),
+    applicant,
+    applicantId: draft.applicantId,
+    caseWorkerId: draft.caseWorkerId,
+    confirmed,
     title,
     municipalityName,
     materials,
@@ -390,8 +395,8 @@ export function RoadPermitForm({
      */
     () => {
       const destination = revision
-        ? routes.applicationOverview
-        : routes.application;
+        ? routePaths.applicationOverview
+        : routePaths.application;
       void navigate(destination, { replace: true });
     },
     [navigate, revision],
@@ -538,7 +543,7 @@ export function RoadPermitForm({
     );
   }
 
-  const categories: DetailItem[] = [
+  const steps: DetailItem[] = [
     {
       id: 'municipality-and-title',
       label: t('permit.steps.municipality'),
@@ -643,7 +648,7 @@ export function RoadPermitForm({
     !isUploading &&
     saveStatus !== 'saving' &&
     (submissionStatus === 'idle' || submissionStatus === 'error') &&
-    categories.every((step) => !step.validationErrors?.length);
+    steps.every((step) => !step.validationErrors?.length);
 
   return (
     <Box
@@ -710,7 +715,7 @@ export function RoadPermitForm({
         <MasterDetailGrid
           items={
             readOnly
-              ? categories.map(
+              ? steps.map(
                   /**
                    * Removes editing controls and validation from a read-only step.
                    * @param item - The editable step configuration
@@ -734,7 +739,7 @@ export function RoadPermitForm({
                     ),
                   }),
                 )
-              : categories
+              : steps
           }
           onSubmit={
             !readOnly && canSubmit

@@ -8,10 +8,10 @@ import {
   Post,
   Query,
   Req,
-  UseGuards,
 } from '@nestjs/common';
-import { ApplicationAuthGuard } from './application-auth.guard.js';
-import type { AuthenticatedApplicationRequest } from './application-reader.js';
+import type { AuthenticatedRequest } from '../security/auth-request.types.js';
+import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
+import type { ApplicationReader } from './application-reader.js';
 import type { ApplicationSummary } from './applications.repository.js';
 import {
   type ApplicationDetail,
@@ -23,11 +23,25 @@ import { CreateApplicationDto } from './dto/create-application.dto.js';
 import { UpdateApplicationDto } from './dto/update-application.dto.js';
 
 @Controller('applications')
-@UseGuards(ApplicationAuthGuard)
 export class ApplicationsController {
   constructor(private readonly applicationsService: ApplicationsService) {}
 
+  /**
+   * Adapts the verified principal to the application reader contract.
+   * @param request - The current authenticated request
+   * @returns The applicant or caseworker identity used for scoped reads
+   */
+  private reader(request: AuthenticatedRequest): ApplicationReader {
+    const principal = request.principal;
+    if (principal?.actor === 'APPLICANT')
+      return { applicantId: principal.subject };
+    if (principal?.actor === 'CASE_WORKER')
+      return { employeeNumber: principal.subject };
+    return {};
+  }
+
   @Post()
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   create(@Body() createApplicationDto: CreateApplicationDto): string {
     return this.applicationsService.create(createApplicationDto);
   }
@@ -39,11 +53,15 @@ export class ApplicationsController {
    * @returns Authorized application summaries
    */
   @Get()
+  @RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
   findAll(
-    @Req() request: AuthenticatedApplicationRequest,
+    @Req() request: AuthenticatedRequest,
     @Query('scope') scope?: string,
   ): Promise<ApplicationSummary[]> {
-    return this.applicationsService.list(request.user, scope === 'mine');
+    return this.applicationsService.list(
+      this.reader(request),
+      scope === 'mine',
+    );
   }
 
   /**
@@ -52,10 +70,9 @@ export class ApplicationsController {
    * @returns The user's allowed application scopes
    */
   @Get('scopes')
-  scopes(
-    @Req() request: AuthenticatedApplicationRequest,
-  ): Promise<ApplicationScope[]> {
-    return this.applicationsService.scopes(request.user);
+  @RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
+  scopes(@Req() request: AuthenticatedRequest): Promise<ApplicationScope[]> {
+    return this.applicationsService.scopes(this.reader(request));
   }
 
   /**
@@ -65,11 +82,12 @@ export class ApplicationsController {
    * @returns Authorized form values and editing permission
    */
   @Get(':id')
+  @RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
   findOne(
-    @Req() request: AuthenticatedApplicationRequest,
+    @Req() request: AuthenticatedRequest,
     @Param('id') id: string,
   ): Promise<ApplicationDetail> {
-    return this.applicationsService.detail(request.user, id);
+    return this.applicationsService.detail(this.reader(request), id);
   }
 
   /**
@@ -80,12 +98,17 @@ export class ApplicationsController {
    * @returns The saved application identity
    */
   @Patch(':id/revision')
+  @RequireRoles({ actors: ['APPLICANT'] })
   saveRevision(
-    @Req() request: AuthenticatedApplicationRequest,
+    @Req() request: AuthenticatedRequest,
     @Param('id') id: string,
     @Body() input: unknown,
   ): Promise<ApplicationIdentity> {
-    return this.applicationsService.saveRevision(request.user, id, input);
+    return this.applicationsService.saveRevision(
+      this.reader(request),
+      id,
+      input,
+    );
   }
 
   /**
@@ -96,15 +119,17 @@ export class ApplicationsController {
    * @returns The submitted application identity
    */
   @Post(':id/resubmit')
+  @RequireRoles({ actors: ['APPLICANT'] })
   resubmit(
-    @Req() request: AuthenticatedApplicationRequest,
+    @Req() request: AuthenticatedRequest,
     @Param('id') id: string,
     @Body() input: unknown,
   ): Promise<ApplicationIdentity> {
-    return this.applicationsService.resubmit(request.user, id, input);
+    return this.applicationsService.resubmit(this.reader(request), id, input);
   }
 
   @Patch(':id')
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   update(
     @Param('id') id: string,
     @Body() updateApplicationDto: UpdateApplicationDto,
@@ -113,6 +138,7 @@ export class ApplicationsController {
   }
 
   @Delete(':id')
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   remove(@Param('id') id: string): string {
     return this.applicationsService.remove(+id);
   }

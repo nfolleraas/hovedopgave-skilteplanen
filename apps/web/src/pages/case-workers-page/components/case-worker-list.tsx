@@ -1,7 +1,9 @@
 import { Alert, Button, Stack, Typography } from '@mui/material';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLoaderData } from 'react-router';
 import { getCaseWorkers } from '../../../api/case-workers.api.js';
+import type { AuthSession } from '../../../types/auth.types.js';
 import type { CaseWorker } from '../../../types/case-worker.types.js';
 import CaseWorkerDirectory from './case-worker-directory.js';
 import CreateCaseWorkerForm from './create-case-worker-form.js';
@@ -18,6 +20,10 @@ export default function CaseWorkerList({
   municipalityId: number;
 }): ReactElement {
   const { t } = useTranslation();
+  const administratorMunicipalityId =
+    useLoaderData<AuthSession>()?.actor === 'ADMINISTRATOR'
+      ? municipalityId
+      : undefined;
   const [workers, setWorkers] = useState<CaseWorker[]>();
   const [loadError, setLoadError] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -55,7 +61,10 @@ export default function CaseWorkerList({
        */
       async function load(): Promise<void> {
         try {
-          const list = await getCaseWorkers(controller.signal);
+          const list = await getCaseWorkers(
+            controller.signal,
+            administratorMunicipalityId,
+          );
           if (ignore) return;
           const hasOutsideCaseworker = list.some(
             /**
@@ -85,7 +94,7 @@ export default function CaseWorkerList({
         controller.abort();
       };
     },
-    [municipalityId, loadAttempt],
+    [municipalityId, loadAttempt, administratorMunicipalityId],
   );
 
   /**
@@ -273,16 +282,22 @@ export default function CaseWorkerList({
       )}
       {editing && (
         <CreateCaseWorkerForm
+          administratorMunicipalityId={administratorMunicipalityId}
           onCancel={closeForm}
           onSaved={showUpdated}
           worker={editing}
         />
       )}
       {creating && (
-        <CreateCaseWorkerForm onCancel={closeForm} onSaved={showCreated} />
+        <CreateCaseWorkerForm
+          administratorMunicipalityId={administratorMunicipalityId}
+          onCancel={closeForm}
+          onSaved={showCreated}
+        />
       )}
       {deleting && (
         <DeleteCaseWorkerDialog
+          administratorMunicipalityId={administratorMunicipalityId}
           onClose={closeDeleteDialog}
           onDeleted={showDeleted}
           worker={deleting}

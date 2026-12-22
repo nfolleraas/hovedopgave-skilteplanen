@@ -18,6 +18,14 @@ declare module '@mui/material/styles' {
       hero?: string;
     };
   }
+
+  interface Palette {
+    mitIdPrimary: Palette['primary'];
+  }
+
+  interface PaletteOptions {
+    mitIdPrimary?: PaletteOptions['primary'];
+  }
 }
 
 declare module '@mui/material/Button' {
@@ -65,6 +73,7 @@ const theme = createTheme({
     secondary: { main: '#424242', contrastText: '#FFFFFF' },
     success: { main: '#4CAF50' },
     text: { primary: '#212121', secondary: '#616161' },
+    mitIdPrimary: { main: '#0060E6', contrastText: '#F7F7F7' },
   },
   shape: { borderRadius: 4 },
   typography: (palette) => ({

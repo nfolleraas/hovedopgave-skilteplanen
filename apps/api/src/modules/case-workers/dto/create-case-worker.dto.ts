@@ -1,7 +1,14 @@
-import { IsString } from 'class-validator';
-import { UpdateCaseWorkerDto } from './update-case-worker.dto.js';
+import { IsBoolean, IsString } from 'class-validator';
 
-export class CreateCaseWorkerDto extends UpdateCaseWorkerDto {
+export class CreateCaseWorkerDto {
   @IsString()
   employeeNumber!: string;
+  @IsString()
+  name!: string;
+  @IsString()
+  email!: string;
+  @IsString()
+  phoneNumber!: string;
+  @IsBoolean()
+  isSuperUser!: boolean;
 }

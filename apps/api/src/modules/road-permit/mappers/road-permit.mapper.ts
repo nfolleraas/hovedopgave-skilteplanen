@@ -13,7 +13,7 @@ import {
 
 export type CreateRoadPermitData = Omit<
   Prisma.ApplicationCreateInput,
-  'roadUsePermit'
+  'roadUsePermit' | 'applicant'
 > & {
   roadUsePermit: {
     create: Omit<
@@ -24,10 +24,10 @@ export type CreateRoadPermitData = Omit<
 };
 
 /**
- * Maps the submitted form to application, traffic calming, and permit data.
- * @param dto - The submitted road permit form
- * @param municipalityId - The selected municipality's existing identifier
- * @returns The application data and the nested road use permit
+ * Maps a permit submission to persistence data without modifying draft ownership.
+ * @param dto - The validated submitted form values.
+ * @param municipalityId - The selected supported municipality identifier.
+ * @returns The application and permit persistence data.
  */
 export function mapCreateRoadPermit(
   dto: CreateRoadPermitDto,
@@ -44,9 +44,6 @@ export function mapCreateRoadPermit(
   return {
     ...(dto.caseWorkerId
       ? { caseWorker: { connect: { employeeNumber: dto.caseWorkerId } } }
-      : {}),
-    ...(dto.applicantId
-      ? { applicant: { connect: { uuid: dto.applicantId } } }
       : {}),
     title: dto.title,
     municipality: { connect: { id: municipalityId } },

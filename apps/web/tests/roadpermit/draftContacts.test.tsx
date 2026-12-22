@@ -93,7 +93,7 @@ it('allows an application without actors or contacts', /**
   expect(screen.getByTestId('errors').textContent).toBe('');
 });
 
-it('creates, edits and restores a contact through the local draft without API writes', /**
+it('creates several contacts, edits and restores them through the local draft without API writes', /**
  * Verifies editor saves reach the actor snapshot and survive restoration.
  * @returns A promise that resolves after checking the restored contact
  */ async (): Promise<void> => {
@@ -119,11 +119,21 @@ it('creates, edits and restores a contact through the local draft without API wr
   expect(screen.getByTestId('errors').textContent).not.toBe('');
   await user.click(screen.getByRole('button', { name: 'Save contact person' }));
   expect(screen.getByTestId('errors').textContent).toBe('');
-  expect(
-    screen.getByRole<HTMLButtonElement>('button', {
-      name: `Create contact at ${actor.name}`,
-    }).disabled,
-  ).toBe(true);
+  const add = screen.getByRole<HTMLButtonElement>('button', {
+    name: `Create contact at ${actor.name}`,
+  });
+  expect(add.disabled).toBe(false);
+  await user.click(add);
+  await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'Ida Lund');
+  await user.type(
+    screen.getByRole('textbox', { name: /^Phone number/ }),
+    '87654322',
+  );
+  await user.type(
+    screen.getByRole('textbox', { name: /^Email/ }),
+    'ida@example.com',
+  );
+  await user.click(screen.getByRole('button', { name: 'Save contact person' }));
 
   await user.click(screen.getByRole('button', { name: 'Edit Bo Jensen' }));
   const name = screen.getByRole('textbox', { name: /^Name/ });
@@ -133,26 +143,54 @@ it('creates, edits and restores a contact through the local draft without API wr
   const saved: SavedActor[] = JSON.parse(
     screen.getByTestId('actors').textContent ?? '[]',
   );
-  expect(saved[0].contactPersons[0]).toMatchObject({
-    name: 'Bo Hansen',
-    email: 'bo@example.com',
-    phoneNumber: '87654321',
-    availability: 'Day',
-  });
+  expect(saved[0].contactPersons).toMatchObject([
+    {
+      name: 'Bo Hansen',
+      email: 'bo@example.com',
+      phoneNumber: '87654321',
+      availability: 'Day',
+    },
+    { name: 'Ida Lund', email: 'ida@example.com', phoneNumber: '87654322' },
+  ]);
   view.unmount();
   await renderWithTranslations(
     <DraftContacts
-      initial={[{ ...actor, contactPerson: saved[0].contactPersons[0] }]}
+      initial={[{ ...actor, contactPersons: saved[0].contactPersons }]}
     />,
   );
   await user.click(
     screen.getByRole('button', { name: actor.name, exact: true }),
   );
   expect(screen.getByRole('button', { name: 'Edit Bo Hansen' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Edit Ida Lund' })).toBeTruthy();
   expect(screen.getByTestId('errors').textContent).toBe('');
   expect(getApplicationContactPersons).not.toHaveBeenCalled();
   expect(createContactPerson).not.toHaveBeenCalled();
   expect(updateContactPerson).not.toHaveBeenCalled();
+});
+
+it('restores a single-contact draft saved before actors held several contacts', /**
+ * Verifies a legacy contact is restored and resaved in the list format.
+ * @returns A promise that resolves after checking the converted snapshot
+ */ async (): Promise<void> => {
+  const user = userEvent.setup();
+  const legacy = {
+    ...actor,
+    contactPerson: {
+      name: 'Bo Jensen',
+      email: 'bo@example.com',
+      phoneNumber: '87654321',
+    },
+  };
+  await renderWithTranslations(<DraftContacts initial={[legacy]} />);
+  await user.click(
+    screen.getByRole('button', { name: actor.name, exact: true }),
+  );
+  expect(screen.getByRole('button', { name: 'Edit Bo Jensen' })).toBeTruthy();
+  expect(screen.getByTestId('errors').textContent).toBe('');
+  const [saved] = JSON.parse(screen.getByTestId('actors').textContent ?? '[]');
+  expect(saved).not.toHaveProperty('contactPerson');
+  expect(saved.contactPersons).toMatchObject([legacy.contactPerson]);
 });
 
 it('deletes a draft contact locally after confirmation while retaining the other contact', /**
@@ -165,21 +203,25 @@ it('deletes a draft contact locally after confirmation while retaining the other
       initial={[
         {
           ...actor,
-          contactPerson: {
-            name: 'Bo Jensen',
-            email: 'bo@example.com',
-            phoneNumber: '87654321',
-          },
+          contactPersons: [
+            {
+              name: 'Bo Jensen',
+              email: 'bo@example.com',
+              phoneNumber: '87654321',
+            },
+          ],
         },
         {
           ...actor,
           uuid: 'other-actor',
           name: 'Other Actor',
-          contactPerson: {
-            name: 'Eva Jensen',
-            email: 'eva@example.com',
-            phoneNumber: '12345678',
-          },
+          contactPersons: [
+            {
+              name: 'Eva Jensen',
+              email: 'eva@example.com',
+              phoneNumber: '12345678',
+            },
+          ],
         },
       ]}
     />,
@@ -212,11 +254,13 @@ it('removes an actor’s contacts from summary validation when the actor is dele
       initial={[
         {
           ...actor,
-          contactPerson: {
-            name: 'Bo Jensen',
-            email: 'bo@example.com',
-            phoneNumber: '87654321',
-          },
+          contactPersons: [
+            {
+              name: 'Bo Jensen',
+              email: 'bo@example.com',
+              phoneNumber: '87654321',
+            },
+          ],
         },
       ]}
     />,

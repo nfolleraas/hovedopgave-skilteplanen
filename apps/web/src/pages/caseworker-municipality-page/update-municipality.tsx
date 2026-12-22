@@ -17,7 +17,7 @@ import {
   MunicipalityValidationError,
   updateMunicipality,
 } from '../../api/municipalities.api.js';
-import { routes } from '../../app/router.js';
+import { routePaths } from '../../app/route-paths.js';
 import PhoneNumberField from '../../components/municipality/phone-number-field.js';
 import { AddressSearch } from '../../components/ui/address-search/address-search.js';
 import type {
@@ -405,7 +405,7 @@ function MunicipalityUpdateForm({
           <Button
             component={Link}
             disabled={saving}
-            to={generatePath(routes.caseworkerMunicipality, {
+            to={generatePath(routePaths.caseworkerMunicipality, {
               municipalityId: String(municipality.id),
             })}
             variant="outlined"

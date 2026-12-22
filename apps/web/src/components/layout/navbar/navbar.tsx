@@ -1,47 +1,103 @@
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import {
+  Alert,
   AppBar,
   Box,
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   IconButton,
   ListSubheader,
   Menu,
   MenuItem,
   Toolbar,
+  Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
 import { type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, matchPath, useLocation } from 'react-router';
-import { routes } from '../../../app/router.js';
+import {
+  Link,
+  matchPath,
+  useLocation,
+  useMatches,
+  useRevalidator,
+} from 'react-router';
+import { logout } from '../../../api/auth.api.js';
+import { routePaths } from '../../../app/route-paths.js';
 
 /**
- * Renders translated navigation and marks the active section.
- * @returns The main navigation and user menu
+ * Renders translated navigation, marks the active section, and provides session actions.
+ * @returns The navbar, user menu, and logout dialog.
  */
 export default function Navbar(): ReactElement {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
+  const { revalidate } = useRevalidator();
+  const isAuthenticated = useMatches().some(
+    ({ loaderData: data }) =>
+      typeof data === 'object' &&
+      data !== null &&
+      'tokenUse' in data &&
+      data.tokenUse === 'ACCESS',
+  );
+  const [logoutState, setLogoutState] = useState<'idle' | 'pending' | 'failed'>(
+    'idle',
+  );
   const theme = useTheme();
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const menuOpen = Boolean(menuAnchor);
   const currentLanguage = i18n.resolvedLanguage ?? i18n.language;
-  /** Changes the interface language and closes the user menu. */
-  const selectLanguage = (language: 'en' | 'da') => {
+  /**
+   * Changes the interface language and closes the user menu.
+   * @param language - The selected interface language.
+   * @returns Nothing.
+   */
+  function selectLanguage(language: 'en' | 'da'): void {
     void i18n.changeLanguage(language);
     setMenuAnchor(null);
-  };
+  }
+
+  /**
+   * Ends the session and lets the protected route loader return to login.
+   * @returns A promise that resolves after logout and session revalidation.
+   */
+  async function signOut(): Promise<void> {
+    if (logoutState === 'pending') return;
+    setMenuAnchor(null);
+    setLogoutState('pending');
+    try {
+      await logout();
+      await revalidate();
+      setLogoutState('idle');
+    } catch {
+      setLogoutState('failed');
+    }
+  }
+
+  /**
+   * Closes the logout error dialog after the request finishes.
+   * @returns Nothing.
+   */
+  function closeLogoutDialog(): void {
+    if (logoutState === 'failed') setLogoutState('idle');
+  }
+
   const navigationItems = [
-    { label: 'Dashboard', path: routes.home },
-    { label: 'Ansøgninger', path: routes.applicationOverview },
-    { label: 'Opret ansøgning', path: routes.application },
+    { label: 'Dashboard', path: routePaths.home },
+    { label: 'Ansøgninger', path: routePaths.applicationOverview },
+    { label: t('navigation.application'), path: routePaths.application },
   ];
   const activeTab = navigationItems.findIndex(
     (item) =>
       matchPath(
-        { path: item.path, end: item.path === routes.home },
+        { path: item.path, end: item.path === routePaths.home },
         pathname,
       ) !== null,
   );
@@ -68,20 +124,24 @@ export default function Navbar(): ReactElement {
         onClose={() => setMenuAnchor(null)}
         open={menuOpen}
       >
-        <MenuItem
-          component={Link}
-          onClick={() => setMenuAnchor(null)}
-          to={routes.profile}
-        >
-          {t('navigation.profile')}
-        </MenuItem>
-        <MenuItem onClick={() => setMenuAnchor(null)}>
-          {t('navigation.settings')}
-        </MenuItem>
-        <MenuItem onClick={() => setMenuAnchor(null)}>
-          {t('navigation.logOut')}
-        </MenuItem>
-        <Divider />
+        {isAuthenticated && (
+          <MenuItem
+            component={Link}
+            onClick={() => setMenuAnchor(null)}
+            to={routePaths.profile}
+          >
+            {t('navigation.profile')}
+          </MenuItem>
+        )}
+        {isAuthenticated && (
+          <MenuItem onClick={() => setMenuAnchor(null)}>
+            {t('navigation.settings')}
+          </MenuItem>
+        )}
+        {isAuthenticated && (
+          <MenuItem onClick={signOut}>{t('navigation.logOut')}</MenuItem>
+        )}
+        {isAuthenticated && <Divider />}
         <ListSubheader>{t('navigation.language')}</ListSubheader>
         <MenuItem
           aria-checked={currentLanguage.startsWith('da')}
@@ -118,69 +178,63 @@ export default function Navbar(): ReactElement {
   );
 
   return (
-    <AppBar
-      color="primary"
-      component="header"
-      elevation={0}
-      position="static"
-      sx={{ color: 'common.white' }}
-    >
-      <Toolbar
-        sx={{
-          columnGap: { xs: 1, md: 3 },
-          rowGap: 1,
-          flexWrap: { xs: 'wrap', sm: 'nowrap' },
-          minHeight: 76,
-          justifyContent: 'space-between',
-          px: { xs: 2, sm: 3 },
-          py: { xs: 1, sm: 0 },
-        }}
+    <>
+      <AppBar
+        color="primary"
+        component="header"
+        elevation={0}
+        position="static"
+        sx={{ color: 'common.white' }}
       >
-        <Box
-          aria-label="Gå til dashboard"
-          component={Link}
+        <Toolbar
           sx={{
-            display: 'block',
-            flexShrink: 0,
-            maxWidth: { xs: 'calc(100% - 64px)', sm: 'none' },
-            width: 280,
+            columnGap: { xs: 1, md: 3 },
+            rowGap: 1,
+            flexWrap: { xs: 'wrap', sm: 'nowrap' },
+            minHeight: 76,
+            justifyContent: 'space-between',
+            px: { xs: 2, sm: 3 },
+            py: { xs: 1, sm: 0 },
           }}
-          to={routes.home}
         >
           <Box
-            alt="Skilteplanen"
-            component="img"
-            src="/Logo/Logo.webp"
+            aria-label="Gå til dashboard"
+            component={Link}
             sx={{
               display: 'block',
-              height: 44,
-              // Crop the transparent padding above and below the artwork.
-              objectFit: 'cover',
-              width: '100%',
+              flexShrink: 0,
+              maxWidth: { xs: 'calc(100% - 64px)', sm: 'none' },
+              width: 280,
             }}
-          />
-        </Box>
+            to={routePaths.home}
+          >
+            <Box
+              alt="Skilteplanen"
+              component="img"
+              src="/Logo/Logo.webp"
+              sx={{
+                display: 'block',
+                height: 44,
+                // Crop the transparent padding above and below the artwork.
+                objectFit: 'cover',
+                width: '100%',
+              }}
+            />
+          </Box>
 
-        {!desktop && userMenu}
-        <Box
-          aria-label={t('navigation.main')}
-          component="nav"
-          sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            minWidth: 0,
-            flex: { xs: '0 0 100%', md: '1 1 auto' },
-            mr: { lg: 12 },
-          }}
-        >
-          {navigationItems.map(
-            /**
-             * Renders the navigation entry with its current-route state.
-             * @param item - The navigation item
-             * @param index - The item's position in the navigation
-             * @returns The navigation entry
-             */
-            (item, index) => (
+          {!desktop && userMenu}
+          <Box
+            aria-label={t('navigation.main')}
+            component="nav"
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              minWidth: 0,
+              flex: { xs: '0 0 100%', md: '1 1 auto' },
+              mr: { lg: 12 },
+            }}
+          >
+            {navigationItems.map((item, index) => (
               <Box
                 aria-current={
                   index === activeTab
@@ -206,8 +260,6 @@ export default function Navbar(): ReactElement {
                     index === activeTab ? 'common.white' : 'transparent',
                   boxSizing: 'border-box',
                   textDecoration: 'none',
-                  bgcolor:
-                    index === activeTab ? 'rgba(255,255,255,.12)' : undefined,
                   '&:hover': {
                     textDecoration: 'underline',
                     textUnderlineOffset: '0.3em',
@@ -217,12 +269,43 @@ export default function Navbar(): ReactElement {
               >
                 {item.label}
               </Box>
-            ),
-          )}
-        </Box>
+            ))}
+          </Box>
 
-        {desktop && userMenu}
-      </Toolbar>
-    </AppBar>
+          {desktop && userMenu}
+        </Toolbar>
+      </AppBar>
+      <Dialog
+        aria-labelledby="logout-dialog-title"
+        onClose={closeLogoutDialog}
+        open={logoutState !== 'idle'}
+      >
+        <DialogTitle id="logout-dialog-title">
+          {t('navigation.logOut')}
+        </DialogTitle>
+        <DialogContent>
+          {logoutState === 'pending' && (
+            <Box
+              role="status"
+              sx={{ display: 'flex', alignItems: 'center', gap: 2 }}
+            >
+              <CircularProgress aria-hidden="true" size={20} />
+              <Typography>{t('login.signingOut')}</Typography>
+            </Box>
+          )}
+          {logoutState === 'failed' && (
+            <Alert severity="error">{t('login.logoutFailed')}</Alert>
+          )}
+        </DialogContent>
+        {logoutState === 'failed' && (
+          <DialogActions>
+            <Button autoFocus onClick={closeLogoutDialog}>
+              {t('login.closeLogout')}
+            </Button>
+            <Button onClick={signOut}>{t('login.retryLogout')}</Button>
+          </DialogActions>
+        )}
+      </Dialog>
+    </>
   );
 }

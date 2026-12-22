@@ -2,70 +2,47 @@ import {
   Body,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
+  Header,
   Logger,
   NotFoundException,
   Param,
   Patch,
   Post,
   Req,
-  UseGuards,
 } from '@nestjs/common';
 import { MaterialType } from '../../generated/prisma/enums.js';
-import { ApplicationAuthGuard } from '../applications/application-auth.guard.js';
-import type { AuthenticatedApplicationRequest } from '../applications/application-reader.js';
+import type { AuthenticatedRequest } from '../security/auth-request.types.js';
+import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { RoadPermitService } from './road-permit.service.js';
+import type { ApplicantChoice } from './road-permit.types.js';
 import { roadPermitTrafficChanges } from './road-permit-options.js';
 
+@RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
 @Controller('road-permit')
 export class RoadPermitController {
   /** Receives the road-permit service used by the HTTP handlers. */
   constructor(private readonly roadPermitService: RoadPermitService) {}
   private readonly logger = new Logger(RoadPermitController.name);
 
-  /**
-   * Requires an authenticated applicant for draft operations.
-   * @param request - The authenticated request
-   * @returns The applicant ID
-   */
-  private applicantId(request: AuthenticatedApplicationRequest): string {
-    const id = request.user?.applicantId;
-    if (typeof id !== 'string' || !id.trim()) {
-      throw new ForbiddenException('Kun ansøgere kan tilgå kladder.');
-    }
-    return id;
-  }
-
-  /**
-   * Creates a draft for the authenticated applicant.
-   * @param request - The authenticated request
-   * @returns The new draft identity
-   */
-  @UseGuards(ApplicationAuthGuard)
+  /** Creates a blank draft and returns its case number. */
   @Post()
-  create(@Req() request: AuthenticatedApplicationRequest) {
-    return this.roadPermitService.create(this.applicantId(request));
+  create(@Body('applicantId') applicantId?: unknown) {
+    return this.roadPermitService.create(applicantId);
   }
 
-  /**
-   * Submits the authenticated applicant's draft.
-   * @param request - The authenticated request
-   * @param id - The draft case number
-   * @param dto - The untrusted submission
-   * @returns The submitted application identity
-   */
-  @UseGuards(ApplicationAuthGuard)
+  @Get('applicants')
+  @RequireRoles({ actors: ['ADMINISTRATOR'] })
+  @Header('Cache-Control', 'no-store')
+  listApplicants(): Promise<ApplicantChoice[]> {
+    return this.roadPermitService.listApplicants();
+  }
+
+  /** Passes the untrusted body to the service's submission parser. */
   @Post(':id/submit')
-  async submit(
-    @Req() request: AuthenticatedApplicationRequest,
-    @Param('id') id: string,
-    @Body() dto: unknown,
-  ) {
+  async submit(@Param('id') id: string, @Body() dto: unknown) {
     try {
-      const application = await this.roadPermitService.submit(id, dto, {
-        draftOwnerId: this.applicantId(request),
-      });
+      const application = await this.roadPermitService.submit(id, dto);
       this.logger.log(`Road permit submitted ${application.caseNumber}`);
       return application;
     } catch (error) {
@@ -75,15 +52,19 @@ export class RoadPermitController {
   }
 
   /**
-   * Lists the authenticated applicant's drafts in development.
-   * @param request - The authenticated request
-   * @returns The applicant's draft summaries
+   * Lists drafts for administrators and enables the applicant overview in development.
+   * @param request - The request with the current principal resolved by the guard.
+   * @returns The draft summaries in the caller's scope.
    */
-  @UseGuards(ApplicationAuthGuard)
   @Get('drafts')
-  findAll(@Req() request: AuthenticatedApplicationRequest) {
-    if (process.env.NODE_ENV !== 'development') throw new NotFoundException();
-    return this.roadPermitService.findAll(this.applicantId(request));
+  @Header('Cache-Control', 'no-store')
+  findAll(@Req() request: Pick<AuthenticatedRequest, 'principal'>) {
+    if (
+      process.env.NODE_ENV !== 'development' &&
+      request.principal?.actor !== 'ADMINISTRATOR'
+    )
+      throw new NotFoundException();
+    return this.roadPermitService.findAll();
   }
 
   /** Lists the material types accepted by the Prisma schema. */
@@ -98,40 +79,16 @@ export class RoadPermitController {
     return roadPermitTrafficChanges;
   }
 
-  /**
-   * Loads the authenticated applicant's draft.
-   * @param request - The authenticated request
-   * @param id - The draft case number
-   * @returns The draft snapshot
-   */
-  @UseGuards(ApplicationAuthGuard)
+  /** Loads a road-permit draft by its case number. */
   @Get(':id')
-  findOne(
-    @Req() request: AuthenticatedApplicationRequest,
-    @Param('id') id: string,
-  ) {
-    return this.roadPermitService.findOne(id, this.applicantId(request));
+  findOne(@Param('id') id: string) {
+    return this.roadPermitService.findOne(id);
   }
 
-  /**
-   * Saves the authenticated applicant's draft.
-   * @param request - The authenticated request
-   * @param id - The draft case number
-   * @param updateRoadPermitDto - The untrusted snapshot
-   * @returns The saved draft identity
-   */
-  @UseGuards(ApplicationAuthGuard)
+  /** Passes the untrusted snapshot to the service's draft parser. */
   @Patch(':id')
-  update(
-    @Req() request: AuthenticatedApplicationRequest,
-    @Param('id') id: string,
-    @Body() updateRoadPermitDto: unknown,
-  ) {
-    return this.roadPermitService.update(
-      id,
-      updateRoadPermitDto,
-      this.applicantId(request),
-    );
+  update(@Param('id') id: string, @Body() updateRoadPermitDto: unknown) {
+    return this.roadPermitService.update(id, updateRoadPermitDto);
   }
 
   /** Passes the numeric route ID to the service for removal. */
