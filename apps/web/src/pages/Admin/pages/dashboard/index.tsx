@@ -86,16 +86,16 @@ export function AdminDashboard(): ReactElement {
       Route: routes.adminMunicipalities,
     },
     {
-      Icon: PersonAddOutlined,
-      Title: t('admin.administrators'),
-      Detail: t('admin.manageAdministrators'),
-      Route: routes.adminAdministrators,
-    },
-    {
       Icon: GroupsOutlined,
       Title: t('admin.caseworkers'),
       Detail: t('admin.manageCaseworkers'),
       Route: routes.adminCaseworkers,
+    },
+    {
+      Icon: PersonAddOutlined,
+      Title: t('admin.administrators'),
+      Detail: t('admin.manageAdministrators'),
+      Route: routes.adminAdministrators,
     },
   ];
 

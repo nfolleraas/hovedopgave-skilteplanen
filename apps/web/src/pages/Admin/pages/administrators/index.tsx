@@ -41,6 +41,11 @@ export default function AdministratorsPage(): ReactElement {
 
   return (
     <Overview
+      action={
+        <Button aria-haspopup="dialog" onClick={openDialog} variant="contained">
+          {t('admin.createAdministrator.title')}
+        </Button>
+      }
       list={
         <AdminList
           columns={[
@@ -55,9 +60,6 @@ export default function AdministratorsPage(): ReactElement {
       }
       title={t('admin.administrators')}
     >
-      <Button aria-haspopup="dialog" onClick={openDialog} variant="contained">
-        {t('admin.createAdministrator.title')}
-      </Button>
       {creating && (
         <CreateAdministratorDialog
           onClose={closeDialog}

@@ -7,6 +7,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TableSortLabel,
   TextField,
   Typography,
 } from '@mui/material';
@@ -124,6 +125,39 @@ function AdminRow<Row>({
   return <TableRow hover>{cells}</TableRow>;
 }
 
+type Sort<Row> = {
+  field: keyof Row;
+  direction: 'asc' | 'desc';
+};
+
+/**
+ * Orders contacts by the selected column without changing the loaded rows.
+ * @param rows - The contacts in their original order.
+ * @param sort - The active column and direction, if selected.
+ * @param language - The interface language for text comparisons.
+ * @returns The contacts in display order.
+ */
+function sortRows<Row>(
+  rows: Row[],
+  sort: Sort<Row> | undefined,
+  language: string,
+): Row[] {
+  if (!sort) return rows;
+  const collator = new Intl.Collator(language, { numeric: true });
+  const factor = sort.direction === 'asc' ? 1 : -1;
+  return rows.toSorted(
+    /**
+     * Compares two contacts by the selected field.
+     * @param left - The first contact.
+     * @param right - The second contact.
+     * @returns The relative order of the contacts.
+     */
+    (left, right) =>
+      factor *
+      collator.compare(String(left[sort.field]), String(right[sort.field])),
+  );
+}
+
 /**
  * Displays selected fields from administration records in a labelled table.
  * @param props - The table label, visible columns, unique key field, and row loader.
@@ -135,8 +169,9 @@ export default function AdminList<Row extends Contact>({
   rowKey,
   loadRows,
 }: AdminListProps<Row>): ReactElement {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { rows, failed } = useAdminRows(loadRows);
+  const [sort, setSort] = useState<Sort<Row>>();
   const [searchValue, setSearchValue] = useState<string>('');
 
   if (failed) return <Alert severity="error">{t('admin.failed')}</Alert>;
@@ -147,16 +182,41 @@ export default function AdminList<Row extends Contact>({
 
   const headers: ReactElement[] = [];
   for (const column of columns) {
+    const active = sort?.field === column.field;
+    const direction = active ? sort.direction : 'asc';
+
+    /**
+     * Starts a new column ascending or reverses the active column.
+     * @returns Nothing.
+     */
+    function toggleSort(): void {
+      setSort({
+        field: column.field,
+        direction: active && direction === 'asc' ? 'desc' : 'asc',
+      });
+    }
+
     headers.push(
-      <TableCell key={column.field} scope="col" sx={{ fontWeight: 600 }}>
-        {column.label}
+      <TableCell
+        key={column.field}
+        scope="col"
+        sortDirection={active && direction}
+        sx={{ fontWeight: 600 }}
+      >
+        <TableSortLabel
+          active={active}
+          direction={direction}
+          onClick={toggleSort}
+        >
+          {column.label}
+        </TableSortLabel>
       </TableCell>,
     );
   }
 
   const body: ReactElement[] = [];
   const query = searchValue.toLowerCase();
-  for (const row of rows) {
+  for (const row of sortRows(rows, sort, i18n.language)) {
     if (!matchesContact(row, query)) continue;
     body.push(
       <AdminRow columns={columns} key={String(row[rowKey])} row={row} />,

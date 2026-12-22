@@ -45,6 +45,15 @@ test('filters caseworkers and returns to the dashboard' /**
     'Ja',
   ]);
   await expect(bo.getByRole('cell', { name: 'Nej' })).toBeVisible();
+  const municipality = table.getByRole('columnheader').nth(2);
+  const sortButton = municipality.getByRole('button');
+  const first = table.getByRole('row').nth(1);
+  await sortButton.click();
+  await expect(municipality).toHaveAttribute('aria-sort', 'ascending');
+  await expect(first).toContainText(other.name);
+  await sortButton.press('Enter');
+  await expect(municipality).toHaveAttribute('aria-sort', 'descending');
+  await expect(first).toContainText(worker.name);
   const search = page.getByRole('textbox', { name: /Søg/ });
   for (const query of ['lUnD', 'OFFICE', '2345']) {
     await search.fill(query);
