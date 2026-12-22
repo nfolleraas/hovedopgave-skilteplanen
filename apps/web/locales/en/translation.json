@@ -48,6 +48,7 @@
     "label": "Address"
   },
   "applicantRegistration": {
+    "retry": "Try again",
     "businessTitle": "Register as a business applicant",
     "privateTitle": "Register as a private applicant",
     "type": "Applicant type",
@@ -89,6 +90,14 @@
     }
   },
   "application": {
+    "picker": {
+      "title": "Select an applicant",
+      "loading": "Loading applicants…",
+      "empty": "There are no active applicants.",
+      "loadError": "Could not load applicants. Close the dialog and try again.",
+      "cancel": "Cancel",
+      "confirm": "Create draft"
+    },
     "createDraftError": "The application draft could not be created. Try again.",
     "creatingDraft": "Creating draft…",
     "drafts": {
@@ -489,12 +498,44 @@
     "createDiggingPermit": "Apply for a digging permit",
     "createRoadPermit": "Apply for a road occupancy permit",
     "createRoadPermitEvent": "Apply for a road occupancy permit for event",
+    "welcome": "Welcome, {{name}}!",
     "intro": "Welcome to Applicantplatform.",
     "title": "Applicantplatform"
   },
   "login": {
-    "formPlaceholder": "The login form will appear here.",
-    "title": "Log in"
+    "closeAlert": "Dismiss message",
+    "municipalityService": "{{municipality}} Municipality",
+    "administratorService": "The Skilteplanen administrator sign-in service",
+    "authenticationService": "The sign-in service",
+    "administrator": "Administrator",
+    "applicantType": "Applicant type",
+    "business": "Sign in with MitID Business",
+    "businessTab": "Business",
+    "cancelled": "Sign-in was cancelled. You can try again.",
+    "checkingSession": "Checking whether you are signed in …",
+    "closeLogout": "Close",
+    "email": "Email",
+    "expired": "Your session expired. Sign in again.",
+    "failed": "Sign-in could not be completed. Try again.",
+    "forbidden": "Your account does not have access. Contact your administrator.",
+    "invalidCredentials": "The email or password is incorrect.",
+    "loggedOut": "You are signed out.",
+    "logoutFailed": "Could not sign out. Try again.",
+    "municipality": "Municipality",
+    "continueMunicipalityLogin": "Continue to municipality login",
+    "municipalityHelp": "Select your municipality to continue to its login.",
+    "odense": "Sign in with Odense Municipality",
+    "password": "Password",
+    "private": "Sign in with MitID Private",
+    "privateTab": "Private",
+    "providerUnavailable": "{{service}} is currently unreachable. Try again later.",
+    "retryLogout": "Try again",
+    "sessionUnavailable": "Could not check your session with Skilteplanen. Try again.",
+    "signingIn": "Signing in …",
+    "signingOut": "Signing out …",
+    "title": "Log in",
+    "tryLater": "Too many sign-in attempts. Try again later.",
+    "with": "Log in with"
   },
   "mapStep": {
     "noResults": "No roads found",
@@ -563,6 +604,8 @@
     }
   },
   "navigation": {
+    "blocked": "Navigation was blocked because you do not have access to that page.",
+    "dismissBlocked": "Dismiss notification",
     "application": "Application",
     "danish": "Danish",
     "english": "English",
@@ -866,6 +909,7 @@
     }
   },
   "profile": {
+    "managedIdentity": "Your municipality manages names and email addresses in Keycloak. Changes appear the next time the case worker signs in.",
     "cancel": "Cancel",
     "connectionError": "The changes could not be saved because of a connection problem. Try again in a moment.",
     "cvrNumber": "CVR number",
@@ -880,7 +924,7 @@
     "save": "Save",
     "saved": "Your profile has been updated.",
     "saveError": "Could not save the changes. Try again.",
-    "unavailable": "No active test profile is available."
+    "unavailable": "Your profile is unavailable."
   },
   "routeError": {
     "description": "The page could not be shown. Go to the front page and try again.",

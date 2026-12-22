@@ -1,4 +1,5 @@
 import { Controller, Get, Param, Post } from '@nestjs/common';
+import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { ApplicationsService } from './applications.service.js';
 import type {
   ApplicationDecisionResponse,
@@ -6,7 +7,6 @@ import type {
   ApplicationSummaryResponse,
 } from './mappers/application.mapper.js';
 
-// TODO: Limit these routes to signed-in caseworkers when login exists.
 @Controller('applications')
 export class ApplicationsController {
   /**
@@ -21,6 +21,7 @@ export class ApplicationsController {
    * @returns The submitted applications
    */
   @Get()
+  @RequireRoles({ actors: ['CASE_WORKER'] })
   findSubmitted(): Promise<ApplicationSummaryResponse[]> {
     return this.applicationsService.findSubmitted();
   }
@@ -31,6 +32,7 @@ export class ApplicationsController {
    * @returns The application details
    */
   @Get(':caseNumber')
+  @RequireRoles({ actors: ['CASE_WORKER'] })
   findOne(
     @Param('caseNumber') caseNumber: string,
   ): Promise<ApplicationDetailsResponse> {
@@ -43,6 +45,7 @@ export class ApplicationsController {
    * @returns The application's new status
    */
   @Post(':caseNumber/approve')
+  @RequireRoles({ actors: ['CASE_WORKER'] })
   approve(
     @Param('caseNumber') caseNumber: string,
   ): Promise<ApplicationDecisionResponse> {
@@ -55,6 +58,7 @@ export class ApplicationsController {
    * @returns The application's new status
    */
   @Post(':caseNumber/reject')
+  @RequireRoles({ actors: ['CASE_WORKER'] })
   reject(
     @Param('caseNumber') caseNumber: string,
   ): Promise<ApplicationDecisionResponse> {

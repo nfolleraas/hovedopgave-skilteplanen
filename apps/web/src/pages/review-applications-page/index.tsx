@@ -9,7 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { generatePath, Link as RouterLink } from 'react-router';
 import { getSubmittedApplications } from '../../api/applications.api.js';
-import { routes } from '../../app/router.js';
+import { routePaths } from '../../app/route-paths.js';
 import type { SubmittedApplication } from '../../types/application-review.types.js';
 import { PermitTable } from '../application-page/create-road-permit/PermitTable.js';
 import {
@@ -169,7 +169,7 @@ export default function ReviewApplicationsPage(): ReactElement {
                         minHeight: 44,
                         fontWeight: 600,
                       }}
-                      to={generatePath(routes.reviewApplication, {
+                      to={generatePath(routePaths.reviewApplication, {
                         caseNumber: application.caseNumber,
                       })}
                     >

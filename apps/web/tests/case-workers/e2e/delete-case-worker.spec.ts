@@ -1,5 +1,7 @@
 import { expect, type Page, type Route, test } from '@playwright/test';
 
+test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/worker` });
+
 const workerEndpoint = '**/api/case-workers/SB001';
 
 test.beforeEach(

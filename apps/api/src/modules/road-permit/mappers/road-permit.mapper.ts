@@ -13,7 +13,7 @@ import {
 
 export type CreateRoadPermitData = Omit<
   Prisma.ApplicationCreateInput,
-  'roadUsePermit'
+  'roadUsePermit' | 'applicant'
 > & {
   roadUsePermit: {
     create: Omit<
@@ -24,12 +24,14 @@ export type CreateRoadPermitData = Omit<
 };
 
 /**
- * Converts the submitted form into Prisma create data for the application and permit.
- * @param dto - The submitted road-permit form
- * @returns The application and permit create data
+ * Maps a permit submission to persistence data without modifying draft ownership.
+ * @param dto - The validated submitted form values.
+ * @param municipalityId - The selected supported municipality identifier.
+ * @returns The application and permit persistence data.
  */
 export function mapCreateRoadPermit(
   dto: CreateRoadPermitDto,
+  municipalityId: number,
 ): CreateRoadPermitData {
   const { usageDetails } = dto;
   const startDate = new Date(usageDetails.startDate);
@@ -50,9 +52,7 @@ export function mapCreateRoadPermit(
       : ApplicationType.RoadUsePermit,
     trafficChanges: [...new Set(selectedTrafficChanges)],
     accessWays: dto.roadMarking.accessWays.trim() || null,
-    ...(dto.applicantId
-      ? { applicant: { connect: { uuid: dto.applicantId } } }
-      : {}),
+    municipality: { connect: { id: municipalityId } },
     trafficCalmingMeasures: {
       create: dto.roadMarking.trafficPrecautions.map((measure) => ({
         type: measure.type as TrafficCalmingMeasureType,
@@ -78,7 +78,6 @@ export function mapCreateRoadPermit(
         },
       },
     },
-    // Municipality, confirmation and extra company details have no matching
-    // columns.
+    // Confirmation and extra company details have no matching columns.
   };
 }

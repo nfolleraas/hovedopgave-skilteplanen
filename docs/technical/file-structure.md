@@ -72,7 +72,7 @@ apps/api/
 │   │   ├── applicants/        Applicant controller, service, repository, DTOs
 │   │   ├── areas/             Areas (UC-034–036): controller, service,
 │   │   │                      repository, DTOs, mapper, and rules
-│   │   ├── auth/              Authentication controller, service, DTOs
+│   │   ├── security/          Authentication, authorization, and colocated API tests
 │   │   └── contact-persons/   Contact persons (UC-031–033): controller,
 │   │                          service, repository, DTOs, mapper, and rules
 │   ├── prisma/                Prisma NestJS module and service

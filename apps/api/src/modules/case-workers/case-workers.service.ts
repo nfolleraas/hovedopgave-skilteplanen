@@ -5,16 +5,20 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
+import type {
+  MunicipalityManager,
+  Principal,
+} from '../security/authorization/authorization.types.js';
 import {
+  type CaseWorkerCreator,
   type CaseWorkerDetails,
   CaseWorkersRepository,
 } from './case-workers.repository.js';
 import type { CreateCaseWorkerDto } from './dto/create-case-worker.dto.js';
 import type { UpdateCaseWorkerDto } from './dto/update-case-worker.dto.js';
+import type { UpdateCaseWorkerProfileDto } from './dto/update-case-worker-profile.dto.js';
 
-const unprovisionedPasswordHash = 'unprovisioned';
 const employeeNumberPattern = /^[a-zA-Z0-9]{1,10}$/;
 const namePattern = /^[\p{L}\p{M} '\u2019-]+$/u;
 const emailPattern =
@@ -28,12 +32,15 @@ const emailPattern =
 function validateDetails(data: UpdateCaseWorkerDto): UpdateCaseWorkerDto {
   const name =
     typeof data?.name === 'string' ? data.name.trim().normalize('NFC') : '';
-  if (!namePattern.test(name) || !/\p{L}/u.test(name)) {
+  if (
+    data.name !== undefined &&
+    (!namePattern.test(name) || !/\p{L}/u.test(name))
+  ) {
     throw new BadRequestException('Invalid name');
   }
 
   const email = typeof data.email === 'string' ? data.email.trim() : '';
-  if (!emailPattern.test(email)) {
+  if (data.email !== undefined && !emailPattern.test(email)) {
     throw new BadRequestException('Invalid email address');
   }
 
@@ -49,8 +56,8 @@ function validateDetails(data: UpdateCaseWorkerDto): UpdateCaseWorkerDto {
   }
 
   return {
-    name,
-    email: email.toLowerCase(),
+    ...(data.name !== undefined ? { name } : {}),
+    ...(data.email !== undefined ? { email: email.toLowerCase() } : {}),
     phoneNumber: data.phoneNumber,
     isSuperUser: data.isSuperUser,
   };
@@ -66,6 +73,40 @@ export class CaseWorkersService {
    * @returns Nothing
    */
   constructor(private readonly repository: CaseWorkersRepository) {}
+  /**
+   * Loads a case worker within their current municipality.
+   * @param principal - Account resolved by the authorization guard.
+   * @returns The signed-in case worker's details.
+   */
+  async getProfile(principal: Principal): Promise<CaseWorkerDetails> {
+    if (principal.actor !== 'CASE_WORKER') throw new ForbiddenException();
+    const worker = await this.repository.findByMunicipality(
+      principal.municipalityId,
+      principal.subject,
+    );
+    if (!worker) throw new NotFoundException();
+    return worker;
+  }
+
+  /**
+   * Updates the case worker’s locally managed phone number.
+   * @param principal - Account resolved by the authorization guard.
+   * @param input - Validated contact changes.
+   * @returns The saved case worker profile.
+   */
+  async updateProfile(
+    principal: Principal,
+    input: UpdateCaseWorkerProfileDto,
+  ): Promise<CaseWorkerDetails> {
+    if (principal.actor !== 'CASE_WORKER') throw new ForbiddenException();
+    const result = await this.repository.updateProfile(
+      principal.municipalityId,
+      principal.subject,
+      input.phoneNumber,
+    );
+    if (!result) throw new NotFoundException();
+    return result;
+  }
 
   /**
    * Lists the caseworkers in the acting superuser’s municipality.
@@ -75,6 +116,15 @@ export class CaseWorkersService {
   async findAll(actorEmployeeNumber: string): Promise<CaseWorkerDetails[]> {
     const municipalityId =
       await this.resolveSuperUserMunicipality(actorEmployeeNumber);
+    return this.listByMunicipality(municipalityId);
+  }
+
+  /**
+   * Lists caseworkers for an authorized municipality.
+   * @param municipalityId - The municipality selected by an administrator or verified for a superuser.
+   * @returns The caseworkers in this municipality.
+   */
+  listByMunicipality(municipalityId: number): Promise<CaseWorkerDetails[]> {
     return this.repository.findAllByMunicipality(municipalityId);
   }
 
@@ -102,48 +152,60 @@ export class CaseWorkersService {
   }
 
   /**
-   * Validates and creates a caseworker in the superuser’s municipality.
-   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * Validates and creates a caseworker in the selected municipality.
+   * @param manager - The authenticated administrator or municipal superuser.
    * @param data - The submitted caseworker details
    * @returns The created caseworker
    */
   async create(
-    actorEmployeeNumber: string,
+    manager: MunicipalityManager,
     data: CreateCaseWorkerDto,
   ): Promise<CaseWorkerDetails> {
-    const municipalityId =
-      await this.resolveSuperUserMunicipality(actorEmployeeNumber);
+    if (typeof manager !== 'string')
+      return this.saveNewCaseWorker(manager.municipalityId, data, {
+        administratorId: manager.administratorId,
+        firstSuperUser: false,
+      });
+    const municipalityId = await this.resolveSuperUserMunicipality(manager);
 
-    return this.saveNewCaseWorker(municipalityId, data, actorEmployeeNumber);
+    return this.saveNewCaseWorker(municipalityId, data, {
+      employeeNumber: manager,
+    });
   }
 
   /**
-   * Creates a municipality’s first superuser in the local development flow.
+   * Creates a municipality’s first superuser for an administrator.
    * @param municipalityId - The municipality receiving its first superuser
    * @param data - The submitted caseworker information
+   * @param administratorId - Signed-in administrator identifier.
    * @returns The created superuser without password data
    */
   createFirstSuperUser(
     municipalityId: number,
     data: CreateCaseWorkerDto,
+    administratorId: string,
   ): Promise<CaseWorkerDetails> {
-    return this.saveNewCaseWorker(municipalityId, {
-      ...data,
-      isSuperUser: true,
-    });
+    return this.saveNewCaseWorker(
+      municipalityId,
+      {
+        ...data,
+        isSuperUser: true,
+      },
+      { administratorId, firstSuperUser: true },
+    );
   }
 
   /**
    * Validates caseworker details and saves the new caseworker.
    * @param municipalityId - The municipality receiving the caseworker
    * @param data - The submitted caseworker information
-   * @param actorEmployeeNumber - The acting superuser in the regular flow
+   * @param creator - The administrator or municipal superuser creating the account.
    * @returns The created caseworker without password data
    */
   private async saveNewCaseWorker(
     municipalityId: number,
     data: CreateCaseWorkerDto,
-    actorEmployeeNumber?: string,
+    creator: CaseWorkerCreator,
   ): Promise<CaseWorkerDetails> {
     const employeeNumber =
       typeof data?.employeeNumber === 'string'
@@ -157,11 +219,13 @@ export class CaseWorkersService {
 
     const details = validateDetails(data);
 
-    const result = await this.repository.create(actorEmployeeNumber, {
+    if (!details.name || !details.email)
+      throw new BadRequestException('Name and email are required');
+    const result = await this.repository.create(creator, {
       employeeNumber,
       ...details,
-      // This marker is not a password hash and cannot be used to sign in.
-      passwordHash: unprovisionedPasswordHash,
+      name: details.name,
+      email: details.email,
       municipalityId,
     });
 
@@ -199,14 +263,14 @@ export class CaseWorkersService {
   }
 
   /**
-   * Updates a caseworker in the actor’s municipality and logs the change.
-   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * Updates a caseworker in the selected municipality and logs the change.
+   * @param manager - The authenticated administrator or municipal superuser.
    * @param employeeNumber - The selected caseworker’s employee number
    * @param data - The submitted caseworker details
    * @returns The updated caseworker
    */
   async update(
-    actorEmployeeNumber: string,
+    manager: MunicipalityManager,
     employeeNumber: string,
     data: UpdateCaseWorkerDto,
   ): Promise<CaseWorkerDetails> {
@@ -216,7 +280,7 @@ export class CaseWorkersService {
     }
 
     const result = await this.repository.update(
-      actorEmployeeNumber,
+      manager,
       employeeNumber,
       details,
     );
@@ -224,7 +288,9 @@ export class CaseWorkersService {
       if (result.changed) {
         this.logger.log({
           action: 'caseWorker.updated',
-          actorEmployeeNumber,
+          ...(typeof manager === 'string'
+            ? { actorEmployeeNumber: manager }
+            : manager),
           employeeNumber,
           timestamp: new Date().toISOString(),
         });
@@ -233,6 +299,8 @@ export class CaseWorkersService {
     }
 
     switch (result.conflict) {
+      case 'managedIdentity':
+        throw new ForbiddenException('Name and email are managed by Keycloak');
       case 'forbidden':
         throw new ForbiddenException('Superuser access is required');
       case 'notFound':
@@ -254,24 +322,23 @@ export class CaseWorkersService {
   }
 
   /**
-   * Deletes another caseworker in the actor’s municipality and logs the outcome.
-   * @param actorEmployeeNumber - The acting superuser’s employee number
+   * Deletes another caseworker in the selected municipality and logs the outcome.
+   * @param manager - The authenticated administrator or municipal superuser.
    * @param employeeNumber - The selected caseworker’s employee number
    * @returns Nothing
    */
   async delete(
-    actorEmployeeNumber: string,
+    manager: MunicipalityManager,
     employeeNumber: string,
   ): Promise<void> {
     const audit = {
-      actorEmployeeNumber,
+      ...(typeof manager === 'string'
+        ? { actorEmployeeNumber: manager }
+        : manager),
       employeeNumber,
     };
     try {
-      const result = await this.repository.delete(
-        actorEmployeeNumber,
-        employeeNumber,
-      );
+      const result = await this.repository.delete(manager, employeeNumber);
       if ('releasedCases' in result) {
         this.logger.log({
           action: 'caseWorker.deleted',
@@ -322,41 +389,6 @@ export class CaseWorkersService {
       }
       throw error;
     }
-  }
-
-  /**
-   * Authorizes the demo actor to access the requested municipality.
-   * @param municipalityId - The requested municipality identifier
-   * @returns The authorized superuser’s employee number
-   */
-  async requireOwnMunicipality(municipalityId: number): Promise<string> {
-    const employeeNumber = this.resolveDemoActor();
-    const ownMunicipalityId =
-      await this.resolveSuperUserMunicipality(employeeNumber);
-    if (municipalityId !== ownMunicipalityId) {
-      throw new NotFoundException('Kommunen blev ikke fundet');
-    }
-    return employeeNumber;
-  }
-
-  /**
-   * Resolves a server-configured actor only in development and tests.
-   * @returns The configured demo employee number
-   */
-  resolveDemoActor(): string {
-    const environment = process.env.NODE_ENV;
-    const employeeNumber = process.env.CASE_WORKER_DEMO_EMPLOYEE_NUMBER?.trim();
-
-    if (
-      (environment !== 'development' && environment !== 'test') ||
-      !employeeNumber
-    ) {
-      throw new ServiceUnavailableException(
-        'Caseworker actor is not configured',
-      );
-    }
-
-    return employeeNumber;
   }
 
   /**

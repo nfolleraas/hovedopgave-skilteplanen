@@ -7,6 +7,8 @@ import {
   startApplication,
 } from '../actors.helpers';
 
+test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/applicant` });
+
 /**
  * Answers the address search with the test actor's address.
  * @param page - The page whose address requests are answered

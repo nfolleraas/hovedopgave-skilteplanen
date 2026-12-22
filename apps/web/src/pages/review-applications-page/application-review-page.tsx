@@ -11,7 +11,7 @@ import {
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useParams } from 'react-router';
-import { routes } from '../../app/router.js';
+import { routePaths } from '../../app/route-paths.js';
 import { ApplicationDecisionPanel } from './components/application-decision-panel.js';
 import { ApplicationReviewSummary } from './components/application-review-summary.js';
 import { useApplicationDetails } from './use-application-details.js';
@@ -67,7 +67,7 @@ export default function ApplicationReviewPage(): ReactElement {
           minHeight: 44,
           width: 'fit-content',
         }}
-        to={routes.reviewApplications}
+        to={routePaths.reviewApplications}
       >
         <ArrowBackIcon aria-hidden="true" fontSize="small" />
         {t('applicationReview.details.back')}

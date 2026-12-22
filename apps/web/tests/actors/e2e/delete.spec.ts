@@ -6,6 +6,8 @@ import {
   startApplication,
 } from '../actors.helpers';
 
+test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/applicant` });
+
 test('delete requires confirmation and restores focus after success', async ({
   page,
 }) => {

@@ -8,6 +8,7 @@ import type { Document, Prisma } from '../../generated/prisma/client.js';
 import { DocumentType } from '../../generated/prisma/enums.js';
 import { getAllowedDocumentFileExtension } from '../../utils/allowed-document-file-extensions.js';
 import { R2Service } from '../r2/r2.service.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { CreateSignPlanDto } from '../sign-plans/dto/create-sign-plan.dto.js';
 import { documentFileUrl } from './document-file-url.js';
 import {
@@ -23,13 +24,8 @@ import { mapCreateDocument } from './mappers/document.mapper.js';
 
 @Injectable()
 export class DocumentsService {
-  /**
-   * Initializes the module dependencies.
-   * @param documentsRepository - documents repository
-   * @param r2Service - r2service
-   * @returns The initialized class instance
-   */
   constructor(
+    private readonly authorization: AuthorizationService,
     private readonly documentsRepository: DocumentsRepository,
     private readonly r2Service: R2Service,
   ) {}
@@ -44,6 +40,7 @@ export class DocumentsService {
     dto: CreateDocumentDto,
     file: Express.Multer.File,
   ): Promise<Document> {
+    await this.authorization.requireApplication(dto.applicationId);
     if (!file) throw new BadRequestException('A document file is required.');
 
     const extension = getAllowedDocumentFileExtension(
@@ -112,6 +109,7 @@ export class DocumentsService {
       throw new BadRequestException('An application ID is required.');
     }
 
+    await this.authorization.requireApplication(normalizedApplicationId);
     return await this.documentsRepository.getAll(normalizedApplicationId);
   }
 
@@ -121,6 +119,7 @@ export class DocumentsService {
    * @returns The matching document
    */
   async findOne(uuid: string): Promise<Document> {
+    await this.authorization.requireDocument(uuid);
     const document = await this.documentsRepository.get(uuid);
 
     if (!document) {
@@ -205,6 +204,7 @@ export class DocumentsService {
     file: Express.Multer.File,
   ): Promise<DocumentDraftReferenceDto> {
     const dto = parseDocumentUpload(input);
+    await this.authorization.requireApplication(dto.applicationId);
     if (!file?.buffer?.length)
       throw new BadRequestException('A document file is required.');
     const extension = getAllowedDocumentFileExtension(
@@ -390,6 +390,7 @@ export class DocumentsService {
       throw new BadRequestException(
         'An application and upload ID are required.',
       );
+    await this.authorization.requireApplication(applicationId);
     const staged = (
       await this.documentsRepository.getUploads(applicationId)
     ).find(
