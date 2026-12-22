@@ -31,8 +31,11 @@ Koden ligger i
 Reglerne ligger i
 [`rules/application-decision-rules.ts`](../../apps/api/src/modules/applications/rules/application-decision-rules.ts).
 
-- Der er endnu ingen login, så alle kan godkende og afvise. Ruterne er
-  markeret med TODO i `applications.controller.ts`.
+- Alle ruter kræver en sagsbehandler (`@RequireRoles({ actors: ['CASE_WORKER'] })`).
+  Uden session svarer API'et 401.
+- Forespørgslerne begrænses med `AuthorizationService.applicationScope()`, så
+  en sagsbehandler kun ser og behandler ansøgninger i sin egen kommune. En
+  ansøgning uden for kommunen giver 404 ligesom en ukendt ansøgning.
 - En ansøgning, der ikke findes eller er en kladde, giver 404
   (`APPLICATION_NOT_FOUND`, F1).
 - En ansøgning, der ikke længere har status `InProgress`, giver 409
@@ -42,10 +45,10 @@ Reglerne ligger i
   behandle den samme ansøgning. Fejler skrivningen, er status uændret (F2,
   F3).
 - Beslutningen logges i konsollen med `action` (`application.approved`
-  eller `application.rejected`), sagsnummer, type, beslutning og tidspunkt.
-  Den gemmes også i tabellen `AuditLog` med ansøgeren (`targetApplicantId`)
-  og `details` med sagsnummer, type og beslutning. Medarbejdernummeret
-  mangler, indtil login findes.
+  eller `application.rejected`), medarbejdernummer, sagsnummer, type,
+  beslutning og tidspunkt. Den gemmes også i tabellen `AuditLog` med
+  sagsbehandleren (`actorEmployeeNumber`), ansøgeren (`targetApplicantId`)
+  og `details` med sagsnummer, type og beslutning.
 - En beslutning, der ikke blev registreret, logges i konsollen som
   `application.approved.failed` eller `application.rejected.failed`.
 
@@ -103,11 +106,8 @@ og sletter dem igen. Databasen skal have alle migrationer (`db:deploy`).
 - Mail til ansøgeren (UC-008 trin 9, A1 trin 4) er en pladsholder: API'et
   skriver `application.notificationPlaceholder` i konsollen. Det er markeret
   med TODO i `applications.service.ts`.
-- Login: alle kan se og behandle alle indsendte ansøgninger, og
-  medarbejdernummeret bliver ikke logget. En indsendt ansøgning gemmer ikke
-  kommunen, så listen kan ikke begrænses til sagsbehandlerens kommune endnu.
 - En ansøgning har ingen indsendelsesdato, så oversigten viser tilladelsens
   startdato.
-- Filteret »alle eller dine ansøgninger« fra wireframen kræver login. Det er
+- Filteret »alle eller dine ansøgninger« fra wireframen er ikke bygget. Det er
   markeret med TODO i `application-filters.ts`. »Søg om rettelse« er ikke en
   del af UC-008.

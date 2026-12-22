@@ -146,7 +146,8 @@ describe('ApplicationsRepository', () => {
 
 describe('ApplicationsRepository review and decisions', () => {
   const findMany = vi.fn();
-  const findUnique = vi.fn();
+  const findFirst = vi.fn();
+  const scope = { municipalityId: 10017 };
   const updateMany = vi.fn();
   const createAuditLog = vi.fn();
   const tx = {
@@ -165,7 +166,7 @@ describe('ApplicationsRepository review and decisions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     repository = new ApplicationsRepository({
-      application: { findMany, findUnique },
+      application: { findMany, findFirst },
       $transaction: vi.fn(
         /**
          * Runs the callback with the fake transaction client.
@@ -177,24 +178,33 @@ describe('ApplicationsRepository review and decisions', () => {
     } as unknown as PrismaService);
   });
 
-  it('lists applications with any of the requested statuses', async () => {
+  it('lists applications with any of the requested statuses in scope', async () => {
     findMany.mockResolvedValue([]);
 
-    await repository.findAllByStatuses([Status.InProgress, Status.Approved]);
+    await repository.findAllByStatuses(
+      [Status.InProgress, Status.Approved],
+      scope,
+    );
 
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { status: { in: [Status.InProgress, Status.Approved] } },
+        where: {
+          AND: [
+            scope,
+            { status: { in: [Status.InProgress, Status.Approved] } },
+          ],
+        },
       }),
     );
   });
 
   it('only loads contact persons on the reviewed application', async () => {
-    findUnique.mockResolvedValue(null);
+    findFirst.mockResolvedValue(null);
 
-    await expect(repository.findDetails('CASE-123')).resolves.toBeNull();
+    await expect(repository.findDetails('CASE-123', scope)).resolves.toBeNull();
 
-    const { select } = findUnique.mock.calls[0][0];
+    const { where, select } = findFirst.mock.calls[0][0];
+    expect(where).toEqual({ AND: [scope, { caseNumber: 'CASE-123' }] });
     expect(select.actors.select.contactPersons.where).toEqual({
       applicationId: 'CASE-123',
     });

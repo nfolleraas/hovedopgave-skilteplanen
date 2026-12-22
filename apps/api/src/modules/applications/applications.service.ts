@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Status } from '../../generated/prisma/enums.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import {
   ApplicationsRepository,
   type DecisionTarget,
@@ -30,21 +31,26 @@ export class ApplicationsService {
   private readonly logger = new Logger(ApplicationsService.name);
 
   /**
-   * Injects the repository used for application queries and decisions.
+   * Injects the repository and the caller's authorization.
    * @param applications - The application data repository
+   * @param authorization - The current caller's access scope
    * @returns Nothing
    */
-  constructor(private readonly applications: ApplicationsRepository) {}
+  constructor(
+    private readonly applications: ApplicationsRepository,
+    private readonly authorization: AuthorizationService,
+  ) {}
 
   /**
    * Lists the applications that wait for a decision or have been approved or
-   * rejected (UC-008 step 1). Every caseworker sees every one of them until
-   * login limits the list to the caseworker's municipality.
+   * rejected in the caseworker's municipality (UC-008 step 1).
    * @returns The submitted applications
    */
   async findSubmitted(): Promise<ApplicationSummaryResponse[]> {
-    const applications =
-      await this.applications.findAllByStatuses(reviewListStatuses);
+    const applications = await this.applications.findAllByStatuses(
+      reviewListStatuses,
+      this.authorization.applicationScope(),
+    );
     return applications.map(toApplicationSummaryResponse);
   }
 
@@ -54,7 +60,10 @@ export class ApplicationsService {
    * @returns The application details
    */
   async findOne(caseNumber: string): Promise<ApplicationDetailsResponse> {
-    const application = await this.applications.findDetails(caseNumber);
+    const application = await this.applications.findDetails(
+      caseNumber,
+      this.authorization.applicationScope(),
+    );
     if (!application || !isVisibleToCaseWorker(application.status)) {
       throw applicationNotFound(caseNumber);
     }
@@ -99,9 +108,9 @@ export class ApplicationsService {
         caseNumber,
         fromStatus: application.status,
         decision,
-        // TODO: Add the caseworker's employee number when login exists.
         auditLog: {
           action,
+          actorEmployeeNumber: this.authorization.principal().subject,
           targetApplicantId: application.applicantId,
           details: { caseNumber, type: application.type, decision },
         },
@@ -126,7 +135,10 @@ export class ApplicationsService {
    * @returns The application to decide
    */
   private async getDecisionTarget(caseNumber: string): Promise<DecisionTarget> {
-    const application = await this.applications.findDecisionTarget(caseNumber);
+    const application = await this.applications.findDecisionTarget(
+      caseNumber,
+      this.authorization.applicationScope(),
+    );
     if (!application || !isVisibleToCaseWorker(application.status)) {
       throw applicationNotFound(caseNumber);
     }
@@ -139,7 +151,6 @@ export class ApplicationsService {
 
   /**
    * Logs a registered decision in the console (UC-008 step 10, A1 step 5).
-   * TODO: Add the caseworker's employee number when login exists.
    * @param action - The registered audit action
    * @param application - The decided application
    * @param decision - Approved or Rejected
@@ -152,6 +163,7 @@ export class ApplicationsService {
   ): void {
     this.logger.log({
       action,
+      employeeNumber: this.authorization.principal().subject,
       caseNumber: application.caseNumber,
       type: application.type,
       decision,

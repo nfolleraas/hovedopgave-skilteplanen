@@ -1,5 +1,10 @@
 import { ConflictException, Logger, NotFoundException } from '@nestjs/common';
+import {
+  type AuthorizationMock,
+  createAuthorizationMock,
+} from '../../../test/fixtures/authorization.js';
 import { ApplicationType, Status } from '../../generated/prisma/enums.js';
+import type { AuthorizationService } from '../security/authorization/authorization.service.js';
 import type {
   ApplicationDetailsRecord,
   ApplicationsRepository,
@@ -69,7 +74,9 @@ describe('ApplicationsService', () => {
     findDecisionTarget: ReturnType<typeof vi.fn>;
     decide: ReturnType<typeof vi.fn>;
   };
+  let authorization: AuthorizationMock;
   let service: ApplicationsService;
+  const scope = { municipalityId: 10017 };
 
   beforeEach(() => {
     vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
@@ -81,8 +88,17 @@ describe('ApplicationsService', () => {
       findDecisionTarget: vi.fn().mockResolvedValue(buildTarget()),
       decide: vi.fn().mockResolvedValue(true),
     };
+    authorization = createAuthorizationMock();
+    authorization.principal.mockReturnValue({
+      actor: 'CASE_WORKER',
+      subject: 'EMP-1',
+      municipalityId: 10017,
+      isSuperUser: false,
+    });
+    authorization.applicationScope.mockReturnValue(scope);
     service = new ApplicationsService(
       repository as unknown as ApplicationsRepository,
+      authorization as unknown as AuthorizationService,
     );
   });
 
@@ -110,11 +126,10 @@ describe('ApplicationsService', () => {
         startDate: '2026-12-01T00:00:00.000Z',
       },
     ]);
-    expect(repository.findAllByStatuses).toHaveBeenCalledWith([
-      Status.InProgress,
-      Status.Approved,
-      Status.Rejected,
-    ]);
+    expect(repository.findAllByStatuses).toHaveBeenCalledWith(
+      [Status.InProgress, Status.Approved, Status.Rejected],
+      scope,
+    );
   });
 
   it('returns the review details with ISO dates', async () => {
@@ -125,6 +140,7 @@ describe('ApplicationsService', () => {
     expect(details.municipalityName).toBe('Odense');
     expect(details.permit?.startDate).toBe('2026-12-01T00:00:00.000Z');
     expect(details.documents[0].date).toBe('2026-11-30T10:00:00.000Z');
+    expect(repository.findDetails).toHaveBeenCalledWith('CASE-1', scope);
   });
 
   it.each([
@@ -149,6 +165,7 @@ describe('ApplicationsService', () => {
       decision: Status.Approved,
       auditLog: {
         action: 'application.approved',
+        actorEmployeeNumber: 'EMP-1',
         targetApplicantId: 'applicant-1',
         details: {
           caseNumber: 'CASE-1',
@@ -198,6 +215,7 @@ describe('ApplicationsService', () => {
     await expect(service.approve('CASE-1')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+    expect(repository.findDecisionTarget).toHaveBeenCalledWith('CASE-1', scope);
     expect(repository.decide).not.toHaveBeenCalled();
   });
 

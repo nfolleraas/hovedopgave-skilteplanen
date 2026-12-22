@@ -4,6 +4,8 @@ import type {
   SubmittedApplication,
 } from '../../../src/types/application-review.types.js';
 
+test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/worker` });
+
 const caseNumber = '3f2b8c1e-9d4a-4b7e-8a61-2c5d0e9f7a13';
 
 const submitted: SubmittedApplication = {

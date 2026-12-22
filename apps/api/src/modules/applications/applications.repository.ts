@@ -258,13 +258,15 @@ export class ApplicationsRepository {
    * Lists applications with any of the statuses, earliest permit start date
    * first.
    * @param statuses - The statuses to list
+   * @param scope - The caller's application access filter
    * @returns The application summaries
    */
   findAllByStatuses(
     statuses: readonly Status[],
+    scope: Prisma.ApplicationWhereInput,
   ): Promise<ApplicationSummaryRecord[]> {
     return this.prisma.application.findMany({
-      where: { status: { in: [...statuses] } },
+      where: { AND: [scope, { status: { in: [...statuses] } }] },
       select: summaryFields,
       orderBy: [{ roadUsePermit: { startDate: 'asc' } }, { caseNumber: 'asc' }],
     });
@@ -273,11 +275,16 @@ export class ApplicationsRepository {
   /**
    * Loads everything a caseworker reviews on one application.
    * @param caseNumber - The application's case number
-   * @returns The application details, or null when it does not exist
+   * @param scope - The caller's application access filter
+   * @returns The application details, or null when it does not exist or is
+   * outside the scope
    */
-  findDetails(caseNumber: string): Promise<ApplicationDetailsRecord | null> {
-    return this.prisma.application.findUnique({
-      where: { caseNumber },
+  findDetails(
+    caseNumber: string,
+    scope: Prisma.ApplicationWhereInput,
+  ): Promise<ApplicationDetailsRecord | null> {
+    return this.prisma.application.findFirst({
+      where: { AND: [scope, { caseNumber }] },
       select: detailFields(caseNumber),
     });
   }
@@ -285,11 +292,16 @@ export class ApplicationsRepository {
   /**
    * Finds the fields needed to check and log a decision.
    * @param caseNumber - The application's case number
-   * @returns The decision target, or null when it does not exist
+   * @param scope - The caller's application access filter
+   * @returns The decision target, or null when it does not exist or is
+   * outside the scope
    */
-  findDecisionTarget(caseNumber: string): Promise<DecisionTarget | null> {
-    return this.prisma.application.findUnique({
-      where: { caseNumber },
+  findDecisionTarget(
+    caseNumber: string,
+    scope: Prisma.ApplicationWhereInput,
+  ): Promise<DecisionTarget | null> {
+    return this.prisma.application.findFirst({
+      where: { AND: [scope, { caseNumber }] },
       select: { caseNumber: true, type: true, status: true, applicantId: true },
     });
   }

@@ -13,22 +13,57 @@ import {
 } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { R2Service } from '../r2/r2.service.js';
+import { JwtService } from '../security/jwt/jwt.service.js';
 
 const marker = randomBytes(4).toString('hex');
 const submittedCase = randomUUID();
 const otherSubmittedCase = randomUUID();
 const draftCase = randomUUID();
+// Submitted, but outside the caseworker's municipality.
+const foreignCase = randomUUID();
+const employeeNumber = `CW${marker}`;
 
 describe('Applications API (UC-008)', () => {
   const prisma = new PrismaService();
   let app: INestApplication<App>;
   let applicant: { uuid: string; addressId: string | null } | undefined;
+  let municipality: { id: number; addressId: string } | undefined;
+  let caseworker: ReturnType<typeof request.agent>;
 
   beforeAll(async () => {
+    municipality = await prisma.municipality.create({
+      data: {
+        name: `Review test ${marker}`,
+        region: 'Region Syddanmark',
+        email: `municipality-${marker}@example.test`,
+        phoneNumber: '12345678',
+        address: {
+          create: {
+            street: 'Vestergade',
+            houseNumber: '2',
+            postalCode: '5000',
+            city: 'Odense C',
+          },
+        },
+        caseWorkers: {
+          create: {
+            employeeNumber,
+            name: 'Test Sagsbehandler',
+            email: `caseworker-${marker}@example.test`,
+            phoneNumber: '12345678',
+            isSuperUser: false,
+          },
+        },
+      },
+      select: { id: true, addressId: true },
+    });
+    const municipalityId = municipality.id;
     applicant = await prisma.applicant.create({
       data: {
         name: 'Test Ansøger',
         type: ApplicantType.Private,
+        // Private applicants must have a MitID identity.
+        mitIdKey: `mitid-${marker}`,
         phoneNumber: '12345678',
         email: `applicant-${marker}@example.test`,
         address: {
@@ -51,6 +86,7 @@ describe('Applications API (UC-008)', () => {
         type: ApplicationType.RoadUsePermit,
         status: Status.InProgress,
         applicantId,
+        municipalityId,
         roadUsePermit: {
           create: {
             applicationId: submittedCase,
@@ -73,6 +109,7 @@ describe('Applications API (UC-008)', () => {
           type: ApplicationType.RoadUsePermit,
           status: Status.InProgress,
           applicantId,
+          municipalityId,
         },
         {
           caseNumber: draftCase,
@@ -80,6 +117,15 @@ describe('Applications API (UC-008)', () => {
           applicantReference: marker,
           type: ApplicationType.RoadUsePermit,
           status: Status.Draft,
+          applicantId,
+          municipalityId,
+        },
+        {
+          caseNumber: foreignCase,
+          title: `Fremmed ${marker}`,
+          applicantReference: marker,
+          type: ApplicationType.RoadUsePermit,
+          status: Status.InProgress,
           applicantId,
         },
       ],
@@ -96,6 +142,12 @@ describe('Applications API (UC-008)', () => {
     app.setGlobalPrefix('api');
     app.useGlobalPipes(createApiValidationPipe());
     await app.init();
+    const token = app
+      .get(JwtService)
+      .createAccessToken({ actor: 'CASE_WORKER', subject: employeeNumber });
+    caseworker = request
+      .agent(app.getHttpServer())
+      .set('Cookie', `sk_access=${token}`);
   });
 
   beforeEach(() => {
@@ -109,7 +161,12 @@ describe('Applications API (UC-008)', () => {
 
   afterAll(async () => {
     await app?.close();
-    const caseNumbers = [submittedCase, otherSubmittedCase, draftCase];
+    const caseNumbers = [
+      submittedCase,
+      otherSubmittedCase,
+      draftCase,
+      foreignCase,
+    ];
     await prisma.application.deleteMany({
       where: { caseNumber: { in: caseNumbers } },
     });
@@ -122,13 +179,38 @@ describe('Applications API (UC-008)', () => {
         await prisma.address.delete({ where: { uuid: applicant.addressId } });
       }
     }
+    if (municipality) {
+      await prisma.caseWorker.deleteMany({ where: { employeeNumber } });
+      await prisma.municipality.delete({ where: { id: municipality.id } });
+      await prisma.address.delete({ where: { uuid: municipality.addressId } });
+    }
     await prisma.$disconnect();
   });
 
+  it('requires a caseworker session', async () => {
+    const anonymous = request(app.getHttpServer());
+
+    await anonymous.get('/api/applications').expect(401);
+    await anonymous.get(`/api/applications/${submittedCase}`).expect(401);
+    await anonymous
+      .post(`/api/applications/${submittedCase}/approve`)
+      .expect(401);
+  });
+
+  it('hides applications outside the caseworker municipality', async () => {
+    await caseworker.get(`/api/applications/${foreignCase}`).expect(404);
+    await caseworker
+      .post(`/api/applications/${foreignCase}/approve`)
+      .expect(404);
+
+    const saved = await prisma.application.findUniqueOrThrow({
+      where: { caseNumber: foreignCase },
+    });
+    expect(saved.status).toBe(Status.InProgress);
+  });
+
   it('lists submitted applications but not drafts', async () => {
-    const { body } = await request(app.getHttpServer())
-      .get('/api/applications')
-      .expect(200);
+    const { body } = await caseworker.get('/api/applications').expect(200);
     const caseNumbers = body.map(
       /**
        * Reads a listed application's case number.
@@ -142,6 +224,7 @@ describe('Applications API (UC-008)', () => {
       expect.arrayContaining([submittedCase, otherSubmittedCase]),
     );
     expect(caseNumbers).not.toContain(draftCase);
+    expect(caseNumbers).not.toContain(foreignCase);
     expect(body).toContainEqual({
       caseNumber: submittedCase,
       title: `Stillads ${marker}`,
@@ -152,7 +235,7 @@ describe('Applications API (UC-008)', () => {
   });
 
   it('returns the review details and hides drafts (F1)', async () => {
-    const client = request(app.getHttpServer());
+    const client = caseworker;
     const { body } = await client
       .get(`/api/applications/${submittedCase}`)
       .expect(200);
@@ -169,7 +252,7 @@ describe('Applications API (UC-008)', () => {
   });
 
   it('approves once, logs it, and refuses a second decision', async () => {
-    const client = request(app.getHttpServer());
+    const client = caseworker;
     const { body } = await client
       .post(`/api/applications/${submittedCase}/approve`)
       .expect(201);
@@ -184,10 +267,16 @@ describe('Applications API (UC-008)', () => {
     expect(saved.status).toBe(Status.Approved);
     const audit = await prisma.auditLog.findMany({
       where: { targetApplicantId: applicant?.uuid },
-      select: { action: true, targetApplicantId: true, details: true },
+      select: {
+        action: true,
+        actorEmployeeNumber: true,
+        targetApplicantId: true,
+        details: true,
+      },
     });
     expect(audit).toContainEqual({
       action: 'application.approved',
+      actorEmployeeNumber: employeeNumber,
       targetApplicantId: applicant?.uuid,
       details: {
         caseNumber: submittedCase,
@@ -203,7 +292,7 @@ describe('Applications API (UC-008)', () => {
   });
 
   it('rejects a submitted application (A1)', async () => {
-    await request(app.getHttpServer())
+    await caseworker
       .post(`/api/applications/${otherSubmittedCase}/reject`)
       .expect(201);
 
@@ -214,9 +303,7 @@ describe('Applications API (UC-008)', () => {
   });
 
   it('keeps approved and rejected applications in the list', async () => {
-    const { body } = await request(app.getHttpServer())
-      .get('/api/applications')
-      .expect(200);
+    const { body } = await caseworker.get('/api/applications').expect(200);
     const statuses = Object.fromEntries(
       body.map(
         /**
@@ -237,9 +324,7 @@ describe('Applications API (UC-008)', () => {
   });
 
   it('does not decide a draft', async () => {
-    await request(app.getHttpServer())
-      .post(`/api/applications/${draftCase}/approve`)
-      .expect(404);
+    await caseworker.post(`/api/applications/${draftCase}/approve`).expect(404);
 
     const saved = await prisma.application.findUniqueOrThrow({
       where: { caseNumber: draftCase },
