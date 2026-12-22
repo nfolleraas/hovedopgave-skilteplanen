@@ -120,11 +120,24 @@ describe('Applicants API', () => {
           },
         });
       }
+      expect(
+        await prisma.notification.count({
+          where: { applicationId: caseNumber, message: 'ChangeRequired' },
+        }),
+      ).toBe(0);
+      const legacy = await prisma.notification.create({
+        data: {
+          applicantId: applicant.uuid,
+          applicationId: caseNumber,
+          message: 'ChangeRequired',
+        },
+      });
+      await client.patch(`${inbox}/${legacy.uuid}/read`).expect(404);
+      await client.get(`${inbox}/${legacy.uuid}/application`).expect(404);
       const updates = await client.get(inbox).expect(200);
-      expect(updates.body).toHaveLength(3);
+      expect(updates.body).toHaveLength(2);
       expect(updates.body).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ message: 'ChangeRequired' }),
           expect.objectContaining({ message: 'Approved' }),
           expect.objectContaining({
             message: 'Rejected',

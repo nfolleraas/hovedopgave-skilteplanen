@@ -468,16 +468,9 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
         `sk_access=${jwt.createAccessToken({ actor: 'APPLICANT', subject: applicantId })}`,
       );
     const applicantFeed = await applicantClient.get(inbox).expect(200);
-    expect(applicantFeed.body).toHaveLength(2);
-    expect(applicantFeed.body).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ message: 'ChangeRequired' }),
-        expect.objectContaining({
-          message: 'Feedback',
-          feedback: expect.objectContaining({ category: 'Test' }),
-        }),
-      ]),
-    );
+    expect(applicantFeed.body).toMatchObject([
+      { message: 'Feedback', feedback: { category: 'Test' } },
+    ]);
     const assignedWorker = {
       employeeNumber: input.employeeNumber,
       municipalityId: fixture.id,

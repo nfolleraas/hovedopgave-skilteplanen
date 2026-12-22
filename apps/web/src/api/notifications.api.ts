@@ -8,13 +8,7 @@ export function notificationUrl(municipalityId: number | null): string {
     ? '/api/applicants/notifications'
     : `/api/case-workers/notifications/${municipalityId}`;
 }
-const events = [
-  'Approved',
-  'Rejected',
-  'ChangeRequired',
-  'Message',
-  'Feedback',
-] as const;
+const events = ['Approved', 'Rejected', 'Message', 'Feedback'] as const;
 
 const statuses = [
   'Draft',

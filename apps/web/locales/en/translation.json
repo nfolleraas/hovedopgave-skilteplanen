@@ -225,7 +225,6 @@
       "title": "Dashboard",
       "decisionApproved": "Your application has been approved",
       "decisionRejected": "Your application has been rejected",
-      "decisionChangeRequired": "Your application needs more information",
       "Message": "New message from the caseworker",
       "Feedback": "New feedback from the caseworker",
       "reason": "Reason",

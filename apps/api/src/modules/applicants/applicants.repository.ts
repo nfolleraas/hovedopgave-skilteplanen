@@ -30,6 +30,8 @@ export type ApplicantNotification = Prisma.NotificationGetPayload<{
 function recipient(applicantId: string): Prisma.NotificationWhereInput {
   return {
     applicantId,
+    // Older databases may still contain separate change requests.
+    message: { not: 'ChangeRequired' },
     applicant: { isActive: true },
     application: { applicantId },
   };

@@ -225,7 +225,6 @@
       "title": "Dashboard",
       "decisionApproved": "Din ansøgning er godkendt",
       "decisionRejected": "Din ansøgning er afvist",
-      "decisionChangeRequired": "Din ansøgning mangler oplysninger",
       "Message": "Ny besked fra sagsbehandler",
       "Feedback": "Ny feedback fra sagsbehandler",
       "reason": "Begrundelse",
