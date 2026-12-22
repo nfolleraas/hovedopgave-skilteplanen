@@ -383,10 +383,19 @@ export function RoadPermitForm({
     handleSave,
   );
 
-  /** Returns to the application overview after the success animation. */
-  const finishSubmission = useCallback(() => {
-    void navigate(routes.application, { replace: true });
-  }, [navigate]);
+  const finishSubmission = useCallback(
+    /**
+     * Navigates to the appropriate page after the success animation.
+     * @returns Nothing
+     */
+    () => {
+      const destination = revision
+        ? routes.applicationOverview
+        : routes.application;
+      void navigate(destination, { replace: true });
+    },
+    [navigate, revision],
+  );
 
   const municipalityErrors = validateMunicipalityAndTitle(
     title,
@@ -687,7 +696,7 @@ export function RoadPermitForm({
           sx={{ minHeight: 44 }}
           variant="outlined"
         >
-          {t('permit.actions.saveDraft')}
+          {t(revision ? 'permit.actions.save' : 'permit.actions.saveDraft')}
         </Button>
       </Box>
       {summaryOnly ? (

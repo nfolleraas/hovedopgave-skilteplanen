@@ -134,14 +134,17 @@ export default function ApplicationDetails() {
         </Button>
       </Box>
     );
+  const revision = data.canEdit && data.status === 'ChangeRequired';
+  const outlinedBack = data.summaryOnly || revision;
+
   return (
     <>
       <Box sx={{ px: 4, pt: 2 }}>
         <Button
           component={Link}
-          sx={data.summaryOnly ? { borderColor: 'primary.main' } : undefined}
+          sx={outlinedBack ? { borderColor: 'primary.main' } : undefined}
           to={routes.applicationOverview}
-          variant={data.summaryOnly ? 'outlined' : 'text'}
+          variant={outlinedBack ? 'outlined' : 'text'}
         >
           Tilbage til ansøgninger
         </Button>
@@ -159,7 +162,7 @@ export default function ApplicationDetails() {
         draft={data.formValues}
         key={data.caseNumber}
         readOnly={!data.canEdit}
-        revision={data.canEdit && data.status === 'ChangeRequired'}
+        revision={revision}
         savedAreas={data.areas}
         summaryOnly={data.summaryOnly}
       />
