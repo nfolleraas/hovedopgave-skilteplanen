@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { AuthorizationModule } from '../security/authorization/authorization.module.js';
 import { AdministratorsModule } from './administrators.module.js';
 
 const contact = { name: 'Anna', email: 'anna@example.test' };
@@ -54,7 +55,7 @@ it.each([
   async ({ path, model, row, select }) => {
     const findMany = vi.fn().mockResolvedValue([row]);
     const module = await Test.createTestingModule({
-      imports: [PrismaModule, AdministratorsModule],
+      imports: [PrismaModule, AuthorizationModule, AdministratorsModule],
     })
       .overrideProvider(PrismaService)
       .useValue({ [model]: { findMany } })

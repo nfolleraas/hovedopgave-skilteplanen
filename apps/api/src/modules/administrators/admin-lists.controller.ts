@@ -1,15 +1,10 @@
 import { Controller, Get, Header } from '@nestjs/common';
-import { AdminListsRepository } from './admin-lists.repository.js';
+import { AdminListsService } from './admin-lists.service.js';
 
 // TODO: Verify administrator status before allowing any of these list requests.
 @Controller('admin')
 export class AdminListsController {
-  /**
-   * Connects the dashboard routes to their read queries.
-   * @param lists - The dashboard list repository.
-   * @returns Nothing.
-   */
-  constructor(private readonly lists: AdminListsRepository) {}
+  constructor(private readonly lists: AdminListsService) {}
 
   /**
    * Retrieves the administrator view of municipalities.
@@ -17,7 +12,7 @@ export class AdminListsController {
    */
   @Get('municipalities')
   @Header('Cache-Control', 'no-store')
-  municipalities(): ReturnType<AdminListsRepository['municipalities']> {
+  municipalities(): ReturnType<AdminListsService['municipalities']> {
     return this.lists.municipalities();
   }
 
@@ -27,7 +22,7 @@ export class AdminListsController {
    */
   @Get('case-workers')
   @Header('Cache-Control', 'no-store')
-  caseWorkers(): ReturnType<AdminListsRepository['caseWorkers']> {
+  caseWorkers(): ReturnType<AdminListsService['caseWorkers']> {
     return this.lists.caseWorkers();
   }
 
@@ -37,7 +32,7 @@ export class AdminListsController {
    */
   @Get('administrators')
   @Header('Cache-Control', 'no-store')
-  administrators(): ReturnType<AdminListsRepository['administrators']> {
+  administrators(): ReturnType<AdminListsService['administrators']> {
     return this.lists.administrators();
   }
 }
