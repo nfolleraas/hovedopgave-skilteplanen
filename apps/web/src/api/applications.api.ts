@@ -101,6 +101,24 @@ function isReviewAddress(value: unknown): value is ReviewAddress {
 }
 
 /**
+ * Validates a material in the permit section of the review response.
+ * @param value - Response value to validate
+ * @returns Whether the value satisfies the material shape
+ */
+function isReviewMaterial(
+  value: unknown,
+): value is NonNullable<ApplicationDetails['permit']>['materials'][number] {
+  return (
+    isRecord(value) &&
+    typeof value.uuid === 'string' &&
+    typeof value.type === 'string' &&
+    typeof value.amount === 'number' &&
+    Number.isFinite(value.amount) &&
+    typeof value.description === 'string'
+  );
+}
+
+/**
  * Validates the permit section of an application.
  * @param value - Response value to validate
  * @returns Whether the value is a valid permit or null
@@ -113,20 +131,7 @@ function isReviewPermit(value: unknown): value is ApplicationDetails['permit'] {
       isDateString(value.endDate) &&
       typeof value.usage === 'string' &&
       isOptionalString(value.usageDescription) &&
-      isArrayOf(
-        value.materials,
-        (
-          material,
-        ): material is NonNullable<
-          ApplicationDetails['permit']
-        >['materials'][number] =>
-          isRecord(material) &&
-          typeof material.uuid === 'string' &&
-          typeof material.type === 'string' &&
-          typeof material.amount === 'number' &&
-          Number.isFinite(material.amount) &&
-          typeof material.description === 'string',
-      ))
+      isArrayOf(value.materials, isReviewMaterial))
   );
 }
 
@@ -169,6 +174,24 @@ function isReviewMeasure(
 }
 
 /**
+ * Validates a contact person of an actor in the review response.
+ * @param value - Response value to validate
+ * @returns Whether the value satisfies the contact person shape
+ */
+function isReviewContactPerson(
+  value: unknown,
+): value is ApplicationDetails['actors'][number]['contactPersons'][number] {
+  return (
+    isRecord(value) &&
+    typeof value.uuid === 'string' &&
+    typeof value.name === 'string' &&
+    isOneOf(value.availability, contactAvailabilities) &&
+    typeof value.phoneNumber === 'string' &&
+    typeof value.email === 'string'
+  );
+}
+
+/**
  * Validates an actor and its contact persons in the review response.
  * @param value - Response value to validate
  * @returns Whether the value satisfies the actor shape
@@ -186,18 +209,7 @@ function isReviewActor(
     isOptionalString(value.cvrNumber) &&
     isOptionalString(value.department) &&
     isReviewAddress(value.address) &&
-    isArrayOf(
-      value.contactPersons,
-      (
-        person,
-      ): person is ApplicationDetails['actors'][number]['contactPersons'][number] =>
-        isRecord(person) &&
-        typeof person.uuid === 'string' &&
-        typeof person.name === 'string' &&
-        isOneOf(person.availability, contactAvailabilities) &&
-        typeof person.phoneNumber === 'string' &&
-        typeof person.email === 'string',
-    )
+    isArrayOf(value.contactPersons, isReviewContactPerson)
   );
 }
 
