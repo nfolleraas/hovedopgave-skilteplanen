@@ -4,8 +4,26 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { UpdateContactDto } from '../../common/update-contact.dto.js';
-import { Prisma } from '../../generated/prisma/client.js';
+import {
+  type CaseWorker,
+  type Municipality,
+  Prisma,
+} from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+
+type MunicipalityRow = Pick<
+  Municipality,
+  'id' | 'name' | 'region' | 'email' | 'phoneNumber'
+>;
+type CaseWorkerRow = Pick<
+  CaseWorker,
+  | 'employeeNumber'
+  | 'name'
+  | 'email'
+  | 'phoneNumber'
+  | 'municipalityId'
+  | 'isSuperUser'
+>;
 
 const profileFields = {
   uuid: true,
@@ -125,6 +143,52 @@ export class AdministratorsRepository {
       where: { uuid },
       data: { name: data.name, email: data.email },
       select: profileFields,
+    });
+  }
+
+  /**
+   * Lists municipalities for the administration dashboard.
+   * @returns The selected display fields ordered by name.
+   */
+  municipalities(): Promise<MunicipalityRow[]> {
+    return this.prisma.municipality.findMany({
+      select: {
+        id: true,
+        name: true,
+        region: true,
+        email: true,
+        phoneNumber: true,
+      },
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  /**
+   * Lists case workers for the administration dashboard.
+   * @returns The selected display fields ordered by name.
+   */
+  caseWorkers(): Promise<CaseWorkerRow[]> {
+    return this.prisma.caseWorker.findMany({
+      select: {
+        employeeNumber: true,
+        name: true,
+        email: true,
+        phoneNumber: true,
+        municipalityId: true,
+        isSuperUser: true,
+      },
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  /**
+   * Lists administrators for the administration dashboard.
+   * @returns The selected display fields ordered by name.
+   */
+  administrators(): Promise<AdministratorProfile[]> {
+    return this.prisma.administrator.findMany({
+      select: profileFields,
+      orderBy: { name: 'asc' },
     });
   }
 }

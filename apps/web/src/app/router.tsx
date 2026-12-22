@@ -1,7 +1,9 @@
 import type { ReactElement } from 'react';
-import { Outlet, type RouteObject, replace, useLoaderData } from 'react-router';
-import CreateAdministratorPage from '../pages/admin-administrators-page';
-import CreateMunicipalityPage from '../pages/admin-municipalities-page';
+import { Outlet, type RouteObject, useLoaderData } from 'react-router';
+import AdministratorsPage from '../pages/Admin/pages/administrators';
+import AdminCaseworkersPage from '../pages/Admin/pages/caseworkers';
+import { AdminDashboard } from '../pages/Admin/pages/dashboard/index.js';
+import MunicipalitiesPage from '../pages/Admin/pages/municipalities';
 import ApplicationPage from '../pages/application-page';
 import CreateRoadPermitPage from '../pages/application-page/create-road-permit';
 import CaseWorkersPage from '../pages/case-workers-page';
@@ -22,14 +24,6 @@ import {
   sessionLoader,
   sessionMiddleware,
 } from './session-middleware.js';
-
-/**
- * Redirects the former municipality overview route to the creation form.
- * @returns The replacement navigation response.
- */
-function redirectToCreateMunicipality(): Response {
-  return replace(routePaths.createMunicipality);
-}
 
 /**
  * Resets protected page state when revalidation identifies a different account.
@@ -75,22 +69,40 @@ export const routes = [
         loader: sessionLoader,
       },
       {
-        path: routePaths.createMunicipality,
+        path: routePaths.adminDashboard,
         middleware: [requireActors(['ADMINISTRATOR'])],
-        Component: CreateMunicipalityPage,
-        loader: sessionLoader,
-      },
-      {
-        path: routePaths.createAdministrator,
-        middleware: [requireActors(['ADMINISTRATOR'])],
-        Component: CreateAdministratorPage,
+        Component: AdminDashboard,
         loader: sessionLoader,
       },
       {
         path: routePaths.adminMunicipalities,
         middleware: [requireActors(['ADMINISTRATOR'])],
-        Component: CreateMunicipalityPage,
-        loader: redirectToCreateMunicipality,
+        Component: MunicipalitiesPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.createMunicipality,
+        middleware: [requireActors(['ADMINISTRATOR'])],
+        Component: MunicipalitiesPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.adminAdministrators,
+        middleware: [requireActors(['ADMINISTRATOR'])],
+        Component: AdministratorsPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.createAdministrator,
+        middleware: [requireActors(['ADMINISTRATOR'])],
+        Component: AdministratorsPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.adminCaseworkers,
+        middleware: [requireActors(['ADMINISTRATOR'])],
+        Component: AdminCaseworkersPage,
+        loader: sessionLoader,
       },
       {
         path: routePaths.caseWorkerList,
