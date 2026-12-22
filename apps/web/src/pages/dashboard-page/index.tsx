@@ -8,6 +8,7 @@ import {
   markRead,
 } from '../../api/notifications.api.js';
 import CaseWorkerLayout from '../../components/layout/app-shell/case-worker-layout.js';
+import { reportError } from '../../lib/report-error.js';
 import ApplicationDetails from './application-details.js';
 import NotificationDialog from './notification-dialog.js';
 
@@ -66,8 +67,9 @@ function Notifications({
             },
           );
           setFailed(false);
-        } catch {
+        } catch (error: unknown) {
           if (cancelled) return;
+          reportError('Loading caseworker notifications failed', error);
           setFailed(true);
         }
         timer = window.setTimeout(load, 30000);
@@ -107,7 +109,8 @@ function Notifications({
          */
         (previous) => new Set(previous).add(item.uuid),
       );
-    } catch {
+    } catch (error: unknown) {
+      reportError('Marking a caseworker notification as read failed', error);
       if (latestOpen.current === attempt) setFailedRead(item.uuid);
     }
   }
@@ -275,7 +278,7 @@ export default function DashboardPage(): ReactElement {
     <CaseWorkerLayout
       renderContent={renderNotifications}
       section="dashboard"
-      title={number ? t('case', { number }) : 'Dashboard'}
+      title={number ? t('case', { number }) : t('title')}
     />
   );
 }

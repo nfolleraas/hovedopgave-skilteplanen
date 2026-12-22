@@ -222,6 +222,7 @@
   },
   "caseworker": {
     "dashboard": {
+      "title": "Dashboard",
       "overview": "Oversigt",
       "heading_one": "Notifikationer ({{count}} ulæst)",
       "heading_other": "Notifikationer ({{count}} ulæste)",

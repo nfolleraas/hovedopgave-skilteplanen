@@ -222,6 +222,7 @@
   },
   "caseworker": {
     "dashboard": {
+      "title": "Dashboard",
       "overview": "Overview",
       "heading_one": "Notifications ({{count}} unread)",
       "heading_other": "Notifications ({{count}} unread)",

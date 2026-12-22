@@ -7,6 +7,7 @@ import {
   loadAssignedApplication,
 } from '../../api/assigned-application.api.js';
 import type { CaseNotification } from '../../api/notifications.api.js';
+import { reportError } from '../../lib/report-error.js';
 import {
   getMaterialTypes,
   getTrafficChangeLabels,
@@ -53,8 +54,10 @@ export default function PermitDetails({
                 ? result
                 : null,
             );
-        } catch {
-          if (!cancelled) setDetails('error');
+        } catch (error: unknown) {
+          if (cancelled) return;
+          reportError('Loading assigned application details failed', error);
+          setDetails('error');
         }
       }
       void load();
