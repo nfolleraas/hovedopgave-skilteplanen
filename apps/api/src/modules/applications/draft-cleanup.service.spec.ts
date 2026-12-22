@@ -1,4 +1,4 @@
-import type { DocumentsService } from '../documents/documents.service.js';
+import type { ModuleRef } from '@nestjs/core';
 import type { ApplicationsRepository } from './applications.repository.js';
 import { DraftCleanupService } from './draft-cleanup.service.js';
 
@@ -12,7 +12,7 @@ async function verifyDailyCleanup(): Promise<void> {
   const cleanup = vi.fn().mockResolvedValue(undefined);
   const service = new DraftCleanupService(
     { deleteExpiredDrafts } as unknown as ApplicationsRepository,
-    { cleanup } as unknown as DocumentsService,
+    { resolve: vi.fn().mockResolvedValue({ cleanup }) } as unknown as ModuleRef,
   );
 
   try {

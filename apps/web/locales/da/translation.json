@@ -48,6 +48,7 @@
     "label": "Adresse"
   },
   "applicantRegistration": {
+    "retry": "Prøv igen",
     "businessTitle": "Opret erhvervsansøger",
     "privateTitle": "Opret privatansøger",
     "type": "Ansøgertype",
@@ -89,6 +90,14 @@
     }
   },
   "application": {
+    "picker": {
+      "title": "Vælg ansøger",
+      "loading": "Indlæser ansøgere…",
+      "empty": "Der er ingen aktive ansøgere.",
+      "loadError": "Ansøgerne kunne ikke indlæses. Luk vinduet, og prøv igen.",
+      "cancel": "Annuller",
+      "confirm": "Opret kladde"
+    },
     "createDraftError": "Ansøgningskladden kunne ikke oprettes. Prøv igen.",
     "creatingDraft": "Opretter kladde…",
     "drafts": {
@@ -405,12 +414,44 @@
     "createDiggingPermit": "Opret gravetilladelse",
     "createRoadPermit": "Opret tilladelse til råden over vej",
     "createRoadPermitEvent": "Opret tilladelse til råden over vej til begivenhed",
+    "welcome": "Velkommen, {{name}}!",
     "intro": "Velkommen til Ansøgningsplatformen",
     "title": "Ansøgningsplatformen"
   },
   "login": {
-    "formPlaceholder": "Her kommer loginformularen.",
-    "title": "Log ind"
+    "closeAlert": "Luk besked",
+    "municipalityService": "{{municipality}} Kommune",
+    "administratorService": "Skilteplanens administratorlogin",
+    "authenticationService": "Loginservicen",
+    "administrator": "Administrator",
+    "applicantType": "Ansøgertype",
+    "business": "Log ind med MitID Erhverv",
+    "businessTab": "Erhverv",
+    "cancelled": "Login blev afbrudt. Du kan prøve igen.",
+    "checkingSession": "Kontrollerer, om du er logget ind …",
+    "closeLogout": "Luk",
+    "email": "E-mail",
+    "expired": "Din session er udløbet. Log ind igen.",
+    "failed": "Login kunne ikke gennemføres. Prøv igen.",
+    "forbidden": "Din konto har ikke adgang. Kontakt din administrator.",
+    "invalidCredentials": "E-mail eller adgangskode er forkert.",
+    "loggedOut": "Du er logget ud.",
+    "logoutFailed": "Kunne ikke logge ud. Prøv igen.",
+    "municipality": "Kommune",
+    "continueMunicipalityLogin": "Fortsæt til kommunens login",
+    "municipalityHelp": "Vælg din kommune for at fortsætte til kommunens login.",
+    "odense": "Log ind med Odense Kommune",
+    "password": "Adgangskode",
+    "private": "Log ind med MitID Privat",
+    "privateTab": "Privat",
+    "providerUnavailable": "{{service}} er i øjeblikket utilgængelig. Prøv igen senere.",
+    "retryLogout": "Prøv igen",
+    "sessionUnavailable": "Kunne ikke kontrollere din session hos Skilteplanen. Prøv igen.",
+    "signingIn": "Logger ind …",
+    "signingOut": "Logger ud …",
+    "title": "Log ind",
+    "tryLater": "For mange loginforsøg. Prøv igen senere.",
+    "with": "Log ind med"
   },
   "mapStep": {
     "noResults": "Ingen veje fundet",
@@ -479,6 +520,8 @@
     }
   },
   "navigation": {
+    "blocked": "Navigationen blev blokeret, fordi du ikke har adgang til siden.",
+    "dismissBlocked": "Luk besked",
     "application": "Ansøgning",
     "danish": "Dansk",
     "english": "Engelsk",
@@ -781,6 +824,7 @@
     }
   },
   "profile": {
+    "managedIdentity": "Kommunen administrerer navn og e-mail i Keycloak. Ændringer vises, næste gang sagsbehandleren logger ind.",
     "cancel": "Annuller",
     "connectionError": "Ændringerne kunne ikke gemmes på grund af et forbindelsesproblem. Prøv igen om lidt.",
     "cvrNumber": "CVR-nr.",
@@ -795,7 +839,7 @@
     "save": "Gem",
     "saved": "Profilen er opdateret.",
     "saveError": "Ændringerne kunne ikke gemmes. Prøv igen.",
-    "unavailable": "Der er ingen aktiv testprofil tilgængelig."
+    "unavailable": "Din profil er ikke tilgængelig."
   },
   "routeError": {
     "description": "Siden kunne ikke vises. Gå til forsiden, og prøv igen.",

@@ -19,6 +19,8 @@ import {
   getSchemaPath,
 } from '@nestjs/swagger';
 import type { Document } from '../../generated/prisma/client.js';
+import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
+import { AllowAnyAuthenticated } from '../security/decorators/allow-any-authenticated.decorator.js';
 import { DocumentsService } from './documents.service.js';
 import { CreateDocumentDto } from './dto/create-document.dto.js';
 import type { DocumentDraftReferenceDto } from './dto/document-draft-reference.dto.js';
@@ -40,6 +42,7 @@ export class DocumentsController {
    * @returns The completed private upload reference
    */
   @Post('uploads')
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   @UseInterceptors(
     FileInterceptor('file', {
       limits: { fileSize: 10 * 1024 * 1024, files: 1 },
@@ -49,7 +52,6 @@ export class DocumentsController {
     @Body() input: unknown,
     @UploadedFile() file: Express.Multer.File,
   ): Promise<DocumentDraftReferenceDto> {
-    // TODO(auth): Require login and permission to upload to the application identified by input.
     return this.documentsService.upload(input, file);
   }
 
@@ -60,13 +62,13 @@ export class DocumentsController {
    * @returns The private document response
    */
   @Get('uploads/:uuid/file')
+  @AllowAnyAuthenticated()
   @Header('Cache-Control', 'private, no-store')
   @Header('X-Content-Type-Options', 'nosniff')
   async downloadUpload(
     @Param('uuid') uuid: string,
     @Query('applicationId') applicationId: string,
   ): Promise<StreamableFile> {
-    // TODO(auth): Require login and permission to view documents for applicationId.
     const file = await this.documentsService.downloadUpload(
       applicationId,
       uuid,
@@ -84,6 +86,7 @@ export class DocumentsController {
    * @returns The newly created document
    */
   @Post()
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -107,7 +110,6 @@ export class DocumentsController {
     @UploadedFile() file: Express.Multer.File,
     @Body() createDocumentDto: CreateDocumentDto,
   ): Promise<Document> {
-    // TODO(auth): Require login and permission to add documents to createDocumentDto.applicationId.
     return await this.documentsService.create(createDocumentDto, file);
   }
 
@@ -117,10 +119,10 @@ export class DocumentsController {
    * @returns The application's stored documents
    */
   @Get()
+  @AllowAnyAuthenticated()
   async findAll(
     @Query('applicationId') applicationId?: string,
   ): Promise<Document[]> {
-    // TODO(auth): Require login and permission to view documents for applicationId.
     return await this.documentsService.findAll(applicationId);
   }
 
@@ -130,8 +132,8 @@ export class DocumentsController {
    * @returns The matching document
    */
   @Get(':uuid')
+  @AllowAnyAuthenticated()
   async findOne(@Param('uuid') uuid: string): Promise<Document> {
-    // TODO(auth): Require login and permission to view the application owning this document UUID.
     return await this.documentsService.findOne(uuid);
   }
 
@@ -141,10 +143,10 @@ export class DocumentsController {
    * @returns The private file response
    */
   @Get(':uuid/file')
+  @AllowAnyAuthenticated()
   @Header('Cache-Control', 'private, no-store')
   @Header('X-Content-Type-Options', 'nosniff')
   async download(@Param('uuid') uuid: string): Promise<StreamableFile> {
-    // TODO(auth): Require login and permission to download from the application owning this UUID.
     const file = await this.documentsService.download(uuid);
     return new StreamableFile(file.bytes, {
       type: file.contentType,
@@ -158,8 +160,8 @@ export class DocumentsController {
    * @returns A promise that resolves when the document has been removed
    */
   @Delete(':uuid')
+  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
   async remove(@Param('uuid') uuid: string): Promise<void> {
-    // TODO(auth): Require login and permission to delete from the application owning this UUID.
     return await this.documentsService.remove(uuid);
   }
 }

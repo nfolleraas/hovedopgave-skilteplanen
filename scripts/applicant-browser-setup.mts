@@ -1,13 +1,19 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 /**
- * Starts the API against an isolated database seeded with a test applicant.
+ * Starts the API against an isolated database seeded with browser test accounts.
  * @returns A function that stops the API and removes the temporary database.
  */
 async function setUpBrowserDatabase(): Promise<() => Promise<void>> {
+  const sessions = process.env.PLAYWRIGHT_SESSION_DIR;
+  if (!sessions) throw new Error('Missing Playwright session directory.');
+  // Sessions from this run must only work with its temporary API.
+  process.env.AUTH_JWT_SECRET = randomBytes(32).toString('hex');
   const apiPort = process.env.PLAYWRIGHT_API_PORT ?? '3190';
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl)
@@ -26,12 +32,12 @@ async function setUpBrowserDatabase(): Promise<() => Promise<void>> {
   const env = {
     ...process.env,
     DATABASE_URL: url.href,
-    DEV_PROFILE_APPLICANT_ID: applicantId,
     NODE_ENV: 'development',
     PORT: apiPort,
   };
 
   await admin.connect();
+  await mkdir(sessions, { mode: 0o700 });
   let created = false;
   let api: ReturnType<typeof spawn> | undefined;
   let apiExited: Promise<unknown> | undefined;
@@ -47,6 +53,7 @@ async function setUpBrowserDatabase(): Promise<() => Promise<void>> {
       if (created) await admin.query(`DROP DATABASE ${database}`);
     } finally {
       await admin.end();
+      await rm(sessions, { recursive: true, force: true });
     }
   }
 
@@ -84,7 +91,7 @@ async function setUpBrowserDatabase(): Promise<() => Promise<void>> {
         [addressId, 'Vestergade', '1', '8000', 'Aarhus C'],
       );
       await db.query(
-        'INSERT INTO "Applicant" (uuid, name, type, "phoneNumber", email, "addressId") VALUES ($1, $2, $3, $4, $5, $6)',
+        'INSERT INTO "Applicant" (uuid, name, type, "phoneNumber", email, "addressId", "mitIdKey") VALUES ($1, $2, $3, $4, $5, $6, $7)',
         [
           applicantId,
           'Oprindeligt Profilnavn',
@@ -92,8 +99,85 @@ async function setUpBrowserDatabase(): Promise<() => Promise<void>> {
           '12345678',
           'profile@example.com',
           addressId,
+          randomUUID(),
         ],
       );
+
+      await db.query(
+        `INSERT INTO "Municipality" (name, region, email, "phoneNumber", "addressId")
+         VALUES ('Odense', 'Syddanmark', 'odense@example.com', '12345678', $1)`,
+        [addressId],
+      );
+      await db.query(
+        `INSERT INTO "CaseWorker" ("employeeNumber", name, email, "phoneNumber", "isSuperUser", "municipalityId")
+         SELECT 'manager', 'Manager', 'manager@example.com', '12345678', true, id
+         FROM "Municipality" WHERE name = 'Odense'`,
+      );
+      const administratorId = randomUUID();
+      await db.query(
+        `INSERT INTO "Administrator" (uuid, name, email, "passwordHash")
+         VALUES ($1, 'Test', 'admin@example.com', $2)`,
+        [administratorId, randomUUID()],
+      );
+      const { JwtService } = await import(
+        new URL('dist/modules/security/jwt/jwt.service.js', cwd).href
+      );
+      const { authConfig } = await import(
+        new URL('dist/config/auth.config.js', cwd).href
+      );
+      const jwt = new JwtService(authConfig);
+      const tokens = new Map<string, string>();
+      tokens.set(
+        'applicant',
+        jwt.createAccessToken({ actor: 'APPLICANT', subject: applicantId }),
+      );
+      tokens.set(
+        'administrator',
+        jwt.createAccessToken({
+          actor: 'ADMINISTRATOR',
+          subject: administratorId,
+        }),
+      );
+      tokens.set(
+        'worker',
+        jwt.createAccessToken({ actor: 'CASE_WORKER', subject: 'manager' }),
+      );
+      for (const applicantType of ['Private', 'Business']) {
+        const pendingRegistrationId = randomUUID();
+        await db.query(
+          `INSERT INTO "PendingRegistration" (uuid, "applicantType", provider, "externalIdentityKey", "cvrNumber", "expiresAt")
+           VALUES ($1, $2, 'SIGNICAT', $3, $4, now() + interval '30 minutes')`,
+          [
+            pendingRegistrationId,
+            applicantType,
+            randomUUID(),
+            applicantType === 'Business' ? '12345678' : null,
+          ],
+        );
+        tokens.set(
+          applicantType,
+          jwt.createOnboardingToken({ applicantType, pendingRegistrationId }),
+        );
+      }
+      for (const [role, value] of tokens) {
+        const cookies = [
+          {
+            name: authConfig.cookies.accessName,
+            value,
+            domain: '127.0.0.1',
+            path: authConfig.cookies.accessPath,
+            httpOnly: true,
+            secure: false,
+            sameSite: 'Lax',
+            expires: -1,
+          },
+        ];
+        await writeFile(
+          join(sessions, role),
+          JSON.stringify({ cookies, origins: [] }),
+          { mode: 0o600 },
+        );
+      }
     } finally {
       await db.end();
     }
@@ -109,16 +193,10 @@ async function setUpBrowserDatabase(): Promise<() => Promise<void>> {
     for (let attempt = 0; attempt < 40; attempt++) {
       if (child.exitCode !== null) break;
       try {
-        const response = await fetch(
-          `http://127.0.0.1:${apiPort}/api/applicants/profile`,
-          {
-            signal: AbortSignal.timeout(1000),
-          },
-        );
-        if (response.ok) {
-          const profile = await response.json();
-          if (profile.email === 'profile@example.com') return cleanup;
-        }
+        const response = await fetch(`http://127.0.0.1:${apiPort}/api/health`, {
+          signal: AbortSignal.timeout(1000),
+        });
+        if (response.ok) return cleanup;
       } catch {
         // The API may still be starting.
       }

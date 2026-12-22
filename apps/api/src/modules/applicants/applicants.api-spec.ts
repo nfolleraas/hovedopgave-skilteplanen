@@ -3,15 +3,47 @@ import type { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
-import { vi } from 'vitest';
 import { AppModule } from '../../app.module.js';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
+import { authConfig } from '../../config/auth.config.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { R2Service } from '../r2/r2.service.js';
+import { JwtService } from '../security/jwt/jwt.service.js';
 
 describe('Applicants API', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  const registrations: string[] = [];
+
+  /**
+   * Creates the cookie a verified MitID applicant would receive.
+   * @param cvrNumber - The verified CVR for a business registration.
+   * @returns The signed onboarding cookie.
+   */
+  async function onboardingCookie(cvrNumber?: string): Promise<string> {
+    const applicantType = cvrNumber ? 'Business' : 'Private';
+    const pending = await prisma.pendingRegistration.create({
+      data: {
+        applicantType,
+        provider: 'SIGNICAT',
+        externalIdentityKey: randomUUID(),
+        cvrNumber,
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    registrations.push(pending.uuid);
+    const token = app.get(JwtService).createOnboardingToken({
+      applicantType,
+      pendingRegistrationId: pending.uuid,
+    });
+    return `${authConfig.cookies.accessName}=${token}`;
+  }
+
+  afterEach(async () => {
+    await prisma.pendingRegistration.deleteMany({
+      where: { uuid: { in: registrations.splice(0) } },
+    });
+  });
 
   beforeAll(
     /**
@@ -41,12 +73,13 @@ describe('Applicants API', () => {
     },
   );
 
-  it('updates only the configured development profile and rejects invalid input', async () => {
+  it('updates only the signed-in applicant’s profile and rejects invalid input', async () => {
     const email = `profile-e2e-${randomUUID()}@example.com`;
     const applicant = await prisma.applicant.create({
       data: {
         name: 'Original name',
         type: 'Private',
+        mitIdKey: randomUUID(),
         phoneNumber: '12345678',
         email,
         address: {
@@ -61,15 +94,27 @@ describe('Applicants API', () => {
     });
 
     try {
-      const api = request(app.getHttpServer());
-      const path = '/applicants/profile';
+      const token = app.get(JwtService).createAccessToken({
+        subject: applicant.uuid,
+        actor: 'APPLICANT',
+      });
+      const api = request
+        .agent(app.getHttpServer())
+        .set('Cookie', `${authConfig.cookies.accessName}=${token}`);
+      const path = '/applicants/me';
       const update = { name: 'Updated name', email, phoneNumber: '87654321' };
-      vi.stubEnv('DEV_PROFILE_APPLICANT_ID', applicant.uuid);
-      vi.stubEnv('NODE_ENV', 'production');
-      await api.get(path).expect(404);
-      await api.patch(path).send(update).expect(404);
-
-      vi.stubEnv('NODE_ENV', 'development');
+      const pending = await onboardingCookie();
+      await request(app.getHttpServer())
+        .get(path)
+        .set('Cookie', pending)
+        .expect(401);
+      await request(app.getHttpServer())
+        .patch(path)
+        .set('Cookie', pending)
+        .send(update)
+        .expect(401);
+      await request(app.getHttpServer()).get(path).expect(401);
+      await request(app.getHttpServer()).patch(path).send(update).expect(401);
       const invalid = await api
         .patch(path)
         .send({ ...update, phoneNumber: '123' })
@@ -101,7 +146,10 @@ describe('Applicants API', () => {
         .expect(400);
       expect(invalidType.body.fields).toEqual(['type']);
 
-      const result = await api.patch(path).send(update).expect(200);
+      const result = await api
+        .patch(path)
+        .send({ name: update.name, phoneNumber: update.phoneNumber })
+        .expect(200);
       expect(result.body).toEqual({
         ...update,
         type: 'Private',
@@ -125,14 +173,13 @@ describe('Applicants API', () => {
           actorApplicantId: applicant.uuid,
           createdAt: expect.any(Date),
           details: {
-            actorSource: 'developmentProfile',
+            actorSource: 'authenticatedApplicant',
             applicantName: update.name,
             type: 'Private',
           },
         }),
       ]);
     } finally {
-      vi.unstubAllEnvs();
       await prisma.auditLog.deleteMany({
         where: { targetApplicantId: applicant.uuid },
       });
@@ -143,25 +190,40 @@ describe('Applicants API', () => {
     }
   });
 
-  it('creates an applicant and its address', async () => {
+  it('creates an applicant and accepts its onboarding token only once', async () => {
     const email = `applicant-e2e-${randomUUID()}@example.com`;
+    const cookie = await onboardingCookie();
+    const input = {
+      name: 'Test Applicant',
+      type: 'private',
+      phoneNumber: '12345678',
+      email,
+      address: {
+        street: 'Vestergade',
+        houseNumber: '1',
+        postalCode: '8000',
+        city: 'Aarhus C',
+      },
+    };
 
     try {
-      await request(app.getHttpServer())
+      const client = request(app.getHttpServer());
+      await client.post('/applicants').send(input).expect(401);
+      const response = await client
         .post('/applicants')
-        .send({
-          name: 'Test Applicant',
-          type: 'private',
-          phoneNumber: '12345678',
-          email,
-          address: {
-            street: 'Vestergade',
-            houseNumber: '1',
-            postalCode: '8000',
-            city: 'Aarhus C',
-          },
-        })
+        .set('Cookie', cookie)
+        .send(input)
         .expect(202, { status: 'received' });
+      const cookies = response.headers['set-cookie'];
+      expect(cookies).toEqual([
+        expect.stringContaining(authConfig.cookies.accessName),
+        expect.stringContaining(authConfig.cookies.refreshName),
+      ]);
+      await client
+        .post('/applicants')
+        .set('Cookie', cookie)
+        .send(input)
+        .expect(401);
 
       const savedApplicant = await prisma.applicant.findFirstOrThrow({
         where: { email },
@@ -236,10 +298,12 @@ describe('Applicants API', () => {
       await Promise.all([
         client
           .post('/applicants')
+          .set('Cookie', await onboardingCookie())
           .send(input)
           .expect(202, { status: 'received' }),
         client
           .post('/applicants')
+          .set('Cookie', await onboardingCookie())
           .send({ ...input, email: secondEmail })
           .expect(202, { status: 'received' }),
       ]);
@@ -281,6 +345,7 @@ describe('Applicants API', () => {
     try {
       await request(app.getHttpServer())
         .post('/applicants')
+        .set('Cookie', await onboardingCookie())
         .send({
           name: 'Test Applicant',
           type: 'private',
@@ -295,8 +360,9 @@ describe('Applicants API', () => {
         })
         .expect(202, { status: 'received' });
 
-      await request(app.getHttpServer())
+      const duplicate = await request(app.getHttpServer())
         .post('/applicants')
+        .set('Cookie', await onboardingCookie())
         .send({
           name: 'Second Test Applicant',
           type: 'private',
@@ -310,6 +376,7 @@ describe('Applicants API', () => {
           },
         })
         .expect(202, { status: 'received' });
+      expect(duplicate.headers['set-cookie']).toBeUndefined();
       expect(
         await prisma.applicant.count({ where: { email: normalizedEmail } }),
       ).toBe(1);
@@ -342,8 +409,21 @@ describe('Applicants API', () => {
     const cvrNumber = String(Math.floor(10000000 + Math.random() * 90000000));
 
     try {
-      await request(app.getHttpServer())
+      const cookie = await onboardingCookie(cvrNumber);
+      const session = await request(app.getHttpServer())
+        .get('/auth/me')
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(session.body).toEqual({
+        subject: expect.any(String),
+        actor: 'APPLICANT',
+        tokenUse: 'ONBOARDING',
+        applicantType: 'Business',
+        cvrNumber,
+      });
+      const created = await request(app.getHttpServer())
         .post('/applicants')
+        .set('Cookie', cookie)
         .send({
           name: 'Test Business Applicant',
           type: 'business',
@@ -360,7 +440,21 @@ describe('Applicants API', () => {
         .expect(202, { status: 'received' });
 
       await request(app.getHttpServer())
+        .get('/auth/me')
+        .set('Cookie', cookie)
+        .expect(401);
+      expect(created.headers['set-cookie']).toEqual([
+        expect.stringContaining(authConfig.cookies.accessName),
+        expect.stringContaining(authConfig.cookies.refreshName),
+      ]);
+      await request(app.getHttpServer())
+        .get('/applicants/me')
+        .set('Cookie', created.headers['set-cookie'][0].split(';')[0])
+        .expect(200);
+
+      const duplicate = await request(app.getHttpServer())
         .post('/applicants')
+        .set('Cookie', await onboardingCookie(cvrNumber))
         .send({
           name: 'Test Business Applicant 2',
           type: 'business',
@@ -375,6 +469,7 @@ describe('Applicants API', () => {
           },
         })
         .expect(202, { status: 'received' });
+      expect(duplicate.headers['set-cookie']).toBeUndefined();
       expect(await prisma.applicant.count({ where: { cvrNumber } })).toBe(1);
       expect(
         await prisma.applicant.count({ where: { email: `other-${email}` } }),

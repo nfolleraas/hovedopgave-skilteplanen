@@ -1,14 +1,13 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import type { NextFunction, Request, Response } from 'express';
 import request from 'supertest';
 import { createApiValidationPipe } from '../../common/api-validation.pipe.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { AdministratorsController } from './administrators.controller.js';
 import { AdministratorsRepository } from './administrators.repository.js';
 import { AdministratorsService } from './administrators.service.js';
-import { localAdministratorId } from './local-administrator.js';
 
 describe('Administrator creation over HTTP' /**
  * Covers validation, administrator access and transactional audit logging.
@@ -37,7 +36,6 @@ describe('Administrator creation over HTTP' /**
     ),
   };
   let app: INestApplication;
-  let authenticatedAdministratorId: string | undefined;
 
   beforeAll(
     /**
@@ -48,6 +46,15 @@ describe('Administrator creation over HTTP' /**
       const module = await Test.createTestingModule({
         controllers: [AdministratorsController],
         providers: [
+          {
+            provide: AuthorizationService,
+            useValue: {
+              principal: vi.fn().mockReturnValue({
+                actor: 'ADMINISTRATOR',
+                subject: actor.uuid,
+              }),
+            },
+          },
           AdministratorsService,
           AdministratorsRepository,
           { provide: PrismaService, useValue: prisma },
@@ -56,20 +63,6 @@ describe('Administrator creation over HTTP' /**
       app = module.createNestApplication();
       app.setGlobalPrefix('api');
       app.useGlobalPipes(createApiValidationPipe());
-      app.use(
-        /**
-         * Supplies the test-controlled server identity.
-         * @param request - The incoming HTTP request
-         * @param response - The response carrying the verified identity
-         * @param next - The next middleware
-         * @returns Nothing
-         */
-        (_request: Request, response: Response, next: NextFunction) => {
-          response.locals.authenticatedAdministratorId =
-            authenticatedAdministratorId;
-          next();
-        },
-      );
       await app.init();
     },
   );
@@ -81,7 +74,6 @@ describe('Administrator creation over HTTP' /**
      */
     () => {
       vi.clearAllMocks();
-      authenticatedAdministratorId = actor.uuid;
       transaction.administrator.findUnique.mockResolvedValue(actor);
     },
   );
@@ -112,70 +104,6 @@ describe('Administrator creation over HTTP' /**
         .expect(400);
       expect(prisma.$transaction).not.toHaveBeenCalled();
     },
-  );
-
-  it('rejects unauthenticated requests before persistence' /**
-   * Checks that a caller cannot supply their own administrator identity.
-   * @returns A promise that resolves after the assertions
-   */, async () => {
-    authenticatedAdministratorId = undefined;
-    await request(app.getHttpServer())
-      .post('/api/administrators')
-      .set('x-administrator-id', actor.uuid)
-      .send(payload)
-      .expect(401);
-    expect(prisma.$transaction).not.toHaveBeenCalled();
-  });
-
-  /**
-   * Verifies local development access and its production and forwarding checks.
-   * @returns A promise that resolves after verifying the HTTP responses
-   */
-  async function checksLocalDevelopmentAccess(): Promise<void> {
-    authenticatedAdministratorId = undefined;
-    const origin = 'http://127.0.0.1:5173';
-
-    /**
-     * Sends a request resembling one from the local development browser.
-     * @returns The request ready to send
-     */
-    function localRequest(): request.Test {
-      return request(app.getHttpServer())
-        .post('/api/administrators')
-        .set('Host', '127.0.0.1:5173')
-        .set('Origin', origin)
-        .set('Sec-Fetch-Site', 'same-origin')
-        .send(payload);
-    }
-
-    try {
-      vi.stubEnv('NODE_ENV', 'development');
-      vi.stubEnv('ENABLE_LOCAL_ADMIN_CREATION', 'false');
-      await localRequest().expect(401);
-
-      vi.stubEnv('ENABLE_LOCAL_ADMIN_CREATION', 'true');
-      await localRequest().set('X-Forwarded-Host', 'example.test').expect(401);
-      vi.stubEnv('NODE_ENV', 'production');
-      await localRequest().expect(401);
-      expect(prisma.$transaction).not.toHaveBeenCalled();
-
-      vi.stubEnv('NODE_ENV', 'development');
-      transaction.administrator.findUnique.mockResolvedValueOnce({
-        uuid: localAdministratorId,
-      });
-      await localRequest().expect(201, created);
-      expect(transaction.administrator.findUnique).toHaveBeenCalledWith({
-        where: { uuid: localAdministratorId },
-        select: { uuid: true },
-      });
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  }
-
-  it(
-    'only enables local administrator creation explicitly in development',
-    checksLocalDevelopmentAccess,
   );
 
   /**

@@ -1,7 +1,9 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { createAuthenticatedApplicant } from '../../../test/fixtures/authenticated-applicant.js';
 import { roadPermitSubmission } from '../../../test/fixtures/road-permit.js';
 import { AppModule } from '../../app.module.js';
 import {
@@ -39,6 +41,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
    * @returns Nothing after registering the integration tests
    */ () => {
     let app: INestApplication;
+    let authenticated: Awaited<ReturnType<typeof createAuthenticatedApplicant>>;
+    let client: ReturnType<typeof request.agent>;
     let prisma: PrismaService;
     let permits: RoadPermitRepository;
     let uploads: DocumentsService;
@@ -74,9 +78,23 @@ describe.skipIf(!process.env.DATABASE_URL)(
         await app.init();
         prisma = module.get(PrismaService);
         permits = module.get(RoadPermitRepository);
-        uploads = module.get(DocumentsService);
-        actors = module.get(ActorsService);
-        areas = module.get(AreasService);
+        authenticated = await createAuthenticatedApplicant(app);
+        client = request
+          .agent(app.getHttpServer())
+          .set('Cookie', authenticated.cookie);
+        const context = ContextIdFactory.create();
+        module.registerRequestByContextId(
+          {
+            principal: {
+              actor: 'APPLICANT',
+              subject: authenticated.applicantId,
+            },
+          },
+          context,
+        );
+        uploads = await module.resolve(DocumentsService, context);
+        actors = await module.resolve(ActorsService, context);
+        areas = await module.resolve(AreasService, context);
       },
     );
 
@@ -105,18 +123,13 @@ describe.skipIf(!process.env.DATABASE_URL)(
        * Removes each test application and its related fixture records.
        * @returns A promise that resolves after database cleanup
        */ async () => {
-        const applicantIds: string[] = [];
         const addressIds: string[] = [];
         for (const caseNumber of cases.splice(0)) {
           const application = await prisma.application.findUnique({
             where: { caseNumber },
-            include: { actors: true, applicant: true },
+            include: { actors: true },
           });
           if (!application) continue;
-          if (application.applicantId)
-            applicantIds.push(application.applicantId);
-          if (application.applicant?.addressId)
-            addressIds.push(application.applicant.addressId);
           addressIds.push(
             ...application.actors.map(
               /**
@@ -177,9 +190,6 @@ describe.skipIf(!process.env.DATABASE_URL)(
           await prisma.application.delete({ where: { caseNumber } });
           await prisma.actor.deleteMany({ where: { uuid: { in: actorIds } } });
         }
-        await prisma.applicant.deleteMany({
-          where: { uuid: { in: applicantIds } },
-        });
         await prisma.address.deleteMany({
           where: { uuid: { in: addressIds } },
         });
@@ -191,6 +201,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
        * Closes the test application and restores stubbed environment values.
        * @returns A promise that resolves after application shutdown
        */ async () => {
+        await authenticated?.cleanup();
         await app?.close();
         vi.unstubAllEnvs();
       },
@@ -204,7 +215,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
     async function uploadSignPlan(
       applicationId: string,
     ): Promise<DocumentDraftReferenceDto> {
-      const response = await request(app.getHttpServer())
+      const response = await client
         .post('/api/documents/uploads')
         .field('applicationId', applicationId)
         .field('name', 'Marking plan')
@@ -223,11 +234,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
      * @returns The application ID and its complete submission snapshot
      */
     async function fixture(): Promise<SubmissionFixture> {
-      const { caseNumber } = await permits.create();
+      const { caseNumber } = await permits.create(authenticated.applicantId);
       cases.push(caseNumber);
       const document = await uploadSignPlan(caseNumber);
       const dto: CreateRoadPermitDto = {
         ...roadPermitSubmission,
+        municipalityName: authenticated.municipalityName,
         areas: [
           ...(roadPermitSubmission.areas ?? []),
           {
@@ -305,7 +317,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
      * Checks that incomplete actor snapshots restore without creating records.
      * @returns A promise that resolves after checking restoration and submission rejection
      */ async () => {
-      const { caseNumber } = await permits.create();
+      const { caseNumber } = await permits.create(authenticated.applicantId);
       cases.push(caseNumber);
       const snapshot = {
         actors: [
@@ -319,11 +331,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
         applicant: { name: '' },
         documents: [],
       };
-      await request(app.getHttpServer())
+      await client
         .patch(`/api/road-permit/${caseNumber}`)
         .send(snapshot)
         .expect(200);
-      const restored = await request(app.getHttpServer())
+      const restored = await client
         .get(`/api/road-permit/${caseNumber}`)
         .expect(200);
       expect(restored.body.roadPermitDraft).toEqual(snapshot);
@@ -332,7 +344,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           where: { applications: { some: { caseNumber } } },
         }),
       ).toBe(0);
-      await request(app.getHttpServer())
+      await client
         .post(`/api/road-permit/${caseNumber}/submit`)
         .send({ ...roadPermitSubmission, ...snapshot })
         .expect(400);
@@ -357,18 +369,18 @@ describe.skipIf(!process.env.DATABASE_URL)(
           nextTempId: 4,
         },
       };
-      await request(app.getHttpServer())
+      await client
         .patch(`/api/road-permit/${caseNumber}`)
         .send(snapshot)
         .expect(200);
-      const restored = await request(app.getHttpServer())
+      const restored = await client
         .get(`/api/road-permit/${caseNumber}`)
         .expect(200);
       expect(restored.body.roadPermitDraft).toEqual(snapshot);
       expect(
         await prisma.area.count({ where: { applicationId: caseNumber } }),
       ).toBe(0);
-      await request(app.getHttpServer())
+      await client
         .patch(`/api/road-permit/${caseNumber}`)
         .send({
           ...snapshot,
@@ -378,7 +390,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           },
         })
         .expect(400);
-      const unchanged = await request(app.getHttpServer())
+      const unchanged = await client
         .get(`/api/road-permit/${caseNumber}`)
         .expect(200);
       expect(unchanged.body.roadPermitDraft).toEqual(snapshot);
@@ -389,7 +401,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
      * @returns A promise that resolves after verifying validation and unchanged records
      */ async () => {
       const { caseNumber, dto } = await fixture();
-      await request(app.getHttpServer())
+      await client
         .post(`/api/road-permit/${caseNumber}/submit`)
         .send({ ...dto, areas: [] })
         .expect(422);
@@ -400,7 +412,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         [dto.areas?.[0], dto.areas?.[0]],
         [{ ...dto.areas?.[0], direction: 'Along' }],
       ]) {
-        await request(app.getHttpServer())
+        await client
           .post(`/api/road-permit/${caseNumber}/submit`)
           .send({ ...dto, areas: invalidAreas })
           .expect(400);
@@ -426,7 +438,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
      * @returns A promise that resolves after verifying the restored document reference
      */ async () => {
       const { caseNumber, dto, document } = await fixture();
-      await request(app.getHttpServer())
+      await client
         .patch(`/api/road-permit/${caseNumber}`)
         .send({
           ...dto,
@@ -439,7 +451,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           ],
         })
         .expect(200);
-      const restored = await request(app.getHttpServer())
+      const restored = await client
         .get(`/api/road-permit/${caseNumber}`)
         .expect(200);
       expect(restored.body.roadPermitDraft.documents).toEqual([document]);
@@ -465,8 +477,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
         'application/pdf',
         'test-private-documents',
       );
-      await request(app.getHttpServer()).get(document.url).expect(200);
-      await request(app.getHttpServer())
+      await client.get(document.url).expect(200);
+      await client
         .get(
           `/api/documents/uploads/${document.uuid}/file?applicationId=another-case`,
         )
@@ -478,18 +490,19 @@ describe.skipIf(!process.env.DATABASE_URL)(
      * @returns A promise that resolves after verifying rollback and successful retry
      */ async () => {
       const { caseNumber, dto, document } = await fixture();
-      await request(app.getHttpServer())
+      await client
         .patch(`/api/road-permit/${caseNumber}`)
         .send(dto)
         .expect(200);
       const createdDetailIds: string[] = [];
       const createdSizeIds: string[] = [];
-      const invalid = mapCreateRoadPermit(dto);
+      const invalid = mapCreateRoadPermit(dto, authenticated.municipalityId);
       invalid.roadUsePermit.create.endDate = new Date(Number.NaN);
       await expect(
         permits.submit(
           caseNumber,
           invalid,
+          { applicantId: authenticated.applicantId },
           /**
            * Writes related submission records before the deliberately invalid permit.
            * @param transaction - The transaction shared by all submission writes
@@ -545,7 +558,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           where: { uuid: { in: createdDetailIds } },
         }),
       ).toBe(0);
-      const restored = await request(app.getHttpServer())
+      const restored = await client
         .get(`/api/road-permit/${caseNumber}`)
         .expect(200);
       expect(restored.body).toMatchObject({
@@ -582,7 +595,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       });
       expect(application).toMatchObject({
         status: Status.Draft,
-        applicantId: null,
+        applicantId: authenticated.applicantId,
         contactPersons: [],
         areas: [],
         trafficCalmingMeasures: [],
@@ -593,11 +606,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
       ).toBe(0);
       expect((await receipts(caseNumber))[0].completed).toBe(true);
       expect(r2.delete).not.toHaveBeenCalled();
-      await request(app.getHttpServer())
+      await client
         .post(`/api/road-permit/${caseNumber}/submit`)
         .send(restored.body.roadPermitDraft)
         .expect(201);
-      await request(app.getHttpServer())
+      await client
         .post(`/api/road-permit/${caseNumber}/submit`)
         .send(dto)
         .expect(409);
@@ -649,7 +662,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           expect.objectContaining({ roadName: 'Second road', isManual: true }),
         ]),
       );
-      await request(app.getHttpServer()).get(document.url).expect(200);
+      await client.get(document.url).expect(200);
     });
 
     it('keeps saved documents beyond seven days and resets the grace period when a reference is removed', /**
@@ -657,7 +670,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
      * @returns A promise that resolves after verifying retention and later submission
      */ async () => {
       const { caseNumber, dto } = await fixture();
-      await request(app.getHttpServer())
+      await client
         .patch(`/api/road-permit/${caseNumber}`)
         .send(dto)
         .expect(200);
@@ -668,7 +681,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await expire(caseNumber);
       await uploads.cleanup();
       expect(r2.delete).not.toHaveBeenCalled();
-      await request(app.getHttpServer())
+      await client
         .patch(`/api/road-permit/${caseNumber}`)
         .send({ ...dto, documents: [] })
         .expect(200);
@@ -677,12 +690,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
       expect(new Date(removed.cleanupAfter ?? '').getTime()).toBeGreaterThan(
         Date.now() + documentRetentionMs - 10000,
       );
-      await request(app.getHttpServer())
+      await client
         .patch(`/api/road-permit/${caseNumber}`)
         .send(dto)
         .expect(200);
       await expire(caseNumber);
-      await request(app.getHttpServer())
+      await client
         .post(`/api/road-permit/${caseNumber}/submit`)
         .send(dto)
         .expect(201);
@@ -705,11 +718,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
           mimetype: 'image/png',
         } as Express.Multer.File,
       );
-      await request(app.getHttpServer())
+      await client
         .patch(`/api/road-permit/${caseNumber}`)
         .send({ ...dto, documents: [...(dto.documents ?? []), omitted] })
         .expect(200);
-      await request(app.getHttpServer())
+      await client
         .post(`/api/road-permit/${caseNumber}/submit`)
         .send(dto)
         .expect(201);
@@ -721,11 +734,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await expire(caseNumber);
       await uploads.cleanup();
       expect(await receipts(caseNumber)).toEqual([]);
-      await request(app.getHttpServer()).get(omitted.url).expect(404);
+      await client.get(omitted.url).expect(404);
       const attached = await prisma.document.findFirstOrThrow({
         where: { applicationId: caseNumber },
       });
-      await request(app.getHttpServer()).get(attached.url).expect(200);
+      await client.get(attached.url).expect(200);
     });
 
     it('rejects foreign, incomplete and duplicate upload references without submission records', /**
@@ -738,7 +751,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         [second.document],
         [first.document, first.document],
       ]) {
-        await request(app.getHttpServer())
+        await client
           .post(`/api/road-permit/${first.caseNumber}/submit`)
           .send({ ...first.dto, documents: references })
           .expect(400);
@@ -749,7 +762,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         where: { caseNumber: first.caseNumber },
         data: { documentUploads: JSON.parse(JSON.stringify(metadata)) },
       });
-      await request(app.getHttpServer())
+      await client
         .post(`/api/road-permit/${first.caseNumber}/submit`)
         .send(first.dto)
         .expect(400);
@@ -801,12 +814,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
       ];
       dto.actors[0].contactPersons = contactPersons;
       const results = await Promise.all([
-        request(app.getHttpServer())
-          .post(`/api/road-permit/${caseNumber}/submit`)
-          .send(dto),
-        request(app.getHttpServer())
-          .post(`/api/road-permit/${caseNumber}/submit`)
-          .send(dto),
+        client.post(`/api/road-permit/${caseNumber}/submit`).send(dto),
+        client.post(`/api/road-permit/${caseNumber}/submit`).send(dto),
       ]);
       expect(
         results
@@ -843,7 +852,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
      */ async () => {
       const orphan = await fixture();
       const submitted = await fixture();
-      await request(app.getHttpServer())
+      await client
         .post(`/api/road-permit/${submitted.caseNumber}/submit`)
         .send(submitted.dto)
         .expect(201);
@@ -857,7 +866,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       r2.delete.mockRejectedValueOnce(new Error('Storage unavailable'));
       await expect(uploads.cleanup()).rejects.toThrow('Storage unavailable');
       expect((await receipts(orphan.caseNumber))[0].deleting).toBe(true);
-      await request(app.getHttpServer())
+      await client
         .patch(`/api/road-permit/${orphan.caseNumber}`)
         .send(orphan.dto)
         .expect(400);
