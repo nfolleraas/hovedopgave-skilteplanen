@@ -99,9 +99,6 @@ function ApplicationDraftList() {
                 ) : (
                   <Typography>{label}</Typography>
                 )}
-                <Typography color="text.secondary" variant="body2">
-                  {t('application.drafts.caseNumber', { caseNumber })}
-                </Typography>
               </ListItem>
             );
           })}

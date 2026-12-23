@@ -21,7 +21,7 @@ type UsageDetailsPageProps = {
  * @returns The usage step with its area editor
  */
 export function UsageDetailsPage({
-  areas: { load, state, dispatch, createArea, updateArea },
+  areas: { load, state, dispatch, createArea, updateArea, deleteArea },
   showErrors,
   value,
   onChange,
@@ -60,6 +60,7 @@ export function UsageDetailsPage({
       <AreasStep
         application={load.application}
         createArea={createArea}
+        deleteArea={deleteArea}
         dispatch={dispatch}
         showErrors={showErrors}
         state={state}

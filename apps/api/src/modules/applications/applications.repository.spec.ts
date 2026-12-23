@@ -8,12 +8,16 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ApplicationsRepository } from './applications.repository.js';
 
-describe('ApplicationsRepository', () => {
+describe('ApplicationsRepository' /**
+ * Registers tests for application persistence.
+ * @returns Nothing
+ */, () => {
   const create = vi.fn();
   const update = vi.fn();
   const deleteApplication = vi.fn();
   const findUnique = vi.fn();
   const findMany = vi.fn();
+  const findFirst = vi.fn();
   let repository: ApplicationsRepository;
 
   const data: Prisma.ApplicationCreateInput = {
@@ -41,22 +45,30 @@ describe('ApplicationsRepository', () => {
     },
   };
 
-  beforeEach(() => {
-    create.mockReset();
-    update.mockReset();
-    deleteApplication.mockReset();
-    findUnique.mockReset();
-    findMany.mockReset();
-    repository = new ApplicationsRepository({
-      application: {
-        create,
-        update,
-        delete: deleteApplication,
-        findUnique,
-        findMany,
-      },
-    } as unknown as PrismaService);
-  });
+  beforeEach(
+    /**
+     * Resets repository mocks before each test.
+     * @returns Nothing
+     */
+    () => {
+      create.mockReset();
+      update.mockReset();
+      deleteApplication.mockReset();
+      findUnique.mockReset();
+      findMany.mockReset();
+      findFirst.mockReset();
+      repository = new ApplicationsRepository({
+        application: {
+          create,
+          update,
+          delete: deleteApplication,
+          findUnique,
+          findMany,
+          findFirst,
+        },
+      } as unknown as PrismaService);
+    },
+  );
 
   it('creates an application and returns the saved record', async () => {
     const saved = { caseNumber: 'CASE-123', title: 'Test application' };
@@ -105,6 +117,77 @@ describe('ApplicationsRepository', () => {
     findUnique.mockResolvedValue(null);
 
     await expect(repository.get('missing-case')).resolves.toBeNull();
+  });
+
+  it('limits lookup summaries to the supplied access scope' /**
+   * Verifies that listing passes the authorized predicate into Prisma.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
+    findMany.mockResolvedValue([]);
+    await repository.list({ municipalityId: 7 });
+    expect(findMany).toHaveBeenCalledExactlyOnceWith({
+      where: { municipalityId: 7 },
+      select: {
+        caseNumber: true,
+        title: true,
+        type: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+  });
+
+  it('combines case-number lookup with the supplied ownership scope' /**
+   * Verifies that detail lookup combines the access predicate and case number.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
+    findFirst.mockResolvedValue(null);
+    await expect(
+      repository.detail({ applicantId: 'owner' }, 'case-uuid'),
+    ).resolves.toBeNull();
+    expect(findFirst).toHaveBeenCalledExactlyOnceWith({
+      where: { AND: [{ applicantId: 'owner' }, { caseNumber: 'case-uuid' }] },
+      select: {
+        caseNumber: true,
+        applicantId: true,
+        type: true,
+        status: true,
+        title: true,
+        roadPermitDraft: true,
+        trafficChanges: true,
+        accessWays: true,
+        municipality: { select: { name: true } },
+        roadUsePermit: {
+          select: {
+            isEvent: true,
+            usage: true,
+            startDate: true,
+            endDate: true,
+            materials: {
+              select: {
+                uuid: true,
+                type: true,
+                amount: true,
+                description: true,
+              },
+            },
+          },
+        },
+        areas: {
+          orderBy: { uuid: 'asc' },
+          include: { areaDetail: true, areaSize: true },
+        },
+        trafficCalmingMeasures: {
+          orderBy: { id: 'asc' },
+          select: {
+            type: true,
+            protectionLevel: true,
+            scope: true,
+            description: true,
+          },
+        },
+      },
+    });
   });
 
   it('gets all applications', async () => {

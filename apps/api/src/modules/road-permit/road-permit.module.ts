@@ -11,5 +11,6 @@ import { RoadPermitService } from './road-permit.service.js';
   imports: [AreasModule, PrismaModule, ActorsModule, DocumentsModule],
   controllers: [RoadPermitController],
   providers: [RoadPermitRepository, RoadPermitService],
+  exports: [RoadPermitService],
 })
 export class RoadPermitModule {}

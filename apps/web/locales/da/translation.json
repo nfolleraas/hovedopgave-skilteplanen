@@ -101,7 +101,6 @@
     "createDraftError": "Ansøgningskladden kunne ikke oprettes. Prøv igen.",
     "creatingDraft": "Opretter kladde…",
     "drafts": {
-      "caseNumber": "Sagsnummer {{caseNumber}}",
       "empty": "Der er ingen kladder endnu.",
       "heading": "Kladder",
       "loadError": "Kladderne kunne ikke indlæses. Genindlæs siden for at prøve igen.",
@@ -672,6 +671,7 @@
       "edit": "Rediger",
       "next": "Næste",
       "remove": "Fjern",
+      "save": "Gem",
       "saveDraft": "Gem kladde",
       "submit": "Indsend ansøgning"
     },
@@ -919,6 +919,7 @@
       "email": "E-mail",
       "exampleApplicant": "Ansøger (eksempeloplysninger)",
       "exampleDepartment": "Vej og anlæg",
+      "overviewTitle": "Ansøgningsoversigt",
       "mobile": "Mobil",
       "name": "Navn",
       "notProvided": "Ikke angivet",

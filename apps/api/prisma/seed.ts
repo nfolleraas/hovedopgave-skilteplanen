@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { seedAdministrator } from './seeders/administrator.seeder.js';
 import { seedApplicants } from './seeders/applicant.seeder.js';
+import { seedDemoApplications } from './seeders/application.seeder.js';
 import { seedCaseWorkers } from './seeders/case-worker.seeder.js';
 import { seedMunicipalities } from './seeders/municipality.seeder.js';
 import { seedDemoNotifications } from './seeders/notification.seeder.js';
@@ -33,6 +34,8 @@ export async function seed(): Promise<void> {
 
   const caseWorkers = await seedCaseWorkers(prisma);
   console.log('Seeded case workers:', caseWorkers);
+
+  await seedDemoApplications(prisma, caseWorkers, applicants);
   const superUser = caseWorkers.find(
     /**
      * Selects the Odense superuser for the demo cases.

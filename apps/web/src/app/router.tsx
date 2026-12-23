@@ -4,6 +4,8 @@ import AdministratorsPage from '../pages/Admin/pages/administrators';
 import AdminCaseworkersPage from '../pages/Admin/pages/caseworkers';
 import { AdminDashboard } from '../pages/Admin/pages/dashboard/index.js';
 import MunicipalitiesPage from '../pages/Admin/pages/municipalities';
+import ApplicationOverview from '../pages/application-overview';
+import ApplicationDetails from '../pages/application-overview/details';
 import ApplicationPage from '../pages/application-page';
 import CreateRoadPermitPage from '../pages/application-page/create-road-permit';
 import CaseWorkersPage from '../pages/case-workers-page';
@@ -57,6 +59,16 @@ export const routes = [
         path: routePaths.application,
         middleware: [requireActors(['APPLICANT', 'ADMINISTRATOR'])],
         Component: ApplicationPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.applicationOverview,
+        Component: ApplicationOverview,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.applicationDetails,
+        Component: ApplicationDetails,
         loader: sessionLoader,
       },
       {

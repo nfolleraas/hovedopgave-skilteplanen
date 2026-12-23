@@ -27,6 +27,7 @@ type DocumentsTableProps = {
     | 'removeDocument'
     | 'deleteDocument'
   >;
+  readOnly?: boolean;
   headingLevel?: 'h2' | 'h3' | 'h4';
 };
 
@@ -38,6 +39,7 @@ type DocumentsTableProps = {
 export default function DocumentsTable({
   documentsState,
   headingLevel = 'h2',
+  readOnly = false,
 }: DocumentsTableProps): JSX.Element {
   const { t } = useTranslation();
   const { documents, error, isLoading, loadStatusMessage, removeDocument } =
@@ -153,14 +155,14 @@ export default function DocumentsTable({
               documents={sortedDocuments}
               documentTypeLabels={documentTypeLabels}
               itemHeadingLevel={itemHeadingLevel}
-              onDelete={selectDocumentToDelete}
+              onDelete={readOnly ? undefined : selectDocumentToDelete}
               onPreview={setDocumentToPreview}
               titleId={titleId}
             />
             <DocumentsDesktopTable
               documents={sortedDocuments}
               documentTypeLabels={documentTypeLabels}
-              onDelete={selectDocumentToDelete}
+              onDelete={readOnly ? undefined : selectDocumentToDelete}
               onPreview={setDocumentToPreview}
               onSort={handleSort}
               sortColumn={sortColumn}
