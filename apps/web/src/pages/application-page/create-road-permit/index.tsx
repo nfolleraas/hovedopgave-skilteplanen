@@ -9,6 +9,7 @@ import {
   DialogTitle,
   Typography,
 } from '@mui/material';
+import type { ReactElement } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
@@ -24,6 +25,7 @@ import {
   MasterDetailGrid,
 } from '../../../components/layout/masterDetail/masterDetail';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
+import { isDirty } from '../../../features/contact-persons/contact-person-edit-state';
 import type { ApplicationType } from '../../../types/application.types';
 import type { Area } from '../../../types/area.types';
 import { useApplicationActors } from '../../actors-page/use-application-actors';
@@ -74,7 +76,7 @@ function getValidationErrors(errors: Record<string, string | undefined>) {
  * Opens the draft identified in the URL and loads its saved form values.
  * @returns The draft page, or a redirect to the application overview if no draft is specified
  */
-export default function CreateRoadPermitPage() {
+export default function CreateRoadPermitPage(): ReactElement {
   const [params] = useSearchParams();
   const caseNumber = params.get('draft');
   if (!caseNumber) return <Navigate replace to={routePaths.application} />;
@@ -225,7 +227,7 @@ export function RoadPermitForm({
   readOnly?: boolean;
   revision?: boolean;
   savedAreas?: Area[];
-}) {
+}): ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [title, setTitle] = useState(draft.title ?? '');
@@ -458,7 +460,31 @@ export function RoadPermitForm({
     : actorContext.loadFailed
       ? t('permit.actors.loadError')
       : undefined;
-  const contactErrors = actorError ? [actorError] : contacts.errors;
+  const contactLoadError =
+    contacts.load.status === 'loading'
+      ? t('permit.contact.loading')
+      : contacts.load.status === 'error'
+        ? t('permit.contact.loadError')
+        : undefined;
+  const contactValidationErrors = getValidationErrors({
+    load: contactLoadError,
+    required:
+      !actorError &&
+      !contactLoadError &&
+      actorContext.actors.some(
+        (actor) =>
+          actor.role !== 'Private' &&
+          !contacts.state.entries.some(
+            (entry) => entry.actorId === actor.uuid && entry.saved,
+          ),
+      )
+        ? t('permit.errors.actorContactRequired')
+        : undefined,
+    unsaved: isDirty(contacts.state)
+      ? t('permit.errors.contactUnsaved')
+      : undefined,
+  });
+  const contactErrors = actorError ? [actorError] : contactValidationErrors;
   const materialErrors = getValidationErrors({
     materials: materials.length
       ? undefined
@@ -530,7 +556,7 @@ export function RoadPermitForm({
                 municipality: municipalityErrors,
                 usage: usageErrors,
                 actors: actorError,
-                contact: contacts.errors,
+                contact: contactValidationErrors,
                 materials: materialErrors,
                 trafficChange: trafficChangeError,
                 trafficMeasure: trafficMeasureError,

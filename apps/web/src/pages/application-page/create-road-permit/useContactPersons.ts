@@ -4,7 +4,6 @@ import { getApplicationContactPersons } from '../../../api/contact-persons.api.j
 import {
   contactPersonEditReducer,
   initialContactPersonEditState,
-  isDirty,
 } from '../../../features/contact-persons/contact-person-edit-state.js';
 import { availabilityLabelKeys } from '../../../features/contact-persons/contact-person-labels.js';
 import { usePendingRead } from '../../../hooks/use-pending-read.js';
@@ -104,18 +103,11 @@ export function useContactPersons(
         ]
       : [],
   );
-  // The step is complete with a saved contact person and no open changes.
-  const errors = [
-    rows.length ? undefined : t('permit.errors.contactRequired'),
-    isDirty(state) ? t('permit.errors.contactUnsaved') : undefined,
-  ].filter((error) => error !== undefined);
-
   return {
     state,
     dispatch,
     load,
     rows,
-    errors,
     retry: () => setLoad({ status: 'loading' }),
   };
 }

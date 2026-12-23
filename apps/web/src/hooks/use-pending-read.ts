@@ -5,7 +5,9 @@ import { useCallback, useRef } from 'react';
  * @param load - The stable function that loads a resource by key
  * @returns A reader that reuses the pending request for the same key
  */
-export function usePendingRead<T>(load: (key: string) => Promise<T>) {
+export function usePendingRead<T>(
+  load: (key: string) => Promise<T>,
+): (key: string) => Promise<T> {
   const pending = useRef(new Map<string, Promise<T>>());
 
   return useCallback(

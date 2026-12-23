@@ -7,6 +7,7 @@ import {
 } from '../../api/areas.api.js';
 import type { ApplicationType } from '../../constants/domain-enums.js';
 import { usePendingRead } from '../../hooks/use-pending-read.js';
+import { reportError } from '../../lib/report-error.js';
 import type {
   Area,
   AreaApplication,
@@ -36,7 +37,7 @@ export interface ApplicationAreas {
 }
 
 /**
- * Keeps area edits local and restores unfinished input from the application snapshot.
+ * Restores draft areas locally or loads and saves areas through the API.
  * @param caseNumber - The application case number
  * @param type - The application type used by the existing area rules
  * @param initial - The saved area editor state, including unfinished text
@@ -86,10 +87,13 @@ export function useApplicationAreas(
         },
         /**
          * Reports a failed area load only while the view is active.
+         * @param cause - The original request failure
          * @returns Nothing
          */
-        () => {
-          if (active) setLoad({ status: 'error' });
+        (cause: unknown) => {
+          if (!active) return;
+          reportError('Failed to load application areas.', cause);
+          setLoad({ status: 'error' });
         },
       );
       /**
@@ -139,19 +143,19 @@ export function useApplicationAreas(
   }
 
   /**
-   * Creates local area values without writing an Area record.
+   * Creates a draft area or saves it through the API.
    * @param input - The selected or manually entered road and area fields
-   * @returns The local draft area
+   * @returns The draft area or a promise for the persisted area
    */
   function createArea(input: AreaCreateInput): Area | Promise<Area> {
     return persisted ? persistArea(caseNumber, input) : toDraftArea(input);
   }
 
   /**
-   * Updates values for an existing local area without an API request.
-   * @param uuid - The local area identifier
+   * Updates a draft area or saves changes through the API.
+   * @param uuid - The draft or persisted area identifier
    * @param input - Changed area fields
-   * @returns The updated draft area
+   * @returns The updated area or a promise for the persisted area
    */
   function updateArea(uuid: string, input: AreaInput): Area | Promise<Area> {
     if (persisted) return updatePersistedArea(uuid, input);

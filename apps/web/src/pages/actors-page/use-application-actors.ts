@@ -87,7 +87,7 @@ function displayActor(actor: DisplayActorValues): SavedActor {
 }
 
 /**
- * Edits actors locally until the application is saved or submitted.
+ * Edits draft actors locally or loads and saves actors by case number.
  * @param initial - Restored actor drafts
  * @param caseNumber - The case number when editing persisted actors
  * @returns Actor state and editor actions
@@ -197,9 +197,9 @@ export function useApplicationActors(
   }
 
   /**
-   * Adds an actor without calling the actor API.
+   * Adds an actor locally or persists it for the current case.
    * @param values - Validated editor values
-   * @returns The newly created local actor draft
+   * @returns The newly created draft or persisted actor
    */
   async function createActor(values: ActorSubmission): Promise<SavedActor> {
     if (!caseNumber) return await save(crypto.randomUUID(), values);
@@ -216,10 +216,10 @@ export function useApplicationActors(
   }
 
   /**
-   * Updates an actor in the local application draft.
-   * @param uuid - The local actor identifier
+   * Updates a draft actor locally or saves changes through the API.
+   * @param uuid - The actor identifier
    * @param values - Validated editor values
-   * @returns A promise that resolves after updating the actor draft
+   * @returns A promise that resolves after updating the actor
    */
   async function updateActor(
     uuid: string,
@@ -250,7 +250,7 @@ export function useApplicationActors(
 
   /**
    * Removes an actor only from the frontend draft.
-   * @param uuid - The local actor identifier
+   * @param uuid - The actor identifier
    * @returns A promise that resolves after removal
    */
   async function deleteActor(uuid: string): Promise<void> {
