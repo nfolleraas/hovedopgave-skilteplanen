@@ -348,6 +348,7 @@ export class ApplicationsService {
         : permit
           ? {
               title: application.title,
+              applicantReference: application.applicantReference,
               municipalityName: application.municipality?.name ?? null,
               materials: permit.materials.map(
                 /**
@@ -363,11 +364,8 @@ export class ApplicationsService {
                 }),
               ),
               usageDetails: {
-                usage: permit.isEvent
-                  ? 'Arrangement'
-                  : permit.usage === 'Construction'
-                    ? 'Byggearbejde'
-                    : 'Andet',
+                usage: permit.usage,
+                usageDescription: permit.usageDescription ?? undefined,
                 startDate: permit.startDate.toISOString().slice(0, 10),
                 endDate: permit.endDate.toISOString().slice(0, 10),
                 road: area?.roadName ?? '',
@@ -417,7 +415,7 @@ export class ApplicationsService {
          * @param area - The saved area with its relations
          * @returns The area information shown in the application summary
          */
-        (area) => ({ ...toAreaResponse(area), city: area.city }),
+        (area) => toAreaResponse(area),
       ),
     };
   }

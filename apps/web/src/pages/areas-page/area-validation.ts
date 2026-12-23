@@ -269,6 +269,7 @@ export function toAreaFormValues(area: Partial<Area>): AreaFormValues {
     roadName: area.roadName ?? '',
     roadOwnership: area.roadOwnership ?? '',
     postalCode: area.postalCode ?? '',
+    ...(area.city && { city: area.city }),
     houseNumberFrom: area.houseNumberFrom ?? '',
     houseNumberTo: area.houseNumberTo ?? '',
     alternativeDescription: area.alternativeDescription ?? '',
@@ -309,6 +310,7 @@ export function toAreaInput(
   if (options.includeRoad) {
     input.roadName = values.roadName.trim();
     input.postalCode = values.postalCode.trim();
+    if (values.city !== undefined) input.city = values.city.trim();
   }
   if (values.roadOwnership) input.roadOwnership = values.roadOwnership;
 

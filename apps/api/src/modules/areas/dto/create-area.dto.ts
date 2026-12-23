@@ -40,6 +40,12 @@ export class AreaFieldsDto {
   @Matches(/^\d{4}$/, { message: 'postalCode must be 4 digits' })
   postalCode: string;
 
+  @ApiPropertyOptional({ example: 'Odense C', nullable: true })
+  @IsOptional()
+  @IsString()
+  @Matches(/\S/)
+  city?: string | null;
+
   @ApiPropertyOptional({ example: '10', maxLength: 20, nullable: true })
   @IsOptional()
   @IsString()

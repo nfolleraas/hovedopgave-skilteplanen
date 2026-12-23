@@ -132,6 +132,7 @@ describe('MapStep', () => {
         roadName: 'Strandvej',
         roadOwnership: 'Municipality',
         postalCode: '5000',
+        city: 'Odense C',
         houseNumberFrom: '5',
         houseNumberTo: '31',
         alternativeDescription: null,

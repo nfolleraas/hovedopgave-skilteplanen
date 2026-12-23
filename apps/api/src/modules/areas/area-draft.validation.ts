@@ -27,6 +27,7 @@ export function validateAreaDrafts(
       'roadName',
       'roadOwnership',
       'postalCode',
+      'city',
       'houseNumberFrom',
       'houseNumberTo',
       'alternativeDescription',

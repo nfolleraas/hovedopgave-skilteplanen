@@ -22,6 +22,7 @@ export interface AreaResponse {
   roadName: string;
   roadOwnership: RoadOwnership | null;
   postalCode: string;
+  city: string | null;
   houseNumberFrom: string | null;
   houseNumberTo: string | null;
   alternativeDescription: string | null;
@@ -49,6 +50,7 @@ export function toAreaResponse(area: AreaWithRelations): AreaResponse {
     roadName: area.roadName,
     roadOwnership: area.roadOwnership,
     postalCode: area.postalCode,
+    city: area.city,
     houseNumberFrom: area.houseNumberFrom,
     houseNumberTo: area.houseNumberTo,
     alternativeDescription: area.alternativeDescription,
