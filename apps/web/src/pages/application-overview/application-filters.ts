@@ -1,20 +1,8 @@
 import type { ApplicationSummary } from '../../api/applicationLookup.api';
 import type { DateSelection } from '../../components/ui/date-filters/date-filters';
 
-export const statuses: Record<string, string> = {
-  Draft: 'Kladde',
-  InProgress: 'Under behandling',
-  Approved: 'Godkendt',
-  Rejected: 'Afvist',
-  ChangeRequired: 'Ændringer påkrævet',
-};
-export const untitled = 'Ansøgning uden titel';
-export const sortColumns = [
-  { key: 'title', label: 'Titel' },
-  { key: 'date', label: 'Dato' },
-  { key: 'status', label: 'Status' },
-] as const;
-export type SortColumn = (typeof sortColumns)[number]['key'];
+export const sortColumns = ['title', 'date', 'status'] as const;
+export type SortColumn = (typeof sortColumns)[number];
 
 interface OverviewFilters {
   type: string;
@@ -23,6 +11,9 @@ interface OverviewFilters {
   dates: DateSelection;
   sortColumn: SortColumn;
   descending: boolean;
+  language: string;
+  statuses: Record<string, string>;
+  untitled: string;
 }
 
 const calendarDay = new Intl.DateTimeFormat('sv-SE', {
@@ -37,9 +28,19 @@ const calendarDay = new Intl.DateTimeFormat('sv-SE', {
  */
 export function filterAndSortApplications(
   items: readonly ApplicationSummary[],
-  { type, status, search, dates, sortColumn, descending }: OverviewFilters,
+  {
+    type,
+    status,
+    search,
+    dates,
+    sortColumn,
+    descending,
+    language,
+    statuses,
+    untitled,
+  }: OverviewFilters,
 ): ApplicationSummary[] {
-  const needle = search.toLocaleLowerCase('da');
+  const needle = search.toLocaleLowerCase(language);
   return items
     .filter(
       /**
@@ -55,7 +56,7 @@ export function filterAndSortApplications(
           (!type || item.type === type) &&
           (!status || item.status === status) &&
           `${item.title} ${item.caseNumber}`
-            .toLocaleLowerCase('da')
+            .toLocaleLowerCase(language)
             .includes(needle) &&
           (!dates.start ||
             Boolean(
@@ -76,10 +77,13 @@ export function filterAndSortApplications(
         if (sortColumn !== 'date') {
           const difference =
             sortColumn === 'title'
-              ? (a.title || untitled).localeCompare(b.title || untitled, 'da')
+              ? (a.title || untitled).localeCompare(
+                  b.title || untitled,
+                  language,
+                )
               : (statuses[a.status] ?? a.status).localeCompare(
                   statuses[b.status] ?? b.status,
-                  'da',
+                  language,
                 );
           return (descending ? -difference : difference) || caseOrder;
         }

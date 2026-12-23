@@ -1,5 +1,20 @@
 import type { VerifiedAddress } from './addresses.api.js';
 
+type CompanyLookupErrorKey =
+  | 'actors.form.cvrFormat'
+  | 'actors.form.companyNotFound'
+  | 'actors.form.companyLoadFailed'
+  | 'actors.form.companyInvalid';
+
+export class CompanyLookupError extends Error {
+  readonly translationKey: CompanyLookupErrorKey;
+
+  constructor(translationKey: CompanyLookupErrorKey) {
+    super(translationKey);
+    this.translationKey = translationKey;
+  }
+}
+
 export interface CompanyDetails {
   cvrNumber: string;
   name: string;
@@ -44,7 +59,7 @@ export async function lookupCompany(
   signal?: AbortSignal,
 ): Promise<CompanyDetails> {
   if (!/^\d{8}$/.test(cvrNumber)) {
-    throw new Error('Angiv præcis 8 cifre i CVR-nummeret.');
+    throw new CompanyLookupError('actors.form.cvrFormat');
   }
   const response = await fetch(`https://apicvr.dk/api/v1/${cvrNumber}`, {
     signal: signal
@@ -52,10 +67,10 @@ export async function lookupCompany(
       : AbortSignal.timeout(10_000),
   });
   if (response.status === 404) {
-    throw new Error('Der blev ikke fundet en virksomhed med det CVR-nummer.');
+    throw new CompanyLookupError('actors.form.companyNotFound');
   }
   if (!response.ok) {
-    throw new Error('Virksomhedens oplysninger kunne ikke hentes. Prøv igen.');
+    throw new CompanyLookupError('actors.form.companyLoadFailed');
   }
   return parseCompanyLookup(await response.json(), cvrNumber);
 }
@@ -95,7 +110,7 @@ export function parseCompanyLookup(
     String(data.vat).padStart(8, '0') !== cvrNumber ||
     !text(data.name)
   ) {
-    throw new Error('CVR-opslaget gav et ugyldigt svar. Prøv igen.');
+    throw new CompanyLookupError('actors.form.companyInvalid');
   }
   // APICVR supplies one address line including floor/door after a comma.
   // The actor address model stores only street, house number, postal code and city.

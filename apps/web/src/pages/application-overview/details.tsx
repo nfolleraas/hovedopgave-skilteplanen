@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { apiClient } from '../../api/client.api';
 import { routePaths } from '../../app/route-paths';
@@ -36,6 +37,7 @@ function getApplicationDetail(caseNumber: string): Promise<ApplicationDetail> {
  * @returns The editable form, read-only summary, or loading/error state
  */
 export default function ApplicationDetails(): ReactElement {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const caseNumber = params.get('case');
   const [data, setData] = useState<ApplicationDetail>();
@@ -88,21 +90,22 @@ export default function ApplicationDetails(): ReactElement {
   if (!data?.formValues || data.type === 'ExcavationPermit')
     return (
       <Box component="main" id="main-content" sx={{ p: 4 }} tabIndex={-1}>
-        <title>Vis ansøgning | Skilteplanen</title>
+        <title>{`${t('applicationLookup.details.title')} | ${t('common.brandName')}`}</title>
         <Typography component="h1" variant="h5">
-          Vis ansøgning
+          {t('applicationLookup.details.title')}
         </Typography>
         {error ? (
           <Alert severity="error">
-            Ansøgningen kunne ikke åbnes. Den findes ikke, eller du har ikke
-            adgang.
+            {t('applicationLookup.details.loadError')}
           </Alert>
         ) : data ? (
           <Alert severity="info">
-            Denne ansøgning har ikke et gemt formulargrundlag, der kan vises.
+            {t('applicationLookup.details.noSavedForm')}
           </Alert>
         ) : (
-          <Typography role="status">Henter ansøgning…</Typography>
+          <Typography role="status">
+            {t('applicationLookup.details.loading')}
+          </Typography>
         )}
         <Button
           component={Link}
@@ -110,7 +113,7 @@ export default function ApplicationDetails(): ReactElement {
           to={routePaths.applicationOverview}
           variant="outlined"
         >
-          Tilbage til ansøgninger
+          {t('applicationReview.details.back')}
         </Button>
       </Box>
     );
@@ -125,10 +128,10 @@ export default function ApplicationDetails(): ReactElement {
           to={routePaths.applicationOverview}
           variant="outlined"
         >
-          Tilbage til ansøgninger
+          {t('applicationReview.details.back')}
         </Button>
         {revision && (
-          <Typography>Ret ansøgningen og indsend den igen.</Typography>
+          <Typography>{t('applicationLookup.details.revision')}</Typography>
         )}
       </Box>
       <RoadPermitForm

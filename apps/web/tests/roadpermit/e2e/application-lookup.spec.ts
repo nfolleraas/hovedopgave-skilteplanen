@@ -18,17 +18,19 @@ test('an applicant searches for a saved application and opens the matching draft
   expect(saved.ok()).toBeTruthy();
 
   await page.goto('/ansoegninger?lng=en');
-  const search = page.getByRole('textbox', { name: 'Søg på titel' });
-  const submit = page.getByRole('button', { name: 'Søg', exact: true });
+  const search = page.getByRole('textbox', { name: 'Search by title' });
+  const submit = page.getByRole('button', { name: 'Search', exact: true });
   await search.fill(randomUUID());
   await submit.click();
   await expect(
-    page.getByText('Ingen ansøgninger matcher din søgning.'),
+    page.getByText('No applications match your search.'),
   ).toBeVisible();
   await search.fill(title);
   await submit.click();
   const row = page.getByRole('row').filter({ hasText: title });
-  await row.getByRole('link', { name: `Åbn ansøgning ${caseNumber}` }).click();
+  await row
+    .getByRole('link', { name: `Open application ${caseNumber}` })
+    .click();
   await expect(page).toHaveURL(
     `/ansoegning/opret-vejtilladelse?draft=${caseNumber}`,
   );

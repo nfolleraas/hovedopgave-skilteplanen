@@ -96,7 +96,7 @@ export default function Navbar(): ReactElement {
   if (session?.actor !== 'CASE_WORKER') {
     navigationItems.push(
       {
-        label: t('navigation.yourApplications'),
+        label: t('applicationLookup.title'),
         path: routePaths.applicationOverview,
       },
       {
@@ -132,7 +132,7 @@ export default function Navbar(): ReactElement {
       >
         <AccountCircleOutlinedIcon fontSize="large" />
         <Box component="span" sx={{ fontSize: 14, ml: 1 }}>
-          Profil ⌄
+          {t('navigation.profile')} ⌄
         </Box>
       </IconButton>
       <Menu
@@ -215,7 +215,7 @@ export default function Navbar(): ReactElement {
           }}
         >
           <Box
-            aria-label="Gå til dashboard"
+            aria-label={t('navigation.goToDashboard')}
             component={Link}
             sx={{
               display: 'block',
@@ -226,7 +226,7 @@ export default function Navbar(): ReactElement {
             to={dashboard}
           >
             <Box
-              alt="Skilteplanen"
+              alt={t('common.brandName')}
               component="img"
               src="/Logo/Logo.webp"
               sx={{

@@ -1,5 +1,7 @@
-import { lookupCompany } from '../../api/companies.api.js';
+import { CompanyLookupError, lookupCompany } from '../../api/companies.api.js';
+import { reportError } from '../../lib/report-error.js';
 import {
+  type ActorFeedback,
   ActorRole,
   type ActorSubmission,
   actorRoles,
@@ -25,46 +27,58 @@ export function validateCreateActor(
     required.push('cvrNumber');
   }
   for (const field of required) {
-    if (!values[field].trim()) errors[field] = 'Udfyld feltet.';
+    if (!values[field].trim()) errors[field] = 'actors.form.required';
   }
   if (!values.role || !actorRoles.includes(values.role))
-    errors.role = 'Vælg en rolle.';
+    errors.role = 'actors.form.roleRequired';
   if (
     !values.addressId ||
     !values.address ||
     Object.values(values.address).some((part) => !part.trim())
   ) {
-    errors.address = 'Vælg en adresse fra søgeresultaterne.';
+    errors.address = 'actors.form.addressRequired';
   }
   const digitFields: ('phoneNumber' | 'cvrNumber')[] = ['phoneNumber'];
   if (values.role !== ActorRole.Private) digitFields.push('cvrNumber');
   for (const field of digitFields) {
     if (values[field].trim() && !eightDigitPattern.test(values[field].trim())) {
-      errors[field] = 'Angiv præcis 8 cifre.';
+      errors[field] = 'actors.form.eightDigits';
     }
   }
   if (values.email.trim() && !emailPattern.test(values.email.trim())) {
-    errors.email = 'Ugyldigt e-mailformat. Brug f.eks. navn@eksempel.dk.';
+    errors.email = 'actors.form.invalidEmail';
   }
   return errors;
 }
 
+/**
+ * Checks that the business actor’s CVR number can be verified.
+ * @param values - The actor role and CVR number
+ * @returns The verification error, if any
+ */
 export async function validateActorCvr(
   values: Pick<CreateActorValues, 'role' | 'cvrNumber'>,
-): Promise<string | undefined> {
+): Promise<ActorFeedback | undefined> {
   if (values.role === ActorRole.Private) return undefined;
   const cvrNumber = values.cvrNumber.trim();
-  if (!eightDigitPattern.test(cvrNumber)) return 'Angiv præcis 8 cifre.';
+  if (!eightDigitPattern.test(cvrNumber)) return 'actors.form.eightDigits';
   try {
     await lookupCompany(cvrNumber);
     return undefined;
   } catch (error: unknown) {
-    return error instanceof Error && error.name === 'Error'
-      ? `${error.message} CVR-nummeret skal bekræftes, før aktøren kan gemmes.`
-      : 'CVR-nummeret kunne ikke bekræftes. Prøv igen, før du gemmer aktøren.';
+    if (error instanceof CompanyLookupError) {
+      return { messageKey: error.translationKey };
+    }
+    reportError('Actor CVR verification failed', error);
+    return 'actors.form.cvrVerificationFailed';
   }
 }
 
+/**
+ * Converts validated actor values to the save payload.
+ * @param values - The validated actor form values
+ * @returns The normalized actor submission
+ */
 export function toActorSubmission(values: CreateActorValues): ActorSubmission {
   if (!values.role || !actorRoles.includes(values.role)) {
     throw new Error('Vælg en rolle.');
