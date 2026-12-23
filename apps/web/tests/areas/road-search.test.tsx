@@ -65,16 +65,14 @@ describe('MapAddressSearch', () => {
     const user = userEvent.setup();
     const onLocate = vi.fn();
     const onRoad = vi.fn();
-    roadSearchService.search = vi
-      .fn()
-      .mockResolvedValue([
-        {
-          id: 'Parkvej|8000',
-          roadName: 'Parkvej',
-          postalCode: '8000',
-          city: 'Aarhus C',
-        },
-      ]);
+    roadSearchService.search = vi.fn().mockResolvedValue([
+      {
+        id: 'Parkvej|8000',
+        roadName: 'Parkvej',
+        postalCode: '8000',
+        city: 'Aarhus C',
+      },
+    ]);
     vi.mocked(searchAddresses).mockResolvedValue([
       { id: '12', title: 'Parkvej 12' },
     ]);

@@ -30,8 +30,8 @@ Danish translations of the domain names declared in the Prisma schema. The Engli
 
 ## Application Fields
 
-| English name | Danish translation | Meaning |
-| --- | --- | --- |
+| English name                     | Danish translation | Meaning                                                                                   |
+| -------------------------------- | ------------------ | ----------------------------------------------------------------------------------------- |
 | `Application.applicantReference` | Ansøgers reference | The applicant’s optional external project name or number associated with the application. |
 
 ## Enums and Values
