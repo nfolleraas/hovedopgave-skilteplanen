@@ -23,6 +23,7 @@ type UsageDetailsPageProps = {
   onRetryUsageTypes: () => void;
   showErrors: boolean;
   usageDescriptionError?: string;
+  usageError?: string;
   value: UsageDetails;
   onChange: (value: UsageDetails) => void;
 };
@@ -42,13 +43,14 @@ function UsageSelect({
   usageTypes,
   onRetryUsageTypes,
   showErrors,
+  usageError,
   value,
   onChange,
 }: UsageSelectProps) {
   const { t } = useTranslation();
   const loading = usageTypes === undefined;
   const hasOptions = Boolean(usageTypes?.length);
-  const missingUsage = showErrors && !value.usage;
+  const missingUsage = showErrors && Boolean(usageError);
 
   return (
     <>
@@ -69,9 +71,7 @@ function UsageSelect({
         error={missingUsage}
         fullWidth
         helperText={
-          loading
-            ? t('permit.usage.loading')
-            : missingUsage && t('permit.errors.usage')
+          loading ? t('permit.usage.loading') : missingUsage && usageError
         }
         id="permit-usage"
         label={t('permit.usage.label')}
@@ -113,6 +113,7 @@ export function UsageDetailsPage({
   onRetryUsageTypes,
   showErrors,
   usageDescriptionError,
+  usageError,
   value,
   onChange,
 }: UsageDetailsPageProps) {
@@ -138,6 +139,7 @@ export function UsageDetailsPage({
         onChange={onChange}
         onRetryUsageTypes={onRetryUsageTypes}
         showErrors={showErrors}
+        usageError={usageError}
         usageTypes={usageTypes}
         value={value}
       />

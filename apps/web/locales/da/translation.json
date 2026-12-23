@@ -738,6 +738,7 @@
       "trafficChangeUnavailable": "Det trafikale valg «{{change}}» er ikke længere tilgængeligt. Fjern det fra listen, eller vælg et andet.",
       "trafficMeasureRequired": "Vælg mindst én trafikforanstaltning.",
       "usage": "Vælg en anvendelse.",
+      "usageUnavailable": "Vælg en tilgængelig anvendelse.",
       "usageDescription": "Beskriv, hvad vejarealet skal bruges til."
     },
     "map": {

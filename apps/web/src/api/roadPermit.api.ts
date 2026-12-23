@@ -36,12 +36,16 @@ export function listApplicationDrafts() {
  * @param roadPermitType - The category of the current draft
  * @returns The available Prisma usage identifiers
  */
-export function getRoadPermitUsageTypes(
+export async function getRoadPermitUsageTypes(
   roadPermitType: 'roadPermit' | 'roadPermitEvent',
-) {
-  return apiClient.get<string[]>(
+): Promise<string[]> {
+  const values = await apiClient.get<unknown>(
     `/road-permit/usage-types?roadPermitType=${roadPermitType}`,
   );
+  if (!Array.isArray(values) || !values.every(isNonBlank)) {
+    throw new Error('Invalid usage list from /road-permit/usage-types.');
+  }
+  return values;
 }
 
 /** Loads the material types supported by the road-permit API. */

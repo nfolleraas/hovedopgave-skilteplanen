@@ -738,6 +738,7 @@
       "trafficChangeUnavailable": "The traffic change «{{change}}» is no longer available. Remove it from the list or select another.",
       "trafficMeasureRequired": "Select at least one traffic measure.",
       "usage": "Select a type of use.",
+      "usageUnavailable": "Select an available type of use.",
       "usageDescription": "Describe how the road area will be used."
     },
     "map": {

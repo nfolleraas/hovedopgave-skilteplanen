@@ -460,6 +460,26 @@ export function RoadPermitForm({
       ? municipalityErrors.municipality
       : (unavailableMaterial?.message ?? trafficChangeError);
   const usageErrors = validateUsageDetails(usageDetails, t);
+  if (!readOnly && usageDetails.usage && !usageTypes?.length) {
+    usageErrors.usage =
+      usageTypes === undefined
+        ? t('permit.usage.loading')
+        : t('permit.usage.loadError');
+  } else if (!readOnly && usageDetails.usage && usageTypes?.length) {
+    const aliases: Record<string, string> = {
+      Byggearbejde: 'Construction',
+      Arrangement: 'Other',
+      Andet: 'Other',
+    };
+    const usage = usageDetails.usage;
+    if (
+      !usageTypes.includes(
+        Object.hasOwn(aliases, usage) ? aliases[usage] : usage,
+      )
+    ) {
+      usageErrors.usage = t('permit.errors.usageUnavailable');
+    }
+  }
   // Until the areas are loaded, the step has no saved area.
   const areaErrors =
     areas.load.status === 'ready'
@@ -591,6 +611,7 @@ export function RoadPermitForm({
           usageDescriptionError={
             showErrors ? usageErrors.usageDescription : undefined
           }
+          usageError={usageErrors.usage}
           usageTypes={usageTypes}
           value={usageDetails}
         />
