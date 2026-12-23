@@ -14,6 +14,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VerifiedAddress } from '../../api/addresses.api.js';
 import {
+  CompanyLookupError,
   type CompanySuggestion,
   lookupCompany,
   searchCompanies,
@@ -34,6 +35,11 @@ import {
   validateCreateActor,
 } from './create-actor-form.validation.js';
 
+/**
+ * Renders the form for creating or updating an application actor.
+ * @param props - The actor, application type, and editor callbacks
+ * @returns The actor editor form
+ */
 export function ActorForm({
   applicationType,
   initialActor,
@@ -113,6 +119,12 @@ export function ActorForm({
     };
   }, []);
 
+  /**
+   * Updates an actor field and clears obsolete validation or lookup state.
+   * @param field - The field to update
+   * @param value - The new field value
+   * @returns Nothing
+   */
   function change(
     field: Exclude<keyof CreateActorValues, 'address' | 'addressId'>,
     value: string,
@@ -142,7 +154,7 @@ export function ActorForm({
     if (!/^\d{8}$/.test(cvrNumber)) {
       setErrors((current) => ({
         ...current,
-        cvrNumber: 'Angiv præcis 8 cifre.',
+        cvrNumber: t('actors.form.eightDigits'),
       }));
       return;
     }
@@ -173,16 +185,14 @@ export function ActorForm({
         email: undefined,
         address: undefined,
       }));
-      setCompanyNotice(
-        'Virksomhedens oplysninger er hentet. Kontrollér dem, før du gemmer.',
-      );
+      setCompanyNotice(t('actors.form.companyLoaded'));
     } catch (error: unknown) {
       if (!controller.signal.aborted) {
         reportError('Company lookup failed', error);
         setCompanyError(
-          error instanceof Error && error.name === 'Error'
-            ? error.message
-            : 'Virksomhedens oplysninger kunne ikke hentes. Prøv igen.',
+          error instanceof CompanyLookupError
+            ? t(error.translationKey)
+            : t('actors.form.companyLoadFailed'),
         );
       }
     } finally {
@@ -190,6 +200,12 @@ export function ActorForm({
     }
   }
 
+  /**
+   * Stores the selected address and clears its validation error.
+   * @param address - The selected address, if any
+   * @param addressId - The selected address identifier, if any
+   * @returns Nothing
+   */
   function changeAddress(
     address: VerifiedAddress | null,
     addressId: string | null,
@@ -198,10 +214,15 @@ export function ActorForm({
     setErrors((current) => ({ ...current, address: undefined }));
   }
 
+  /**
+   * Validates and saves the actor form without navigating away.
+   * @param event - The form submission event
+   * @returns A promise that settles after the save attempt
+   */
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (saving || lookingUpCompany) return;
-    const nextErrors = validateCreateActor(values);
+    const nextErrors = validateCreateActor(values, t);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       const firstInvalid = Object.keys(nextErrors)[0];
@@ -217,7 +238,7 @@ export function ActorForm({
     setSaving(true);
     setSaveError(undefined);
     try {
-      const cvrError = await validateActorCvr(values);
+      const cvrError = await validateActorCvr(values, t);
       // Dismissing the editor during verification must not trigger a write.
       if (!isMounted.current) return;
       if (cvrError) {
@@ -238,19 +259,21 @@ export function ActorForm({
         isAxiosError<{ field?: unknown; message?: unknown }>(error) &&
         error.response?.status === 409
       ) {
-        const { field, message } = error.response.data;
-        if (
-          (field === 'cvrNumber' || field === 'email') &&
-          typeof message === 'string'
-        ) {
-          setErrors((current) => ({ ...current, [field]: message }));
+        const { field } = error.response.data;
+        if (field === 'cvrNumber' || field === 'email') {
+          setErrors((current) => ({
+            ...current,
+            [field]: t(
+              field === 'cvrNumber'
+                ? 'actors.form.duplicateCvr'
+                : 'actors.form.duplicateEmail',
+            ),
+          }));
           return;
         }
       }
       reportError('Saving actor failed', error);
-      setSaveError(
-        'Aktøren kunne ikke gemmes. Dine oplysninger er bevaret. Prøv igen.',
-      );
+      setSaveError(t('actors.form.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -293,7 +316,7 @@ export function ActorForm({
             ? () =>
                 setErrors((current) => ({
                   ...current,
-                  email: validateCreateActor(values).email,
+                  email: validateCreateActor(values, t).email,
                 }))
             : undefined
         }
@@ -332,7 +355,7 @@ export function ActorForm({
       <Box sx={{ p: { xs: 2, md: 3 } }}>
         {saveError && (
           <Alert
-            closeText="Luk"
+            closeText={t('common.close')}
             onClose={() => setSaveError(undefined)}
             severity="error"
             sx={{ mb: 3 }}
@@ -393,7 +416,7 @@ export function ActorForm({
           </TextField>
           {companyNotice && (
             <Alert
-              closeText="Luk"
+              closeText={t('common.close')}
               onClose={() => setCompanyNotice(undefined)}
               severity="info"
               sx={{ gridColumn: '1 / -1' }}
@@ -438,9 +461,9 @@ export function ActorForm({
                         ? t('actors.companySearchFailed')
                         : undefined)
                     }
-                    label="Navn"
+                    label={t('actors.name')}
                     name="name"
-                    placeholder="Virksomhedens navn"
+                    placeholder={t('applicantRegistration.businessName')}
                     required
                   />
                 )}
@@ -454,7 +477,7 @@ export function ActorForm({
             </Box>
           )}
           {values.role === ActorRole.Private ? (
-            field('name', 'Navn', 'Fulde navn')
+            field('name', t('actors.name'), t('applicantRegistration.fullName'))
           ) : (
             <CvrLookup
               disabled={saving}
@@ -467,7 +490,7 @@ export function ActorForm({
           )}
           {companyError && (
             <Alert
-              closeText="Luk"
+              closeText={t('common.close')}
               onClose={() => setCompanyError(undefined)}
               severity="error"
               sx={{ gridColumn: '1 / -1' }}
@@ -480,10 +503,15 @@ export function ActorForm({
               gridColumn: values.role === ActorRole.Private ? 'auto' : '1',
             }}
           >
-            {field('phoneNumber', 'Telefonnummer')}
+            {field('phoneNumber', t('actors.phoneNumber'))}
           </Box>
-          {field('email', 'E-mail', 'E-mailadresse')}
-          {values.role !== ActorRole.Private && field('department', 'Afdeling')}
+          {field(
+            'email',
+            t('actors.email'),
+            t('applicantRegistration.emailPlaceholder'),
+          )}
+          {values.role !== ActorRole.Private &&
+            field('department', t('actors.department'))}
           <AddressSearch
             disabled={saving || lookingUpCompany}
             error={errors.address}
@@ -514,7 +542,7 @@ export function ActorForm({
           }}
           variant="contained"
         >
-          Annuller
+          {t('applicantRegistration.cancel')}
         </Button>
         <Button
           disabled={saving || lookingUpCompany}
@@ -524,11 +552,11 @@ export function ActorForm({
         >
           {saving
             ? initialActor
-              ? 'Opdaterer aktør…'
-              : 'Gemmer aktør…'
+              ? t('actors.form.updatingActor')
+              : t('actors.form.savingActor')
             : initialActor
-              ? 'Opdater aktør'
-              : 'Gem aktør'}
+              ? t('actors.form.updateActor')
+              : t('actors.form.saveActor')}
         </Button>
       </Stack>
     </Paper>

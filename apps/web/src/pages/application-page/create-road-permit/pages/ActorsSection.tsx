@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogTitle } from '@mui/material';
 import type { ReactElement, ReactNode } from 'react';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ApplicationType } from '../../../../types/application.types.js';
 import {
   ActorRole,
@@ -30,6 +31,7 @@ export function ActorsSection({
   /** Opens a new contact person form for the actor. */
   onAddContact?: (actorId: string) => void;
 }): ReactElement {
+  const { t } = useTranslation();
   const [editor, setEditor] = useState<SavedActor | 'create' | null>(null);
   const [createdActorId, setCreatedActorId] = useState<string | null>(null);
   // Read only in handlers, so it does not need to rerender the dialog.
@@ -54,7 +56,7 @@ export function ActorsSection({
         open={editor !== null}
       >
         <DialogTitle id="application-actor-editor-title">
-          {editor === 'create' ? 'Opret aktør' : 'Opdater aktør'}
+          {t(editor === 'create' ? 'actors.create' : 'actors.form.updateActor')}
         </DialogTitle>
         <DialogContent>
           {editor && (

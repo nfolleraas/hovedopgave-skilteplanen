@@ -34,11 +34,11 @@ describe('APICVR lookup', () => {
       });
       expect(fetchMock).not.toHaveBeenCalled();
       await expect(lookupApplicantCompany('12345678', signal)).rejects.toThrow(
-        /ikke fundet/,
+        'actors.form.companyNotFound',
       );
       vi.stubEnv('DEV', false);
       await expect(lookupApplicantCompany('93644300', signal)).rejects.toThrow(
-        /ikke fundet/,
+        'actors.form.companyNotFound',
       );
       expect(fetchMock).toHaveBeenCalledTimes(2);
     } finally {
@@ -119,7 +119,7 @@ describe('APICVR lookup', () => {
       { ...company, vat: 12345678 },
     ]) {
       expect(() => parseCompanyLookup(data, '30714024')).toThrow(
-        /ugyldigt svar/,
+        'actors.form.companyInvalid',
       );
     }
   });
@@ -158,7 +158,9 @@ describe('APICVR lookup', () => {
         return Response.json(company);
       };
       for (const value of ['1234567', '123456789', 'abcdefgh', '']) {
-        await expect(lookupCompany(value)).rejects.toThrow(/8 cifre/);
+        await expect(lookupCompany(value)).rejects.toThrow(
+          'actors.form.cvrFormat',
+        );
       }
       expect(requests).toBe(0);
     } finally {
@@ -170,10 +172,12 @@ describe('APICVR lookup', () => {
     const originalFetch = globalThis.fetch;
     try {
       globalThis.fetch = async () => new Response(null, { status: 404 });
-      await expect(lookupCompany('30714024')).rejects.toThrow(/ikke fundet/);
+      await expect(lookupCompany('30714024')).rejects.toThrow(
+        'actors.form.companyNotFound',
+      );
       globalThis.fetch = async () => new Response(null, { status: 502 });
       await expect(lookupCompany('30714024')).rejects.toThrow(
-        /kunne ikke hentes/,
+        'actors.form.companyLoadFailed',
       );
     } finally {
       globalThis.fetch = originalFetch;

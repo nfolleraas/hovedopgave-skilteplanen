@@ -503,7 +503,7 @@ describe('Road permit application' /**
     expect(screen.queryByRole('button', { name: /delete/i })).toBeNull();
 
     await user.click(
-      screen.getByRole('link', { name: 'Tilbage til ansøgninger' }),
+      screen.getByRole('link', { name: 'Back to applications' }),
     );
     expect(screen.getByText('Application list')).toBeTruthy();
   }
@@ -519,9 +519,9 @@ describe('Road permit application' /**
     await user.click(button('Actor'));
     expect(getActors).not.toHaveBeenCalled();
     await user.click(button('Create actor'));
-    expect(screen.getByRole('dialog', { name: 'Opret aktør' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Create actor' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Role' })).toBeTruthy();
-    await user.click(button('Annuller'));
+    await user.click(button('Cancel'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('heading', { name: 'Actor' })).toBeTruthy();
   });
@@ -581,10 +581,10 @@ describe('Road permit application' /**
     await renderPermitFlow();
     await user.click(button('Actor'));
     await user.click(button('Update Test Contact'));
-    const phone = screen.getByRole('textbox', { name: 'Telefonnummer' });
+    const phone = screen.getByRole('textbox', { name: 'Phone number' });
     await user.clear(phone);
     await user.type(phone, '87654321');
-    await user.click(button('Opdater aktør'));
+    await user.click(button('Update actor'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(updateActor).not.toHaveBeenCalled();
     await user.click(button('Save draft'));

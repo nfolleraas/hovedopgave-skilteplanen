@@ -12,6 +12,7 @@ import {
 } from '@mui/material';
 import type { ReactElement } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import {
   type ApplicationScope,
@@ -30,8 +31,6 @@ import {
   filterAndSortApplications,
   type SortColumn,
   sortColumns,
-  statuses,
-  untitled,
 } from './application-filters';
 
 const cardStyles = { borderRadius: '10px', boxShadow: '0 2px 12px #163a5f0d' };
@@ -40,26 +39,45 @@ const statusColors: Record<string, string> = {
   Approved: '#256029',
   Rejected: '#b32626',
 };
-const types: Record<string, string> = {
-  RoadUsePermit: 'Vejtilladelse',
-  RoadUsePermitEvent: 'Arrangement',
-  ExcavationPermit: 'Gravetilladelse',
-};
 const visibleRows = 10;
 const overscan = 5;
 const headerHeight = 48;
-export const dateFormatter = new Intl.DateTimeFormat('da-DK', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'Europe/Copenhagen',
-});
 
 /**
  * Displays authorized applications with combined search, filters and sorting.
- * @returns The responsive Danish application overview
+ * @returns The responsive application overview
  */
 export default function ApplicationOverview(): ReactElement {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const dateFormatter = new Intl.DateTimeFormat(language, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Europe/Copenhagen',
+  });
+  const types = {
+    RoadUsePermit: t('applicationLookup.types.RoadUsePermit'),
+    RoadUsePermitEvent: t('applicationLookup.types.RoadUsePermitEvent'),
+    ExcavationPermit: t('applicationReview.types.ExcavationPermit'),
+  };
+  const statuses: Record<string, string> = {
+    Draft: t('applicationReview.statuses.Draft'),
+    InProgress: t('applicationLookup.statuses.InProgress'),
+    Approved: t('applicationReview.statuses.Approved'),
+    Rejected: t('applicationReview.statuses.Rejected'),
+    ChangeRequired: t('applicationLookup.statuses.ChangeRequired'),
+  };
+  const columnLabels = {
+    title: t('applicationReview.list.columns.title'),
+    date: t('applicationReview.filters.dateOrder'),
+    status: t('applicationReview.list.columns.status'),
+  };
+  const scopeLabels = {
+    all: t('applicationLookup.allApplications'),
+    mine: t('applicationLookup.title'),
+  };
+  const untitled = t('applicationReview.list.untitled');
   const [scope, setScope] = useState<ApplicationScope>('mine');
   const [scopes, setScopes] = useState<ApplicationScope[]>([]);
   const [type, setType] = useState('');
@@ -180,7 +198,17 @@ export default function ApplicationOverview(): ReactElement {
       if (scrollRegion.current) scrollRegion.current.scrollTop = 0;
       setFirstRow(0);
     },
-    [items, type, status, search, dates, sortColumn, descending, rowHeight],
+    [
+      items,
+      type,
+      status,
+      search,
+      dates,
+      sortColumn,
+      descending,
+      rowHeight,
+      language,
+    ],
   );
 
   const results = filterAndSortApplications(items, {
@@ -190,8 +218,10 @@ export default function ApplicationOverview(): ReactElement {
     dates,
     sortColumn,
     descending,
+    language,
+    statuses,
+    untitled,
   });
-  const heading = scope === 'all' ? 'Alle ansøgninger' : 'Ansøgninger';
   const lastRow = Math.min(firstRow + visibleRows + overscan, results.length);
   return (
     <Box
@@ -207,7 +237,7 @@ export default function ApplicationOverview(): ReactElement {
       }}
       tabIndex={-1}
     >
-      <title>Ansøgninger | Skilteplanen</title>
+      <title>{`${scopeLabels.mine} | ${t('common.brandName')}`}</title>
       <Box
         sx={{
           maxWidth: 1240,
@@ -235,12 +265,12 @@ export default function ApplicationOverview(): ReactElement {
             id="filter-heading"
             sx={{ fontSize: 20, m: 0, fontWeight: 700 }}
           >
-            Filtre
+            {t('applicationLookup.filters')}
           </Typography>
           {scopes.length > 1 && (
             <TextField
               fullWidth
-              label="Vis ansøgninger"
+              label={t('applicationLookup.scope')}
               onChange={
                 /**
                  * Applies the selected application access scope.
@@ -261,7 +291,7 @@ export default function ApplicationOverview(): ReactElement {
                  */
                 (choice) => (
                   <MenuItem key={choice} value={choice}>
-                    {choice === 'all' ? 'Alle ansøgninger' : 'Ansøgninger'}
+                    {scopeLabels[choice]}
                   </MenuItem>
                 ),
               )}
@@ -269,7 +299,7 @@ export default function ApplicationOverview(): ReactElement {
           )}
           <TextField
             fullWidth
-            label="Ansøgningstype"
+            label={t('applicationReview.filters.type')}
             onChange={
               /**
                * Filters the list by the selected application type.
@@ -286,7 +316,9 @@ export default function ApplicationOverview(): ReactElement {
             }}
             value={type}
           >
-            <MenuItem value="">Alle typer</MenuItem>
+            <MenuItem value="">
+              {t('applicationReview.filters.allTypes')}
+            </MenuItem>
             {Object.entries(types).map(
               /**
                * Renders a type option from its value and display label.
@@ -302,7 +334,7 @@ export default function ApplicationOverview(): ReactElement {
           </TextField>
           <TextField
             fullWidth
-            label="Status"
+            label={columnLabels.status}
             onChange={
               /**
                * Filters the list by the selected status.
@@ -319,7 +351,9 @@ export default function ApplicationOverview(): ReactElement {
             }}
             value={status}
           >
-            <MenuItem value="">Alle statusser</MenuItem>
+            <MenuItem value="">
+              {t('applicationReview.filters.allStatuses')}
+            </MenuItem>
             {Object.entries(statuses).map(
               /**
                * Renders a status option from its value and display label.
@@ -366,7 +400,7 @@ export default function ApplicationOverview(): ReactElement {
             }
             variant="outlined"
           >
-            Nulstil filtre
+            {t('applicationReview.filters.reset')}
           </Button>
         </Paper>
         <Paper
@@ -390,11 +424,11 @@ export default function ApplicationOverview(): ReactElement {
           >
             <Box>
               <Typography component="h1" id="results-heading" variant="h5">
-                {heading}
+                {scopeLabels[scope]}
               </Typography>
               {loading && (
                 <Typography color="text.secondary" role="status">
-                  Henter ansøgninger…
+                  {t('applicationReview.list.loading')}
                 </Typography>
               )}
             </Box>
@@ -429,10 +463,12 @@ export default function ApplicationOverview(): ReactElement {
                    */
                   (event) => setQuery(event.target.value)
                 }
-                placeholder="Søg på titel"
+                placeholder={t('applicationLookup.searchLabel')}
                 size="small"
                 slotProps={{
-                  htmlInput: { 'aria-label': 'Søg på titel' },
+                  htmlInput: {
+                    'aria-label': t('applicationLookup.searchLabel'),
+                  },
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
@@ -451,14 +487,13 @@ export default function ApplicationOverview(): ReactElement {
                 value={query}
               />
               <Button type="submit" variant="contained">
-                Søg
+                {t('applicationLookup.search')}
               </Button>
             </Box>
           </Box>
           {error ? (
             <Alert severity="error">
-              Ansøgningerne kunne ikke hentes. Kontrollér, at du er logget ind,
-              og prøv igen.
+              {t('applicationLookup.loadError')}
               <Button
                 onClick={
                   /**
@@ -468,12 +503,12 @@ export default function ApplicationOverview(): ReactElement {
                   () => window.location.reload()
                 }
               >
-                Prøv igen
+                {t('applicationReview.retry')}
               </Button>
             </Alert>
           ) : (
             <Box
-              aria-label="Ansøgningsliste"
+              aria-label={t('applicationLookup.listLabel')}
               onScroll={
                 /**
                  * Aligns the rendered window with the scroll position.
@@ -529,7 +564,7 @@ export default function ApplicationOverview(): ReactElement {
                     overflowWrap: 'anywhere',
                   },
                   '& th:first-of-type': { width: '38%' },
-                  '& th:last-child': { width: 64 },
+                  '& th:last-child': { width: '4.5rem' },
                   '& th button': {
                     background: 'none',
                     border: 0,
@@ -582,10 +617,10 @@ export default function ApplicationOverview(): ReactElement {
                     {sortColumns.map(
                       /**
                        * Renders an accessible sorting control for one column.
-                       * @param options - The column key and visible label
+                       * @param key - The sortable column key
                        * @returns The sortable table header
                        */
-                      ({ key, label }) => {
+                      (key) => {
                         const active = sortColumn === key;
                         const direction = descending
                           ? 'descending'
@@ -620,7 +655,7 @@ export default function ApplicationOverview(): ReactElement {
                               }
                               type="button"
                             >
-                              {label}{' '}
+                              {columnLabels[key]}{' '}
                               <Box
                                 aria-hidden="true"
                                 component="span"
@@ -643,7 +678,7 @@ export default function ApplicationOverview(): ReactElement {
                     )}
                     <th scope="col">
                       <Box component="span" sx={visuallyHidden}>
-                        Handling
+                        {t('applicationLookup.action')}
                       </Box>
                     </th>
                   </tr>
@@ -670,12 +705,12 @@ export default function ApplicationOverview(): ReactElement {
                         <td>
                           <strong>{item.title || untitled}</strong>
                         </td>
-                        <td data-label="Dato">
+                        <td data-label={columnLabels.date}>
                           {item.createdAt
                             ? dateFormatter.format(new Date(item.createdAt))
-                            : 'Dato ukendt'}
+                            : t('applicationLookup.unknownDate')}
                         </td>
-                        <td data-label="Status">
+                        <td data-label={columnLabels.status}>
                           <Box
                             component="span"
                             sx={{
@@ -688,14 +723,21 @@ export default function ApplicationOverview(): ReactElement {
                         </td>
                         <td>
                           <Button
-                            aria-label={`Åbn ansøgning ${item.caseNumber}`}
+                            aria-label={t('applicationLookup.openCase', {
+                              caseNumber: item.caseNumber,
+                            })}
                             component={Link}
                             size="small"
-                            sx={{ borderColor: 'primary.main', minHeight: 32 }}
+                            sx={{
+                              borderColor: 'primary.main',
+                              minHeight: 32,
+                              minWidth: '4.5rem',
+                              whiteSpace: 'nowrap',
+                            }}
                             to={`${routePaths.applicationDetails}?case=${encodeURIComponent(item.caseNumber)}`}
                             variant="outlined"
                           >
-                            Åbn ›
+                            {t('applicationLookup.open')} ›
                           </Button>
                         </td>
                       </tr>
@@ -715,7 +757,7 @@ export default function ApplicationOverview(): ReactElement {
           )}
           {!loading && !error && !results.length && (
             <Typography component="p" sx={{ p: 3 }}>
-              Ingen ansøgninger matcher din søgning.
+              {t('applicationLookup.noMatches')}
             </Typography>
           )}
         </Paper>
