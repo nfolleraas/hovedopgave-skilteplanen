@@ -12,6 +12,7 @@ import {
   DocumentType,
   Status,
 } from '../../generated/prisma/enums.js';
+import type { ApplicationIdentity } from '../applications/applications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import type { CreateRoadPermitData } from './mappers/road-permit.mapper.js';
@@ -115,7 +116,7 @@ export class RoadPermitRepository {
     scope: Prisma.ApplicationWhereInput,
     writeRelated: (transaction: Prisma.TransactionClient) => Promise<void>,
     revision = false,
-  ) {
+  ): Promise<ApplicationIdentity> {
     if (typeof writeRelated !== 'function') {
       throw new Error('Road-permit submission requires related record writes.');
     }
@@ -287,7 +288,7 @@ export class RoadPermitRepository {
     scope: Prisma.ApplicationWhereInput,
     saveUploads?: (transaction: Prisma.TransactionClient) => Promise<void>,
     revision = false,
-  ) {
+  ): Promise<ApplicationIdentity> {
     const status = revision ? Status.ChangeRequired : Status.Draft;
     /**
      * Persists the snapshot while preventing concurrent submission or cleanup.

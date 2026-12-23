@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { ApplicationType } from '../../generated/prisma/enums.js';
 import { ActorsService } from '../actors/actors.service.js';
+import type { ApplicationIdentity } from '../applications/applications.service.js';
 import { AreasService } from '../areas/areas.service.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
@@ -70,7 +71,11 @@ export class RoadPermitService {
    * @param revisionOwnerId - The authenticated owner when resubmitting corrections.
    * @returns The submitted application identifier and status.
    */
-  async submit(id: string, input: unknown, revisionOwnerId?: string) {
+  async submit(
+    id: string,
+    input: unknown,
+    revisionOwnerId?: string,
+  ): Promise<ApplicationIdentity> {
     const dto = parseRoadPermitSubmission(input);
     const municipalityId = await this.authorization.municipalityId(
       dto.municipalityName,
@@ -206,7 +211,11 @@ export class RoadPermitService {
    * @param ownerId - The authenticated applicant identity
    * @returns The saved case identity and unchanged revision status
    */
-  saveRevision(id: string, input: unknown, ownerId: string) {
+  saveRevision(
+    id: string,
+    input: unknown,
+    ownerId: string,
+  ): Promise<ApplicationIdentity> {
     return this.roadPermitRepository.update(
       id,
       parseRoadPermitDraft(input),
