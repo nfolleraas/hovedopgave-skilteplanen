@@ -23,7 +23,7 @@ Koden ligger i
 
 | Endpoint                                     | Formål                                 | Use case         |
 | -------------------------------------------- | -------------------------------------- | ---------------- |
-| `GET /api/applications?scope=all`            | Kommunens ansøgninger til oversigten   | UC-008 trin 1    |
+| `GET /api/applications?scope=all`            | Kommunens ansøgninger uden kladder     | UC-008 trin 1    |
 | `GET /api/applications/:caseNumber`          | Ansøgningens oplysninger og dokumenter | UC-008 trin 2–4  |
 | `POST /api/applications/:caseNumber/approve` | Godkend ansøgningen                    | UC-008 trin 6–10 |
 | `POST /api/applications/:caseNumber/reject`  | Afvis ansøgningen                      | UC-008 A1        |
@@ -66,12 +66,12 @@ Alle fejl har formen `{ code, message }`.
 
 1. Fanen **Ansøgninger** åbner den fælles oversigt på `/ansoegninger`, hvor
    sagsbehandleren kan søge, filtrere og sortere kommunens ansøgninger.
+   Kladder vises ikke og kan ikke vælges i statusfilteret.
 2. **Åbn** fører sagsbehandleren til
    `/sagsbehandler/ansoegninger/<sagsnummer>`. Siden viser
    ansøgningen som i ansøgerens opsummering: detaljer, materialer, aktører
    og kontaktpersoner, steddetaljer, afmærkning, dokumenter og ansøger.
-   Dokumenterne åbnes i en ny fane og kan ikke slettes herfra. Kladder åbnes
-   i stedet i den skrivebeskyttede visning på `/ansoegninger/vis`.
+   Dokumenterne åbnes i en ny fane og kan ikke slettes herfra.
 3. Er ansøgningen ikke til behandling, vises dens status, og knapperne til at
    godkende og afvise er skjult.
 4. **Godkend ansøgning** og **Afvis ansøgning** åbner en bekræftelse, fordi

@@ -283,7 +283,8 @@ export class ApplicationsService {
   }
 
   /**
-   * Lists applications within the current session’s resource scope.
+   * Lists applications within the current session’s resource scope. Drafts
+   * are left out for caseworkers until the applicant submits them.
    * @param mine - Whether to restrict to the signed-in applicant’s submissions
    * @returns Authorized application summaries
    */
@@ -292,7 +293,11 @@ export class ApplicationsService {
     if (mine && this.authorization.principal().actor !== 'APPLICANT') {
       return [];
     }
-    return this.applications.list(scope);
+    return this.applications.list(
+      this.isCaseWorker()
+        ? { AND: [scope, { status: { not: Status.Draft } }] }
+        : scope,
+    );
   }
 
   /**
@@ -315,7 +320,10 @@ export class ApplicationsService {
       this.authorization.applicationScope(),
       caseNumber,
     );
-    if (!application)
+    if (
+      !application ||
+      (this.isCaseWorker() && !isVisibleToCaseWorker(application.status))
+    )
       throw new NotFoundException('Ansøgningen blev ikke fundet.');
     const permit = application.roadUsePermit;
     const area = application.areas[0];

@@ -209,7 +209,7 @@ describe('Applications API (UC-008)', () => {
     expect(saved.status).toBe(Status.InProgress);
   });
 
-  it('lists only applications in the caseworker municipality', async () => {
+  it('lists submitted applications in the caseworker municipality', async () => {
     const { body } = await caseworker
       .get('/api/applications?scope=all')
       .expect(200);
@@ -225,6 +225,7 @@ describe('Applications API (UC-008)', () => {
     expect(caseNumbers).toEqual(
       expect.arrayContaining([submittedCase, otherSubmittedCase]),
     );
+    expect(caseNumbers).not.toContain(draftCase);
     expect(caseNumbers).not.toContain(foreignCase);
   });
 
@@ -243,6 +244,7 @@ describe('Applications API (UC-008)', () => {
       .get(`/api/applications/${draftCase}`)
       .expect(404);
     expect(error.code).toBe('APPLICATION_NOT_FOUND');
+    await client.get(`/api/applications/${draftCase}?view=lookup`).expect(404);
   });
 
   it('approves once, logs it, and refuses a second decision', async () => {

@@ -214,37 +214,41 @@ describe('Application overview' /**
   );
 
   /**
-   * Verifies that only submitted applications open the review page, and only
-   * for caseworkers.
+   * Verifies the page that opens an application and whether the user can
+   * filter by drafts.
    * @param actor - The signed-in user's role
-   * @param submittedPath - The expected path for a submitted application
-   * @returns A promise that resolves after the link assertions
+   * @param path - The expected path for the application
+   * @param draftOptions - The expected number of draft filter options
+   * @returns A promise that resolves after the assertions
    */
-  async function verifyApplicationLinks(
+  async function verifyActorView(
     actor: AuthSession['actor'],
-    submittedPath: string,
+    path: string,
+    draftOptions: number,
   ): Promise<void> {
     vi.mocked(getApplicationScopes).mockResolvedValue(['all']);
-    vi.mocked(listApplications).mockResolvedValue(
-      ['InProgress', 'Draft'].map((status) => ({
-        caseNumber: status,
-        title: status,
+    vi.mocked(listApplications).mockResolvedValue([
+      {
+        caseNumber: 'CASE-1',
+        title: 'Bro',
         type: 'RoadUsePermit',
-        status,
+        status: 'InProgress',
         createdAt: null,
-      })),
-    );
+      },
+    ]);
     renderOverview(actor);
 
-    const submitted = await screen.findByRole('link', { name: /InProgress/ });
-    expect(submitted.getAttribute('href')).toBe(submittedPath);
-    expect(
-      screen.getByRole('link', { name: /Draft/ }).getAttribute('href'),
-    ).toBe('/ansoegninger/vis?case=Draft');
+    const link = await screen.findByRole('link', { name: /CASE-1/ });
+    expect(link.getAttribute('href')).toBe(path);
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Status' }));
+    expect(screen.getByRole('option', { name: 'Godkendt' })).toBeTruthy();
+    expect(screen.queryAllByRole('option', { name: 'Kladde' })).toHaveLength(
+      draftOptions,
+    );
   }
 
   it.each([
-    ['CASE_WORKER', '/sagsbehandler/ansoegninger/InProgress'],
-    ['ADMINISTRATOR', '/ansoegninger/vis?case=InProgress'],
-  ] as const)('opens the right page for %s', verifyApplicationLinks);
+    ['CASE_WORKER', '/sagsbehandler/ansoegninger/CASE-1', 0],
+    ['ADMINISTRATOR', '/ansoegninger/vis?case=CASE-1', 1],
+  ] as const)('adapts links and status filters for %s', verifyActorView);
 });

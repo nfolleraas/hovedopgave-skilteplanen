@@ -56,17 +56,13 @@ function getSentFeedbackTitle(state: unknown): string | undefined {
 }
 
 /**
- * Selects the page that opens an application. Caseworkers review submitted
- * applications, while drafts have no review page until they are submitted.
- * @param application - The application to open
+ * Selects the page that opens an application.
+ * @param caseNumber - The application's case number
  * @param isCaseWorker - Whether the signed-in user is a caseworker
  * @returns The path to the review page or the details page
  */
-function getApplicationPath(
-  { caseNumber, status }: ApplicationSummary,
-  isCaseWorker: boolean,
-): string {
-  return isCaseWorker && status !== 'Draft'
+function getApplicationPath(caseNumber: string, isCaseWorker: boolean): string {
+  return isCaseWorker
     ? generatePath(routePaths.reviewApplication, { caseNumber })
     : `${routePaths.applicationDetails}?case=${encodeURIComponent(caseNumber)}`;
 }
@@ -93,7 +89,8 @@ export default function ApplicationOverview(): ReactElement {
     ExcavationPermit: t('applicationReview.types.ExcavationPermit'),
   };
   const statuses: Record<string, string> = {
-    Draft: t('applicationReview.statuses.Draft'),
+    // Caseworkers cannot see drafts, so they cannot filter by them either.
+    ...(!isCaseWorker && { Draft: t('applicationReview.statuses.Draft') }),
     InProgress: t('applicationLookup.statuses.InProgress'),
     Approved: t('applicationReview.statuses.Approved'),
     Rejected: t('applicationReview.statuses.Rejected'),
@@ -776,7 +773,10 @@ export default function ApplicationOverview(): ReactElement {
                               minWidth: '4.5rem',
                               whiteSpace: 'nowrap',
                             }}
-                            to={getApplicationPath(item, isCaseWorker)}
+                            to={getApplicationPath(
+                              item.caseNumber,
+                              isCaseWorker,
+                            )}
                             variant="outlined"
                           >
                             {t('applicationLookup.open')} ›

@@ -131,8 +131,8 @@ describe('ApplicationsService authorization' /**
     expect(permits.saveRevision).not.toHaveBeenCalled();
     expect(permits.submit).not.toHaveBeenCalled();
   });
-  it('allows only the owner to edit a draft' /**
-   * Verifies that only the owner can edit a draft.
+  it('lets the owner edit a draft and hides it from caseworkers' /**
+   * Verifies that a draft is editable by its owner and not found for a caseworker.
    * @returns A promise that resolves after the assertions
    */, async () => {
     const { service, repository, request } = fixture();
@@ -149,9 +149,7 @@ describe('ApplicationsService authorization' /**
       formValues: { title: 'Kladde' },
     });
     request.principal = worker;
-    await expect(service.detail('draft')).resolves.toMatchObject({
-      canEdit: false,
-    });
+    await expect(service.detail('draft')).rejects.toThrow(NotFoundException);
   });
   it('reconstructs submitted applications without a draft snapshot' /**
    * Verifies that submitted permit data reconstructs the form without a snapshot.
@@ -211,13 +209,15 @@ describe('ApplicationsService authorization' /**
     await service.list(false);
     expect(repository.list).toHaveBeenCalledWith({ applicantId: 'owner' });
   });
-  it('uses the caseworker municipality on the verified principal' /**
-   * Verifies that caseworker access uses the current municipality resolved by the guard.
+  it('lists submitted applications in the caseworker municipality' /**
+   * Verifies that caseworkers list their current municipality without drafts.
    * @returns A promise that resolves after the assertions
    */, async () => {
     const { service, repository } = fixture(worker);
     await service.list(false);
-    expect(repository.list).toHaveBeenCalledWith({ municipalityId: 7 });
+    expect(repository.list).toHaveBeenCalledWith({
+      AND: [{ municipalityId: 7 }, { status: { not: Status.Draft } }],
+    });
   });
   it('does not treat municipality applications as own submissions' /**
    * Verifies that the own-submissions scope does not include municipal cases.
