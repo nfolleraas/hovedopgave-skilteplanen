@@ -56,18 +56,20 @@ export const routes = [
         loader: sessionLoader,
       },
       {
-        path: routePaths.application,
+        path: routePaths.createApplication,
         middleware: [requireActors(['APPLICANT', 'ADMINISTRATOR'])],
         Component: ApplicationPage,
         loader: sessionLoader,
       },
       {
         path: routePaths.applicationOverview,
+        middleware: [requireActors(['APPLICANT', 'ADMINISTRATOR'])],
         Component: ApplicationOverview,
         loader: sessionLoader,
       },
       {
         path: routePaths.applicationDetails,
+        middleware: [requireActors(['APPLICANT', 'ADMINISTRATOR'])],
         Component: ApplicationDetails,
         loader: sessionLoader,
       },

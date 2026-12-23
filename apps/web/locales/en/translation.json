@@ -650,7 +650,8 @@
   "navigation": {
     "blocked": "Navigation was blocked because you do not have access to that page.",
     "dismissBlocked": "Dismiss notification",
-    "application": "Application",
+    "yourApplications": "Your applications",
+    "createApplication": "Create application",
     "danish": "Danish",
     "english": "English",
     "language": "Language",

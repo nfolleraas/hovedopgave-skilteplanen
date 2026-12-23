@@ -92,8 +92,14 @@ export default function Navbar(): ReactElement {
 
   const navigationItems = [
     { label: t('caseworker.dashboard.title'), path: dashboard },
-    { label: 'Ansøgninger', path: routePaths.applicationOverview },
-    { label: t('navigation.application'), path: routePaths.application },
+    {
+      label: t('navigation.yourApplications'),
+      path: routePaths.applicationOverview,
+    },
+    {
+      label: t('navigation.createApplication'),
+      path: routePaths.createApplication,
+    },
     {
       label: t('navigation.reviewApplications'),
       path: routePaths.reviewApplications,
