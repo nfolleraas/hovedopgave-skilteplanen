@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import i18n, { i18nReady } from '../../config/i18n';
 import type { CreateActorValues } from './actor.types.js';
 import {
   toActorSubmission,
   validateActorCvr,
   validateCreateActor,
 } from './create-actor-form.validation.js';
-
-await i18nReady;
-const t = i18n.getFixedT('da');
 
 const privateActor: CreateActorValues = {
   role: 'Private',
@@ -38,7 +34,7 @@ describe('create actor form', () => {
         cvrNumber: '12345678',
         department,
       };
-      expect(validateCreateActor(values, t)).toStrictEqual({});
+      expect(validateCreateActor(values)).toStrictEqual({});
       expect(toActorSubmission(values).department).toBe('');
     }
   });
@@ -49,7 +45,7 @@ describe('create actor form', () => {
       cvrNumber: '12345678',
       department: '87654321',
     };
-    expect(validateCreateActor(values, t)).toStrictEqual({});
+    expect(validateCreateActor(values)).toStrictEqual({});
     expect(toActorSubmission(values)).toStrictEqual({
       role: 'Private',
       name: 'Jane Doe',
@@ -65,16 +61,13 @@ describe('create actor form', () => {
   });
 
   it('requires a role and rejects whitespace-only common fields', () => {
-    const errors = validateCreateActor(
-      {
-        ...privateActor,
-        role: '',
-        name: ' ',
-        address: null,
-        addressId: null,
-      },
-      t,
-    );
+    const errors = validateCreateActor({
+      ...privateActor,
+      role: '',
+      name: ' ',
+      address: null,
+      addressId: null,
+    });
     expect(errors.role).toBeTruthy();
     expect(errors.name).toBeTruthy();
     expect(errors.address).toBeTruthy();
@@ -82,7 +75,7 @@ describe('create actor form', () => {
 
   it('requires an address selected from the API and prevents invalid submissions', () => {
     const unverified = { ...privateActor, addressId: null };
-    expect(validateCreateActor(unverified, t).address).toBeTruthy();
+    expect(validateCreateActor(unverified).address).toBeTruthy();
     expect(() => toActorSubmission(unverified)).toThrow(/Vælg en adresse/);
     const incomplete = {
       ...privateActor,
@@ -93,20 +86,17 @@ describe('create actor form', () => {
         city: ' ',
       },
     };
-    expect(validateCreateActor(incomplete, t).address).toBeTruthy();
+    expect(validateCreateActor(incomplete).address).toBeTruthy();
     expect(() => toActorSubmission(incomplete)).toThrow(/Vælg en adresse/);
   });
 
   it('requires eight-digit phone and CVR numbers but allows an empty department', () => {
-    const errors = validateCreateActor(
-      {
-        ...privateActor,
-        role: 'Contractor',
-        phoneNumber: '1234567',
-        cvrNumber: '123456789',
-      },
-      t,
-    );
+    const errors = validateCreateActor({
+      ...privateActor,
+      role: 'Contractor',
+      phoneNumber: '1234567',
+      cvrNumber: '123456789',
+    });
     expect(errors.department).toBeUndefined();
     for (const field of ['phoneNumber', 'cvrNumber'] as const) {
       expect(errors[field]).toBeTruthy();
@@ -120,13 +110,13 @@ describe('create actor form', () => {
       cvrNumber: '00123456',
       department: '00001234',
     };
-    expect(validateCreateActor(values, t)).toStrictEqual({});
+    expect(validateCreateActor(values)).toStrictEqual({});
     expect(toActorSubmission(values).department).toBe('00001234');
     expect(Object.hasOwn(toActorSubmission(values), 'contactPerson')).toBe(
       false,
     );
     expect(
-      validateCreateActor({ ...values, email: 'invalid' }, t).email,
+      validateCreateActor({ ...values, email: 'invalid' }).email,
     ).toBeTruthy();
   });
 
@@ -137,7 +127,7 @@ describe('create actor form', () => {
       cvrNumber: '12345678',
       department: 'Anlæg',
     };
-    expect(validateCreateActor(values, t)).toStrictEqual({});
+    expect(validateCreateActor(values)).toStrictEqual({});
     expect(toActorSubmission(values)).toStrictEqual({
       role: 'Contractor',
       name: 'Jane Doe',
@@ -164,16 +154,13 @@ describe('actor CVR verification before saving', () => {
         requests++;
         throw new Error('Unexpected lookup');
       };
-      expect(await validateActorCvr(privateActor, t)).toBe(undefined);
+      expect(await validateActorCvr(privateActor)).toBe(undefined);
       expect(
-        (await validateActorCvr(
-          {
-            role: 'Supplier',
-            cvrNumber: '123',
-          },
-          t,
-        )) ?? '',
-      ).toMatch(/8 cifre/);
+        await validateActorCvr({
+          role: 'Supplier',
+          cvrNumber: '123',
+        }),
+      ).toBe('actors.form.eightDigits');
       expect(requests).toBe(0);
     } finally {
       globalThis.fetch = originalFetch;
@@ -188,24 +175,18 @@ describe('actor CVR verification before saving', () => {
         return Response.json({ vat: 123456, name: 'Eksempel A/S' });
       };
       expect(
-        await validateActorCvr(
-          { role: 'Supplier', cvrNumber: ' 00123456 ' },
-          t,
-        ),
+        await validateActorCvr({ role: 'Supplier', cvrNumber: ' 00123456 ' }),
       ).toBe(undefined);
       globalThis.fetch = async (input) => {
         expect(input).toBe('https://apicvr.dk/api/v1/87654321');
         return new Response(null, { status: 404 });
       };
       expect(
-        (await validateActorCvr(
-          {
-            role: 'Supplier',
-            cvrNumber: '87654321',
-          },
-          t,
-        )) ?? '',
-      ).toMatch(/ikke fundet/);
+        await validateActorCvr({
+          role: 'Supplier',
+          cvrNumber: '87654321',
+        }),
+      ).toEqual({ messageKey: 'actors.form.companyNotFound' });
     } finally {
       globalThis.fetch = originalFetch;
     }
@@ -217,17 +198,19 @@ describe('actor CVR verification before saving', () => {
     try {
       for (const status of [404, 502]) {
         globalThis.fetch = async () => new Response(null, { status });
-        expect(await validateActorCvr(values, t)).toBeTruthy();
+        expect(await validateActorCvr(values)).toBeTruthy();
       }
       globalThis.fetch = async () => {
         throw new TypeError('Failed to fetch');
       };
-      expect((await validateActorCvr(values, t)) ?? '').toMatch(/Prøv igen/);
+      expect(await validateActorCvr(values)).toBe(
+        'actors.form.cvrVerificationFailed',
+      );
       globalThis.fetch = async () =>
         Response.json({ vat: 87654321, name: 'Forkert virksomhed' });
-      expect((await validateActorCvr(values, t)) ?? '').toMatch(
-        /ugyldigt svar/,
-      );
+      expect(await validateActorCvr(values)).toEqual({
+        messageKey: 'actors.form.companyInvalid',
+      });
     } finally {
       globalThis.fetch = originalFetch;
     }

@@ -23,6 +23,8 @@ import { AddressSearch } from '../../components/ui/address-search/address-search
 import { CvrLookup } from '../../components/ui/cvr-lookup/cvr-lookup.js';
 import { reportError } from '../../lib/report-error.js';
 import {
+  type ActorFeedback,
+  type ActorFeedbackKey,
   type ActorFormProps,
   ActorRole,
   actorRoles,
@@ -79,10 +81,10 @@ export function ActorForm({
   );
   const [errors, setErrors] = useState<CreateActorErrors>({});
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string>();
+  const [saveError, setSaveError] = useState<ActorFeedbackKey>();
   const [lookingUpCompany, setLookingUpCompany] = useState(false);
-  const [companyError, setCompanyError] = useState<string>();
-  const [companyNotice, setCompanyNotice] = useState<string>();
+  const [companyError, setCompanyError] = useState<ActorFeedbackKey>();
+  const [companyNotice, setCompanyNotice] = useState<ActorFeedbackKey>();
   const [addressVersion, setAddressVersion] = useState(0);
   const companyController = useRef<AbortController | null>(null);
   const isMounted = useRef(false);
@@ -120,6 +122,19 @@ export function ActorForm({
   }, []);
 
   /**
+   * Translates feedback using the language selected for this render.
+   * @param feedback - The stored message key or nested verification message
+   * @returns The localized feedback, if present
+   */
+  function translateFeedback(feedback?: ActorFeedback): string | undefined {
+    if (!feedback) return undefined;
+    if (typeof feedback === 'string') return t(feedback);
+    return t('actors.form.cvrVerificationRequired', {
+      message: t(feedback.messageKey),
+    });
+  }
+
+  /**
    * Updates an actor field and clears obsolete validation or lookup state.
    * @param field - The field to update
    * @param value - The new field value
@@ -154,7 +169,7 @@ export function ActorForm({
     if (!/^\d{8}$/.test(cvrNumber)) {
       setErrors((current) => ({
         ...current,
-        cvrNumber: t('actors.form.eightDigits'),
+        cvrNumber: 'actors.form.eightDigits',
       }));
       return;
     }
@@ -185,14 +200,14 @@ export function ActorForm({
         email: undefined,
         address: undefined,
       }));
-      setCompanyNotice(t('actors.form.companyLoaded'));
+      setCompanyNotice('actors.form.companyLoaded');
     } catch (error: unknown) {
       if (!controller.signal.aborted) {
         reportError('Company lookup failed', error);
         setCompanyError(
           error instanceof CompanyLookupError
-            ? t(error.translationKey)
-            : t('actors.form.companyLoadFailed'),
+            ? error.translationKey
+            : 'actors.form.companyLoadFailed',
         );
       }
     } finally {
@@ -222,7 +237,7 @@ export function ActorForm({
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (saving || lookingUpCompany) return;
-    const nextErrors = validateCreateActor(values, t);
+    const nextErrors = validateCreateActor(values);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       const firstInvalid = Object.keys(nextErrors)[0];
@@ -238,7 +253,7 @@ export function ActorForm({
     setSaving(true);
     setSaveError(undefined);
     try {
-      const cvrError = await validateActorCvr(values, t);
+      const cvrError = await validateActorCvr(values);
       // Dismissing the editor during verification must not trigger a write.
       if (!isMounted.current) return;
       if (cvrError) {
@@ -252,7 +267,7 @@ export function ActorForm({
         isAxiosError(error) &&
         error.response?.status === 404
       ) {
-        setSaveError(t('actors.errors.notFound'));
+        setSaveError('actors.errors.notFound');
         return;
       }
       if (
@@ -263,17 +278,16 @@ export function ActorForm({
         if (field === 'cvrNumber' || field === 'email') {
           setErrors((current) => ({
             ...current,
-            [field]: t(
+            [field]:
               field === 'cvrNumber'
                 ? 'actors.form.duplicateCvr'
                 : 'actors.form.duplicateEmail',
-            ),
           }));
           return;
         }
       }
       reportError('Saving actor failed', error);
-      setSaveError(t('actors.form.saveFailed'));
+      setSaveError('actors.form.saveFailed');
     } finally {
       setSaving(false);
     }
@@ -308,7 +322,7 @@ export function ActorForm({
         disabled={saving || lookingUpCompany}
         error={Boolean(errors[name])}
         fullWidth
-        helperText={errors[name]}
+        helperText={translateFeedback(errors[name])}
         label={label}
         name={name}
         onBlur={
@@ -316,7 +330,7 @@ export function ActorForm({
             ? () =>
                 setErrors((current) => ({
                   ...current,
-                  email: validateCreateActor(values, t).email,
+                  email: validateCreateActor(values).email,
                 }))
             : undefined
         }
@@ -360,7 +374,7 @@ export function ActorForm({
             severity="error"
             sx={{ mb: 3 }}
           >
-            {saveError}
+            {t(saveError)}
           </Alert>
         )}
         <Box
@@ -378,7 +392,7 @@ export function ActorForm({
             disabled={saving || Boolean(initialActor)}
             error={Boolean(errors.role)}
             fullWidth
-            helperText={errors.role}
+            helperText={translateFeedback(errors.role)}
             inputRef={roleInput}
             label={t('actors.role')}
             name="role"
@@ -421,7 +435,7 @@ export function ActorForm({
               severity="info"
               sx={{ gridColumn: '1 / -1' }}
             >
-              {companyNotice}
+              {t(companyNotice)}
             </Alert>
           )}
           {values.role !== ActorRole.Private && (
@@ -456,7 +470,7 @@ export function ActorForm({
                     {...params}
                     error={Boolean(errors.name)}
                     helperText={
-                      errors.name ??
+                      translateFeedback(errors.name) ??
                       (searchFailed
                         ? t('actors.companySearchFailed')
                         : undefined)
@@ -481,7 +495,7 @@ export function ActorForm({
           ) : (
             <CvrLookup
               disabled={saving}
-              error={errors.cvrNumber}
+              error={translateFeedback(errors.cvrNumber)}
               loading={lookingUpCompany}
               onChange={(value) => change('cvrNumber', value)}
               onConfirm={() => void confirmCvr()}
@@ -495,7 +509,7 @@ export function ActorForm({
               severity="error"
               sx={{ gridColumn: '1 / -1' }}
             >
-              {companyError}
+              {t(companyError)}
             </Alert>
           )}
           <Box
@@ -514,7 +528,7 @@ export function ActorForm({
             field('department', t('actors.department'))}
           <AddressSearch
             disabled={saving || lookingUpCompany}
-            error={errors.address}
+            error={translateFeedback(errors.address)}
             initialAddress={values.address ?? undefined}
             initialAddressId={values.addressId ?? undefined}
             key={addressVersion}

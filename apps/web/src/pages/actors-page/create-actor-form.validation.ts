@@ -1,6 +1,7 @@
-import type { TFunction } from 'i18next';
 import { CompanyLookupError, lookupCompany } from '../../api/companies.api.js';
+import { reportError } from '../../lib/report-error.js';
 import {
+  type ActorFeedback,
   ActorRole,
   type ActorSubmission,
   actorRoles,
@@ -14,12 +15,10 @@ export const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /**
  * Validates required actor details while allowing an empty department.
  * @param values - The actor form values
- * @param t - The translation function
  * @returns Validation errors keyed by field
  */
 export function validateCreateActor(
   values: CreateActorValues,
-  t: TFunction,
 ): CreateActorErrors {
   const errors: CreateActorErrors = {};
   const required: Exclude<keyof CreateActorValues, 'address' | 'addressId'>[] =
@@ -28,26 +27,26 @@ export function validateCreateActor(
     required.push('cvrNumber');
   }
   for (const field of required) {
-    if (!values[field].trim()) errors[field] = t('actors.form.required');
+    if (!values[field].trim()) errors[field] = 'actors.form.required';
   }
   if (!values.role || !actorRoles.includes(values.role))
-    errors.role = t('actors.form.roleRequired');
+    errors.role = 'actors.form.roleRequired';
   if (
     !values.addressId ||
     !values.address ||
     Object.values(values.address).some((part) => !part.trim())
   ) {
-    errors.address = t('actors.form.addressRequired');
+    errors.address = 'actors.form.addressRequired';
   }
   const digitFields: ('phoneNumber' | 'cvrNumber')[] = ['phoneNumber'];
   if (values.role !== ActorRole.Private) digitFields.push('cvrNumber');
   for (const field of digitFields) {
     if (values[field].trim() && !eightDigitPattern.test(values[field].trim())) {
-      errors[field] = t('actors.form.eightDigits');
+      errors[field] = 'actors.form.eightDigits';
     }
   }
   if (values.email.trim() && !emailPattern.test(values.email.trim())) {
-    errors.email = t('actors.form.invalidEmail');
+    errors.email = 'actors.form.invalidEmail';
   }
   return errors;
 }
@@ -55,25 +54,23 @@ export function validateCreateActor(
 /**
  * Checks that the business actor’s CVR number can be verified.
  * @param values - The actor role and CVR number
- * @param t - The translation function
  * @returns The verification error, if any
  */
 export async function validateActorCvr(
   values: Pick<CreateActorValues, 'role' | 'cvrNumber'>,
-  t: TFunction,
-): Promise<string | undefined> {
+): Promise<ActorFeedback | undefined> {
   if (values.role === ActorRole.Private) return undefined;
   const cvrNumber = values.cvrNumber.trim();
-  if (!eightDigitPattern.test(cvrNumber)) return t('actors.form.eightDigits');
+  if (!eightDigitPattern.test(cvrNumber)) return 'actors.form.eightDigits';
   try {
     await lookupCompany(cvrNumber);
     return undefined;
   } catch (error: unknown) {
-    return error instanceof CompanyLookupError
-      ? t('actors.form.cvrVerificationRequired', {
-          message: t(error.translationKey),
-        })
-      : t('actors.form.cvrVerificationFailed');
+    if (error instanceof CompanyLookupError) {
+      return { messageKey: error.translationKey };
+    }
+    reportError('Actor CVR verification failed', error);
+    return 'actors.form.cvrVerificationFailed';
   }
 }
 
