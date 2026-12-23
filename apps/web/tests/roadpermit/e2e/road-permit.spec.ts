@@ -1,13 +1,33 @@
 import { randomUUID } from 'node:crypto';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { mapAddress, mockMapServices } from './map-fixtures';
+
+/**
+ * Enters a British English date through the picker’s editable sections.
+ * @param dialog - The area dialog
+ * @param label - The date field label
+ * @param digits - The day, month and year without separators
+ * @returns A promise that resolves after typing the date
+ */
+async function enterDate(
+  dialog: Locator,
+  label: string,
+  digits: string,
+): Promise<void> {
+  const day = dialog
+    .getByRole('group', { name: label })
+    .getByRole('spinbutton')
+    .first();
+  await day.click();
+  await day.pressSequentially(digits);
+}
 
 test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/applicant` });
 
-const overviewPath = '/ansoegning';
+const createApplicationPath = '/opret-ansoegning';
 
 async function startDraft(page: Page) {
-  await page.goto(`${overviewPath}?lng=en`);
+  await page.goto(`${createApplicationPath}?lng=en`);
   await page
     .getByRole('button', {
       name: 'Apply for a road occupancy permit',
@@ -27,7 +47,7 @@ async function startDraft(page: Page) {
 async function drawParkvej(page: Page) {
   await page.getByRole('button', { name: 'Search the map' }).click();
   await page
-    .getByRole('combobox', { name: 'Address', exact: true })
+    .getByRole('combobox', { name: 'Road or address', exact: true })
     .fill('Parkvej 12');
   await page.getByRole('option', { name: mapAddress }).click();
   await expect(page.getByText(`Map centered on ${mapAddress}.`)).toBeAttached();
@@ -60,7 +80,7 @@ test('shows an overview link when a saved draft cannot be found', async ({
   page,
 }) => {
   await page.goto(
-    `${overviewPath}/opret-vejtilladelse?draft=${randomUUID()}&lng=en`,
+    `/ansoegning/opret-vejtilladelse?draft=${randomUUID()}&lng=en`,
   );
   await expect(page.getByRole('alert')).toHaveText(
     'The draft was not found. Go to the application overview to open another draft.',
@@ -69,7 +89,7 @@ test('shows an overview link when a saved draft cannot be found', async ({
     page.getByRole('button', { name: 'Retry loading draft' }),
   ).toHaveCount(0);
   await page.getByRole('link', { name: 'Back to applications' }).click();
-  await expect(page).toHaveURL(/\/ansoegning$/);
+  await expect(page).toHaveURL(createApplicationPath);
 });
 
 test('saves and reopens a draft after retrying failed requests on mobile', async ({
@@ -115,7 +135,7 @@ test('saves and reopens a draft after retrying failed requests on mobile', async
 
   const overview = page
     .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Application', exact: true });
+    .getByRole('link', { name: 'Create application', exact: true });
   await overview.click();
   const leaveDialog = page.getByRole('dialog', { name: 'Unsaved changes' });
   await leaveDialog.getByRole('button', { name: 'Keep editing' }).click();
@@ -137,7 +157,7 @@ test('saves and reopens a draft after retrying failed requests on mobile', async
   await expect(page).toHaveURL(draftURL);
   await saveAndLeave.click();
 
-  await expect(page).toHaveURL(/\/ansoegning$/);
+  await expect(page).toHaveURL(createApplicationPath);
   await page.getByRole('link', { name: title, exact: true }).click();
   await expect(page).toHaveURL(draftURL);
   await page.reload();
@@ -170,10 +190,20 @@ test('saves and restores unfinished areas without separate area requests', /**
   await page
     .getByRole('button', { name: 'Usage details', exact: true })
     .click();
-  await page
-    .getByRole('button', { name: '+ Add road manually', exact: true })
-    .click();
-  await page.getByLabel(/^street name/i).fill('Unfinished road');
+  const dialog = await drawParkvej(page);
+  await enterDate(dialog, 'Start date', '16112030');
+  await enterDate(dialog, 'End date', '18112030');
+  await dialog.getByRole('combobox', { name: /road status/i }).click();
+  await page.getByRole('option', { name: 'Municipal road' }).click();
+  await page.getByRole('combobox', { name: /road element/i }).click();
+  await page.getByRole('option', { name: 'Pavement' }).click();
+  await page.getByRole('combobox', { name: /road side/i }).click();
+  await page.getByRole('option', { name: 'Right' }).click();
+  await page.getByLabel(/^length/i).fill('18');
+  await page.getByLabel(/^width/i).fill('0,6');
+  await dialog.getByRole('button', { name: 'Save area' }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: /Edit Area 1/ }).click();
   await page.getByLabel(/^length/i).fill('1,');
   const saved = page.waitForResponse(
     (response) =>
@@ -186,10 +216,10 @@ test('saves and restores unfinished areas without separate area requests', /**
     await request.get(`/api/road-permit/${caseNumber}`)
   ).json();
   expect(snapshot.roadPermitDraft.areaDraft.draft).toMatchObject({
-    roadName: 'Unfinished road',
+    roadName: 'Parkvej',
     lengthInMeters: '1,',
   });
-  expect(snapshot.roadPermitDraft.areas).toEqual([]);
+  expect(snapshot.roadPermitDraft.areas).toHaveLength(1);
   const stored = await (
     await request.get(`/api/areas?applicationId=${caseNumber}`)
   ).json();
@@ -198,7 +228,6 @@ test('saves and restores unfinished areas without separate area requests', /**
   await page
     .getByRole('button', { name: 'Usage details', exact: true })
     .click();
-  await expect(page.getByLabel(/^street name/i)).toHaveValue('Unfinished road');
   await expect(page.getByLabel(/^length/i)).toHaveValue('1,');
   expect(areaRequests).toEqual([]);
 });
@@ -229,34 +258,40 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await expect(validation).toContainText(
     'The application must have at least one area.',
   );
+  await page.getByRole('combobox', { name: /type of use/i }).click();
+  await page.getByRole('option', { name: 'Construction work' }).click();
   const dialog = await drawParkvej(page);
   await dialog.getByRole('combobox', { name: /road status/i }).click();
   await page.getByRole('option', { name: 'Municipal road' }).click();
-  await dialog.getByRole('combobox', { name: /type of use/i }).click();
-  await page.getByRole('option', { name: 'Construction work' }).click();
-  await dialog.getByLabel('Start date').fill('2030-11-16');
-  await dialog.getByLabel('End date').fill('2030-11-15');
+  await enterDate(dialog, 'Start date', '16112030');
+  await enterDate(dialog, 'End date', '15112030');
   const saveArea = dialog.getByRole('button', { name: 'Save area' });
   await saveArea.click();
   await expect(
     dialog.getByText('The end date cannot be before the start date.'),
   ).toBeVisible();
-  await dialog.getByLabel('End date').fill('2030-11-18');
-  await saveArea.click();
-  await expect(dialog).toBeHidden();
-
-  // The new area still needs its road element and measurements.
-  await next.click();
-  await expect(validation).toContainText('Area 1 · Parkvej is missing');
-  await page.getByRole('button', { name: 'Edit Area 1 · Parkvej' }).click();
+  await enterDate(dialog, 'End date', '18112030');
   await page.getByRole('combobox', { name: /road element/i }).click();
   await page.getByRole('option', { name: 'Pavement' }).click();
   await page.getByRole('combobox', { name: /road side/i }).click();
   await page.getByRole('option', { name: 'Right' }).click();
   await page.getByLabel(/^length/i).fill('18');
   await page.getByLabel(/^width/i).fill('0,6');
-  await page.getByRole('button', { name: 'Save area' }).click();
-  await expect(page.getByText('Area 1 · Parkvej was saved.')).toBeVisible();
+  await saveArea.click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: '+ Add road manually' }).click();
+  const nextDialog = page.getByRole('dialog', { name: 'Add road as an area' });
+  await expect(
+    nextDialog
+      .getByRole('group', { name: 'Start date' })
+      .locator('[aria-valuenow]'),
+  ).toHaveCount(0);
+  await expect(
+    nextDialog
+      .getByRole('group', { name: 'End date' })
+      .locator('[aria-valuenow]'),
+  ).toHaveCount(0);
+  await nextDialog.getByRole('button', { name: 'Cancel' }).click();
   await next.click();
 
   await page.getByRole('combobox', { name: /material type/i }).click();
@@ -457,7 +492,7 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await expect(
     page.getByRole('dialog', { name: 'Your application has been submitted.' }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/\/ansoegning$/);
+  await expect(page).toHaveURL(createApplicationPath);
   expect(snapshots).toHaveLength(2);
   expect(snapshots[0]).toEqual(snapshots[1]);
   expect(snapshots[1]).toMatchObject({
@@ -534,21 +569,25 @@ test('locates an address and saves a drawn road stretch as an area', async ({
     .click();
 
   const dialog = await drawParkvej(page);
-  await expect(dialog.getByRole('textbox', { name: 'Road' })).toHaveValue(
-    'Parkvej',
-  );
-  await expect(dialog.getByLabel('House number from')).toHaveValue('12');
-  await expect(dialog.getByLabel('House number to')).toHaveValue('20');
+  await expect(
+    dialog.getByRole('textbox', { name: 'Street name' }),
+  ).toHaveValue('Parkvej');
+  await expect(dialog.getByLabel('House no. from')).toHaveValue('12');
+  await expect(dialog.getByLabel('House no. to')).toHaveValue('20');
   await expect(dialog.getByLabel('Postal code')).toHaveValue('5260');
   await expect(dialog.getByLabel('City', { exact: false })).toHaveValue(
     'Odense S',
   );
   await dialog.getByRole('combobox', { name: /road status/i }).click();
   await page.getByRole('option', { name: 'Municipal road' }).click();
-  await dialog.getByRole('combobox', { name: /type of use/i }).click();
-  await page.getByRole('option', { name: 'Construction work' }).click();
-  await dialog.getByLabel('Start date').fill('2030-11-16');
-  await dialog.getByLabel('End date').fill('2030-11-18');
+  await enterDate(dialog, 'Start date', '16112030');
+  await enterDate(dialog, 'End date', '18112030');
+  await page.getByRole('combobox', { name: /road element/i }).click();
+  await page.getByRole('option', { name: 'Pavement' }).click();
+  await page.getByRole('combobox', { name: /road side/i }).click();
+  await page.getByRole('option', { name: 'Right' }).click();
+  await page.getByLabel(/^length/i).fill('18');
+  await page.getByLabel(/^width/i).fill('0,6');
   await dialog.getByRole('button', { name: 'Save area' }).click();
 
   await expect(dialog).toBeHidden();

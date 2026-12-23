@@ -148,13 +148,14 @@ const applicationDetailSelect = {
   type: true,
   status: true,
   title: true,
+  applicantReference: true,
   roadPermitDraft: true,
   trafficChanges: true,
   accessWays: true,
   municipality: { select: { name: true } },
   roadUsePermit: {
     select: {
-      isEvent: true,
+      usageDescription: true,
       usage: true,
       startDate: true,
       endDate: true,

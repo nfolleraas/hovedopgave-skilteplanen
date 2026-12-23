@@ -26,6 +26,11 @@ const editableDraft = {
   roadUsePermit: null,
 } satisfies Prisma.ApplicationWhereInput;
 
+const editableRevision = {
+  status: Status.ChangeRequired,
+  type: editableDraft.type,
+} satisfies Prisma.ApplicationWhereInput;
+
 @Injectable()
 export class RoadPermitRepository {
   /**
@@ -34,6 +39,31 @@ export class RoadPermitRepository {
    * @returns The road-permit repository.
    */
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Reads the saved permit type for a draft or an owner’s revision.
+   * @param id - The draft case number
+   * @param scope - The authorized application filter
+   * @param revision - Whether the applicant is correcting a submission
+   * @returns The type of the editable permit
+   */
+  async getSubmissionType(
+    id: string,
+    scope: Prisma.ApplicationWhereInput,
+    revision: boolean,
+  ): Promise<ApplicationType> {
+    const filter = revision ? editableRevision : editableDraft;
+    const draft = await this.prisma.application.findFirst({
+      where: { AND: [scope, filter, { caseNumber: id }] },
+      select: { type: true },
+    });
+    if (!draft) {
+      throw new ConflictException(
+        'The application is no longer an editable draft.',
+      );
+    }
+    return draft.type;
+  }
 
   /**
    * Checks whether a submitted applicant identifier refers to an existing record.
@@ -131,9 +161,7 @@ export class RoadPermitRepository {
           where: {
             AND: [
               scope,
-              revision
-                ? { status: Status.ChangeRequired, type: editableDraft.type }
-                : editableDraft,
+              revision ? editableRevision : editableDraft,
               { caseNumber: id, applicant: { isActive: true } },
             ],
           },
@@ -153,23 +181,18 @@ export class RoadPermitRepository {
             code: 'AREAS_REQUIRED',
           });
         }
-        const contactPersons = await prisma.contactPerson.count({
-          where: { applicationId: id },
+        const missingContacts = await prisma.actor.count({
+          where: {
+            applications: { some: { caseNumber: id } },
+            role: { not: 'Private' },
+            contactPersons: { none: { applicationId: id } },
+          },
         });
-        // Private actors supply their own details and cannot have a separate contact.
-        if (
-          !contactPersons &&
-          !(await prisma.actor.count({
-            where: {
-              applications: { some: { caseNumber: id } },
-              role: 'Private',
-            },
-          }))
-        ) {
+        if (missingContacts > 0) {
           throw new BadRequestException({
             statusCode: HttpStatus.BAD_REQUEST,
             error: 'Bad Request',
-            message: 'The application must have at least one contact person.',
+            message: 'Each non-private actor must have a contact person.',
             code: 'CONTACT_PERSON_REQUIRED',
           });
         }
@@ -308,6 +331,7 @@ export class RoadPermitRepository {
           ? { status }
           : {
               title: dto.title?.trim(),
+              applicantReference: dto.applicantReference,
               roadPermitDraft: JSON.parse(
                 JSON.stringify(dto),
               ) as Prisma.InputJsonObject,
@@ -323,6 +347,7 @@ export class RoadPermitRepository {
           where: { caseNumber: id },
           data: {
             title: dto.title?.trim(),
+            applicantReference: dto.applicantReference,
             roadPermitDraft: JSON.parse(
               JSON.stringify(dto),
             ) as Prisma.InputJsonObject,

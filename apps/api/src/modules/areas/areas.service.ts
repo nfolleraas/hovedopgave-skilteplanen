@@ -190,6 +190,7 @@ export class AreasService {
         roadName: dto.roadName,
         roadOwnership: dto.roadOwnership,
         postalCode: dto.postalCode,
+        city: dto.city?.trim(),
         houseNumberFrom: normalizeOptionalHouseNumber(dto.houseNumberFrom),
         houseNumberTo: normalizeOptionalHouseNumber(dto.houseNumberTo),
         alternativeDescription: dto.alternativeDescription,
@@ -306,14 +307,14 @@ export class AreasService {
   ): void {
     if (existing.isManual) return;
 
-    const changed = (['roadName', 'postalCode'] as const).filter(
+    const changed = (['roadName', 'postalCode', 'city'] as const).filter(
       (field) => dto[field] !== undefined && dto[field] !== existing[field],
     );
     if (changed.length > 0) {
       throw new BadRequestException({
         code: 'AREA_ROAD_NOT_EDITABLE',
         message:
-          'The road name and postal code can only be changed for a manually ' +
+          'The road name, city and postal code can only be changed for a manually ' +
           'entered road.',
         invalidFields: changed,
       });
@@ -390,6 +391,7 @@ export class AreasService {
       roadName: fields.roadName,
       roadOwnership: fields.roadOwnership,
       postalCode: fields.postalCode,
+      city: fields.city?.trim(),
       houseNumberFrom: normalizeHouseNumber(fields.houseNumberFrom),
       houseNumberTo: normalizeHouseNumber(fields.houseNumberTo),
       alternativeDescription: fields.alternativeDescription ?? null,

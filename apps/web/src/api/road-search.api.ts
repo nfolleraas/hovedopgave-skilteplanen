@@ -29,10 +29,11 @@ export interface RoadSearchService {
   /**
    * Searches roads by street name and optionally postal code.
    * @param query - The text the user typed
+   * @param signal - Cancels obsolete searches
    * @returns The matching roads, one per postal code, and road names for
    * broad searches
    */
-  search(query: string): Promise<RoadSearchOption[]>;
+  search(query: string, signal?: AbortSignal): Promise<RoadSearchOption[]>;
 }
 
 /** Searches roads through the shared Adressevælger client. */
@@ -40,14 +41,16 @@ export const roadSearchService: RoadSearchService = {
   /**
    * Finds roads with their postal districts in Adressevælger.
    * @param query - The text the user typed
+   * @param signal - Cancels obsolete searches
    * @returns The matching roads, one per postal code, and road names for
    * broad searches
    * @throws Error if the token is missing, the request fails, or the answer
    * is malformed
    */
-  async search(query) {
+  async search(query, signal) {
     const roads = await findRoadSuggestions(
       query.slice(0, roadSearchMaxLength),
+      signal,
     );
     return roads.slice(0, searchLimit).map((suggestion) =>
       'postalCode' in suggestion

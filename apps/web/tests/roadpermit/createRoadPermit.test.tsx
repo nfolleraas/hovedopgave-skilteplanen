@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { AxiosError } from 'axios';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
@@ -22,6 +16,7 @@ import {
   getRoadPermitDraft,
   getRoadPermitMaterialTypes,
   getRoadPermitTrafficChanges,
+  getRoadPermitUsageTypes,
   listApplicationDrafts,
   listDraftApplicants,
   saveRoadPermitDraft,
@@ -41,6 +36,7 @@ vi.mock('../../src/api/roadPermit.api', () => ({
   getRoadPermitDraft: vi.fn(),
   getRoadPermitMaterialTypes: vi.fn(),
   getRoadPermitTrafficChanges: vi.fn(),
+  getRoadPermitUsageTypes: vi.fn(),
   listApplicationDrafts: vi.fn(),
   listDraftApplicants: vi.fn(),
   saveRoadPermitDraft: vi.fn(),
@@ -214,12 +210,12 @@ async function renderPermitFlow(
         path: routePaths.createRoadPermit,
         element: (
           <>
-            <Link to={routePaths.application}>Application overview</Link>
+            <Link to={routePaths.createApplication}>Application overview</Link>
             <CreateRoadPermitPage />
           </>
         ),
       },
-      { path: routePaths.application, element: <ApplicationPage /> },
+      { path: routePaths.createApplication, element: <ApplicationPage /> },
     ],
     { initialEntries: [initialEntry] },
   );
@@ -281,37 +277,44 @@ async function advanceToUsage(user: UserEvent) {
  */
 async function fillRequiredDetails(user: UserEvent) {
   await advanceToUsage(user);
+  await user.click(screen.getByRole('combobox', { name: /type of use/i }));
+  expect(screen.getByRole('option', { name: 'Water discharge' })).toBeTruthy();
+  expect(screen.queryByRole('option', { name: 'Event' })).toBeNull();
+  await user.click(screen.getByRole('option', { name: 'Construction work' }));
 
+  await user.click(
+    await screen.findByRole('button', { name: 'Search the map' }),
+  );
   await user.type(
-    await screen.findByRole('combobox', { name: 'Search road' }),
+    await screen.findByRole('combobox', { name: 'Road or address' }),
     'Adamsgade',
   );
   await user.click(await screen.findByRole('option', { name: /Adamsgade/ }));
   const dialog = within(
     screen.getByRole('dialog', { name: 'Add road as an area' }),
   );
-  await user.type(dialog.getByLabelText(/house number from/i), '5');
-  await user.type(dialog.getByLabelText(/house number to/i), '31');
   await user.click(dialog.getByRole('combobox', { name: /road status/i }));
   await user.click(screen.getByRole('option', { name: 'Municipal road' }));
-  await user.click(dialog.getByRole('combobox', { name: /type of use/i }));
-  await user.click(screen.getByRole('option', { name: 'Construction work' }));
-  fireEvent.change(dialog.getByLabelText(/start date/i), {
-    target: { value: '2026-11-16' },
-  });
-  fireEvent.change(dialog.getByLabelText(/end date/i), {
-    target: { value: '2026-11-18' },
-  });
-  await user.click(dialog.getByRole('button', { name: 'Save area' }));
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  await user.click(button('Edit Area 1 · Adamsgade'));
+  const startDate = within(
+    dialog.getByRole('group', { name: /Start date/ }),
+  ).getAllByRole('spinbutton')[0];
+  expect(startDate.getAttribute('aria-valuenow')).toBeNull();
+  await user.click(startDate);
+  await user.paste('16/11/2026');
+  const endDate = within(
+    dialog.getByRole('group', { name: /End date/ }),
+  ).getAllByRole('spinbutton')[0];
+  expect(endDate.getAttribute('aria-valuenow')).toBeNull();
+  await user.click(endDate);
+  await user.paste('18/11/2026');
   await user.click(screen.getByRole('combobox', { name: /road element/i }));
   await user.click(screen.getByRole('option', { name: 'Pavement' }));
   await user.click(screen.getByRole('combobox', { name: /road side/i }));
   await user.click(screen.getByRole('option', { name: 'Right' }));
   await user.type(screen.getByLabelText(/^length/i), '18');
   await user.type(screen.getByLabelText(/^width/i), '0,6');
-  await user.click(button('Save area'));
+  await user.click(dialog.getByRole('button', { name: 'Save area' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(createAreaRequest).not.toHaveBeenCalled();
   expect(loadAreas).not.toHaveBeenCalled();
   await next(user);
@@ -355,6 +358,11 @@ describe('Road permit application' /**
     vi.mocked(getActors)
       .mockReset()
       .mockResolvedValue([{ ...testActor, contactPersons: [] }]);
+    vi.mocked(getRoadPermitUsageTypes).mockResolvedValue([
+      'Construction',
+      'WaterDischarge',
+      'Other',
+    ]);
     loadMaterialTypes
       .mockReset()
       .mockResolvedValue([
@@ -526,8 +534,36 @@ describe('Road permit application' /**
     expect(screen.getByRole('heading', { name: 'Actor' })).toBeTruthy();
   });
 
+  it('requires a nonblank usage description only for Other', async () => {
+    const user = userEvent.setup();
+    await renderPermitFlow();
+    await advanceToUsage(user);
+    const select = screen.getByRole('combobox', { name: /type of use/i });
+    expect(screen.queryByLabelText(/Describe the use/)).toBeNull();
+    await user.click(select);
+    await user.click(screen.getByRole('option', { name: 'Other' }));
+    const description =
+      screen.getByLabelText<HTMLInputElement>(/Describe the use/);
+    expect(description.required).toBe(true);
+    await user.type(description, '   ');
+    await next(user);
+    expect(description.getAttribute('aria-invalid')).toBe('true');
+    expect(
+      within(screen.getByRole('alert')).getByText(
+        'Describe how the road area will be used.',
+      ),
+    ).toBeTruthy();
+    await user.clear(description);
+    await user.type(description, 'Film shoot');
+    expect(description.getAttribute('aria-invalid')).toBe('false');
+    expect(description.value).toBe('Film shoot');
+    await user.click(select);
+    await user.click(screen.getByRole('option', { name: 'Construction work' }));
+    expect(screen.queryByLabelText(/Describe the use/)).toBeNull();
+  });
+
   it.each(['RoadUsePermit', 'RoadUsePermitEvent'] as const)(
-    'uses the saved %s application type for the available actor roles',
+    'uses the saved %s application type for usage choices and actor roles',
     async (applicationType) => {
       loadDraft.mockResolvedValueOnce({
         status: 'loaded',
@@ -536,6 +572,11 @@ describe('Road permit application' /**
       });
       const user = userEvent.setup();
       await renderPermitFlow();
+      expect(getRoadPermitUsageTypes).toHaveBeenLastCalledWith(
+        applicationType === 'RoadUsePermitEvent'
+          ? 'roadPermitEvent'
+          : 'roadPermit',
+      );
       await user.click(button('Actor'));
       await user.click(button('Create actor'));
       await user.click(screen.getByRole('combobox', { name: /role/i }));
@@ -652,7 +693,7 @@ describe('Road permit application' /**
 
   it('creates the draft from the application overview before opening the form', async () => {
     const user = userEvent.setup();
-    await renderPermitFlow(routePaths.application);
+    await renderPermitFlow(routePaths.createApplication);
     expect(createDraft).not.toHaveBeenCalled();
 
     await user.click(button('Apply for a road occupancy permit'));
@@ -676,7 +717,7 @@ describe('Road permit application' /**
       applicationType: 'RoadUsePermit',
       draft: { title: 'Road work' },
     });
-    await renderPermitFlow(routePaths.application);
+    await renderPermitFlow(routePaths.createApplication);
 
     const draftList = within(
       await screen.findByRole('region', { name: 'Drafts (3)' }),
@@ -698,14 +739,14 @@ describe('Road permit application' /**
   });
 
   it('shows an empty state when there are no drafts', async () => {
-    await renderPermitFlow(routePaths.application);
+    await renderPermitFlow(routePaths.createApplication);
 
     expect(await screen.findByText('There are no drafts yet.')).toBeTruthy();
   });
 
   it('reports a draft list failure while keeping the create action available', async () => {
     listDrafts.mockRejectedValueOnce(new Error('Connection failed'));
-    await renderPermitFlow(routePaths.application);
+    await renderPermitFlow(routePaths.createApplication);
 
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Drafts could not be loaded.',
@@ -741,6 +782,7 @@ describe('Road permit application' /**
       applicationType: 'RoadUsePermit',
       draft: {
         title: 'Saved title',
+        applicantReference: 'Project 007',
         municipalityName: 'Odense',
         usageDetails: { road: 'Adamsgade' },
       },
@@ -750,6 +792,11 @@ describe('Road permit application' /**
       name: /title/i,
     });
     expect(title.value).toBe('Saved title');
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', {
+        name: /applicant reference/i,
+      }).value,
+    ).toBe('Project 007');
     expect(
       (await screen.findByRole<HTMLInputElement>('radio', { name: 'Odense' }))
         .checked,
@@ -884,6 +931,10 @@ describe('Road permit application' /**
     saveDraft.mockRejectedValueOnce(new Error('Save failed'));
     await renderPermitFlow();
     await user.type(
+      screen.getByRole('textbox', { name: /applicant reference/i }),
+      '007',
+    );
+    await user.type(
       screen.getByRole('textbox', { name: /title/i }),
       'Road work',
     );
@@ -898,7 +949,10 @@ describe('Road permit application' /**
     );
     expect(saveDraft).toHaveBeenCalledExactlyOnceWith(
       draftId,
-      expect.objectContaining({ title: 'Road work' }),
+      expect.objectContaining({
+        title: 'Road work',
+        applicantReference: '007',
+      }),
     );
 
     await user.click(button('Save and leave'));
@@ -1520,6 +1574,7 @@ describe('Road permit application' /**
           trafficChanges: ['NoStoppingAndParking'],
         }),
         usageDetails: expect.objectContaining({
+          usage: 'Construction',
           road: 'Adamsgade',
           houseNumberFrom: '5',
           houseNumberTo: '31',

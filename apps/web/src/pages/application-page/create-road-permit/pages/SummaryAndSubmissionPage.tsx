@@ -36,7 +36,7 @@ import { PermitTable } from '../PermitTable';
 import {
   getMaterialTypes,
   getTrafficChangeLabels,
-  getUsageTypes,
+  getUsageLabel,
 } from '../permitOptions';
 import { getTrafficMeasureLabels } from '../trafficMeasures';
 import type {
@@ -45,6 +45,7 @@ import type {
 } from '../validation';
 
 type SummaryAndSubmissionPageProps = {
+  applicantReference?: string;
   title: string;
   municipalityName: string | null;
   materials: MaterialEntry[];
@@ -84,6 +85,11 @@ type SummaryAndSubmissionPageProps = {
 const checkmarkDuration = 220;
 const confirmationDisplayTime = 700;
 
+/**
+ * Displays a focusable validation message in the summary.
+ * @param props - The validation message to display
+ * @returns The highlighted message
+ */
 function SummaryIssue({ message }: { message: string }) {
   return (
     <Typography
@@ -109,6 +115,7 @@ function SummaryIssue({ message }: { message: string }) {
  * @returns The permit summary
  */
 export function SummaryAndSubmissionPage({
+  applicantReference,
   title,
   municipalityName,
   materials,
@@ -153,7 +160,6 @@ export function SummaryAndSubmissionPage({
     ? t('permit.summary.submissionSuccess')
     : t('permit.summary.submissionPending');
   const materialTypes = getMaterialTypes(t);
-  const usageTypes = getUsageTypes(t);
   const trafficChanges = getTrafficChangeLabels(t);
   const trafficMeasures = getTrafficMeasureLabels(t);
   const materialError = validationErrors?.materials.join(' ');
@@ -202,6 +208,14 @@ export function SummaryAndSubmissionPage({
               municipalityName,
               validationErrors?.municipality.municipality,
             ],
+            ...(applicantReference
+              ? [
+                  [
+                    t('permit.municipality.applicantReference'),
+                    applicantReference,
+                  ] as [string, string],
+                ]
+              : []),
             [
               t('permit.usage.startDate'),
               formatDate(usageDetails.startDate),
@@ -218,8 +232,16 @@ export function SummaryAndSubmissionPage({
           entries={[
             [
               t('permit.usage.label'),
-              usageTypes[usageDetails.usage] ?? usageDetails.usage,
-              validationErrors?.usage.usage,
+              [
+                getUsageLabel(t, usageDetails.usage),
+                (usageDetails.usage === 'Other' ||
+                  usageDetails.usage === 'Andet') &&
+                  usageDetails.usageDescription?.trim(),
+              ]
+                .filter(Boolean)
+                .join(' – '),
+              validationErrors?.usage.usage ??
+                validationErrors?.usage.usageDescription,
             ],
           ]}
           singleColumn

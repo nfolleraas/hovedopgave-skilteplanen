@@ -31,7 +31,12 @@ export function hasMaterialDraft(draft: MaterialDraft) {
   );
 }
 
-/** Validates the usage type, date order, and road location fields. */
+/**
+ * Validates the usage, conditional description, dates and road location.
+ * @param value - The permit details entered so far
+ * @param t - The active translation function
+ * @returns Validation messages keyed by field
+ */
 export function validateUsageDetails(value: UsageDetails, t: TFunction) {
   let endDate: string | undefined;
   if (!value.endDate) {
@@ -46,6 +51,11 @@ export function validateUsageDetails(value: UsageDetails, t: TFunction) {
 
   return {
     usage: value.usage ? undefined : t('permit.errors.usage'),
+    usageDescription:
+      (value.usage === 'Other' || value.usage === 'Andet') &&
+      !value.usageDescription?.trim()
+        ? t('permit.errors.usageDescription')
+        : undefined,
     startDate: value.startDate ? undefined : t('permit.errors.startDate'),
     endDate,
     ...validateRoadLocation(value, t),

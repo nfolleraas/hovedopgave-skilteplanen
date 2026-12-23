@@ -56,18 +56,20 @@ export const routes = [
         loader: sessionLoader,
       },
       {
-        path: routePaths.application,
+        path: routePaths.createApplication,
         middleware: [requireActors(['APPLICANT', 'ADMINISTRATOR'])],
         Component: ApplicationPage,
         loader: sessionLoader,
       },
       {
         path: routePaths.applicationOverview,
+        middleware: [requireActors(['APPLICANT', 'ADMINISTRATOR'])],
         Component: ApplicationOverview,
         loader: sessionLoader,
       },
       {
         path: routePaths.applicationDetails,
+        middleware: [requireActors(['APPLICANT', 'ADMINISTRATOR'])],
         Component: ApplicationDetails,
         loader: sessionLoader,
       },
@@ -120,7 +122,7 @@ export const routes = [
       },
       {
         path: routePaths.dashboard,
-        middleware: [requireActors(['CASE_WORKER'])],
+        middleware: [requireActors(['CASE_WORKER', 'ADMINISTRATOR'])],
         Component: DashboardPage,
         loader: sessionLoader,
       },
@@ -165,13 +167,13 @@ export const routes = [
       },
       {
         path: routePaths.reviewApplications,
-        middleware: [requireActors(['CASE_WORKER'])],
+        middleware: [requireActors(['CASE_WORKER', 'ADMINISTRATOR'])],
         Component: ReviewApplicationsPage,
         loader: sessionLoader,
       },
       {
         path: routePaths.reviewApplication,
-        middleware: [requireActors(['CASE_WORKER'])],
+        middleware: [requireActors(['CASE_WORKER', 'ADMINISTRATOR'])],
         Component: ApplicationReviewPage,
         loader: sessionLoader,
       },

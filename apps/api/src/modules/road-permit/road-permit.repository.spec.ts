@@ -24,8 +24,8 @@ const permitData = {
   isEvent: false,
   startDate: new Date('2026-11-16'),
   endDate: new Date('2026-11-18'),
-  eventStart: new Date('2026-11-16'),
-  eventEnd: new Date('2026-11-18'),
+  eventStart: null,
+  eventEnd: null,
   usage: Usage.Construction,
 } satisfies CreateRoadPermitData['roadUsePermit']['create'];
 
@@ -35,6 +35,7 @@ const data: CreateRoadPermitData = {
 };
 
 const savedDraft = {
+  applicantReference: 'Project 007',
   title: 'Road work',
   municipalityName: null,
   materials: [],
@@ -56,7 +57,6 @@ const savedDraft = {
 describe('RoadPermitRepository', () => {
   const transaction = {
     application: { updateMany: vi.fn(), update: vi.fn() },
-    contactPerson: { count: vi.fn() },
     actor: { count: vi.fn() },
     area: { count: vi.fn() },
     roadUsePermit: { create: vi.fn(), update: vi.fn() },
@@ -182,7 +182,7 @@ describe('RoadPermitRepository', () => {
    */, async () => {
     transaction.application.updateMany.mockResolvedValue({ count: 1 });
     transaction.area.count.mockResolvedValue(1);
-    transaction.contactPerson.count.mockResolvedValue(1);
+    transaction.actor.count.mockResolvedValue(0);
     transaction.document.count.mockResolvedValue(1);
     transaction.application.update.mockResolvedValue({
       caseNumber: 'revision',
@@ -228,7 +228,7 @@ describe('RoadPermitRepository', () => {
    */, async (): Promise<void> => {
     transaction.application.updateMany.mockResolvedValue({ count: 1 });
     transaction.area.count.mockResolvedValue(1);
-    transaction.contactPerson.count.mockResolvedValue(1);
+    transaction.actor.count.mockResolvedValue(0);
     transaction.document.count.mockResolvedValue(0);
 
     await expect(
@@ -302,7 +302,11 @@ describe('RoadPermitRepository', () => {
           { caseNumber: 'generated-case' },
         ],
       },
-      data: { title: 'Road work', roadPermitDraft: savedDraft },
+      data: {
+        title: 'Road work',
+        applicantReference: 'Project 007',
+        roadPermitDraft: savedDraft,
+      },
     });
     expect(prisma.application.create).not.toHaveBeenCalled();
   });
@@ -386,13 +390,33 @@ describe('RoadPermitRepository', () => {
     },
   );
 
+  it('restricts the submission type lookup to the caller scope', /**
+   * Checks that an inaccessible draft fails before category validation.
+   * @returns A promise resolving after the scoped lookup is verified
+   */ async (): Promise<void> => {
+    prisma.application.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      repository.getSubmissionType('hidden', applicationScope, false),
+    ).rejects.toThrow('no longer an editable draft');
+    expect(prisma.application.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: expect.arrayContaining([
+            applicationScope,
+            { caseNumber: 'hidden' },
+          ]),
+        },
+      }),
+    );
+  });
+
   it('submits the draft and links its permit in one transaction', async () => {
     const application = {
       caseNumber: 'generated-case',
       status: Status.InProgress,
     };
     transaction.application.updateMany.mockResolvedValue({ count: 1 });
-    transaction.contactPerson.count.mockResolvedValue(1);
+    transaction.actor.count.mockResolvedValue(0);
     transaction.application.update.mockResolvedValue(application);
     transaction.area.count.mockResolvedValue(1);
 
@@ -471,8 +495,7 @@ describe('RoadPermitRepository', () => {
    */ async () => {
     transaction.application.updateMany.mockResolvedValue({ count: 1 });
     transaction.area.count.mockResolvedValue(1);
-    transaction.contactPerson.count.mockResolvedValue(0);
-    transaction.actor.count.mockResolvedValue(1);
+    transaction.actor.count.mockResolvedValue(0);
     transaction.application.update.mockResolvedValue({
       caseNumber: 'generated-case',
       status: Status.InProgress,
@@ -486,22 +509,20 @@ describe('RoadPermitRepository', () => {
     expect(transaction.actor.count).toHaveBeenCalledWith({
       where: {
         applications: { some: { caseNumber: 'generated-case' } },
-        role: 'Private',
+        role: { not: 'Private' },
+        contactPersons: { none: { applicationId: 'generated-case' } },
       },
     });
   });
 
-  it('rejects a submission without a contact person', async () => {
+  it('rejects a non-private actor missing a contact', async () => {
+    transaction.actor.count.mockResolvedValue(1);
     transaction.application.updateMany.mockResolvedValue({ count: 1 });
     transaction.area.count.mockResolvedValue(1);
-    transaction.contactPerson.count.mockResolvedValue(0);
     await expect(
       repository.submit('generated-case', data, applicationScope, writeRelated),
     ).rejects.toMatchObject({
       response: { code: 'CONTACT_PERSON_REQUIRED' },
-    });
-    expect(transaction.contactPerson.count).toHaveBeenCalledExactlyOnceWith({
-      where: { applicationId: 'generated-case' },
     });
     expect(transaction.application.update).not.toHaveBeenCalled();
     expect(transaction.roadUsePermit.create).not.toHaveBeenCalled();
@@ -524,7 +545,7 @@ describe('RoadPermitRepository', () => {
   it('rejects the transaction when the permit write fails', async () => {
     const error = new Error('Permit write failed');
     transaction.application.updateMany.mockResolvedValue({ count: 1 });
-    transaction.contactPerson.count.mockResolvedValue(1);
+    transaction.actor.count.mockResolvedValue(0);
     transaction.application.update.mockResolvedValue({
       caseNumber: 'generated-case',
     });

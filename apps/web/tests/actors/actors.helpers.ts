@@ -76,9 +76,9 @@ export async function startApplication(
   await page.goto('/');
   await page
     .getByRole('navigation', { name: 'Hovednavigation' })
-    .getByRole('link', { name: 'Ansøgning', exact: true })
+    .getByRole('link', { name: 'Opret ansøgning', exact: true })
     .click();
-  await expect(page).toHaveURL('/ansoegning');
+  await expect(page).toHaveURL('/opret-ansoegning');
   await page
     .getByRole('button', {
       name: 'Opret tilladelse til råden over vej',

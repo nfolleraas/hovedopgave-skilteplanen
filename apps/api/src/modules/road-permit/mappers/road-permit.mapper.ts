@@ -27,16 +27,18 @@ export type CreateRoadPermitData = Omit<
  * Maps a permit submission to persistence data without modifying draft ownership.
  * @param dto - The validated submitted form values.
  * @param municipalityId - The selected supported municipality identifier.
+ * @param draftType - The saved application type before submission.
  * @returns The application and permit persistence data.
  */
 export function mapCreateRoadPermit(
   dto: CreateRoadPermitDto,
   municipalityId: number,
+  draftType: ApplicationType,
 ): CreateRoadPermitData {
   const { usageDetails } = dto;
   const startDate = new Date(usageDetails.startDate);
   const endDate = new Date(usageDetails.endDate);
-  const isEvent = usageDetails.usage === 'Arrangement';
+  const isEvent = draftType === ApplicationType.RoadUsePermitEvent;
   const selectedTrafficChanges = dto.roadMarking.trafficChanges.flatMap(
     (selection) => trafficChanges[selection],
   );
@@ -47,7 +49,7 @@ export function mapCreateRoadPermit(
       : {}),
     title: dto.title,
     municipality: { connect: { id: municipalityId } },
-    applicantReference: '', // TODO: Supply the applicant reference.
+    applicantReference: dto.applicantReference ?? '',
     type: isEvent
       ? ApplicationType.RoadUsePermitEvent
       : ApplicationType.RoadUsePermit,
@@ -67,9 +69,13 @@ export function mapCreateRoadPermit(
         isEvent,
         startDate,
         endDate,
-        eventStart: startDate,
-        eventEnd: endDate,
+        eventStart: isEvent ? startDate : null,
+        eventEnd: isEvent ? endDate : null,
         usage: usageTypes[usageDetails.usage],
+        usageDescription:
+          usageDetails.usage === 'Other' || usageDetails.usage === 'Andet'
+            ? usageDetails.usageDescription?.trim() || null
+            : null,
         materials: {
           create: dto.materials.map((material) => ({
             type: materialTypes[material.type],

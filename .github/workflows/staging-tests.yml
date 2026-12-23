@@ -119,7 +119,7 @@ jobs:
         run: bun run build
       - name: Run API unit tests
         working-directory: apps/api
-        run: bun run test
+        run: bun run test:unit
       - name: Run API integration tests
         working-directory: apps/api
         run: |

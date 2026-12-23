@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import type { ApplicationType } from '../../generated/prisma/enums.js';
+import { ApplicationType } from '../../generated/prisma/enums.js';
 import { ActorsService } from '../actors/actors.service.js';
 import type { ApplicationIdentity } from '../applications/applications.service.js';
 import { AreasService } from '../areas/areas.service.js';
@@ -18,6 +18,7 @@ import {
   parseRoadPermitDraft,
   parseRoadPermitSubmission,
 } from './road-permit.validation.js';
+import { usagesForPermit, usageTypes } from './road-permit-options.js';
 
 @Injectable()
 export class RoadPermitService {
@@ -77,6 +78,25 @@ export class RoadPermitService {
     revisionOwnerId?: string,
   ): Promise<ApplicationIdentity> {
     const dto = parseRoadPermitSubmission(input);
+    const scope = revisionOwnerId
+      ? { applicantId: revisionOwnerId }
+      : this.authorization.applicationScope();
+    const draftType = await this.roadPermitRepository.getSubmissionType(
+      id,
+      scope,
+      Boolean(revisionOwnerId),
+    );
+    const category =
+      draftType === ApplicationType.RoadUsePermitEvent
+        ? 'roadPermitEvent'
+        : 'roadPermit';
+    if (
+      !usagesForPermit(category).includes(usageTypes[dto.usageDetails.usage])
+    ) {
+      throw new BadRequestException(
+        'usageDetails.usage is unavailable for this permit type.',
+      );
+    }
     const municipalityId = await this.authorization.municipalityId(
       dto.municipalityName,
     );
@@ -102,13 +122,13 @@ export class RoadPermitService {
     ) {
       throw new NotFoundException('Caseworker not found.');
     }
-    const data = mapCreateRoadPermit(dto, municipalityId);
+    const data = mapCreateRoadPermit(dto, municipalityId, draftType);
     if (revisionOwnerId) {
       delete data.caseWorker;
       return this.roadPermitRepository.submit(
         id,
         data,
-        { applicantId: revisionOwnerId },
+        scope,
         /**
          * Leaves existing areas, actors and documents untouched during corrections.
          * @returns A resolved promise
@@ -125,7 +145,7 @@ export class RoadPermitService {
     return this.roadPermitRepository.submit(
       id,
       data,
-      this.authorization.applicationScope(),
+      scope,
       /**
        * Writes the related records as part of the permit submission.
        * @param transaction - The transaction client for these writes

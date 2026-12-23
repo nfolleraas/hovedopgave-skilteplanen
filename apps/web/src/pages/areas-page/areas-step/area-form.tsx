@@ -5,8 +5,15 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { daDK, enUS } from '@mui/x-date-pickers/locales';
+import dayjs from 'dayjs';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import 'dayjs/locale/da';
+import 'dayjs/locale/en-gb';
 import {
   Direction,
   RoadOwnership,
@@ -61,6 +68,8 @@ function digitsOnly(value: string): string {
 
 interface AreaFormProps {
   idPrefix: string;
+  menuContainer?: () => HTMLElement | null;
+  houseNumberErrors?: { houseNumberFrom?: string; houseNumberTo?: string };
   values: AreaFormValues;
   /** All current errors in the form. */
   errors: AreaFieldErrors;
@@ -77,13 +86,15 @@ interface AreaFormProps {
 }
 
 /**
- * Form with the location and size of an area. Format errors are shown when
+ * Form with the location, size and permit dates of an area. Format errors are shown when
  * a field is left; missing values only after the user tries to save.
  * @param props - The form values, errors, used fields and change handler
  * @returns The rendered form
  */
 export function AreaForm({
   idPrefix,
+  menuContainer,
+  houseNumberErrors,
   values,
   errors,
   showAllErrors,
@@ -92,7 +103,8 @@ export function AreaForm({
   disabled,
   onChange,
 }: AreaFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const danish = i18n.resolvedLanguage === 'da';
   // Fields the user has left. Their format errors are shown while typing on.
   const [touched, setTouched] = useState<ReadonlySet<AreaFormField>>(
     () => new Set(),
@@ -118,13 +130,30 @@ export function AreaForm({
   }
 
   /**
+   * Returns permit-specific house number feedback after submission.
+   * @param field - The field being rendered
+   * @returns The translated error when present
+   */
+  function permitError(field: AreaFormField) {
+    if (
+      showAllErrors &&
+      (field === 'houseNumberFrom' || field === 'houseNumberTo')
+    ) {
+      return houseNumberErrors?.[field];
+    }
+  }
+
+  /**
    * Builds the text below a field: its error and, for long text fields, a
    * character count.
    * @param field - The form field
    * @returns The helper text, or undefined when there is none
    */
   function helperText(field: AreaFormField): ReactNode {
+    const message = permitError(field);
+    if (message) return message;
     const error = visibleError(field);
+    if (error === 'dateOrder') return t('permit.errors.dateOrder');
     const errorText = error ? t(`areas.errors.${error}`) : undefined;
     if (!countedFields.has(field)) return errorText;
 
@@ -136,7 +165,7 @@ export function AreaForm({
       >
         <span>{errorText}</span>
         <Box component="span" sx={{ flexShrink: 0 }}>
-          {t('areas.characterCount', { length: values[field].length, max })}
+          {t('areas.characterCount', { length: values[field]?.length, max })}
         </Box>
       </Box>
     );
@@ -174,12 +203,16 @@ export function AreaForm({
         setTouched((current) =>
           current.has(field) ? current : new Set(current).add(field),
         ),
-      error: Boolean(visibleError(field)),
+      error: Boolean(visibleError(field) || permitError(field)),
       helperText: helperText(field),
       required,
       disabled,
       fullWidth: true,
-      slotProps: { ...labelAboveSlots, htmlInput: { maxLength, ...htmlInput } },
+      slotProps: {
+        ...labelAboveSlots,
+        select: { MenuProps: { container: menuContainer } },
+        htmlInput: { maxLength, ...htmlInput },
+      },
     };
   }
 
@@ -212,7 +245,8 @@ export function AreaForm({
    * @returns The props to spread on a TextField
    */
   function withHint(field: AreaFormField) {
-    const hasHelperText = visibleError(field) || countedFields.has(field);
+    const hasHelperText =
+      visibleError(field) || permitError(field) || countedFields.has(field);
     const describedBy = hasHelperText
       ? `${idPrefix}-${field}-helper-text ${hintId}`
       : hintId;
@@ -221,13 +255,9 @@ export function AreaForm({
 
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
-      {/* The road status can be corrected on every area, because the
-          applicant chose it and the database does not remember whether a
-          road was entered manually. */}
-      <Row columns={3}>
-        {roadEditable && <TextField {...fieldProps('roadName', true)} />}
-        {roadEditable && (
-          // Not type="number": it drops leading zeros and allows `e`.
+      {roadEditable && (
+        <Row columns={3}>
+          <TextField {...fieldProps('roadName', true)} />
           <TextField
             {...fieldProps('postalCode', true, {
               inputMode: 'numeric',
@@ -235,11 +265,11 @@ export function AreaForm({
               pattern: '[0-9]*',
             })}
           />
-        )}
-        <TextField {...fieldProps('roadOwnership', true)} select>
-          {options(RoadOwnership, roadOwnershipLabelKeys)}
-        </TextField>
-      </Row>
+          {values.city !== undefined && (
+            <TextField {...fieldProps('city', true)} />
+          )}
+        </Row>
+      )}
 
       {/* Top-aligned, so a taller description box does not move the other
           fields or the "eller" text. The description gets the same width as
@@ -300,7 +330,60 @@ export function AreaForm({
         />
       </Box>
 
+      <LocalizationProvider
+        adapterLocale={danish ? 'da' : 'en-gb'}
+        dateAdapter={AdapterDayjs}
+        localeText={
+          (danish ? daDK : enUS).components.MuiLocalizationProvider.defaultProps
+            .localeText
+        }
+      >
+        <Row>
+          {(['startDate', 'endDate'] as const).map((field) => {
+            const { id, label, value, onBlur, error, helperText } = fieldProps(
+              field,
+              true,
+            );
+            return (
+              <DatePicker
+                disabled={disabled}
+                key={field}
+                label={label}
+                minDate={
+                  field === 'endDate' && values.startDate
+                    ? dayjs(values.startDate)
+                    : undefined
+                }
+                onChange={(date) =>
+                  onChange(
+                    field,
+                    date?.isValid() ? date.format('YYYY-MM-DD') : '',
+                  )
+                }
+                slotProps={{
+                  popper: { container: menuContainer },
+                  dialog: { container: menuContainer },
+                  textField: {
+                    id,
+                    onBlur,
+                    error,
+                    helperText,
+                    required: true,
+                    fullWidth: true,
+                    slotProps: labelAboveSlots,
+                  },
+                }}
+                value={value ? dayjs(value) : null}
+              />
+            );
+          })}
+        </Row>
+      </LocalizationProvider>
+
       <Row>
+        <TextField {...fieldProps('roadOwnership', true)} select>
+          {options(RoadOwnership, roadOwnershipLabelKeys)}
+        </TextField>
         <TextField {...fieldProps('roadSection', true)} select>
           {options(RoadSection, roadSectionLabelKeys)}
         </TextField>

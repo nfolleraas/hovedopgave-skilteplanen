@@ -18,6 +18,7 @@ import {
   getRoadPermitDraft,
   getRoadPermitMaterialTypes,
   getRoadPermitTrafficChanges,
+  getRoadPermitUsageTypes,
 } from '../../../api/roadPermit.api';
 import { routePaths } from '../../../app/route-paths';
 import {
@@ -71,7 +72,8 @@ import {
 export default function CreateRoadPermitPage(): ReactElement {
   const [params] = useSearchParams();
   const caseNumber = params.get('draft');
-  if (!caseNumber) return <Navigate replace to={routePaths.application} />;
+  if (!caseNumber)
+    return <Navigate replace to={routePaths.createApplication} />;
 
   return <RoadPermitDraftPage caseNumber={caseNumber} key={caseNumber} />;
 }
@@ -130,7 +132,7 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
             <Button
               component={Link}
               sx={{ minHeight: 44 }}
-              to={routePaths.application}
+              to={routePaths.createApplication}
             >
               {t('permit.draft.backToApplications')}
             </Button>
@@ -222,12 +224,27 @@ export function RoadPermitForm({
 }): ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [applicantReference, setApplicantReference] = useState(
+    draft.applicantReference ?? '',
+  );
   const [title, setTitle] = useState(draft.title ?? '');
   const [municipalityName, setMunicipalityName] = useState<string | null>(
     draft.municipalityName ?? null,
   );
   const { choices: municipalities, retry: retryMunicipalities } =
     usePermitChoices(getMunicipalities, !readOnly);
+  const { choices: usageTypes, retry: retryUsageTypes } = usePermitChoices(
+    useCallback(
+      () =>
+        getRoadPermitUsageTypes(
+          applicationType === 'RoadUsePermitEvent'
+            ? 'roadPermitEvent'
+            : 'roadPermit',
+        ),
+      [applicationType],
+    ),
+    !readOnly,
+  );
   const { choices: materialTypes, retry: retryMaterialTypes } =
     usePermitChoices(getRoadPermitMaterialTypes, !readOnly);
   const { choices: trafficChangeChoices, retry: retryTrafficChanges } =
@@ -341,6 +358,7 @@ export function RoadPermitForm({
     applicantId: draft.applicantId,
     caseWorkerId: draft.caseWorkerId,
     confirmed,
+    applicantReference,
     title,
     municipalityName,
     materials,
@@ -388,7 +406,7 @@ export function RoadPermitForm({
     () => {
       const destination = revision
         ? routePaths.applicationOverview
-        : routePaths.application;
+        : routePaths.createApplication;
       void navigate(destination, { replace: true });
     },
     [navigate, revision],
@@ -442,6 +460,26 @@ export function RoadPermitForm({
       ? municipalityErrors.municipality
       : (unavailableMaterial?.message ?? trafficChangeError);
   const usageErrors = validateUsageDetails(usageDetails, t);
+  if (!readOnly && usageDetails.usage && !usageTypes?.length) {
+    usageErrors.usage =
+      usageTypes === undefined
+        ? t('permit.usage.loading')
+        : t('permit.usage.loadError');
+  } else if (!readOnly && usageDetails.usage && usageTypes?.length) {
+    const aliases: Record<string, string> = {
+      Byggearbejde: 'Construction',
+      Arrangement: 'Other',
+      Andet: 'Other',
+    };
+    const usage = usageDetails.usage;
+    if (
+      !usageTypes.includes(
+        Object.hasOwn(aliases, usage) ? aliases[usage] : usage,
+      )
+    ) {
+      usageErrors.usage = t('permit.errors.usageUnavailable');
+    }
+  }
   // Until the areas are loaded, the step has no saved area.
   const areaErrors =
     areas.load.status === 'ready'
@@ -488,6 +526,7 @@ export function RoadPermitForm({
             draft.applicant?.department ??
             t('permit.summary.exampleDepartment'),
         }}
+        applicantReference={applicantReference}
         applicationAreas={
           readOnly
             ? (savedAreas ??
@@ -544,11 +583,13 @@ export function RoadPermitForm({
       validationErrors: getValidationErrors(municipalityErrors),
       content: (showErrors) => (
         <ChooseMunicipalityAndTitlePage
+          applicantReference={applicantReference}
           errors={
             showErrors || municipalityRejected ? municipalityErrors : undefined
           }
           municipalities={municipalities}
           municipalityName={municipalityName}
+          onApplicantReferenceChange={setApplicantReference}
           onMunicipalityChange={setMunicipalityName}
           onRetryMunicipalities={retryMunicipalities}
           onTitleChange={setTitle}
@@ -565,7 +606,13 @@ export function RoadPermitForm({
         <UsageDetailsPage
           areas={areas}
           onChange={setUsageDetails}
+          onRetryUsageTypes={retryUsageTypes}
           showErrors={showErrors}
+          usageDescriptionError={
+            showErrors ? usageErrors.usageDescription : undefined
+          }
+          usageError={usageErrors.usage}
+          usageTypes={usageTypes}
           value={usageDetails}
         />
       ),

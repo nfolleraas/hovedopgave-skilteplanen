@@ -92,9 +92,23 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
     const {
       body: { caseNumber },
     } = await owner.post('/api/road-permit').send({}).expect(201);
-    await addContactPerson(prisma, caseNumber);
     const dto = {
+      actors: [],
       ...roadPermitSubmission,
+      applicantReference: 'Project 007',
+      usageDetails: {
+        ...roadPermitSubmission.usageDetails,
+        usage: 'Other',
+        usageDescription: 'Filming',
+      },
+      areas: ['Odense C', 'Odense S'].map(
+        /**
+         * Creates distinct locations for the round-trip check.
+         * @param city - City entered by the applicant
+         * @returns A complete area draft
+         */
+        (city) => ({ ...roadPermitSubmission.areas?.[0], uuid: city, city }),
+      ),
       municipalityName: authenticated.municipalityName,
       documents: [await uploadSignPlan(caseNumber, authenticated.cookie)],
     };
@@ -113,8 +127,21 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
       .get(JwtService)
       .createAccessToken({ actor: 'ADMINISTRATOR', subject: adminId });
     const revision = { title: 'Unfinished correction' };
+    const { body: detail } = await owner.get(path).expect(200);
+    expect(detail.formValues).toMatchObject({
+      applicantReference: dto.applicantReference,
+      usageDetails: { usage: 'Other', usageDescription: 'Filming' },
+    });
+    expect(detail.areas).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ city: 'Odense C' }),
+        expect.objectContaining({ city: 'Odense S' }),
+      ]),
+    );
     const corrected = {
       ...roadPermitSubmission,
+      applicantReference: detail.formValues.applicantReference,
+      usageDetails: detail.formValues.usageDetails,
       municipalityName: dto.municipalityName,
       title: 'Corrected permit',
     };
@@ -167,10 +194,40 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
       prisma.application.findUniqueOrThrow({ where }),
     ).resolves.toMatchObject({
       title: corrected.title,
+      applicantReference: dto.applicantReference,
       applicantId: authenticated.applicantId,
       status: Status.InProgress,
       roadPermitDraft: null,
     });
+  });
+
+  it('hides the category of another applicant’s draft', /**
+   * Compares inaccessible and missing drafts before category validation.
+   * @returns A promise resolving after both responses are checked
+   */ async (): Promise<void> => {
+    const { body: draft } = await request(app.getHttpServer())
+      .post('/api/road-permit')
+      .set('Cookie', authenticated.cookie)
+      .send({})
+      .expect(201);
+    const other = await createAuthenticatedApplicant(app);
+    try {
+      for (const id of [draft.caseNumber, 'missing-draft']) {
+        await request(app.getHttpServer())
+          .post(`/api/road-permit/${id}/submit`)
+          .set('Cookie', other.cookie)
+          .send({
+            ...roadPermitSubmission,
+            usageDetails: {
+              ...roadPermitSubmission.usageDetails,
+              usage: 'MarketStand',
+            },
+          })
+          .expect(409);
+      }
+    } finally {
+      await other.cleanup();
+    }
   });
 
   it.each(['patch', 'post'] as const)(

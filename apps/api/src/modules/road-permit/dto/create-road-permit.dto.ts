@@ -7,6 +7,7 @@ export class CreateRoadPermitDto {
   actors?: ActorDraftDto[];
   documents?: DocumentDraftReferenceDto[];
   applicantId?: string;
+  applicantReference?: string;
   caseWorkerId?: string;
   title: string;
   municipalityName: string | null;
@@ -18,6 +19,7 @@ export class CreateRoadPermitDto {
   }[];
   usageDetails: {
     usage: string;
+    usageDescription?: string;
     startDate: string;
     endDate: string;
     road: string;

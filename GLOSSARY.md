@@ -28,6 +28,12 @@ Danish translations of the domain names declared in the Prisma schema. The Engli
 | `SignPlan`              | Skilteplan             |
 | `TrafficCalmingMeasure` | Trafikforanstaltninger |
 
+## Application Fields
+
+| English name                     | Danish translation | Meaning                                                                                   |
+| -------------------------------- | ------------------ | ----------------------------------------------------------------------------------------- |
+| `Application.applicantReference` | Ansøgers reference | The applicant’s optional external project name or number associated with the application. |
+
 ## Enums and Values
 
 ### `ApplicantType` — Ansøgertype

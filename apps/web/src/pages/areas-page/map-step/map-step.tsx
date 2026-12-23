@@ -1,7 +1,6 @@
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getApiErrorCode } from '../../../api/client.api.js';
 import {
   DataforsyningenMap,
   type RoadDialogProps,
@@ -10,21 +9,18 @@ import type {
   Area,
   AreaApplication,
   AreaCreateInput,
-  RoadSearchResult,
 } from '../../../types/area.types.js';
 import type { UsageDetails } from '../../application-page/create-road-permit/formTypes';
 import { canEditAreas } from '../area-validation.js';
 import { areaCardIds } from '../areas-step/area-card-ids.js';
-import { RoadAreaDialog, type RoadAreaValues } from './road-area-dialog.js';
-import { RoadSearch } from './road-search.js';
+import { AreaDialog } from './area-dialog.js';
 
-interface MapStepProps {
+export interface MapStepProps {
   createArea: (input: AreaCreateInput) => Area | Promise<Area>;
   application: AreaApplication;
   usageDetails: UsageDetails;
   /** Called after a road is saved as an area, with the usage details. */
   onAreaCreated: (area: Area, usageDetails: UsageDetails) => void;
-  onAddManually: () => void;
   addManuallyDisabled: boolean;
 }
 
@@ -40,71 +36,28 @@ export function MapStep({
   application,
   usageDetails,
   onAreaCreated,
-  onAddManually,
   addManuallyDisabled,
 }: MapStepProps) {
   const { t } = useTranslation();
-  const [searchedRoad, setSearchedRoad] = useState<RoadSearchResult | null>(
-    null,
-  );
   // Areas cannot be added once the application is submitted (UC-035 F2).
   const canEdit = canEditAreas(application.status);
 
-  /**
-   * Saves the road as an area and hands the usage details to the form.
-   * @param options - Road ownership and usage values selected in the dialog
-   * @returns An error message, or null when the area was created
-   */
-  async function saveRoad({
-    roadOwnership,
-    ...details
-  }: RoadAreaValues): Promise<string | null> {
-    if (!roadOwnership) return t('mapStep.ownershipRequired');
-    try {
-      const area = await createArea({
-        roadName: details.road,
-        roadOwnership,
-        postalCode: details.postalCode,
-        houseNumberFrom: details.houseNumberFrom || null,
-        houseNumberTo: details.houseNumberTo || null,
-        alternativeDescription: details.locationDescription || null,
-        isManual: false,
-      });
-      onAreaCreated(area, details);
-      return null;
-    } catch (error) {
-      // The status can change in another tab after the page was loaded.
-      return getApiErrorCode(error) === 'APPLICATION_NOT_EDITABLE'
-        ? t('areas.notEditable')
-        : t('areas.saveError');
-    }
-  }
+  const [manualOpen, setManualOpen] = useState(false);
 
   /**
-   * Opens the dialog for a road, prefilled with the usage details.
-   * @param props - Map dialog controls and the suggested location
-   * @returns The road area dialog
+   * Opens the shared area editor for a manual or drawn road.
+   * @param map - The suggested location and map callbacks for a drawn road
+   * @returns The creation dialog
    */
-  function renderRoadDialog({
-    container,
-    suggestedLocation,
-    onClose,
-    onConfirm,
-  }: RoadDialogProps) {
+  function renderRoadDialog(map?: RoadDialogProps) {
     return (
-      <RoadAreaDialog
-        container={container}
-        initialValues={{
-          ...usageDetails,
-          ...suggestedLocation,
-          roadOwnership: '',
-        }}
-        onClose={onClose}
-        onSave={async (values) => {
-          const error = await saveRoad(values);
-          if (!error) onConfirm();
-          return error;
-        }}
+      <AreaDialog
+        application={application}
+        createArea={createArea}
+        map={map}
+        onAreaCreated={onAreaCreated}
+        onClose={() => setManualOpen(false)}
+        usageDetails={usageDetails}
       />
     );
   }
@@ -121,22 +74,27 @@ export function MapStep({
       )}
 
       <Box sx={{ display: 'grid', gap: 2 }}>
+        <DataforsyningenMap
+          allowRoadSearch={canEdit}
+          renderRoadDialog={renderRoadDialog}
+        />
         {canEdit && (
           <Box
             sx={{
-              alignItems: 'flex-start',
               display: 'flex',
-              flexWrap: 'wrap',
-              gap: 2,
+              flexDirection: 'column',
+              alignItems: 'flex-start',
+              gap: 1.5,
             }}
           >
-            <Box sx={{ flex: '1 1 280px', minWidth: 0 }}>
-              <RoadSearch onSelect={setSearchedRoad} />
-            </Box>
+            <Typography id="manual-road-help" variant="body2">
+              {t('areas.addManuallyHelp')}
+            </Typography>
             <Button
+              aria-describedby="manual-road-help"
               disabled={addManuallyDisabled}
               id={areaCardIds.addManual}
-              onClick={onAddManually}
+              onClick={() => setManualOpen(true)}
               sx={{ minHeight: 56 }}
               variant="outlined"
             >
@@ -144,10 +102,7 @@ export function MapStep({
             </Button>
           </Box>
         )}
-        <DataforsyningenMap
-          renderRoadDialog={renderRoadDialog}
-          searchedRoad={searchedRoad}
-        />
+        {canEdit && manualOpen && renderRoadDialog()}
       </Box>
     </section>
   );

@@ -18,7 +18,7 @@ import { routePaths } from './route-paths.js';
 
 const skipTargetPaths = new Set<string>([
   routePaths.home,
-  routePaths.application,
+  routePaths.createApplication,
   routePaths.login,
   routePaths.profile,
   routePaths.createRoadPermit,

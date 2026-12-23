@@ -24,13 +24,20 @@ export function getMaterialTypes(t: TFunction) {
   } as Record<string, string>;
 }
 
-/** Maps stored usage values to translated labels. */
-export function getUsageTypes(t: TFunction) {
-  return {
-    Byggearbejde: t('permit.usage.construction'),
-    Arrangement: t('permit.usage.event'),
-    Andet: t('permit.usage.other'),
-  } as Record<string, string>;
+/**
+ * Translates a usage identifier, including values saved by earlier clients.
+ * @param t - The active translation function
+ * @param usage - The stored or API-provided usage identifier
+ * @returns The label or the original identifier for newly added types
+ */
+export function getUsageLabel(t: TFunction, usage: string): string {
+  if (!usage) return '';
+  if (usage === 'Arrangement') return t('permit.usage.event');
+  if (usage === 'Byggearbejde') return t('permit.usage.construction');
+  if (usage === 'Andet') return t('permit.usage.other');
+  return t(`permit.usage.${usage[0].toLowerCase()}${usage.slice(1)}`, {
+    defaultValue: usage,
+  });
 }
 
 /** Maps stored traffic change values to translated labels. */

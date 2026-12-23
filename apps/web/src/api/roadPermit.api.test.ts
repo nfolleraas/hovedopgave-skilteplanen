@@ -1,6 +1,22 @@
 import { expect, it, vi } from 'vitest';
 import { apiClient } from './client.api';
-import { getRoadPermitDraft } from './roadPermit.api';
+import { getRoadPermitDraft, getRoadPermitUsageTypes } from './roadPermit.api';
+
+it.each(
+  [{}, null, ['Construction', 42], ['   ']].map((payload) => ({ payload })),
+)(
+  'rejects malformed permit choices %j',
+  /**
+   * Ensures invalid options cannot reach the usage selector.
+   * @param options - Untrusted API response
+   * @returns A promise resolving after verifying rejection
+   */ async ({ payload }): Promise<void> => {
+    vi.spyOn(apiClient, 'get').mockResolvedValueOnce(payload);
+    await expect(getRoadPermitUsageTypes('roadPermit')).rejects.toThrow(
+      'Invalid usage list',
+    );
+  },
+);
 
 it('preserves the saved event application type when loading a draft', async () => {
   const get = vi.spyOn(apiClient, 'get').mockResolvedValueOnce({

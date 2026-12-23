@@ -92,16 +92,18 @@ export default function Navbar(): ReactElement {
 
   const navigationItems = [
     { label: t('caseworker.dashboard.title'), path: dashboard },
-    {
-      label: t('applicationLookup.title'),
-      path: routePaths.applicationOverview,
-    },
   ];
   if (session?.actor !== 'CASE_WORKER') {
-    navigationItems.push({
-      label: t('navigation.application'),
-      path: routePaths.application,
-    });
+    navigationItems.push(
+      {
+        label: t('applicationLookup.title'),
+        path: routePaths.applicationOverview,
+      },
+      {
+        label: t('navigation.createApplication'),
+        path: routePaths.createApplication,
+      },
+    );
   }
   if (session?.actor !== 'APPLICANT') {
     navigationItems.push({

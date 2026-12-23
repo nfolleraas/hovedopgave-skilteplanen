@@ -168,6 +168,7 @@ export function useRoadPermitWrites(
       applicantId: currentDraft.applicantId,
       caseWorkerId: currentDraft.caseWorkerId,
       title,
+      applicantReference: currentDraft.applicantReference,
       municipalityName,
       materials,
       usageDetails: {

@@ -40,6 +40,23 @@ function loaded(): AreaEditState {
   });
 }
 
+test('reverting a permit date clears the unsaved override', /**
+ * Checks that a date-only edit can be undone.
+ * @returns Nothing after checking the restored state
+ */ (): void => {
+  const state = areaEditReducer(loaded(), { type: 'open', key: 'a1' });
+  const edit = {
+    type: 'change',
+    field: 'startDate',
+    originalDate: '2026-10-01',
+  } as const;
+  const changed = areaEditReducer(state, { ...edit, value: '2026-10-02' });
+  expect(isDirty(changed)).toBe(true);
+  expect(
+    isDirty(areaEditReducer(changed, { ...edit, value: edit.originalDate })),
+  ).toBe(false);
+});
+
 describe('create area (UC-034)', () => {
   test('roads from the map step are added collapsed as searched roads', () => {
     let state = areaEditReducer(loaded(), { type: 'open', key: 'a1' });

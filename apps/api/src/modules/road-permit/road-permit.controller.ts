@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -9,14 +10,19 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
-import { MaterialType } from '../../generated/prisma/enums.js';
+import { MaterialType, type Usage } from '../../generated/prisma/enums.js';
 import type { AuthenticatedRequest } from '../security/auth-request.types.js';
 import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { RoadPermitService } from './road-permit.service.js';
 import type { ApplicantChoice } from './road-permit.types.js';
-import { roadPermitTrafficChanges } from './road-permit-options.js';
+import {
+  type RoadPermitType,
+  roadPermitTrafficChanges,
+  usagesForPermit,
+} from './road-permit-options.js';
 
 @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
 @Controller('road-permit')
@@ -65,6 +71,26 @@ export class RoadPermitController {
     )
       throw new NotFoundException();
     return this.roadPermitService.findAll();
+  }
+
+  /**
+   * Lists the Prisma usage types available for a permit category.
+   * @param roadPermitType - The requested permit category
+   * @returns The available road permit usage values
+   */
+  @Get('usage-types')
+  getUsageTypes(
+    @Query('roadPermitType') roadPermitType: RoadPermitType,
+  ): Usage[] {
+    if (
+      roadPermitType !== 'roadPermit' &&
+      roadPermitType !== 'roadPermitEvent'
+    ) {
+      throw new BadRequestException(
+        'roadPermitType must be roadPermit or roadPermitEvent.',
+      );
+    }
+    return usagesForPermit(roadPermitType);
   }
 
   /** Lists the material types accepted by the Prisma schema. */

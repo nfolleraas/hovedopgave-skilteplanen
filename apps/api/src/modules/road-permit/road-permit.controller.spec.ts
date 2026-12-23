@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { afterEach, vi } from 'vitest';
-import { MaterialType } from '../../generated/prisma/enums.js';
+import { MaterialType, Usage } from '../../generated/prisma/enums.js';
 import { CreateRoadPermitDto } from './dto/create-road-permit.dto.js';
 import { UpdateRoadPermitDto } from './dto/update-road-permit.dto.js';
 import { RoadPermitController } from './road-permit.controller.js';
@@ -29,6 +29,29 @@ describe('RoadPermitController', () => {
   });
 
   afterEach(() => vi.unstubAllEnvs());
+
+  it('lists ordinary permit usages including Other', () => {
+    expect(controller.getUsageTypes('roadPermit')).toEqual([
+      Usage.AsphaltWork,
+      Usage.Construction,
+      Usage.Renovation,
+      Usage.MaterialSpace,
+      Usage.StreetFurnitureInstallation,
+      Usage.BannerInstallation,
+      Usage.SignInstallment,
+      Usage.WaterDischarge,
+      Usage.Other,
+    ]);
+  });
+
+  it('lists event permit usages including Other', () => {
+    expect(controller.getUsageTypes('roadPermitEvent')).toEqual([
+      Usage.MarketStand,
+      Usage.OutdoorServing,
+      Usage.ProductDisplay,
+      Usage.Other,
+    ]);
+  });
 
   it('lists all material types from the Prisma enum', () => {
     expect(controller.getMaterialTypes()).toEqual(Object.values(MaterialType));

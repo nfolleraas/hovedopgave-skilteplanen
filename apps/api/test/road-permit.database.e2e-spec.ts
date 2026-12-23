@@ -3,7 +3,11 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { DocumentType, Status } from '../src/generated/prisma/enums.js';
+import {
+  ApplicationType,
+  DocumentType,
+  Status,
+} from '../src/generated/prisma/enums.js';
 import { PrismaService } from '../src/modules/prisma/prisma.service.js';
 import { R2Service } from '../src/modules/r2/r2.service.js';
 import { mapCreateRoadPermit } from '../src/modules/road-permit/mappers/road-permit.mapper.js';
@@ -59,7 +63,7 @@ describe('Road permit transactions (PostgreSQL)', () => {
     });
   }
 
-  it('rejects a submission without a contact person and keeps the draft', async () => {
+  it('submits a permit without actors or contacts', async () => {
     const { caseNumber } = await permits.create(authenticated.applicantId);
     await saveArea(caseNumber);
     const { body: upload } = await request(app.getHttpServer())
@@ -79,14 +83,13 @@ describe('Road permit transactions (PostgreSQL)', () => {
         documents: [upload],
         municipalityName: authenticated.municipalityName,
       })
-      .expect(400)
-      .expect(({ body }) => expect(body.code).toBe('CONTACT_PERSON_REQUIRED'));
+      .expect(201);
     await expect(
       prisma.application.findUniqueOrThrow({
         where: { caseNumber },
         select: { status: true },
       }),
-    ).resolves.toEqual({ status: Status.Draft });
+    ).resolves.toEqual({ status: Status.InProgress });
   });
 
   it('rolls back the application update when the linked permit write fails', async () => {
@@ -100,6 +103,7 @@ describe('Road permit transactions (PostgreSQL)', () => {
     const data = mapCreateRoadPermit(
       roadPermitSubmission,
       authenticated.municipalityId,
+      ApplicationType.RoadUsePermit,
     );
     data.roadUsePermit.create.endDate = new Date(Number.NaN);
 
@@ -157,7 +161,11 @@ describe('Road permit transactions (PostgreSQL)', () => {
 
     await permits.submit(
       caseNumber,
-      mapCreateRoadPermit(roadPermitSubmission, authenticated.municipalityId),
+      mapCreateRoadPermit(
+        roadPermitSubmission,
+        authenticated.municipalityId,
+        ApplicationType.RoadUsePermit,
+      ),
       { applicantId: authenticated.applicantId },
       skipRelatedWrites,
     );
@@ -188,7 +196,11 @@ describe('Road permit transactions (PostgreSQL)', () => {
       caseNumbers.map((caseNumber) =>
         permits.submit(
           caseNumber,
-          mapCreateRoadPermit(roadPermitSubmission, municipalityId),
+          mapCreateRoadPermit(
+            roadPermitSubmission,
+            municipalityId,
+            ApplicationType.RoadUsePermit,
+          ),
           { applicantId },
           skipRelatedWrites,
         ),
