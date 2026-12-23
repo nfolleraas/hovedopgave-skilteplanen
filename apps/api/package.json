@@ -15,7 +15,7 @@
     "start:prod": "NODE_ENV=production node dist/main",
     "admin:bootstrap": "bun src/scripts/bootstrap-administrator.ts",
     "lint": "biome lint .",
-    "pretest": "bun run db:generate",
+    "pretest:unit": "bun run db:generate",
     "test": "bun run test:unit && bun run test:api",
     "test:unit": "vitest run",
     "test:watch": "vitest",
