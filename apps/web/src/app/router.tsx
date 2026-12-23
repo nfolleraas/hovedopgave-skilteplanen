@@ -122,7 +122,7 @@ export const routes = [
       },
       {
         path: routePaths.dashboard,
-        middleware: [requireActors(['CASE_WORKER'])],
+        middleware: [requireActors(['CASE_WORKER', 'ADMINISTRATOR'])],
         Component: DashboardPage,
         loader: sessionLoader,
       },
@@ -167,13 +167,13 @@ export const routes = [
       },
       {
         path: routePaths.reviewApplications,
-        middleware: [requireActors(['CASE_WORKER'])],
+        middleware: [requireActors(['CASE_WORKER', 'ADMINISTRATOR'])],
         Component: ReviewApplicationsPage,
         loader: sessionLoader,
       },
       {
         path: routePaths.reviewApplication,
-        middleware: [requireActors(['CASE_WORKER'])],
+        middleware: [requireActors(['CASE_WORKER', 'ADMINISTRATOR'])],
         Component: ApplicationReviewPage,
         loader: sessionLoader,
       },
