@@ -50,8 +50,8 @@ export function AreaDialog({
     postalCode: location?.postalCode ?? '',
     houseNumberFrom: location?.houseNumberFrom ?? '',
     houseNumberTo: location?.houseNumberTo ?? '',
-    startDate: usageDetails.startDate,
-    endDate: usageDetails.endDate,
+    startDate: '',
+    endDate: '',
   });
   const [submitted, setSubmitted] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -84,6 +84,8 @@ export function AreaDialog({
       });
       onAreaCreated(area, {
         ...usageDetails,
+        startDate: values.startDate,
+        endDate: values.endDate,
         road: values.roadName.trim(),
         postalCode: values.postalCode.trim(),
         houseNumberFrom: values.houseNumberFrom.trim(),

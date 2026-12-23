@@ -5,8 +5,15 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { daDK, enUS } from '@mui/x-date-pickers/locales';
+import dayjs from 'dayjs';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import 'dayjs/locale/da';
+import 'dayjs/locale/en-gb';
 import {
   Direction,
   RoadOwnership,
@@ -96,7 +103,8 @@ export function AreaForm({
   disabled,
   onChange,
 }: AreaFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const danish = i18n.resolvedLanguage === 'da';
   // Fields the user has left. Their format errors are shown while typing on.
   const [touched, setTouched] = useState<ReadonlySet<AreaFormField>>(
     () => new Set(),
@@ -322,15 +330,55 @@ export function AreaForm({
         />
       </Box>
 
-      <Row>
-        <TextField {...fieldProps('startDate', true)} type="date" />
-        <TextField
-          {...fieldProps('endDate', true, {
-            min: values.startDate || undefined,
+      <LocalizationProvider
+        adapterLocale={danish ? 'da' : 'en-gb'}
+        dateAdapter={AdapterDayjs}
+        localeText={
+          (danish ? daDK : enUS).components.MuiLocalizationProvider.defaultProps
+            .localeText
+        }
+      >
+        <Row>
+          {(['startDate', 'endDate'] as const).map((field) => {
+            const { id, label, value, onBlur, error, helperText } = fieldProps(
+              field,
+              true,
+            );
+            return (
+              <DatePicker
+                disabled={disabled}
+                key={field}
+                label={label}
+                minDate={
+                  field === 'endDate' && values.startDate
+                    ? dayjs(values.startDate)
+                    : undefined
+                }
+                onChange={(date) =>
+                  onChange(
+                    field,
+                    date?.isValid() ? date.format('YYYY-MM-DD') : '',
+                  )
+                }
+                slotProps={{
+                  popper: { container: menuContainer },
+                  dialog: { container: menuContainer },
+                  textField: {
+                    id,
+                    onBlur,
+                    error,
+                    helperText,
+                    required: true,
+                    fullWidth: true,
+                    slotProps: labelAboveSlots,
+                  },
+                }}
+                value={value ? dayjs(value) : null}
+              />
+            );
           })}
-          type="date"
-        />
-      </Row>
+        </Row>
+      </LocalizationProvider>
 
       <Row>
         <TextField {...fieldProps('roadOwnership', true)} select>

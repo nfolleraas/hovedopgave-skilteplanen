@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { AxiosError } from 'axios';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
@@ -293,12 +287,18 @@ async function fillRequiredDetails(user: UserEvent) {
   );
   await user.click(dialog.getByRole('combobox', { name: /road status/i }));
   await user.click(screen.getByRole('option', { name: 'Municipal road' }));
-  fireEvent.change(dialog.getByLabelText(/start date/i), {
-    target: { value: '2026-11-16' },
-  });
-  fireEvent.change(dialog.getByLabelText(/end date/i), {
-    target: { value: '2026-11-18' },
-  });
+  const startDate = within(
+    dialog.getByRole('group', { name: /Start date/ }),
+  ).getAllByRole('spinbutton')[0];
+  expect(startDate.getAttribute('aria-valuenow')).toBeNull();
+  await user.click(startDate);
+  await user.paste('16/11/2026');
+  const endDate = within(
+    dialog.getByRole('group', { name: /End date/ }),
+  ).getAllByRole('spinbutton')[0];
+  expect(endDate.getAttribute('aria-valuenow')).toBeNull();
+  await user.click(endDate);
+  await user.paste('18/11/2026');
   await user.click(screen.getByRole('combobox', { name: /road element/i }));
   await user.click(screen.getByRole('option', { name: 'Pavement' }));
   await user.click(screen.getByRole('combobox', { name: /road side/i }));

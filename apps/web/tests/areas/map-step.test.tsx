@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { roadSearchService } from '../../src/api/road-search.api.js';
@@ -52,8 +52,8 @@ describe('MapStep', () => {
           onAreaCreated={onAreaCreated}
           usageDetails={{
             usage: '',
-            startDate: '',
-            endDate: '',
+            startDate: '2026-10-01',
+            endDate: '2026-10-02',
             locationDescription: '',
             road: '',
             postalCode: '',
@@ -109,12 +109,18 @@ describe('MapStep', () => {
       await user.type(dialog.getByLabelText(/Længde/), '10');
       await user.type(dialog.getByLabelText(/Bredde/), '1,5');
       expect(dialog.queryByRole('combobox', { name: /Anvendelse/ })).toBeNull();
-      fireEvent.change(dialog.getByLabelText(/Startdato/), {
-        target: { value: '2026-11-16' },
-      });
-      fireEvent.change(dialog.getByLabelText(/Slutdato/), {
-        target: { value: '2026-11-18' },
-      });
+      const startDate = within(
+        dialog.getByRole('group', { name: /Startdato/ }),
+      ).getAllByRole('spinbutton')[0];
+      expect(startDate.getAttribute('aria-valuenow')).toBeNull();
+      await user.click(startDate);
+      await user.paste('16.11.2026');
+      const endDate = within(
+        dialog.getByRole('group', { name: /Slutdato/ }),
+      ).getAllByRole('spinbutton')[0];
+      expect(endDate.getAttribute('aria-valuenow')).toBeNull();
+      await user.click(endDate);
+      await user.paste('18.11.2026');
       if (manual) {
         await user.type(dialog.getByLabelText(/Husnr. fra/), '5');
         await user.type(dialog.getByLabelText(/Husnr. til/), '31');
