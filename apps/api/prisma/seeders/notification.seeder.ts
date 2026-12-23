@@ -16,6 +16,7 @@ interface NotificationExample {
   title: string;
   date: string;
   message?: string;
+  reply?: string;
   isRead: boolean;
 }
 
@@ -31,6 +32,7 @@ export const notificationExamples: readonly NotificationExample[] = [
     size: 24,
     title: 'Stillads på Vestergade',
     date: '2026-12-16T09:05:00+01:00',
+    reply: 'Kan du oplyse, hvor bredt stilladset bliver mod nord?',
     message: 'Kan vi udvide stilladset med to meter mod nord?',
     isRead: false,
   },
@@ -58,6 +60,7 @@ export const notificationExamples: readonly NotificationExample[] = [
     size: 30,
     title: 'Afspærring på Torvet',
     date: '2026-12-15T14:20:00+01:00',
+    reply: 'Tak for ændringen. Vi har modtaget den nye tegning.',
     message:
       'Vi har flyttet afspærringen, så der er fri passage til butikkerne.',
     isRead: true,
@@ -200,36 +203,75 @@ export async function seedDemoNotifications(
             },
           });
         }
-        if (!created.count) continue;
+        if (created.count) {
+          if (message) {
+            await tx.feedback.create({
+              data: {
+                applicationId: caseNumber,
+                category: 'Besked',
+                message,
+                IsRead: isRead,
+              },
+            });
+          } else {
+            await tx.application.update({
+              where: { caseNumber },
+              data: { status: Status.InProgress },
+            });
+          }
 
-        if (message) {
+          const result = await tx.notification.updateMany({
+            where: {
+              applicationId: caseNumber,
+              caseWorkerId: worker.employeeNumber,
+            },
+            data: { date: new Date(date), isRead },
+          });
+          if (result.count !== 1) {
+            throw new Error(
+              `Expected one notification for demo case ${caseNumber}. Check database migrations.`,
+            );
+          }
+        } else {
+          // Only complete untouched examples from the earlier caseworker seed.
+          const existing = await tx.application.findFirst({
+            where: {
+              caseNumber,
+              applicantId,
+              title,
+              applicantReference: `Demo-${caseNumber}`,
+              caseWorkerId: worker.employeeNumber,
+              municipalityId: worker.municipalityId,
+              status: Status.InProgress,
+              notifications: {
+                some: { caseWorkerId: worker.employeeNumber },
+                none: { applicantId },
+              },
+              feedbacks: { none: { caseWorkerId: { not: null } } },
+            },
+            select: { caseNumber: true },
+          });
+          if (!existing) continue;
+        }
+        if (example.reply) {
           await tx.feedback.create({
             data: {
+              caseWorkerId: worker.employeeNumber,
               applicationId: caseNumber,
               category: 'Besked',
-              message,
-              IsRead: isRead,
+              message: example.reply,
             },
           });
-        } else {
+        } else if (!message) {
           await tx.application.update({
             where: { caseNumber },
-            data: { status: Status.InProgress },
+            data: { status: Status.Approved },
           });
         }
-
-        const result = await tx.notification.updateMany({
-          where: {
-            applicationId: caseNumber,
-            caseWorkerId: worker.employeeNumber,
-          },
+        await tx.notification.updateMany({
+          where: { applicationId: caseNumber, applicantId },
           data: { date: new Date(date), isRead },
         });
-        if (result.count !== 1) {
-          throw new Error(
-            `Expected one notification for demo case ${caseNumber}. Check database migrations.`,
-          );
-        }
       }
     },
   );

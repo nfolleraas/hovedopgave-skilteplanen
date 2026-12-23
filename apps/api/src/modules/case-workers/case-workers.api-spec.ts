@@ -14,6 +14,7 @@ import {
   ApplicationType,
   TrafficChange,
 } from '../../generated/prisma/client.js';
+import { ApplicantsModule } from '../applicants/applicants.module.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { R2Service } from '../r2/r2.service.js';
@@ -81,7 +82,12 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     });
 
     const module = await Test.createTestingModule({
-      imports: [PrismaModule, SecurityModule, CaseWorkersModule],
+      imports: [
+        PrismaModule,
+        SecurityModule,
+        CaseWorkersModule,
+        ApplicantsModule,
+      ],
     })
       .overrideProvider(PrismaService)
       .useValue(prisma)
@@ -469,6 +475,17 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     );
     const applicantId = applicationFixture.applicantId;
     if (!applicantId) throw new Error('Missing fixture applicant');
+    const inbox = '/api/applicants/notifications';
+    const applicantClient = request
+      .agent(app.getHttpServer())
+      .set(
+        'Cookie',
+        `sk_access=${jwt.createAccessToken({ actor: 'APPLICANT', subject: applicantId })}`,
+      );
+    const applicantFeed = await applicantClient.get(inbox).expect(200);
+    expect(applicantFeed.body).toMatchObject([
+      { message: 'Feedback', feedback: { category: 'Test' } },
+    ]);
     const assignedWorker = {
       employeeNumber: input.employeeNumber,
       municipalityId: fixture.id,
@@ -623,13 +640,23 @@ async function verifyCaseWorkerLifecycle(): Promise<void> {
     expect(initial.body).toHaveLength(3);
     expect(initial.body[1]).toMatchObject({
       feedback: null,
-      application: { status: 'InProgress', caseNumber: examples[1].caseNumber },
+      application: { status: 'Approved', caseNumber: examples[1].caseNumber },
     });
     await client.patch(`${dashboard}/${initial.body[0].uuid}/read`).expect(204);
     const read = await client.get(dashboard).expect(200);
     expect(read.body[0].isRead).toBe(true);
     await seedDemoNotifications(prisma, demoWorker, applicantId, examples);
     await client.get(dashboard).expect(200, read.body);
+    const seeded = await applicantClient.get(inbox).expect(200);
+    expect(seeded.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          message: 'Message',
+          feedback: expect.objectContaining({ message: examples[0].reply }),
+        }),
+        expect.objectContaining({ message: 'Approved' }),
+      ]),
+    );
   } finally {
     try {
       await prisma.auditLog.deleteMany({

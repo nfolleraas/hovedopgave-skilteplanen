@@ -307,6 +307,12 @@
   "caseworker": {
     "dashboard": {
       "title": "Dashboard",
+      "decisionApproved": "Your application has been approved",
+      "decisionRejected": "Your application has been rejected",
+      "Message": "New message from the caseworker",
+      "Feedback": "New feedback from the caseworker",
+      "reason": "Reason",
+      "workerMessages": "Messages and feedback from the caseworker",
       "overview": "Overview",
       "heading_one": "Notifications ({{count}} unread)",
       "heading_other": "Notifications ({{count}} unread)",

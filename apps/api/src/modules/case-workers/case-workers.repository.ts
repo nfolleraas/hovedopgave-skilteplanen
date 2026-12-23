@@ -1,64 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
+import {
+  type AssignedApplication,
+  type CaseNotification,
+  detailFields,
+  notificationFields,
+} from '../notification-fields.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { MunicipalityManager } from '../security/authorization/authorization.types.js';
 import type { UpdateCaseWorkerDto } from './dto/update-case-worker.dto.js';
 
-const detailFields = {
-  caseNumber: true,
-  accessWays: true,
-  trafficChanges: true,
-  roadUsePermit: {
-    select: {
-      startDate: true,
-      endDate: true,
-      usage: true,
-      isEvent: true,
-      usageDescription: true,
-      materials: {
-        select: { uuid: true, type: true, amount: true, description: true },
-      },
-    },
-  },
-  areas: {
-    select: {
-      uuid: true,
-      roadName: true,
-      houseNumberFrom: true,
-      houseNumberTo: true,
-      postalCode: true,
-      city: true,
-      alternativeDescription: true,
-      areaSize: { select: { areaInSquareMeters: true } },
-    },
-  },
-  contactPersons: {
-    select: { uuid: true, name: true, phoneNumber: true, email: true },
-  },
-  documents: { select: { uuid: true, name: true } },
-} satisfies Prisma.ApplicationSelect;
-
-export type AssignedApplication = Prisma.ApplicationGetPayload<{
-  select: typeof detailFields;
-}>;
-
-const notificationFields = {
-  uuid: true,
-  date: true,
-  isRead: true,
-  application: {
-    select: {
-      caseNumber: true,
-      title: true,
-      status: true,
-    },
-  },
-  feedback: { select: { message: true } },
-} satisfies Prisma.NotificationSelect;
-
-export type CaseNotification = Prisma.NotificationGetPayload<{
-  select: typeof notificationFields;
-}>;
+export type {
+  AssignedApplication,
+  CaseNotification,
+} from '../notification-fields.js';
 
 /**
  * Restricts notification access to current assignments in the worker's municipality.

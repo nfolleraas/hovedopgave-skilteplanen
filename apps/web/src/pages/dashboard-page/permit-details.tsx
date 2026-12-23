@@ -23,7 +23,7 @@ export default function PermitDetails({
   municipalityId,
 }: {
   notification: CaseNotification;
-  municipalityId: number;
+  municipalityId: number | null;
 }): ReactElement {
   const { t } = useTranslation();
   const [details, setDetails] = useState<
@@ -56,7 +56,7 @@ export default function PermitDetails({
             );
         } catch (error: unknown) {
           if (cancelled) return;
-          reportError('Loading assigned application details failed', error);
+          reportError('Loading application details failed', error);
           setDetails('error');
         }
       }

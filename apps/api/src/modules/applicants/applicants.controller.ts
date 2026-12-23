@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Inject,
+  Param,
   Patch,
   Post,
   Req,
@@ -14,12 +15,14 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { AUTH_CONFIG, type AuthConfig } from '../../config/auth.config.js';
+import type { AssignedApplication } from '../notification-fields.js';
 import { setSessionCookies } from '../security/auth-cookie.utils.js';
 import type { AuthenticatedRequest } from '../security/auth-request.types.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
 import { AllowOnboarding } from '../security/decorators/allow-onboarding.decorator.js';
 import { RefreshTokenService } from '../security/refresh-token/refresh-token.service.js';
+import type { ApplicantNotification } from './applicants.repository.js';
 import { ApplicantsService } from './applicants.service.js';
 import type { ApplicantProfile } from './dto/applicant-profile.dto.js';
 import { CreateApplicantDto } from './dto/create-applicant.dto.js';
@@ -42,6 +45,51 @@ export class ApplicantsController {
     private readonly refreshTokens: RefreshTokenService,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
+
+  /**
+   * Lists updates for the current applicant.
+   * @returns The newest updates first
+   */
+  @Get('notifications')
+  @RequireRoles({ actors: ['APPLICANT'] })
+  @Header('Cache-Control', 'no-store')
+  notifications(): Promise<ApplicantNotification[]> {
+    return this.applicantsService.notifications(
+      this.authorization.applicantId(),
+    );
+  }
+
+  /**
+   * Opens the case associated with an update.
+   * @param uuid - Notification identifier
+   * @returns Read-only application details
+   */
+  @Get('notifications/:uuid/application')
+  @RequireRoles({ actors: ['APPLICANT'] })
+  @Header('Cache-Control', 'no-store')
+  notificationApplication(
+    @Param('uuid') uuid: string,
+  ): Promise<AssignedApplication> {
+    return this.applicantsService.notificationApplication(
+      this.authorization.applicantId(),
+      uuid,
+    );
+  }
+
+  /**
+   * Marks a notification as read.
+   * @param uuid - Notification identifier
+   * @returns Nothing
+   */
+  @Patch('notifications/:uuid/read')
+  @RequireRoles({ actors: ['APPLICANT'] })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  markRead(@Param('uuid') uuid: string): Promise<void> {
+    return this.applicantsService.markRead(
+      this.authorization.applicantId(),
+      uuid,
+    );
+  }
 
   @Get('me')
   @RequireRoles({ actors: ['APPLICANT'] })

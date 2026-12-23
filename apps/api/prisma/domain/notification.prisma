@@ -2,8 +2,9 @@ model Notification {
   uuid         String      @id @default(uuid())
   date         DateTime    @default(now())
   message      String
+  rejectionReason String?
   isRead       Boolean     @default(false)
-  applicantId  String?     @unique
+  applicantId  String?
   applicant    Applicant?  @relation(fields: [applicantId], references: [uuid])
   caseWorkerId String?
   caseWorker   CaseWorker? @relation(fields: [caseWorkerId], references: [employeeNumber])
@@ -12,5 +13,6 @@ model Notification {
   feedbackId    String?
   feedback      Feedback?    @relation(fields: [feedbackId], references: [uuid], onDelete: Cascade)
 
+  @@index([applicantId, date])
   @@index([caseWorkerId, date])
 }

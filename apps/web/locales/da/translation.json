@@ -307,6 +307,12 @@
   "caseworker": {
     "dashboard": {
       "title": "Dashboard",
+      "decisionApproved": "Din ansøgning er godkendt",
+      "decisionRejected": "Din ansøgning er afvist",
+      "Message": "Ny besked fra sagsbehandler",
+      "Feedback": "Ny feedback fra sagsbehandler",
+      "reason": "Begrundelse",
+      "workerMessages": "Beskeder og feedback fra sagsbehandler",
       "overview": "Oversigt",
       "heading_one": "Notifikationer ({{count}} ulæst)",
       "heading_other": "Notifikationer ({{count}} ulæste)",

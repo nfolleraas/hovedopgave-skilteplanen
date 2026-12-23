@@ -10,7 +10,10 @@ import {
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { CaseNotification } from '../../api/notifications.api.js';
+import {
+  type CaseNotification,
+  eventLabel,
+} from '../../api/notifications.api.js';
 
 /**
  * Displays the selected notification and links to its application.
@@ -45,11 +48,21 @@ export default function NotificationDialog({
           <DialogContent>
             {selected.feedback ? (
               <Typography sx={{ whiteSpace: 'pre-wrap' }}>
+                {selected.message === 'Feedback' && (
+                  <strong>{selected.feedback.category}: </strong>
+                )}
                 {selected.feedback.message}
               </Typography>
             ) : (
               <Typography>
-                {t('status')}: {t(selected.application.status)}
+                {selected.message
+                  ? t(eventLabel(selected))
+                  : `${t('status')}: ${t(selected.application.status)}`}
+              </Typography>
+            )}
+            {selected.rejectionReason && (
+              <Typography sx={{ whiteSpace: 'pre-wrap' }}>
+                {t('reason')}: {selected.rejectionReason}
               </Typography>
             )}
             {saveFailed && <Alert severity="error">{t('saveError')}</Alert>}

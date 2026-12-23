@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import {
   type CaseNotification,
+  eventLabel,
   loadNotifications,
   markRead,
 } from '../../api/notifications.api.js';
@@ -20,14 +21,14 @@ import ApplicationDetails from './application-details.js';
 import NotificationDialog from './notification-dialog.js';
 
 /**
- * Displays the assigned cases with the newest activity first.
- * @param props - The selected municipality
+ * Displays the current user’s cases with the newest activity first.
+ * @param props - The worker municipality or null for the applicant
  * @returns The notification list and the selected case details
  */
 export function Notifications({
   municipalityId,
 }: {
-  municipalityId: number;
+  municipalityId: number | null;
 }): ReactElement {
   const { t } = useTranslation('translation', {
     keyPrefix: 'caseworker.dashboard',
@@ -76,7 +77,7 @@ export function Notifications({
           setFailed(false);
         } catch (error: unknown) {
           if (cancelled) return;
-          reportError('Loading caseworker notifications failed', error);
+          reportError('Loading notifications failed', error);
           setFailed(true);
         }
         timer = window.setTimeout(load, 30000);
@@ -117,7 +118,7 @@ export function Notifications({
         (previous) => new Set(previous).add(item.uuid),
       );
     } catch (error: unknown) {
-      reportError('Marking a caseworker notification as read failed', error);
+      reportError('Marking a notification as read failed', error);
       if (latestOpen.current === attempt) setFailedRead(item.uuid);
     }
   }
@@ -300,9 +301,7 @@ function NotificationCard({
           <Typography component="dt" variant="body2">
             {t('event')}
           </Typography>
-          <Typography component="dd">
-            {t(item.feedback ? 'message' : 'progress')}
-          </Typography>
+          <Typography component="dd">{t(eventLabel(item))}</Typography>
           <Typography component="dt" variant="body2">
             {t('received')}
           </Typography>

@@ -1,3 +1,5 @@
+import { notificationUrl } from './notifications.api.js';
+
 const permitUses = [
   'AsphaltWork',
   'Construction',
@@ -146,19 +148,19 @@ function valid(data: unknown): data is AssignedApplication {
 }
 
 /**
- * Retrieves details for an application still assigned to the active worker.
+ * Retrieves details for an application accessible through the notification.
  * @param municipalityId - The dashboard municipality
  * @param uuid - The notification granting access
  * @param signal - Cancellation signal for navigation
  * @returns Validated application details or null when unavailable
  */
 export async function loadAssignedApplication(
-  municipalityId: number,
+  municipalityId: number | null,
   uuid: string,
   signal: AbortSignal,
 ): Promise<AssignedApplication | null> {
   const response = await fetch(
-    `/api/case-workers/notifications/${municipalityId}/${encodeURIComponent(uuid)}/application`,
+    `${notificationUrl(municipalityId)}/${encodeURIComponent(uuid)}/application`,
     { signal, cache: 'no-store' },
   );
   if (response.status === 404) return null;

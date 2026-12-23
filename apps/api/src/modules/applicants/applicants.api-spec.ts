@@ -73,6 +73,113 @@ describe('Applicants API', () => {
     },
   );
 
+  /**
+   * Verifies status history, read persistence and applicant isolation.
+   * @returns Nothing
+   */
+  async function checkNotifications(): Promise<void> {
+    const inbox = '/applicants/notifications';
+    const caseNumber = randomUUID();
+    const applicant = await prisma.applicant.create({
+      data: {
+        name: 'Test',
+        type: 'Private',
+        mitIdKey: randomUUID(),
+        phoneNumber: '12345678',
+        email: `${caseNumber}@example.test`,
+        applications: {
+          create: {
+            caseNumber,
+            title: 'Stillads',
+            type: 'RoadUsePermit',
+            applicantReference: 'Ref',
+          },
+        },
+      },
+    });
+    try {
+      const jwt = app.get(JwtService);
+      const client = request
+        .agent(app.getHttpServer())
+        .set(
+          'Cookie',
+          `${authConfig.cookies.accessName}=${jwt.createAccessToken({ actor: 'APPLICANT', subject: applicant.uuid })}`,
+        );
+      for (const status of [
+        'InProgress',
+        'ChangeRequired',
+        'ChangeRequired',
+        'Approved',
+        'Rejected',
+      ] as const) {
+        await prisma.application.update({
+          where: { caseNumber },
+          data: {
+            status,
+            rejectionReason: status === 'Rejected' ? 'Ugyldig periode' : null,
+          },
+        });
+      }
+      expect(
+        await prisma.notification.count({
+          where: { applicationId: caseNumber, message: 'ChangeRequired' },
+        }),
+      ).toBe(0);
+      const legacy = await prisma.notification.create({
+        data: {
+          applicantId: applicant.uuid,
+          applicationId: caseNumber,
+          message: 'ChangeRequired',
+        },
+      });
+      await client.patch(`${inbox}/${legacy.uuid}/read`).expect(404);
+      await client.get(`${inbox}/${legacy.uuid}/application`).expect(404);
+      const updates = await client.get(inbox).expect(200);
+      expect(updates.body).toHaveLength(2);
+      expect(updates.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ message: 'Approved' }),
+          expect.objectContaining({
+            message: 'Rejected',
+            rejectionReason: 'Ugyldig periode',
+          }),
+        ]),
+      );
+      const path = `${inbox}/${updates.body[0].uuid}`;
+      await client.patch(`${path}/read`).expect(204);
+      await client.get(`${path}/application`).expect(200);
+      expect((await client.get(inbox)).body[0].isRead).toBe(true);
+      const other = await prisma.applicant.create({
+        data: {
+          name: 'Other',
+          type: 'Private',
+          mitIdKey: randomUUID(),
+          phoneNumber: '12345678',
+          email: `other-${caseNumber}@example.test`,
+        },
+      });
+      try {
+        client.set(
+          'Cookie',
+          `${authConfig.cookies.accessName}=${jwt.createAccessToken({ actor: 'APPLICANT', subject: other.uuid })}`,
+        );
+        await client.get(inbox).expect(200, []);
+        await client.patch(`${path}/read`).expect(404);
+        await client.get(`${path}/application`).expect(404);
+      } finally {
+        await prisma.applicant.delete({ where: { uuid: other.uuid } });
+      }
+    } finally {
+      await prisma.application.delete({ where: { caseNumber } });
+      await prisma.applicant.delete({ where: { uuid: applicant.uuid } });
+    }
+  }
+
+  it(
+    'limits notifications and case access to their recipient',
+    checkNotifications,
+  );
+
   it('updates only the signed-in applicant’s profile and rejects invalid input', async () => {
     const email = `profile-e2e-${randomUUID()}@example.com`;
     const applicant = await prisma.applicant.create({

@@ -16,7 +16,7 @@ export default function ApplicationDetails({
   items,
   failed,
 }: {
-  municipalityId: number;
+  municipalityId: number | null;
   caseNumber: string;
   items: CaseNotification[] | undefined;
   failed: boolean;
@@ -39,6 +39,9 @@ export default function ApplicationDetails({
     if (item.feedback) {
       messages.push(
         <Typography key={item.uuid} sx={{ whiteSpace: 'pre-wrap' }}>
+          {item.message === 'Feedback' && (
+            <strong>{item.feedback.category}: </strong>
+          )}
           {item.feedback.message}
         </Typography>,
       );
@@ -73,7 +76,7 @@ export default function ApplicationDetails({
           />
           {messages.length > 0 && (
             <Typography component="h3" variant="h6">
-              {t('messages')}
+              {t(municipalityId === null ? 'workerMessages' : 'messages')}
             </Typography>
           )}
           {messages}
