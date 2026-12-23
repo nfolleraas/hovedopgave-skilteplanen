@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+/apps/api/coverage/
 *.local
 
 # Editor directories and files
