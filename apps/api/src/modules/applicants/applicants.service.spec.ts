@@ -10,7 +10,10 @@ import { ApplicantsRepository } from './applicants.repository.js';
 import { ApplicantsService } from './applicants.service.js';
 import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
 
-describe('ApplicantsService', () => {
+describe('ApplicantsService' /**
+ * Registers applicant service tests.
+ * @returns Nothing
+ */, () => {
   const transaction = {} as Prisma.TransactionClient;
   const addressService = { findMatchingForApplicant: vi.fn() };
   const repository = {
@@ -272,7 +275,10 @@ describe('ApplicantsService', () => {
     });
   });
 
-  describe('updating the signed-in profile', () => {
+  describe('updating the signed-in profile' /**
+   * Registers tests for editing an existing applicant profile.
+   * @returns Nothing
+   */, () => {
     const applicantId = 'fb2e0cd3-a79b-45ed-a6fa-19f82ad03dcf';
     const profile = {
       name: 'Oprindeligt Navn',
@@ -289,6 +295,16 @@ describe('ApplicantsService', () => {
 
     beforeEach(() => {
       repository.findActiveProfile.mockResolvedValue(profile);
+    });
+
+    it('loads the signed-in profile' /**
+     * Verifies that the profile lookup uses the signed-in applicant.
+     * @returns A promise that resolves after the assertions
+     */, async () => {
+      await expect(service.getProfile(applicantId)).resolves.toEqual(profile);
+      expect(repository.findActiveProfile).toHaveBeenCalledExactlyOnceWith(
+        applicantId,
+      );
     });
 
     it('returns an unchanged profile without saving', async () => {

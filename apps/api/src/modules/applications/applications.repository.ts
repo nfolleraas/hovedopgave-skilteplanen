@@ -137,6 +137,56 @@ export interface DecisionWrite {
   auditLog: Prisma.AuditLogCreateInput;
 }
 
+export type ApplicationSummary = Pick<
+  Application,
+  'caseNumber' | 'title' | 'type' | 'status' | 'createdAt'
+>;
+
+const applicationDetailSelect = {
+  caseNumber: true,
+  applicantId: true,
+  type: true,
+  status: true,
+  title: true,
+  roadPermitDraft: true,
+  trafficChanges: true,
+  accessWays: true,
+  municipality: { select: { name: true } },
+  roadUsePermit: {
+    select: {
+      isEvent: true,
+      usage: true,
+      startDate: true,
+      endDate: true,
+      materials: {
+        select: {
+          uuid: true,
+          type: true,
+          amount: true,
+          description: true,
+        },
+      },
+    },
+  },
+  areas: {
+    orderBy: { uuid: 'asc' },
+    include: { areaDetail: true, areaSize: true },
+  },
+  trafficCalmingMeasures: {
+    orderBy: { id: 'asc' },
+    select: {
+      type: true,
+      protectionLevel: true,
+      scope: true,
+      description: true,
+    },
+  },
+} satisfies Prisma.ApplicationSelect;
+
+type ApplicationDetailRecord = Prisma.ApplicationGetPayload<{
+  select: typeof applicationDetailSelect;
+}>;
+
 @Injectable()
 export class ApplicationsRepository {
   /**
@@ -255,6 +305,24 @@ export class ApplicationsRepository {
   }
 
   /**
+   * Lists summaries within the service-resolved access scope.
+   * @param where - The service-resolved access scope
+   * @returns Authorized application summaries
+   */
+  list(where: Prisma.ApplicationWhereInput): Promise<ApplicationSummary[]> {
+    return this.prisma.application.findMany({
+      where,
+      select: {
+        caseNumber: true,
+        title: true,
+        type: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+  }
+
+  /**
    * Lists applications with any of the statuses, earliest permit start date
    * first.
    * @param statuses - The statuses to list
@@ -269,6 +337,22 @@ export class ApplicationsRepository {
       where: { AND: [scope, { status: { in: [...statuses] } }] },
       select: summaryFields,
       orderBy: [{ roadUsePermit: { startDate: 'asc' } }, { caseNumber: 'asc' }],
+    });
+  }
+
+  /**
+   * Loads only the fields needed for the case detail within an explicit access scope.
+   * @param where - The service-resolved access scope
+   * @param caseNumber - The requested case number
+   * @returns The matching application or null
+   */
+  detail(
+    where: Prisma.ApplicationWhereInput,
+    caseNumber: string,
+  ): Promise<ApplicationDetailRecord | null> {
+    return this.prisma.application.findFirst({
+      where: { AND: [where, { caseNumber }] },
+      select: applicationDetailSelect,
     });
   }
 

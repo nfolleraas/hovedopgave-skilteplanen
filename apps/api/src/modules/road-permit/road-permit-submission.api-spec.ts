@@ -62,6 +62,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
        * @returns A promise that resolves when the application is ready
        */ async () => {
         vi.stubEnv('R2_BUCKET_NAME', 'test-private-documents');
+        vi.stubEnv('NODE_ENV', 'development');
         const module = await Test.createTestingModule({ imports: [AppModule] })
           .overrideProvider(R2Service)
           .useValue(r2)
@@ -100,9 +101,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     beforeEach(
       /**
-       * Resets storage mocks to successful upload, download and cleanup responses.
+       * Creates an isolated draft owner and resets storage mocks.
        * @returns Nothing after restoring the storage responses
-       */ () => {
+       */ async () => {
         vi.clearAllMocks();
         r2.upload.mockResolvedValue({});
         r2.delete.mockResolvedValue({});

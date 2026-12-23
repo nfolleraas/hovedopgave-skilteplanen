@@ -92,6 +92,7 @@ export default function Navbar(): ReactElement {
 
   const navigationItems = [
     { label: t('caseworker.dashboard.title'), path: dashboard },
+    { label: 'Ansøgninger', path: routePaths.applicationOverview },
   ];
   if (session?.actor !== 'CASE_WORKER') {
     navigationItems.push({
@@ -125,6 +126,9 @@ export default function Navbar(): ReactElement {
         sx={{ minWidth: 44, minHeight: 44 }}
       >
         <AccountCircleOutlinedIcon fontSize="large" />
+        <Box component="span" sx={{ fontSize: 14, ml: 1 }}>
+          Profil ⌄
+        </Box>
       </IconButton>
       <Menu
         anchorEl={menuAnchor}
@@ -199,7 +203,7 @@ export default function Navbar(): ReactElement {
             columnGap: { xs: 1, md: 3 },
             rowGap: 1,
             flexWrap: { xs: 'wrap', sm: 'nowrap' },
-            minHeight: 72,
+            minHeight: 76,
             justifyContent: 'space-between',
             px: { xs: 2, sm: 3 },
             py: { xs: 1, sm: 0 },

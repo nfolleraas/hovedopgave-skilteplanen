@@ -28,7 +28,7 @@ type DocumentsDesktopTableProps = {
   documentTypeLabels: Record<DocumentType, string>;
   titleId: string;
   onPreview: (document: Document) => void;
-  onDelete: (document: Document) => void;
+  onDelete?: (document: Document) => void;
   sortColumn: SortColumn;
   sortDirection: SortDirection;
   onSort: (column: SortColumn) => void;
@@ -96,56 +96,89 @@ export default function DocumentsDesktopTable({
                 {t('documents.table.createdAt')}
               </TableSortLabel>
             </TableCell>
-            <TableCell align="right" sx={{ width: '20%' }}>
-              {t('documents.table.actions')}
-            </TableCell>
+            {onDelete && (
+              <TableCell align="right" sx={{ width: '20%' }}>
+                {t('documents.table.actions')}
+              </TableCell>
+            )}
           </TableRow>
         </TableHead>
         <TableBody>
-          {documents.map((document) => (
-            <TableRow key={document.uuid}>
-              <TableCell
-                component="th"
-                scope="row"
-                sx={{ overflowWrap: 'anywhere' }}
-              >
-                <Link
-                  aria-label={t('documents.openPreview', {
-                    name: document.name,
-                  })}
-                  component="button"
-                  onClick={() => onPreview(document)}
-                  sx={{ font: 'inherit', textAlign: 'left' }}
-                  type="button"
+          {documents.map(
+            /**
+             * Renders a desktop document row and its permitted actions.
+             * @param document - The document to render
+             * @returns A document table row
+             */
+            (document) => (
+              <TableRow key={document.uuid}>
+                <TableCell
+                  component="th"
+                  scope="row"
+                  sx={{ overflowWrap: 'anywhere' }}
                 >
-                  {document.name}
-                </Link>
-              </TableCell>
-              <TableCell>{documentTypeLabels[document.documentType]}</TableCell>
-              <TableCell>
-                <Stack component="time" dateTime={document.date} spacing={0.25}>
-                  <Typography component="span" variant="body2">
-                    {formatReadableDate(document.date)}
-                  </Typography>
-                  <Typography component="span" variant="caption">
-                    {formatReadableTime(document.date)}
-                  </Typography>
-                </Stack>
-              </TableCell>
-              <TableCell align="right">
-                <Button
-                  aria-label={t('documents.delete', {
-                    name: document.name,
-                  })}
-                  color="error"
-                  onClick={() => onDelete(document)}
-                  variant="outlined"
-                >
-                  {t('documents.deleteAction')}
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
+                  {document.url ? (
+                    <Link
+                      aria-label={t('documents.openPreview', {
+                        name: document.name,
+                      })}
+                      component="button"
+                      onClick={
+                        /**
+                         * Opens the selected document in the preview.
+                         * @returns Nothing
+                         */
+                        () => onPreview(document)
+                      }
+                      sx={{ font: 'inherit', textAlign: 'left' }}
+                      type="button"
+                    >
+                      {document.name}
+                    </Link>
+                  ) : (
+                    document.name
+                  )}
+                </TableCell>
+                <TableCell>
+                  {documentTypeLabels[document.documentType]}
+                </TableCell>
+                <TableCell>
+                  <Stack
+                    component="time"
+                    dateTime={document.date}
+                    spacing={0.25}
+                  >
+                    <Typography component="span" variant="body2">
+                      {formatReadableDate(document.date)}
+                    </Typography>
+                    <Typography component="span" variant="caption">
+                      {formatReadableTime(document.date)}
+                    </Typography>
+                  </Stack>
+                </TableCell>
+                {onDelete && (
+                  <TableCell align="right">
+                    <Button
+                      aria-label={t('documents.delete', {
+                        name: document.name,
+                      })}
+                      color="error"
+                      onClick={
+                        /**
+                         * Requests deletion of the selected desktop document.
+                         * @returns Nothing
+                         */
+                        () => onDelete(document)
+                      }
+                      variant="outlined"
+                    >
+                      {t('documents.deleteAction')}
+                    </Button>
+                  </TableCell>
+                )}
+              </TableRow>
+            ),
+          )}
         </TableBody>
       </Table>
     </TableContainer>

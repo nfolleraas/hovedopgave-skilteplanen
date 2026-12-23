@@ -18,6 +18,7 @@ describe('DocumentsService', /**
     add: ReturnType<typeof vi.fn>;
     getAll: ReturnType<typeof vi.fn>;
     get: ReturnType<typeof vi.fn>;
+    getUploads: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
   let r2Service: {
@@ -35,6 +36,7 @@ describe('DocumentsService', /**
         add: vi.fn(),
         getAll: vi.fn(),
         get: vi.fn(),
+        getUploads: vi.fn(),
         delete: vi.fn(),
       };
       r2Service = { upload: vi.fn(), delete: vi.fn(), download: vi.fn() };
@@ -213,6 +215,25 @@ describe('DocumentsService', /**
     await expect(service.findOne('document-1')).resolves.toMatchObject({
       url: '/api/documents/document-1/file',
     });
+  });
+
+  it('rejects file requests for metadata-only sign plans', /**
+   * Verifies that neither download route accesses storage for a demo fixture.
+   * @returns A promise that resolves after verifying both routes
+   */ async () => {
+    repository.get.mockResolvedValue({
+      uuid: 'demo-document',
+      applicationId: 'demo-case',
+      r2ObjectKey: 'seed-placeholder/demo-case/demo-skilteplan.pdf',
+    });
+    repository.getUploads.mockResolvedValue([]);
+    await expect(service.download('demo-document')).rejects.toThrow(
+      'This document has no downloadable file.',
+    );
+    await expect(
+      service.downloadUpload('demo-case', 'demo-document'),
+    ).rejects.toThrow('This document has no downloadable file.');
+    expect(r2Service.download).not.toHaveBeenCalled();
   });
 
   it('rejects a missing document before accessing storage', /**

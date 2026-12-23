@@ -19,7 +19,7 @@ import { RoadAreaDialog, type RoadAreaValues } from './road-area-dialog.js';
 import { RoadSearch } from './road-search.js';
 
 interface MapStepProps {
-  createArea: (input: AreaCreateInput) => Area;
+  createArea: (input: AreaCreateInput) => Area | Promise<Area>;
   application: AreaApplication;
   usageDetails: UsageDetails;
   /** Called after a road is saved as an area, with the usage details. */
@@ -61,7 +61,7 @@ export function MapStep({
   }: RoadAreaValues): Promise<string | null> {
     if (!roadOwnership) return t('mapStep.ownershipRequired');
     try {
-      const area = createArea({
+      const area = await createArea({
         roadName: details.road,
         roadOwnership,
         postalCode: details.postalCode,

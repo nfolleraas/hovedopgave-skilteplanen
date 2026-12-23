@@ -30,8 +30,9 @@ import { DeleteAreaDialog } from './delete-area-dialog.js';
 import { UnsavedChangesDialog } from './unsaved-changes-dialog.js';
 
 interface AreasStepProps {
-  createArea: (input: AreaCreateInput) => Area;
-  updateArea: (uuid: string, input: AreaInput) => Area;
+  createArea: (input: AreaCreateInput) => Area | Promise<Area>;
+  updateArea: (uuid: string, input: AreaInput) => Area | Promise<Area>;
+  deleteArea?: (uuid: string) => Promise<void>;
   application: AreaApplication;
   state: AreaEditState;
   dispatch: Dispatch<AreaEditAction>;
@@ -49,6 +50,7 @@ interface AreasStepProps {
 export function AreasStep({
   createArea,
   updateArea,
+  deleteArea,
   application,
   state,
   dispatch,
@@ -120,8 +122,8 @@ export function AreasStep({
       // Only manual roads are created here; searched roads come from the
       // map step. The application snapshot preserves the source on reload.
       const area = active.saved
-        ? updateArea(active.saved.uuid, input)
-        : createArea({
+        ? await updateArea(active.saved.uuid, input)
+        : await createArea({
             ...input,
             isManual: includeRoad,
           });
@@ -177,6 +179,7 @@ export function AreasStep({
     setIsDeleting(true);
     setDeleteError(null);
     try {
+      await deleteArea?.(deleteTarget.uuid);
       focusAfterRemoving(deleteTarget.uuid);
       dispatch({ type: 'removed', key: deleteTarget.uuid });
       setNotice({
