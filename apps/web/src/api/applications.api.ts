@@ -5,7 +5,6 @@ import type {
   ApplicationDecisionResult,
   ApplicationDetails,
   ReviewAddress,
-  SubmittedApplication,
 } from '../types/application-review.types.js';
 import { apiClient } from './client.api.js';
 
@@ -68,22 +67,6 @@ const actorRoles = Object.values(ActorRole);
 const contactAvailabilities = ['Day', 'Evening', 'Night', 'AllDay'] as const;
 const documentTypes = ['SignPlan', 'Other'] as const;
 const applicantTypes = ['Private', 'Business'] as const;
-
-/**
- * Validates a row in the list of submitted applications.
- * @param value - Response value to validate
- * @returns Whether the value satisfies the list row shape
- */
-function isSubmittedApplication(value: unknown): value is SubmittedApplication {
-  return (
-    isRecord(value) &&
-    typeof value.caseNumber === 'string' &&
-    typeof value.title === 'string' &&
-    isOneOf(value.type, applicationTypes) &&
-    isOneOf(value.status, statuses) &&
-    (value.startDate === null || isDateString(value.startDate))
-  );
-}
 
 /**
  * Validates a postal address in the review response.
@@ -280,22 +263,6 @@ function isApplicationDetails(
     isArrayOf(value.documents, isReviewDocument) &&
     isReviewApplicant(value.applicant)
   );
-}
-
-/**
- * Lists the applications in the caseworker's overview: those awaiting a
- * decision (InProgress) and those already approved or rejected.
- * @param signal - Optional signal to cancel the request
- * @returns The validated applications
- */
-export async function getSubmittedApplications(
-  signal?: AbortSignal,
-): Promise<SubmittedApplication[]> {
-  const data = await apiClient.get<unknown>('/applications', signal);
-  if (!isArrayOf(data, isSubmittedApplication)) {
-    throw new Error('Serveren returnerede en ugyldig ansøgningsliste.');
-  }
-  return data;
 }
 
 /**

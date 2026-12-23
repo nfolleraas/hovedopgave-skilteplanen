@@ -238,17 +238,11 @@
       "RoadUsePermitEvent": "Råden over vejareal (arrangement)"
     },
     "list": {
-      "title": "Indsendte ansøgninger",
-      "description": "Vælg en ansøgning for at se den. Ansøgninger med status »Til behandling« kan godkendes eller afvises.",
       "loading": "Henter ansøgninger…",
-      "empty": "Der er ingen indsendte ansøgninger endnu.",
-      "loadError": "Ansøgningerne kunne ikke hentes.",
       "untitled": "Ansøgning uden titel",
       "columns": {
         "title": "Titel",
-        "startDate": "Startdato",
-        "status": "Status",
-        "type": "Type"
+        "status": "Status"
       }
     },
     "details": {
@@ -274,17 +268,11 @@
       "viewFeedback": "Se feedback"
     },
     "filters": {
-      "heading": "Filtrer",
       "type": "Ansøgningstype",
       "allTypes": "Alle typer",
-      "status": "Ansøgningsstatus",
       "allStatuses": "Alle statusser",
       "dateOrder": "Dato",
-      "newestFirst": "Nyeste først",
-      "oldestFirst": "Ældste først",
-      "reset": "Nulstil filtre",
-      "showing": "Viser {{shown}} af {{total}} ansøgninger.",
-      "noMatches": "Ingen ansøgninger passer til filtrene. Vælg andre filtre, eller nulstil dem."
+      "reset": "Nulstil filtre"
     },
     "decision": {
       "heading": "Behandling",
@@ -786,7 +774,6 @@
     "main": "Hovednavigation",
     "openUserMenu": "Åbn brugermenu",
     "profile": "Profil",
-    "reviewApplications": "Se ansøgninger",
     "settings": "Indstillinger",
     "skipToMain": "Spring til hovedindhold"
   },

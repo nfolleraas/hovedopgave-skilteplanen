@@ -6,7 +6,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { axiosClient } from '../../src/api/client.api';
 import { routePaths } from '../../src/app/route-paths';
 import ApplicationFeedbackPage from '../../src/pages/application-feedback-page';
-import ReviewApplicationsPage from '../../src/pages/review-applications-page';
+import ApplicationOverview from '../../src/pages/application-overview';
 import type { ApplicationFeedback } from '../../src/types/application-feedback.types';
 import { renderWithTranslations } from '../renderWithTranslations';
 
@@ -77,7 +77,8 @@ function fakeApi(send: () => Promise<ApplicationFeedback>) {
     .mockImplementation(async ({ url, method }: AxiosRequestConfig) => {
       if (method === 'POST') return { data: await send() };
       // The application list shown after a send.
-      if (url === '/applications') return { data: [] };
+      if (url === '/applications/scopes') return { data: ['all'] };
+      if (url === '/applications?scope=all') return { data: [] };
       return { data: loaded };
     });
 }
@@ -91,8 +92,8 @@ async function openApplication() {
   const router = createMemoryRouter(
     [
       {
-        path: routePaths.reviewApplications,
-        Component: ReviewApplicationsPage,
+        path: routePaths.applicationOverview,
+        Component: ApplicationOverview,
       },
       {
         path: routePaths.reviewApplicationFeedback,
@@ -170,7 +171,7 @@ test('adds a comment on a material and sends the feedback', async () => {
       'The feedback on "Facade on Vestergade" has been sent, and the status has been changed to Changes required.',
     ),
   ).toBeTruthy();
-  screen.getByRole('heading', { level: 1, name: 'Submitted applications' });
+  await screen.findByRole('heading', { level: 1, name: 'All applications' });
   expect(api).toHaveBeenCalledWith({
     url: '/feedback',
     method: 'POST',

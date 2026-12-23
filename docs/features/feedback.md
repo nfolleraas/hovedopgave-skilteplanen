@@ -97,7 +97,7 @@ behandling) på ansøgningens side i
 [`review-applications-page/`](../../apps/web/src/pages/review-applications-page/).
 Nye kommentarer ligger kun i browseren, indtil sagsbehandleren vælger "Send
 feedback" i trinnet **Feedback**. Når feedbacken er gemt, vender siden tilbage
-til listen over indsendte ansøgninger og viser en bekræftelse. Fejler afsendelsen, bliver de stående (UC-011
+til oversigten på `/ansoegninger` og viser en bekræftelse. Fejler afsendelsen, bliver de stående (UC-011
 F3). Mens der sendes, kan der ikke tilføjes nye kommentarer.
 
 ## Test

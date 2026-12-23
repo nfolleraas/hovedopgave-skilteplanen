@@ -238,17 +238,11 @@
       "RoadUsePermitEvent": "Road use permit (event)"
     },
     "list": {
-      "title": "Submitted applications",
-      "description": "Choose an application to view it. Applications with the status “Awaiting review” can be approved or rejected.",
       "loading": "Loading applications…",
-      "empty": "There are no submitted applications yet.",
-      "loadError": "The applications could not be loaded.",
       "untitled": "Untitled application",
       "columns": {
         "title": "Title",
-        "startDate": "Start date",
-        "status": "Status",
-        "type": "Type"
+        "status": "Status"
       }
     },
     "details": {
@@ -274,17 +268,11 @@
       "viewFeedback": "View feedback"
     },
     "filters": {
-      "heading": "Filter",
       "type": "Application type",
       "allTypes": "All types",
-      "status": "Application status",
       "allStatuses": "All statuses",
       "dateOrder": "Date",
-      "newestFirst": "Newest first",
-      "oldestFirst": "Oldest first",
-      "reset": "Reset filters",
-      "showing": "Showing {{shown}} of {{total}} applications.",
-      "noMatches": "No applications match the filters. Choose other filters or reset them."
+      "reset": "Reset filters"
     },
     "decision": {
       "heading": "Decision",
@@ -786,7 +774,6 @@
     "main": "Main navigation",
     "openUserMenu": "Open user menu",
     "profile": "Profile",
-    "reviewApplications": "Review applications",
     "settings": "Settings",
     "skipToMain": "Skip to main content"
   },

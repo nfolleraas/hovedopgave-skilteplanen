@@ -36,7 +36,7 @@ including the not-found page.
 | `routePaths.application`               | `/ansoegning`                                      | `ApplicationPage`         |
 | `routePaths.createRoadPermit`          | `/ansoegning/opret-vejtilladelse`                  | `CreateRoadPermitPage`    |
 | `routePaths.login`                     | `/login`                                           | `LoginPage`               |
-| `routePaths.reviewApplications`        | `/sagsbehandler/ansoegninger`                      | `ReviewApplicationsPage`  |
+| `routePaths.applicationOverview`       | `/ansoegninger`                                    | `ApplicationOverview`     |
 | `routePaths.reviewApplication`         | `/sagsbehandler/ansoegninger/:caseNumber`          | `ApplicationReviewPage`   |
 | `routePaths.reviewApplicationFeedback` | `/sagsbehandler/ansoegninger/:caseNumber/feedback` | `ApplicationFeedbackPage` |
 

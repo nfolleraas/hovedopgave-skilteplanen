@@ -45,7 +45,10 @@ const comment = {
 async function verifyFeedback({ page }: { page: Page }): Promise<void> {
   const { caseNumber, title } = loaded.application;
   // The application list shown after a send.
-  await page.route('**/api/applications', (route) =>
+  await page.route('**/api/applications/scopes', (route) =>
+    route.fulfill({ json: ['all'] }),
+  );
+  await page.route('**/api/applications?scope=all', (route) =>
     route.fulfill({ json: [] }),
   );
   await page.route('**/api/feedback?applicationId=APP-1', (route) =>
@@ -110,9 +113,9 @@ async function verifyFeedback({ page }: { page: Page }): Promise<void> {
   await page.getByRole('button', { name: 'Yes' }).click();
 
   // A saved send returns to the application list, which confirms it.
-  await expect(page).toHaveURL(/\/sagsbehandler\/ansoegninger$/);
+  await expect(page).toHaveURL('/ansoegninger');
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Submitted applications' }),
+    page.getByRole('heading', { level: 1, name: 'All applications' }),
   ).toBeVisible();
   await expect(
     page.getByText(`The feedback on "${title}" has been sent`),

@@ -234,7 +234,7 @@ export function FeedbackStep({
     try {
       await feedback.send();
       const state: SentFeedbackState = { sentFeedbackTitle: application.title };
-      await navigate(routePaths.reviewApplications, { state });
+      await navigate(routePaths.applicationOverview, { state });
     } catch (error) {
       reportError('Sending feedback failed.', error);
       setSendError(getSendErrorMessage(error));

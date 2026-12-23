@@ -68,7 +68,7 @@ export default function ApplicationReviewPage(): ReactElement {
           minHeight: 44,
           width: 'fit-content',
         }}
-        to={routePaths.reviewApplications}
+        to={routePaths.applicationOverview}
       >
         <ArrowBackIcon aria-hidden="true" fontSize="small" />
         {t('applicationReview.details.back')}

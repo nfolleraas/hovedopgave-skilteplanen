@@ -17,7 +17,6 @@ import DashboardPage from '../pages/dashboard-page';
 import HomePage from '../pages/home-page';
 import LoginPage from '../pages/login-page';
 import ProfilePage from '../pages/profile-page/index.js';
-import ReviewApplicationsPage from '../pages/review-applications-page';
 import ApplicationReviewPage from '../pages/review-applications-page/application-review-page.js';
 import type { AuthSession } from '../types/auth.types.js';
 import { NotFoundPage } from './App.js';
@@ -162,12 +161,6 @@ export const routes = [
         path: routePaths.createPrivateApplicant,
         middleware: [requireActors(['APPLICANT', 'ADMINISTRATOR'])],
         Component: PrivateApplicantPage,
-        loader: sessionLoader,
-      },
-      {
-        path: routePaths.reviewApplications,
-        middleware: [requireActors(['CASE_WORKER'])],
-        Component: ReviewApplicationsPage,
         loader: sessionLoader,
       },
       {
