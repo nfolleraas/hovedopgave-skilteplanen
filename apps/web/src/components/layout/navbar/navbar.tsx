@@ -92,12 +92,19 @@ export default function Navbar(): ReactElement {
 
   const navigationItems = [
     { label: t('caseworker.dashboard.title'), path: dashboard },
-    { label: t('navigation.application'), path: routePaths.application },
-    {
+  ];
+  if (session?.actor !== 'CASE_WORKER') {
+    navigationItems.push({
+      label: t('navigation.application'),
+      path: routePaths.application,
+    });
+  }
+  if (session?.actor !== 'APPLICANT') {
+    navigationItems.push({
       label: t('navigation.reviewApplications'),
       path: routePaths.reviewApplications,
-    },
-  ];
+    });
+  }
   const activeTab = navigationItems.findIndex(
     (item) =>
       matchPath(

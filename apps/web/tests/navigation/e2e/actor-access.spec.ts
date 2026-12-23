@@ -102,7 +102,7 @@ test('rechecks actor access when the platform regains focus', checkActorChange);
 
 /**
  * Verifies blocked link navigation returns to the complete previous URL.
- * @param options - The browser fixture for the signed-in case worker.
+ * @param options - The browser fixture for the signed-in administrator.
  * @returns A promise resolving after repeated navigation and toast dismissal.
  */
 async function checkPreviousPage({ page }: { page: Page }): Promise<void> {
@@ -110,25 +110,24 @@ async function checkPreviousPage({ page }: { page: Page }): Promise<void> {
     route.fulfill({
       json: {
         subject: 'actor-test',
-        actor: 'CASE_WORKER',
-        municipalityId: 10017,
+        actor: 'ADMINISTRATOR',
         tokenUse: 'ACCESS',
       },
     }),
   );
-  await page.route('**/api/case-workers/me', (route) =>
+  await page.route('**/api/administrators/me', (route) =>
     route.fulfill({
       json: {
         name: 'Testperson',
-        email: 'worker@example.test',
-        phoneNumber: '12345678',
+        email: 'admin@example.test',
+        uuid: 'actor-test',
       },
     }),
   );
   const previousPath = '/profil?view=details#main-content';
   await page.goto(previousPath);
-  const applicationLink = page.getByRole('link', {
-    name: 'Ansøgning',
+  const reviewLink = page.getByRole('link', {
+    name: 'Se ansøgninger',
     exact: true,
   });
 
@@ -137,16 +136,16 @@ async function checkPreviousPage({ page }: { page: Page }): Promise<void> {
     .filter({ hasText: 'Navigationen blev blokeret' });
 
   // Use keyboard activation to verify that the toast does not take focus.
-  await applicationLink.focus();
-  await applicationLink.press('Enter');
+  await reviewLink.focus();
+  await reviewLink.press('Enter');
 
   await expect(page).toHaveURL(previousPath);
   await expect(blockedAlert).toBeVisible();
-  await expect(applicationLink).toBeFocused();
+  await expect(reviewLink).toBeFocused();
   await page.getByRole('button', { name: 'Luk besked' }).click();
   await expect(blockedAlert).toHaveCount(0);
 
-  await applicationLink.click();
+  await reviewLink.click();
   await expect(page).toHaveURL(previousPath);
   await expect(blockedAlert).toBeVisible();
   await page.keyboard.press('Escape');
@@ -154,7 +153,7 @@ async function checkPreviousPage({ page }: { page: Page }): Promise<void> {
 
   // A blocked attempt must not add another history entry.
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
-  await expect(page).toHaveURL('/sagsbehandler/kommuner/10017/dashboard');
+  await expect(page).toHaveURL('/');
   await page.goBack();
   await expect(page).toHaveURL(previousPath);
   await expect(blockedAlert).toHaveCount(0);
