@@ -69,8 +69,11 @@ $ bun run --cwd apps/api start:prod
 ## Run tests
 
 ```bash
-# unit tests
+# unit and API endpoint tests
 $ bun run --cwd apps/api test
+
+# unit tests
+$ bun run --cwd apps/api test:unit
 
 # API endpoint tests
 $ bun run --cwd apps/api test:api
@@ -233,7 +236,6 @@ Run the API unit and PostgreSQL integration suites:
 
 ```bash
 bun run --cwd apps/api test
-bun run --cwd apps/api test:api
 ```
 
 The atomic submission integration suite mocks R2 while using real PostgreSQL.

@@ -250,8 +250,11 @@ apps/
 Run the relevant suite from the repository root:
 
 ```bash
-# Backend unit tests
+# All backend tests
 bun run --cwd apps/api test
+
+# Backend unit tests
+bun run --cwd apps/api test:unit
 
 # Backend API tests
 bun run --cwd apps/api test:api

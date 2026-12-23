@@ -166,6 +166,7 @@ Scripts, der hører til en bestemt app, køres med `bun run --cwd`:
 ```bash
 bun run --cwd apps/web lint
 bun run --cwd apps/api test
+bun run --cwd apps/api test:unit
 bun run --cwd apps/api test:api
 ```
 
@@ -174,8 +175,8 @@ bun run --cwd apps/api test:api
 | `dev`        | Vite dev server med HMR   | `nest start --watch`     |
 | `build`      | `tsc -b && vite build`    | `nest build` til `dist/` |
 | `lint`       | `biome lint .`            | `biome lint .`           |
-| `test`       | Vitest og Playwright      | Vitest unit tests        |
-| `test:unit`  | Enhedstests med Vitest    | –                        |
+| `test`       | Vitest og Playwright      | Enhedstests og API-tests |
+| `test:unit`  | Enhedstests med Vitest    | Enhedstests med Vitest   |
 | `test:e2e`   | E2E-tests med Playwright  |                          |
 | `test:ui`    | Playwright UI             | –                        |
 | `test:api`   | –                         | Vitest API tests         |
