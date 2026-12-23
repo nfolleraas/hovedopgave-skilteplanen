@@ -22,16 +22,13 @@ import {
 import {
   type ApplicationDecisionResponse,
   type ApplicationDetailsResponse,
-  type ApplicationSummaryResponse,
   toApplicationDetailsResponse,
-  toApplicationSummaryResponse,
 } from './mappers/application.mapper.js';
 import {
   type ApplicationDecision,
   canDecideApplication,
   getDecisionAuditAction,
   isVisibleToCaseWorker,
-  reviewListStatuses,
 } from './rules/application-decision-rules.js';
 
 export type ApplicationScope = 'all' | 'mine';
@@ -69,19 +66,6 @@ export class ApplicationsService {
    */
   isCaseWorker(): boolean {
     return this.authorization.principal().actor === 'CASE_WORKER';
-  }
-
-  /**
-   * Lists the applications that wait for a decision or have been approved or
-   * rejected in the caseworker's municipality (UC-008 step 1).
-   * @returns The submitted applications
-   */
-  async findSubmitted(): Promise<ApplicationSummaryResponse[]> {
-    const applications = await this.applications.findAllByStatuses(
-      reviewListStatuses,
-      this.authorization.applicationScope(),
-    );
-    return applications.map(toApplicationSummaryResponse);
   }
 
   /**
@@ -299,7 +283,8 @@ export class ApplicationsService {
   }
 
   /**
-   * Lists applications within the current session’s resource scope.
+   * Lists applications within the current session’s resource scope. Drafts
+   * are left out for caseworkers until the applicant submits them.
    * @param mine - Whether to restrict to the signed-in applicant’s submissions
    * @returns Authorized application summaries
    */
@@ -308,7 +293,11 @@ export class ApplicationsService {
     if (mine && this.authorization.principal().actor !== 'APPLICANT') {
       return [];
     }
-    return this.applications.list(scope);
+    return this.applications.list(
+      this.isCaseWorker()
+        ? { AND: [scope, { status: { not: Status.Draft } }] }
+        : scope,
+    );
   }
 
   /**
@@ -331,7 +320,10 @@ export class ApplicationsService {
       this.authorization.applicationScope(),
       caseNumber,
     );
-    if (!application)
+    if (
+      !application ||
+      (this.isCaseWorker() && !isVisibleToCaseWorker(application.status))
+    )
       throw new NotFoundException('Ansøgningen blev ikke fundet.');
     const permit = application.roadUsePermit;
     const area = application.areas[0];

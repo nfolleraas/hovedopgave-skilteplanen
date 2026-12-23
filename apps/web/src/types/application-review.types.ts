@@ -5,16 +5,6 @@ import type {
 } from '../pages/actors-page/actor.types.js';
 import type { DocumentType } from '../pages/documents-page/document.types.js';
 
-/** One row in the caseworker's list of submitted applications (UC-008). */
-export interface SubmittedApplication {
-  caseNumber: string;
-  title: string;
-  type: ApplicationType;
-  status: Status;
-  /** The permit's start date, or null when the application has no permit. */
-  startDate: string | null;
-}
-
 /** A postal address as the review API returns it. */
 export interface ReviewAddress {
   street: string;

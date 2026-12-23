@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getApplicationScopes,
   listApplications,
 } from '../../api/applicationLookup.api';
+import { routePaths } from '../../app/route-paths';
 import i18n, { i18nReady } from '../../config/i18n';
+import type { AuthSession } from '../../types/auth.types';
 import ApplicationOverview from './index';
 
 vi.mock(
@@ -18,6 +20,29 @@ vi.mock(
     listApplications: vi.fn(),
   }),
 );
+
+/**
+ * Renders the overview at its route for the selected user.
+ * @param actor - The signed-in user's role
+ * @returns Nothing
+ */
+function renderOverview(actor: AuthSession['actor'] = 'APPLICANT'): void {
+  const router = createMemoryRouter(
+    [
+      {
+        id: 'overview',
+        path: routePaths.applicationOverview,
+        Component: ApplicationOverview,
+        loader: () => ({ actor }),
+      },
+    ],
+    {
+      hydrationData: { loaderData: { overview: { actor } } },
+      initialEntries: [routePaths.applicationOverview],
+    },
+  );
+  render(<RouterProvider router={router} />);
+}
 
 describe('Application overview' /**
  * Registers application overview tests.
@@ -40,11 +65,7 @@ describe('Application overview' /**
    * @returns A promise that resolves after the assertions
    */, async () => {
     vi.mocked(getApplicationScopes).mockResolvedValue(['mine']);
-    render(
-      <MemoryRouter>
-        <ApplicationOverview />
-      </MemoryRouter>,
-    );
+    renderOverview();
     await waitFor(
       /**
        * Waits for the initial own-applications request.
@@ -72,11 +93,7 @@ describe('Application overview' /**
    */, async () => {
     await i18n.changeLanguage('en');
     vi.mocked(getApplicationScopes).mockResolvedValue(['all']);
-    render(
-      <MemoryRouter>
-        <ApplicationOverview />
-      </MemoryRouter>,
-    );
+    renderOverview();
     await waitFor(
       /**
        * Waits for the initial municipality-wide request.
@@ -118,11 +135,7 @@ describe('Application overview' /**
         createdAt: '2026-01-01T12:00:00Z',
       },
     ]);
-    render(
-      <MemoryRouter>
-        <ApplicationOverview />
-      </MemoryRouter>,
-    );
+    renderOverview();
     await screen.findByText('Bro');
     expect(screen.getAllByRole('row')[1].textContent).toContain('Bro');
 
@@ -168,11 +181,7 @@ describe('Application overview' /**
         }),
       ),
     );
-    render(
-      <MemoryRouter>
-        <ApplicationOverview />
-      </MemoryRouter>,
-    );
+    renderOverview();
 
     await screen.findByText('Ansøgning 15');
     expect(screen.getAllByRole('link')).toHaveLength(15);
@@ -203,4 +212,43 @@ describe('Application overview' /**
     'prepares five more applications as the user scrolls',
     verifyInfiniteScroll,
   );
+
+  /**
+   * Verifies the page that opens an application and whether the user can
+   * filter by drafts.
+   * @param actor - The signed-in user's role
+   * @param path - The expected path for the application
+   * @param draftOptions - The expected number of draft filter options
+   * @returns A promise that resolves after the assertions
+   */
+  async function verifyActorView(
+    actor: AuthSession['actor'],
+    path: string,
+    draftOptions: number,
+  ): Promise<void> {
+    vi.mocked(getApplicationScopes).mockResolvedValue(['all']);
+    vi.mocked(listApplications).mockResolvedValue([
+      {
+        caseNumber: 'CASE-1',
+        title: 'Bro',
+        type: 'RoadUsePermit',
+        status: 'InProgress',
+        createdAt: null,
+      },
+    ]);
+    renderOverview(actor);
+
+    const link = await screen.findByRole('link', { name: /CASE-1/ });
+    expect(link.getAttribute('href')).toBe(path);
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Status' }));
+    expect(screen.getByRole('option', { name: 'Godkendt' })).toBeTruthy();
+    expect(screen.queryAllByRole('option', { name: 'Kladde' })).toHaveLength(
+      draftOptions,
+    );
+  }
+
+  it.each([
+    ['CASE_WORKER', '/sagsbehandler/ansoegninger/CASE-1', 0],
+    ['ADMINISTRATOR', '/ansoegninger/vis?case=CASE-1', 1],
+  ] as const)('adapts links and status filters for %s', verifyActorView);
 });

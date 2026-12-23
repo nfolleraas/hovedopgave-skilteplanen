@@ -95,7 +95,10 @@ export default function App(): ReactElement {
     matchPath(routePaths.caseWorkerList, pathname) !== null ||
     matchPath(routePaths.updateMunicipality, pathname) !== null;
   const hasSkipTarget =
-    isCaseWorkerPage || skipTargetPaths.has(pathname) || isCreateApplicantPage;
+    isCaseWorkerPage ||
+    skipTargetPaths.has(pathname) ||
+    matchPath(routePaths.reviewApplicationFeedback, pathname) !== null ||
+    isCreateApplicantPage;
 
   useEffect(() => {
     rememberCurrentPage(createPath(location));

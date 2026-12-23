@@ -19,7 +19,6 @@ import {
 import type {
   ApplicationDecisionResponse,
   ApplicationDetailsResponse,
-  ApplicationSummaryResponse,
 } from './mappers/application.mapper.js';
 
 @Controller('applications')
@@ -38,12 +37,7 @@ export class ApplicationsController {
    */
   @Get()
   @RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
-  findAll(
-    @Query('scope') scope?: string,
-  ): Promise<ApplicationSummary[] | ApplicationSummaryResponse[]> {
-    if (scope === undefined && this.applicationsService.isCaseWorker()) {
-      return this.applicationsService.findSubmitted();
-    }
+  findAll(@Query('scope') scope?: string): Promise<ApplicationSummary[]> {
     if (scope !== undefined && scope !== 'all' && scope !== 'mine') {
       throw new BadRequestException('scope must be either all or mine.');
     }

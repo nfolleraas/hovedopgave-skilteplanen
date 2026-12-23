@@ -13,7 +13,7 @@ import {
 import type { ReactElement } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { generatePath, Link, useLoaderData, useLocation } from 'react-router';
 import {
   type ApplicationScope,
   type ApplicationSummary,
@@ -27,6 +27,8 @@ import DateFilters, {
 import { visuallyHidden } from '../../components/ui/visuallyHidden';
 import { usePendingRead } from '../../hooks/use-pending-read';
 import { reportError } from '../../lib/report-error.js';
+import type { SentFeedbackState } from '../../types/application-feedback.types.js';
+import type { AuthSession } from '../../types/auth.types.js';
 import {
   filterAndSortApplications,
   type SortColumn,
@@ -44,11 +46,36 @@ const overscan = 5;
 const headerHeight = 48;
 
 /**
+ * Reads the title of the application whose feedback was just sent.
+ * @param state - The router state, which can come from any navigation
+ * @returns The title, or undefined when the page was not opened after a send
+ */
+function getSentFeedbackTitle(state: unknown): string | undefined {
+  const title = (state as Partial<SentFeedbackState> | null)?.sentFeedbackTitle;
+  return typeof title === 'string' ? title : undefined;
+}
+
+/**
+ * Selects the page that opens an application.
+ * @param caseNumber - The application's case number
+ * @param isCaseWorker - Whether the signed-in user is a caseworker
+ * @returns The path to the review page or the details page
+ */
+function getApplicationPath(caseNumber: string, isCaseWorker: boolean): string {
+  return isCaseWorker
+    ? generatePath(routePaths.reviewApplication, { caseNumber })
+    : `${routePaths.applicationDetails}?case=${encodeURIComponent(caseNumber)}`;
+}
+
+/**
  * Displays authorized applications with combined search, filters and sorting.
  * @returns The responsive application overview
  */
 export default function ApplicationOverview(): ReactElement {
   const { t, i18n } = useTranslation();
+  const isCaseWorker = useLoaderData<AuthSession>()?.actor === 'CASE_WORKER';
+  const sentFeedbackTitle = getSentFeedbackTitle(useLocation().state);
+  const [confirmationClosed, setConfirmationClosed] = useState(false);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const dateFormatter = new Intl.DateTimeFormat(language, {
     day: 'numeric',
@@ -62,7 +89,8 @@ export default function ApplicationOverview(): ReactElement {
     ExcavationPermit: t('applicationReview.types.ExcavationPermit'),
   };
   const statuses: Record<string, string> = {
-    Draft: t('applicationReview.statuses.Draft'),
+    // Caseworkers cannot see drafts, so they cannot filter by them either.
+    ...(!isCaseWorker && { Draft: t('applicationReview.statuses.Draft') }),
     InProgress: t('applicationLookup.statuses.InProgress'),
     Approved: t('applicationReview.statuses.Approved'),
     Rejected: t('applicationReview.statuses.Rejected'),
@@ -238,6 +266,17 @@ export default function ApplicationOverview(): ReactElement {
       tabIndex={-1}
     >
       <title>{`${scopeLabels.mine} | ${t('common.brandName')}`}</title>
+      <Box role="status" sx={{ maxWidth: 1240, mx: 'auto' }}>
+        {sentFeedbackTitle !== undefined && !confirmationClosed && (
+          <Alert
+            onClose={() => setConfirmationClosed(true)}
+            severity="success"
+            sx={{ mb: 3 }}
+          >
+            {t('applicationFeedback.sent', { title: sentFeedbackTitle })}
+          </Alert>
+        )}
+      </Box>
       <Box
         sx={{
           maxWidth: 1240,
@@ -734,7 +773,10 @@ export default function ApplicationOverview(): ReactElement {
                               minWidth: '4.5rem',
                               whiteSpace: 'nowrap',
                             }}
-                            to={`${routePaths.applicationDetails}?case=${encodeURIComponent(item.caseNumber)}`}
+                            to={getApplicationPath(
+                              item.caseNumber,
+                              isCaseWorker,
+                            )}
                             variant="outlined"
                           >
                             {t('applicationLookup.open')} ›

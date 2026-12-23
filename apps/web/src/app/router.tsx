@@ -4,6 +4,7 @@ import AdministratorsPage from '../pages/Admin/pages/administrators';
 import AdminCaseworkersPage from '../pages/Admin/pages/caseworkers';
 import { AdminDashboard } from '../pages/Admin/pages/dashboard/index.js';
 import MunicipalitiesPage from '../pages/Admin/pages/municipalities';
+import ApplicationFeedbackPage from '../pages/application-feedback-page';
 import ApplicationOverview from '../pages/application-overview';
 import ApplicationDetails from '../pages/application-overview/details';
 import ApplicationPage from '../pages/application-page';
@@ -16,7 +17,6 @@ import DashboardPage from '../pages/dashboard-page';
 import HomePage from '../pages/home-page';
 import LoginPage from '../pages/login-page';
 import ProfilePage from '../pages/profile-page/index.js';
-import ReviewApplicationsPage from '../pages/review-applications-page';
 import ApplicationReviewPage from '../pages/review-applications-page/application-review-page.js';
 import type { AuthSession } from '../types/auth.types.js';
 import { NotFoundPage } from './App.js';
@@ -164,15 +164,15 @@ export const routes = [
         loader: sessionLoader,
       },
       {
-        path: routePaths.reviewApplications,
-        middleware: [requireActors(['CASE_WORKER'])],
-        Component: ReviewApplicationsPage,
-        loader: sessionLoader,
-      },
-      {
         path: routePaths.reviewApplication,
         middleware: [requireActors(['CASE_WORKER'])],
         Component: ApplicationReviewPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.reviewApplicationFeedback,
+        middleware: [requireActors(['CASE_WORKER'])],
+        Component: ApplicationFeedbackPage,
         loader: sessionLoader,
       },
       { path: '*', Component: NotFoundPage, loader: sessionLoader },

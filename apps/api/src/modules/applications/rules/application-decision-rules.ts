@@ -9,16 +9,6 @@ export type ApplicationDecision =
 export const decidableStatus = Status.InProgress;
 
 /**
- * The statuses on the caseworker's overview: applications waiting for a
- * decision and those already approved or rejected.
- */
-export const reviewListStatuses: readonly Status[] = [
-  Status.InProgress,
-  Status.Approved,
-  Status.Rejected,
-];
-
-/**
  * Checks whether a caseworker can approve or reject the application.
  * @param status - The application's current status
  * @returns Whether the application is waiting for a decision

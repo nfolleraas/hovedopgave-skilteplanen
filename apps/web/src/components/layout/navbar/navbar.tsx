@@ -103,18 +103,18 @@ export default function Navbar(): ReactElement {
       path: routePaths.application,
     });
   }
-  if (session?.actor !== 'APPLICANT') {
-    navigationItems.push({
-      label: t('navigation.reviewApplications'),
-      path: routePaths.reviewApplications,
-    });
-  }
   const activeTab = navigationItems.findIndex(
     (item) =>
       matchPath(
         { path: item.path, end: item.path === routePaths.home },
         pathname,
-      ) !== null,
+      ) !== null ||
+      // Caseworkers open the review pages from the application overview.
+      (item.path === routePaths.applicationOverview &&
+        matchPath(
+          { path: routePaths.reviewApplication, end: false },
+          pathname,
+        ) !== null),
   );
 
   const userMenu = (

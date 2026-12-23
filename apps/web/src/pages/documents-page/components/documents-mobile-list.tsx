@@ -12,8 +12,9 @@ type DocumentsMobileListProps = {
   documentTypeLabels: Record<DocumentType, string>;
   titleId: string;
   onPreview: (document: Document) => void;
+  /** Left out when the documents are only read. */
   onDelete?: (document: Document) => void;
-  itemHeadingLevel: 'h3' | 'h4' | 'h5';
+  itemHeadingLevel: 'h3' | 'h4' | 'h5' | 'h6';
 };
 
 /**

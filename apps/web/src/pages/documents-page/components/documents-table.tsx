@@ -18,18 +18,27 @@ import DocumentsDesktopTable from './documents-desktop-table.js';
 import DocumentsMobileList from './documents-mobile-list.js';
 
 type DocumentsTableProps = {
+  /** Without removeDocument, the documents are only read and not deleted. */
   documentsState: Pick<
     DocumentsState,
-    | 'documents'
-    | 'error'
-    | 'isLoading'
-    | 'loadStatusMessage'
-    | 'removeDocument'
-    | 'deleteDocument'
-  >;
+    'documents' | 'error' | 'isLoading' | 'loadStatusMessage' | 'deleteDocument'
+  > &
+    Partial<Pick<DocumentsState, 'removeDocument'>>;
   readOnly?: boolean;
-  headingLevel?: 'h2' | 'h3' | 'h4';
+  headingLevel?: 'h2' | 'h3' | 'h4' | 'h5';
 };
+
+/**
+ * Stands in for removeDocument when documents are only read, where no delete
+ * action is shown.
+ * @param uuid - The document that was deleted
+ * @returns Never, because the call breaks the read-only contract
+ */
+function rejectReadOnlyRemoval(uuid: string): never {
+  throw new Error(
+    `Invariant violated: read-only document ${uuid} cannot be removed.`,
+  );
+}
 
 /**
  * Renders document loading, empty, error, preview, and deletion states in responsive layouts.
@@ -65,12 +74,18 @@ export default function DocumentsTable({
     dismissStatusMessage,
     closeDeleteDialog,
     deleteSelectedDocument,
-  } = useDocumentDeletion(removeDocument, documentsState.deleteDocument);
+  } = useDocumentDeletion(
+    removeDocument ?? rejectReadOnlyRemoval,
+    documentsState.deleteDocument,
+  );
+  const onDelete =
+    readOnly || !removeDocument ? undefined : selectDocumentToDelete;
   const itemHeadingLevel = {
     h2: 'h3',
     h3: 'h4',
     h4: 'h5',
-  }[headingLevel] as 'h3' | 'h4' | 'h5';
+    h5: 'h6',
+  }[headingLevel] as 'h3' | 'h4' | 'h5' | 'h6';
 
   useEffect(() => {
     if (statusMessage) titleRef.current?.focus();
@@ -155,14 +170,14 @@ export default function DocumentsTable({
               documents={sortedDocuments}
               documentTypeLabels={documentTypeLabels}
               itemHeadingLevel={itemHeadingLevel}
-              onDelete={readOnly ? undefined : selectDocumentToDelete}
+              onDelete={onDelete}
               onPreview={setDocumentToPreview}
               titleId={titleId}
             />
             <DocumentsDesktopTable
               documents={sortedDocuments}
               documentTypeLabels={documentTypeLabels}
-              onDelete={readOnly ? undefined : selectDocumentToDelete}
+              onDelete={onDelete}
               onPreview={setDocumentToPreview}
               onSort={handleSort}
               sortColumn={sortColumn}

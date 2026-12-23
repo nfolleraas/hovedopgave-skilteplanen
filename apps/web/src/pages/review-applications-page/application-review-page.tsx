@@ -10,8 +10,9 @@ import {
 } from '@mui/material';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link as RouterLink, useParams } from 'react-router';
+import { generatePath, Link as RouterLink, useParams } from 'react-router';
 import { routePaths } from '../../app/route-paths.js';
+import { Status } from '../../constants/domain-enums.js';
 import { ApplicationDecisionPanel } from './components/application-decision-panel.js';
 import { ApplicationReviewSummary } from './components/application-review-summary.js';
 import { useApplicationDetails } from './use-application-details.js';
@@ -67,7 +68,7 @@ export default function ApplicationReviewPage(): ReactElement {
           minHeight: 44,
           width: 'fit-content',
         }}
-        to={routePaths.reviewApplications}
+        to={routePaths.applicationOverview}
       >
         <ArrowBackIcon aria-hidden="true" fontSize="small" />
         {t('applicationReview.details.back')}
@@ -122,6 +123,18 @@ export default function ApplicationReviewPage(): ReactElement {
             {t('applicationReview.details.heading')}
           </Typography>
           <ApplicationReviewSummary application={state.application} />
+          <Button
+            component={RouterLink}
+            sx={{ alignSelf: 'flex-start', minHeight: 44 }}
+            to={generatePath(routePaths.reviewApplicationFeedback, {
+              caseNumber: state.application.caseNumber,
+            })}
+            variant="outlined"
+          >
+            {state.application.status === Status.InProgress
+              ? t('applicationReview.details.giveFeedback')
+              : t('applicationReview.details.viewFeedback')}
+          </Button>
           <Divider />
           <ApplicationDecisionPanel
             caseNumber={state.application.caseNumber}

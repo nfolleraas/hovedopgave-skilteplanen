@@ -168,9 +168,12 @@ describe('Road permit transactions (PostgreSQL)', () => {
     await expect(
       prisma.application.findUniqueOrThrow({
         where: { caseNumber },
-        select: { status: true },
+        select: { status: true, municipalityId: true },
       }),
-    ).resolves.toEqual({ status: Status.InProgress });
+    ).resolves.toEqual({
+      status: Status.InProgress,
+      municipalityId: authenticated.municipalityId,
+    });
   });
 
   it('links two submitted permits to the same authenticated applicant', async () => {

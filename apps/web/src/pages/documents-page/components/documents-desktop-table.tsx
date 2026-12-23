@@ -28,6 +28,7 @@ type DocumentsDesktopTableProps = {
   documentTypeLabels: Record<DocumentType, string>;
   titleId: string;
   onPreview: (document: Document) => void;
+  /** Left out when the documents are only read. */
   onDelete?: (document: Document) => void;
   sortColumn: SortColumn;
   sortDirection: SortDirection;

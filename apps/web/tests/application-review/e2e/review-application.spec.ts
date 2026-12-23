@@ -1,19 +1,17 @@
 import { expect, type Page, test } from '@playwright/test';
-import type {
-  ApplicationDetails,
-  SubmittedApplication,
-} from '../../../src/types/application-review.types.js';
+import type { ApplicationSummary } from '../../../src/api/applicationLookup.api.js';
+import type { ApplicationDetails } from '../../../src/types/application-review.types.js';
 
 test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/worker` });
 
 const caseNumber = '3f2b8c1e-9d4a-4b7e-8a61-2c5d0e9f7a13';
 
-const submitted: SubmittedApplication = {
+const submitted: ApplicationSummary = {
   caseNumber,
   title: 'Stillads på Vestergade',
   type: 'RoadUsePermit',
   status: 'InProgress',
-  startDate: '2026-12-01T00:00:00.000Z',
+  createdAt: '2026-12-01T00:00:00.000Z',
 };
 
 const details: ApplicationDetails = {
@@ -84,7 +82,10 @@ const details: ApplicationDetails = {
  * @returns A promise that resolves once the routes are set up
  */
 async function routeApplication(page: Page): Promise<void> {
-  await page.route('**/api/applications', (route) =>
+  await page.route('**/api/applications/scopes', (route) =>
+    route.fulfill({ json: ['all'] }),
+  );
+  await page.route('**/api/applications?scope=all', (route) =>
     route.fulfill({ json: [submitted] }),
   );
   await page.route(`**/api/applications/${caseNumber}`, (route) =>
@@ -99,11 +100,11 @@ async function routeApplication(page: Page): Promise<void> {
  */
 async function openApplication(page: Page): Promise<void> {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Se ansøgninger' }).click();
+  await page.getByRole('link', { name: 'Ansøgninger', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: 'Indsendte ansøgninger' }),
+    page.getByRole('heading', { name: 'Alle ansøgninger' }),
   ).toBeVisible();
-  await page.getByRole('link', { name: submitted.title }).click();
+  await page.getByRole('link', { name: `Åbn ansøgning ${caseNumber}` }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: submitted.title }),
   ).toBeFocused();
@@ -228,7 +229,7 @@ test('reports an unknown outcome when the connection is lost', async ({
 test('lists an approved application without decision buttons', async ({
   page,
 }) => {
-  await page.route('**/api/applications', (route) =>
+  await page.route('**/api/applications?scope=all', (route) =>
     route.fulfill({ json: [{ ...submitted, status: 'Approved' }] }),
   );
   await page.route(`**/api/applications/${caseNumber}`, (route) =>
@@ -245,69 +246,6 @@ test('lists an approved application without decision buttons', async ({
   await expect(
     page.getByRole('button', { name: 'Afvis ansøgning' }),
   ).toHaveCount(0);
-});
-
-test('filters the overview by status and type and sorts it by date', async ({
-  page,
-}) => {
-  await page.route('**/api/applications', (route) =>
-    route.fulfill({
-      json: [
-        { ...submitted, caseNumber: 'c1', title: 'Gammel stillads' },
-        {
-          ...submitted,
-          caseNumber: 'c2',
-          title: 'Ny container',
-          status: 'Approved',
-          startDate: '2026-12-20T00:00:00.000Z',
-        },
-        {
-          ...submitted,
-          caseNumber: 'c3',
-          title: 'Gravning',
-          type: 'ExcavationPermit',
-          status: 'Rejected',
-          startDate: '2026-12-10T00:00:00.000Z',
-        },
-      ],
-    }),
-  );
-  await page.goto('/sagsbehandler/ansoegninger');
-  const titles = page.getByRole('rowheader');
-  const shown = page.getByRole('status').filter({ hasText: 'Viser' });
-
-  await expect(titles).toHaveText([
-    'Ny container',
-    'Gravning',
-    'Gammel stillads',
-  ]);
-  await expect(shown).toHaveText('Viser 3 af 3 ansøgninger.');
-
-  await page.getByRole('combobox', { name: 'Dato' }).click();
-  await page.getByRole('option', { name: 'Ældste først' }).click();
-  await expect(titles).toHaveText([
-    'Gammel stillads',
-    'Gravning',
-    'Ny container',
-  ]);
-
-  await page.getByRole('combobox', { name: 'Ansøgningsstatus' }).click();
-  await page.getByRole('option', { name: 'Godkendt' }).click();
-  await expect(titles).toHaveText(['Ny container']);
-  await expect(shown).toHaveText('Viser 1 af 3 ansøgninger.');
-
-  await page.getByRole('combobox', { name: 'Ansøgningstype' }).click();
-  await page.getByRole('option', { name: 'Gravetilladelse' }).click();
-  await expect(
-    page.getByText('Ingen ansøgninger passer til filtrene.', { exact: false }),
-  ).toBeVisible();
-
-  await page.getByRole('button', { name: 'Nulstil filtre' }).click();
-  await expect(titles).toHaveText([
-    'Ny container',
-    'Gravning',
-    'Gammel stillads',
-  ]);
 });
 
 test('reports an application that is not available (F1)', async ({ page }) => {

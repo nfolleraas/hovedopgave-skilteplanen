@@ -131,6 +131,52 @@
     "title": "Choose an application type",
     "unavailable": "Coming later"
   },
+  "applicationFeedback": {
+    "backToApplication": "Back to the application",
+    "cancel": "Cancel",
+    "category": "Category",
+    "categoryRequired": "Select a category.",
+    "characterCount": "{{length}} of {{max}} characters",
+    "create": "Create feedback",
+    "delete": "Delete",
+    "deleteDescription": "The feedback has not been sent yet. Do you want to delete it?",
+    "deleted": "The feedback has been deleted.",
+    "edit": "Edit",
+    "editLabel": "Edit feedback",
+    "empty": "No feedback has been given yet.",
+    "give": "Give feedback",
+    "giveFor": "Give feedback on {{subject}}",
+    "list": "Feedback on the application",
+    "loadFailed": "Could not load the application. Try again.",
+    "message": "Message",
+    "messageFrom": "Message from {{author}}",
+    "messageRequired": "Write a message.",
+    "noActors": "There are no actors on the application.",
+    "noAreas": "There are no areas on the application.",
+    "notFound": "The application was not found.",
+    "notInProgress": "The feedback was not sent because the application is no longer in progress.",
+    "notSent": "You (not sent yet)",
+    "post": "Add",
+    "posted": "Feedback on {{subject}} has been added.",
+    "replies": "Replies",
+    "save": "Save",
+    "send": "Send feedback",
+    "sendDialog": {
+      "description": "All feedback is sent together, and the status changes from In progress to Changes required. This reopens the application for the applicant.",
+      "no": "No",
+      "title": "Do you want to send the feedback?",
+      "unfinished": "You have written a comment that has not been added. It will not be sent.",
+      "yes": "Yes"
+    },
+    "sendFailed": "Could not save the feedback. Try again later or contact support.",
+    "sent": "The feedback on \"{{title}}\" has been sent, and the status has been changed to Changes required.",
+    "step": "Feedback",
+    "summary": "Summary",
+    "title": "Feedback on application",
+    "unknownAuthor": "Unknown sender",
+    "updated": "The feedback has been updated.",
+    "wholeStep": "The whole step"
+  },
   "applicationLookup": {
     "action": "Action",
     "allApplications": "All applications",
@@ -192,17 +238,11 @@
       "RoadUsePermitEvent": "Road use permit (event)"
     },
     "list": {
-      "title": "Submitted applications",
-      "description": "Choose an application to view it. Applications with the status “Awaiting review” can be approved or rejected.",
       "loading": "Loading applications…",
-      "empty": "There are no submitted applications yet.",
-      "loadError": "The applications could not be loaded.",
       "untitled": "Untitled application",
       "columns": {
         "title": "Title",
-        "startDate": "Start date",
-        "status": "Status",
-        "type": "Type"
+        "status": "Status"
       }
     },
     "details": {
@@ -223,20 +263,16 @@
       "noAreas": "The application has no location details.",
       "opensInNewTab": " (opens in a new tab)",
       "applicant": "Applicant",
-      "noApplicant": "The application is not linked to an applicant."
+      "noApplicant": "The application is not linked to an applicant.",
+      "giveFeedback": "Give feedback",
+      "viewFeedback": "View feedback"
     },
     "filters": {
-      "heading": "Filter",
       "type": "Application type",
       "allTypes": "All types",
-      "status": "Application status",
       "allStatuses": "All statuses",
       "dateOrder": "Date",
-      "newestFirst": "Newest first",
-      "oldestFirst": "Oldest first",
-      "reset": "Reset filters",
-      "showing": "Showing {{shown}} of {{total}} applications.",
-      "noMatches": "No applications match the filters. Choose other filters or reset them."
+      "reset": "Reset filters"
     },
     "decision": {
       "heading": "Decision",
@@ -263,6 +299,18 @@
   },
   "applicationWizard": {
     "caseNotFound": "The application was not found."
+  },
+  "applications": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "status": {
+      "Approved": "Approved",
+      "ChangeRequired": "Changes required",
+      "Draft": "Draft",
+      "InProgress": "In progress",
+      "Rejected": "Rejected"
+    },
+    "statusLabel": "Status"
   },
   "areas": {
     "addManually": "+ Add road manually",
@@ -726,7 +774,6 @@
     "main": "Main navigation",
     "openUserMenu": "Open user menu",
     "profile": "Profile",
-    "reviewApplications": "Review applications",
     "settings": "Settings",
     "skipToMain": "Skip to main content"
   },

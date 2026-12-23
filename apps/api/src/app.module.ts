@@ -10,6 +10,7 @@ import { AreasModule } from './modules/areas/areas.module.js';
 import { CaseWorkersModule } from './modules/case-workers/case-workers.module.js';
 import { ContactPersonsModule } from './modules/contact-persons/contact-persons.module.js';
 import { DocumentsModule } from './modules/documents/documents.module.js';
+import { FeedbackModule } from './modules/feedback/feedback.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { MunicipalitiesModule } from './modules/municipalities/municipalities.module.js';
 import { PrismaModule } from './modules/prisma/prisma.module.js';
@@ -38,6 +39,7 @@ import { SignPlansModule } from './modules/sign-plans/sign-plans.module.js';
     R2Module,
     DocumentsModule,
     SignPlansModule,
+    FeedbackModule,
   ],
 })
 export class AppModule {}

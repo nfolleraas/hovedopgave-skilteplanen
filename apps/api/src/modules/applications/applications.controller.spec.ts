@@ -103,7 +103,6 @@ describe('ApplicationsController caseworker review', () => {
     isCaseWorker: vi.fn(() => true),
     detail: vi.fn(),
     list: vi.fn(),
-    findSubmitted: vi.fn(),
     findOne: vi.fn(),
     approve: vi.fn(),
     reject: vi.fn(),
@@ -122,12 +121,6 @@ describe('ApplicationsController caseworker review', () => {
     await controller.findOne('CASE-1', 'lookup');
     expect(service.list).toHaveBeenCalledWith(false);
     expect(service.detail).toHaveBeenCalledWith('CASE-1');
-  });
-
-  it('lists the submitted applications', async () => {
-    service.findSubmitted.mockResolvedValue([]);
-
-    await expect(controller.findAll()).resolves.toEqual([]);
   });
 
   it('loads one application by case number', async () => {

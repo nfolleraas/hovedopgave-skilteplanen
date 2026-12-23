@@ -106,15 +106,20 @@ test('rechecks actor access when the platform regains focus', checkActorChange);
  * @returns A promise resolving after repeated navigation and toast dismissal.
  */
 async function checkPreviousPage({ page }: { page: Page }): Promise<void> {
-  await page.route('**/api/auth/me', (route) =>
-    route.fulfill({
+  // Denies one session check, so the link stays visible after the block.
+  let denyNextCheck = false;
+  await page.route('**/api/auth/me', (route) => {
+    const actor = denyNextCheck ? 'CASE_WORKER' : 'ADMINISTRATOR';
+    denyNextCheck = false;
+    return route.fulfill({
       json: {
         subject: 'actor-test',
-        actor: 'ADMINISTRATOR',
+        actor,
         tokenUse: 'ACCESS',
+        ...(actor === 'CASE_WORKER' && { municipalityId: 10017 }),
       },
-    }),
-  );
+    });
+  });
   await page.route('**/api/administrators/me', (route) =>
     route.fulfill({
       json: {
@@ -126,8 +131,8 @@ async function checkPreviousPage({ page }: { page: Page }): Promise<void> {
   );
   const previousPath = '/profil?view=details#main-content';
   await page.goto(previousPath);
-  const reviewLink = page.getByRole('link', {
-    name: 'Se ansøgninger',
+  const applicationLink = page.getByRole('link', {
+    name: 'Ansøgning',
     exact: true,
   });
 
@@ -136,16 +141,18 @@ async function checkPreviousPage({ page }: { page: Page }): Promise<void> {
     .filter({ hasText: 'Navigationen blev blokeret' });
 
   // Use keyboard activation to verify that the toast does not take focus.
-  await reviewLink.focus();
-  await reviewLink.press('Enter');
+  await applicationLink.focus();
+  denyNextCheck = true;
+  await applicationLink.press('Enter');
 
   await expect(page).toHaveURL(previousPath);
   await expect(blockedAlert).toBeVisible();
-  await expect(reviewLink).toBeFocused();
+  await expect(applicationLink).toBeFocused();
   await page.getByRole('button', { name: 'Luk besked' }).click();
   await expect(blockedAlert).toHaveCount(0);
 
-  await reviewLink.click();
+  denyNextCheck = true;
+  await applicationLink.click();
   await expect(page).toHaveURL(previousPath);
   await expect(blockedAlert).toBeVisible();
   await page.keyboard.press('Escape');
