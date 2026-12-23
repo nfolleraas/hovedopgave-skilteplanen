@@ -177,7 +177,14 @@ export function UsageDetailsPage({
         application={load.application}
         createArea={createArea}
         deleteArea={deleteArea}
-        dispatch={dispatch}
+        dispatch={(action) =>
+          dispatch(
+            action.type === 'change' &&
+              (action.field === 'startDate' || action.field === 'endDate')
+              ? { ...action, originalDate: value[action.field] }
+              : action,
+          )
+        }
         onSaveDates={(startDate, endDate) =>
           onChange({ ...value, startDate, endDate })
         }

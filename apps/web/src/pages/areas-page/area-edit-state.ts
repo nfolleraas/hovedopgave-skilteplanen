@@ -35,7 +35,12 @@ export type AreaEditAction =
   | { type: 'open'; key: string }
   | { type: 'discardAndOpenPending' }
   | { type: 'cancelPending' }
-  | { type: 'change'; field: AreaFormField; value: string }
+  | {
+      type: 'change';
+      field: AreaFormField;
+      value: string;
+      originalDate?: string;
+    }
   | { type: 'cancel' }
   | { type: 'close' }
   | { type: 'showErrors' }
@@ -206,6 +211,14 @@ export function areaEditReducer(
     case 'change':
       if (!state.draft) {
         return state;
+      }
+      if (
+        (action.field === 'startDate' || action.field === 'endDate') &&
+        action.value === action.originalDate
+      ) {
+        const draft = { ...state.draft };
+        delete draft[action.field];
+        return { ...state, draft };
       }
       return {
         ...state,
