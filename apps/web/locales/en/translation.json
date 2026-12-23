@@ -745,27 +745,6 @@
       "submit": "Submit application"
     },
     "actors": {
-      "form": {
-        "cvrFormat": "Enter exactly 8 digits in the CVR number.",
-        "companyNotFound": "No company was found with that CVR number.",
-        "companyInvalid": "The CVR lookup returned an invalid response. Try again.",
-        "cvrVerificationRequired": "{{message}} The CVR number must be verified before the actor can be saved.",
-        "cvrVerificationFailed": "The CVR number could not be verified. Try again before saving the actor.",
-        "duplicateCvr": "An actor with this CVR number already exists on the application.",
-        "duplicateEmail": "An actor with this email address already exists on the application.",
-        "updateActor": "Update actor",
-        "updatingActor": "Updating actor…",
-        "saveActor": "Save actor",
-        "savingActor": "Saving actor…",
-        "companyLoaded": "The company details have been loaded. Check them before saving.",
-        "companyLoadFailed": "The company details could not be loaded. Try again.",
-        "saveFailed": "The actor could not be saved. Your details have been kept. Try again.",
-        "required": "Fill in this field.",
-        "roleRequired": "Select a role.",
-        "addressRequired": "Select an address from the search results.",
-        "eightDigits": "Enter exactly 8 digits.",
-        "invalidEmail": "Invalid email format. Use a format like name@example.com."
-      },
       "loadError": "Actors could not be loaded. Retry in step 4.",
       "loading": "Loading actors…"
     },
