@@ -391,6 +391,26 @@ describe('RoadPermitRepository', () => {
     },
   );
 
+  it('restricts the submission type lookup to the caller scope', /**
+   * Checks that an inaccessible draft fails before category validation.
+   * @returns A promise resolving after the scoped lookup is verified
+   */ async (): Promise<void> => {
+    prisma.application.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      repository.getSubmissionType('hidden', applicationScope, false),
+    ).rejects.toThrow('no longer an editable draft');
+    expect(prisma.application.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: expect.arrayContaining([
+            applicationScope,
+            { caseNumber: 'hidden' },
+          ]),
+        },
+      }),
+    );
+  });
+
   it('submits the draft and links its permit in one transaction', async () => {
     const application = {
       caseNumber: 'generated-case',

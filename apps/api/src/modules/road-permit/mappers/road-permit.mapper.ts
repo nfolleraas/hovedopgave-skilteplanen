@@ -33,7 +33,7 @@ export type CreateRoadPermitData = Omit<
 export function mapCreateRoadPermit(
   dto: CreateRoadPermitDto,
   municipalityId: number,
-  draftType: ApplicationType = ApplicationType.RoadUsePermit,
+  draftType: ApplicationType,
 ): CreateRoadPermitData {
   const { usageDetails } = dto;
   const startDate = new Date(usageDetails.startDate);

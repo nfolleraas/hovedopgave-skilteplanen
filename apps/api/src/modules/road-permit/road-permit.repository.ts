@@ -43,18 +43,18 @@ export class RoadPermitRepository {
   /**
    * Reads the saved permit type for a draft or an owner’s revision.
    * @param id - The draft case number
-   * @param revisionOwnerId - The authenticated owner for a resubmission
+   * @param scope - The authorized application filter
+   * @param revision - Whether the applicant is correcting a submission
    * @returns The type of the editable permit
    */
   async getSubmissionType(
     id: string,
-    revisionOwnerId?: string,
+    scope: Prisma.ApplicationWhereInput,
+    revision: boolean,
   ): Promise<ApplicationType> {
-    const filter = revisionOwnerId
-      ? { ...editableRevision, applicantId: revisionOwnerId }
-      : editableDraft;
+    const filter = revision ? editableRevision : editableDraft;
     const draft = await this.prisma.application.findFirst({
-      where: { ...filter, caseNumber: id },
+      where: { AND: [scope, filter, { caseNumber: id }] },
       select: { type: true },
     });
     if (!draft) {

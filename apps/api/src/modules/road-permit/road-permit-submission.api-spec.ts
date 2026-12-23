@@ -8,6 +8,7 @@ import { roadPermitSubmission } from '../../../test/fixtures/road-permit.js';
 import { AppModule } from '../../app.module.js';
 import {
   ActorRole,
+  ApplicationType,
   Availability,
   DocumentType,
   SignPlanType,
@@ -497,7 +498,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .expect(200);
       const createdDetailIds: string[] = [];
       const createdSizeIds: string[] = [];
-      const invalid = mapCreateRoadPermit(dto, authenticated.municipalityId);
+      const invalid = mapCreateRoadPermit(
+        dto,
+        authenticated.municipalityId,
+        ApplicationType.RoadUsePermit,
+      );
       invalid.roadUsePermit.create.endDate = new Date(Number.NaN);
       await expect(
         permits.submit(

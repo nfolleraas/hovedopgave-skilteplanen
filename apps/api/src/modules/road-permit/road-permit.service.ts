@@ -78,9 +78,13 @@ export class RoadPermitService {
     revisionOwnerId?: string,
   ): Promise<ApplicationIdentity> {
     const dto = parseRoadPermitSubmission(input);
+    const scope = revisionOwnerId
+      ? { applicantId: revisionOwnerId }
+      : this.authorization.applicationScope();
     const draftType = await this.roadPermitRepository.getSubmissionType(
       id,
-      revisionOwnerId,
+      scope,
+      Boolean(revisionOwnerId),
     );
     const category =
       draftType === ApplicationType.RoadUsePermitEvent
@@ -124,7 +128,7 @@ export class RoadPermitService {
       return this.roadPermitRepository.submit(
         id,
         data,
-        { applicantId: revisionOwnerId },
+        scope,
         /**
          * Leaves existing areas, actors and documents untouched during corrections.
          * @returns A resolved promise
@@ -141,7 +145,7 @@ export class RoadPermitService {
     return this.roadPermitRepository.submit(
       id,
       data,
-      this.authorization.applicationScope(),
+      scope,
       /**
        * Writes the related records as part of the permit submission.
        * @param transaction - The transaction client for these writes

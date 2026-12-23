@@ -173,6 +173,35 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
     });
   });
 
+  it('hides the category of another applicant’s draft', /**
+   * Compares inaccessible and missing drafts before category validation.
+   * @returns A promise resolving after both responses are checked
+   */ async (): Promise<void> => {
+    const { body: draft } = await request(app.getHttpServer())
+      .post('/api/road-permit')
+      .set('Cookie', authenticated.cookie)
+      .send({})
+      .expect(201);
+    const other = await createAuthenticatedApplicant(app);
+    try {
+      for (const id of [draft.caseNumber, 'missing-draft']) {
+        await request(app.getHttpServer())
+          .post(`/api/road-permit/${id}/submit`)
+          .set('Cookie', other.cookie)
+          .send({
+            ...roadPermitSubmission,
+            usageDetails: {
+              ...roadPermitSubmission.usageDetails,
+              usage: 'MarketStand',
+            },
+          })
+          .expect(409);
+      }
+    } finally {
+      await other.cleanup();
+    }
+  });
+
   it.each(['patch', 'post'] as const)(
     'keeps service validation for invalid %s bodies with the global pipe enabled',
     async (method) => {
