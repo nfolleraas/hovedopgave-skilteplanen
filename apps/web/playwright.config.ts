@@ -28,8 +28,10 @@ export default defineConfig({
       name: 'chromium-da',
       testDir: '.',
       testMatch: [
+        'tests/admin/e2e/*.spec.ts',
         'tests/municipalities/e2e/*.spec.ts',
         'tests/case-workers/e2e/*.spec.ts',
+        'tests/application-review/e2e/*.spec.ts',
       ],
       use: { ...devices['Desktop Chrome'], locale: 'da-DK' },
     },
@@ -68,11 +70,13 @@ export default defineConfig({
       testDir: './tests',
       testMatch: '**/*.spec.{ts,tsx}',
       testIgnore: [
+        '**/admin/**',
         '**/actors/**',
         '**/applicants/e2e/**',
         '**/navigation/**',
         '**/case-workers/**',
         '**/municipalities/**',
+        '**/application-review/**',
       ],
       use: {
         ...devices['Desktop Chrome'],

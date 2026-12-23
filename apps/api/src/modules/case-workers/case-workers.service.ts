@@ -11,6 +11,8 @@ import type {
   Principal,
 } from '../security/authorization/authorization.types.js';
 import {
+  type AssignedApplication,
+  type CaseNotification,
   type CaseWorkerCreator,
   type CaseWorkerDetails,
   CaseWorkersRepository,
@@ -106,6 +108,60 @@ export class CaseWorkersService {
     );
     if (!result) throw new NotFoundException();
     return result;
+  }
+
+  /**
+   * Returns read-only details for an assigned application.
+   * @param employeeNumber - Signed-in caseworker employee number
+   * @param municipalityId - The dashboard municipality
+   * @param uuid - The notification identifier
+   * @returns The application visible to the acting worker
+   */
+  async assignedApplication(
+    employeeNumber: string,
+    municipalityId: number,
+    uuid: string,
+  ): Promise<AssignedApplication> {
+    const application = await this.repository.assignedApplication(
+      employeeNumber,
+      municipalityId,
+      uuid,
+    );
+    if (!application)
+      throw new NotFoundException('Ansøgningen blev ikke fundet');
+    return application;
+  }
+
+  /**
+   * Loads the acting caseworker's dashboard.
+   * @param employeeNumber - Signed-in caseworker employee number
+   * @param municipalityId - The dashboard municipality
+   * @returns The current case notifications
+   */
+  async notifications(
+    employeeNumber: string,
+    municipalityId: number,
+  ): Promise<CaseNotification[]> {
+    return this.repository.notifications(employeeNumber, municipalityId);
+  }
+
+  /**
+   * Records an opened notification for the acting caseworker.
+   * @param employeeNumber - Signed-in caseworker employee number
+   * @param municipalityId - The dashboard municipality
+   * @param uuid - The opened notification
+   * @returns Nothing
+   */
+  async markRead(
+    employeeNumber: string,
+    municipalityId: number,
+    uuid: string,
+  ): Promise<void> {
+    if (
+      !(await this.repository.markRead(employeeNumber, municipalityId, uuid))
+    ) {
+      throw new NotFoundException('Notifikationen blev ikke fundet');
+    }
   }
 
   /**

@@ -166,6 +166,7 @@ export class MunicipalityService {
 
     return {
       loginType: 'MUNICIPALITY',
+      redirectPath: `/sagsbehandler/kommuner/${linkedIdentity.caseWorker.municipalityId}/dashboard`,
       returnPath: transaction.returnPath,
       status: 'authenticated',
       session,

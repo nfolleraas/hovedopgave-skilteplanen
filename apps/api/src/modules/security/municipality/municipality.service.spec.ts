@@ -320,6 +320,7 @@ describe('MunicipalityService', () => {
     // Assert
     expect(result).toMatchObject({
       loginType: 'MUNICIPALITY',
+      redirectPath: '/sagsbehandler/kommuner/10017/dashboard',
       returnPath: '/cases',
       status: 'authenticated',
       session: { accessToken: 'access-token' },

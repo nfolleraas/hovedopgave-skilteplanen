@@ -115,7 +115,7 @@ test('saves and reopens a draft after retrying failed requests on mobile', async
 
   const overview = page
     .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Application' });
+    .getByRole('link', { name: 'Application', exact: true });
   await overview.click();
   const leaveDialog = page.getByRole('dialog', { name: 'Unsaved changes' });
   await leaveDialog.getByRole('button', { name: 'Keep editing' }).click();

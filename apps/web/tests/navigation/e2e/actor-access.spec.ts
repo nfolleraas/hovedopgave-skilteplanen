@@ -13,7 +13,12 @@ for (const actor of ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR']) {
   }): Promise<void> {
     await page.route('**/api/auth/me', (route) =>
       route.fulfill({
-        json: { subject: 'actor-test', actor, tokenUse: 'ACCESS' },
+        json: {
+          subject: 'actor-test',
+          actor,
+          tokenUse: 'ACCESS',
+          ...(actor === 'CASE_WORKER' && { municipalityId: 10017 }),
+        },
       }),
     );
     await page.goto('/admin/brugere/opret');
@@ -106,6 +111,7 @@ async function checkPreviousPage({ page }: { page: Page }): Promise<void> {
       json: {
         subject: 'actor-test',
         actor: 'CASE_WORKER',
+        municipalityId: 10017,
         tokenUse: 'ACCESS',
       },
     }),
@@ -148,7 +154,7 @@ async function checkPreviousPage({ page }: { page: Page }): Promise<void> {
 
   // A blocked attempt must not add another history entry.
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/sagsbehandler/kommuner/10017/dashboard');
   await page.goBack();
   await expect(page).toHaveURL(previousPath);
   await expect(blockedAlert).toHaveCount(0);

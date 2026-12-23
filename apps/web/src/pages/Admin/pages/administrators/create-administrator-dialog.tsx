@@ -1,12 +1,18 @@
-import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  Stack,
+  TextField,
+} from '@mui/material';
 import { type FormEvent, type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import {
   createAdministrator,
   readAdministratorSaveError,
-} from '../../api/administrators.api.js';
-import AdminLayout from '../../components/layout/app-shell/admin-layout.js';
+} from '../../../../api/administrators.api.js';
 
 // This pattern mirrors CreateAdministratorDto on the API.
 const namePattern = String.raw`\p{L}+(?: \p{L}+)*`;
@@ -19,10 +25,17 @@ type FieldErrors = {
 };
 
 /**
- * Renders the administrator creation form in the existing administration layout.
- * @returns The administrator creation page
+ * Creates an administrator without leaving the overview.
+ * @param props - Dialog dismissal and list refresh callbacks.
+ * @returns The administrator creation dialog.
  */
-export default function CreateAdministratorPage(): ReactElement {
+export default function CreateAdministratorDialog({
+  onClose,
+  onSaved,
+}: {
+  onClose: () => void;
+  onSaved: () => void;
+}): ReactElement {
   const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<
@@ -74,6 +87,7 @@ export default function CreateAdministratorPage(): ReactElement {
       });
       form.reset();
       setResult('success');
+      onSaved();
     } catch (error) {
       const { status, code, fields } = readAdministratorSaveError(error);
       if (status === 409 && code === 'emailInUse') {
@@ -111,81 +125,75 @@ export default function CreateAdministratorPage(): ReactElement {
         : undefined;
 
   return (
-    <AdminLayout>
-      <title>{t('admin.createAdministrator.title')}</title>
-      <Stack
-        aria-labelledby="create-administrator-heading"
-        component="section"
-        spacing={3}
-        sx={{ width: '100%', maxWidth: 640, mx: 'auto' }}
-      >
-        <Typography
-          component="h1"
-          id="create-administrator-heading"
-          sx={{ fontWeight: 600 }}
-          variant="h4"
-        >
-          {t('admin.createAdministrator.title')}
-        </Typography>
-        {result && (
-          <Alert
-            role={result === 'success' ? 'status' : 'alert'}
-            severity={result === 'success' ? 'success' : 'error'}
-          >
-            {resultMessages[result]}
-          </Alert>
-        )}
-        <Stack
-          aria-busy={saving}
-          component="form"
-          noValidate
-          onSubmit={submit}
-          spacing={3}
-        >
-          <TextField
-            autoComplete="section-new-admin name"
-            disabled={saving}
-            error={nameError !== undefined}
-            helperText={nameError ?? t('admin.createAdministrator.nameHelp')}
-            id="new-administrator-name"
-            label={t('admin.createAdministrator.name')}
-            name="name"
-            required
-            slotProps={{ htmlInput: { pattern: namePattern } }}
-          />
-          <TextField
-            autoComplete="section-new-admin email"
-            disabled={saving}
-            error={emailError !== undefined}
-            helperText={emailError}
-            id="new-administrator-email"
-            label={t('admin.createAdministrator.email')}
-            name="email"
-            required
-            slotProps={{ htmlInput: { pattern: emailPattern } }}
-            type="email"
-          />
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={2}
-            sx={{ justifyContent: 'flex-end' }}
-          >
-            <Button
-              component={Link}
-              disabled={saving}
-              to="/admin/kommuner"
-              variant="outlined"
+    <Dialog
+      aria-labelledby="create-administrator-heading"
+      fullWidth
+      maxWidth="sm"
+      onClose={saving ? undefined : onClose}
+      open
+    >
+      <DialogTitle id="create-administrator-heading">
+        {t('admin.createAdministrator.title')}
+      </DialogTitle>
+      <DialogContent dividers>
+        <Stack spacing={3}>
+          {result && (
+            <Alert
+              role={result === 'success' ? 'status' : 'alert'}
+              severity={result === 'success' ? 'success' : 'error'}
             >
-              {t('admin.createAdministrator.cancel')}
-            </Button>
-            <Button disabled={saving} type="submit" variant="contained">
-              {saving
-                ? t('admin.createAdministrator.saving')
-                : t('admin.createAdministrator.save')}
-            </Button>
+              {resultMessages[result]}
+            </Alert>
+          )}
+          <Stack
+            aria-busy={saving}
+            component="form"
+            noValidate
+            onSubmit={submit}
+            spacing={3}
+          >
+            <TextField
+              autoComplete="section-new-admin name"
+              disabled={saving}
+              error={nameError !== undefined}
+              helperText={nameError ?? t('admin.createAdministrator.nameHelp')}
+              id="new-administrator-name"
+              label={t('admin.createAdministrator.name')}
+              name="name"
+              required
+              slotProps={{ htmlInput: { pattern: namePattern } }}
+            />
+            <TextField
+              autoComplete="section-new-admin email"
+              disabled={saving}
+              error={emailError !== undefined}
+              helperText={emailError}
+              id="new-administrator-email"
+              label={t('admin.createAdministrator.email')}
+              name="email"
+              required
+              slotProps={{ htmlInput: { pattern: emailPattern } }}
+              type="email"
+            />
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={2}
+              sx={{ justifyContent: 'flex-end' }}
+            >
+              <Button disabled={saving} onClick={onClose} variant="outlined">
+                {result === 'success'
+                  ? t('admin.close')
+                  : t('admin.createAdministrator.cancel')}
+              </Button>
+              <Button disabled={saving} type="submit" variant="contained">
+                {saving
+                  ? t('admin.createAdministrator.saving')
+                  : t('admin.createAdministrator.save')}
+              </Button>
+            </Stack>
           </Stack>
         </Stack>
-      </Stack>
-    </AdminLayout>
+      </DialogContent>
+    </Dialog>
   );
 }
