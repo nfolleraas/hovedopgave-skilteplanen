@@ -22,7 +22,7 @@ interface NotificationExample {
 
 export const notificationExamples: readonly NotificationExample[] = [
   {
-    caseNumber: '2026-0012',
+    caseNumber: '2026-0012-ODENSE001',
     street: 'Vestergade',
     house: '14',
     material: 'Scaffolding',
@@ -37,7 +37,7 @@ export const notificationExamples: readonly NotificationExample[] = [
     isRead: false,
   },
   {
-    caseNumber: '2026-0011',
+    caseNumber: '2026-0011-ODENSE001',
     street: 'Havnegade',
     house: '8',
     material: 'Container',
@@ -50,7 +50,7 @@ export const notificationExamples: readonly NotificationExample[] = [
     isRead: false,
   },
   {
-    caseNumber: '2026-0008',
+    caseNumber: '2026-0008-ODENSE001',
     street: 'Torvet',
     house: '3',
     material: 'Tent',

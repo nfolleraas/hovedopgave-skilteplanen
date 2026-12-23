@@ -1,9 +1,17 @@
 import type { JwtClaims } from './jwt/jwt.types.js';
 
-export interface CurrentAuthSession {
+export type CurrentAuthSession = {
   subject: string;
-  cvrNumber?: string;
-  actor: JwtClaims['actor'];
-  tokenUse: JwtClaims['tokenUse'];
-  applicantType?: JwtClaims['applicantType'];
-}
+} & (
+  | {
+      actor: 'CASE_WORKER';
+      tokenUse: 'ACCESS';
+      municipalityId: number;
+    }
+  | {
+      actor: 'APPLICANT' | 'ADMINISTRATOR';
+      tokenUse: JwtClaims['tokenUse'];
+      cvrNumber?: string;
+      applicantType?: JwtClaims['applicantType'];
+    }
+);

@@ -84,7 +84,7 @@ describe('AuthController', () => {
 
     // Assert
     expect(result).toBe(session);
-    expect(service.me).toHaveBeenCalledExactlyOnceWith(claims);
+    expect(service.me).toHaveBeenCalledExactlyOnceWith(claims, undefined);
   });
 
   /**

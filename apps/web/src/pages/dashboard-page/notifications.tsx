@@ -198,92 +198,14 @@ function NotificationList({
   for (const item of items) {
     const isRead = item.isRead || opened.has(item.uuid);
     if (!isRead) count++;
-    const label = item.application.title;
-    const action = t(item.feedback ? 'viewMessage' : 'viewCase');
-    /**
-     * Opens this card's case or message.
-     * @returns Nothing
-     */
-    function show(): void {
-      void open(item);
-    }
     cards.push(
-      <Paper
-        component="li"
+      <NotificationCard
+        formatter={formatter}
+        isRead={isRead}
+        item={item}
         key={item.uuid}
-        sx={{
-          p: 2,
-          display: 'flex',
-          flexDirection: { xs: 'column', sm: 'row' },
-          alignItems: { sm: 'center' },
-          gap: 2,
-          borderRadius: 2,
-          overflowWrap: 'anywhere',
-        }}
-      >
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 1,
-            }}
-          >
-            <Typography component="h3" sx={{ fontWeight: 600 }}>
-              {label}
-            </Typography>
-            <Chip
-              label={isRead ? t('read') : t('unread')}
-              size="small"
-              sx={{
-                bgcolor: isRead ? '#F5F5F5' : '#F7F9FC',
-                color: isRead ? '#616161' : 'primary.main',
-                fontSize: '0.875rem',
-                fontWeight: 600,
-              }}
-            />
-          </Box>
-          <Box
-            component="dl"
-            sx={{
-              m: 0,
-              mt: 1,
-              display: 'grid',
-              gridTemplateColumns: 'auto minmax(0, 1fr)',
-              columnGap: 1.5,
-              rowGap: 0.5,
-              '& dt': { color: 'text.secondary', fontWeight: 600 },
-              '& dd': { m: 0 },
-            }}
-          >
-            <Typography component="dt" variant="body2">
-              {t('event')}
-            </Typography>
-            <Typography component="dd">{t(eventLabel(item))}</Typography>
-            <Typography component="dt" variant="body2">
-              {t('received')}
-            </Typography>
-            <Typography color="text.secondary" component="dd" variant="body2">
-              <time dateTime={item.date}>
-                {formatter.format(new Date(item.date))}
-              </time>
-            </Typography>
-          </Box>
-        </Box>
-        <Button
-          aria-label={`${action} – ${label}`}
-          onClick={show}
-          sx={{
-            minWidth: 155,
-            minHeight: 44,
-            '&.MuiButton-outlined': { borderColor: 'primary.main' },
-          }}
-          variant={isRead ? 'outlined' : 'contained'}
-        >
-          {action}
-        </Button>
-      </Paper>,
+        open={open}
+      />,
     );
   }
   return (
@@ -296,5 +218,112 @@ function NotificationList({
         {cards}
       </Stack>
     </>
+  );
+}
+
+/**
+ * Displays one notification and its action for opening the case or message.
+ * @param props - Notification, read status, date formatter and open handler
+ * @returns The notification card
+ */
+function NotificationCard({
+  item,
+  isRead,
+  formatter,
+  open,
+}: {
+  item: CaseNotification;
+  isRead: boolean;
+  formatter: Intl.DateTimeFormat;
+  open: (item: CaseNotification) => Promise<void>;
+}): ReactElement {
+  const { t } = useTranslation('translation', {
+    keyPrefix: 'caseworker.dashboard',
+  });
+  const label = item.application.title;
+  const action = t(item.feedback ? 'viewMessage' : 'viewCase');
+  /**
+   * Opens this card's case or message.
+   * @returns Nothing
+   */
+  function show(): void {
+    void open(item);
+  }
+  return (
+    <Paper
+      component="li"
+      sx={{
+        p: 2,
+        display: 'flex',
+        flexDirection: { xs: 'column', sm: 'row' },
+        alignItems: { sm: 'center' },
+        gap: 2,
+        borderRadius: 2,
+        overflowWrap: 'anywhere',
+      }}
+    >
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 1,
+          }}
+        >
+          <Typography component="h3" sx={{ fontWeight: 600 }}>
+            {label}
+          </Typography>
+          <Chip
+            label={isRead ? t('read') : t('unread')}
+            size="small"
+            sx={{
+              bgcolor: isRead ? '#F5F5F5' : '#F7F9FC',
+              color: isRead ? '#616161' : 'primary.main',
+              fontSize: '0.875rem',
+              fontWeight: 600,
+            }}
+          />
+        </Box>
+        <Box
+          component="dl"
+          sx={{
+            m: 0,
+            mt: 1,
+            display: 'grid',
+            gridTemplateColumns: 'auto minmax(0, 1fr)',
+            columnGap: 1.5,
+            rowGap: 0.5,
+            '& dt': { color: 'text.secondary', fontWeight: 600 },
+            '& dd': { m: 0 },
+          }}
+        >
+          <Typography component="dt" variant="body2">
+            {t('event')}
+          </Typography>
+          <Typography component="dd">{t(eventLabel(item))}</Typography>
+          <Typography component="dt" variant="body2">
+            {t('received')}
+          </Typography>
+          <Typography color="text.secondary" component="dd" variant="body2">
+            <time dateTime={item.date}>
+              {formatter.format(new Date(item.date))}
+            </time>
+          </Typography>
+        </Box>
+      </Box>
+      <Button
+        aria-label={`${action} – ${label}`}
+        onClick={show}
+        sx={{
+          minWidth: 155,
+          minHeight: 44,
+          '&.MuiButton-outlined': { borderColor: 'primary.main' },
+        }}
+        variant={isRead ? 'outlined' : 'contained'}
+      >
+        {action}
+      </Button>
+    </Paper>
   );
 }

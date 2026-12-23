@@ -4,6 +4,7 @@ import { municipality } from '../../municipalities/e2e/municipality.fixture.js';
 const workerSession = {
   subject: 'superuser-test',
   actor: 'CASE_WORKER',
+  municipalityId: 1,
   tokenUse: 'ACCESS',
 };
 
