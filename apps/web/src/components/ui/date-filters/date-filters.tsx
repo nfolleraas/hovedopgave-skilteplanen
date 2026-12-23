@@ -1,5 +1,6 @@
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import { Box, Button, Typography } from '@mui/material';
+import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 
 export interface DateSelection {
@@ -28,7 +29,7 @@ export default function DateFilters({
 }: {
   value: DateSelection;
   onChange: (selection: DateSelection) => void;
-}) {
+}): ReactElement {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
   useEffect(

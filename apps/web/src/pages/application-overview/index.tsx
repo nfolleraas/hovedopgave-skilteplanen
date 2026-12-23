@@ -10,6 +10,7 @@ import {
   Typography,
   useMediaQuery,
 } from '@mui/material';
+import type { ReactElement } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import {
@@ -24,6 +25,14 @@ import DateFilters, {
 } from '../../components/ui/date-filters/date-filters';
 import { visuallyHidden } from '../../components/ui/visuallyHidden';
 import { usePendingRead } from '../../hooks/use-pending-read';
+import { reportError } from '../../lib/report-error.js';
+import {
+  filterAndSortApplications,
+  type SortColumn,
+  sortColumns,
+  statuses,
+  untitled,
+} from './application-filters';
 
 const cardStyles = { borderRadius: '10px', boxShadow: '0 2px 12px #163a5f0d' };
 const statusColors: Record<string, string> = {
@@ -36,24 +45,9 @@ const types: Record<string, string> = {
   RoadUsePermitEvent: 'Arrangement',
   ExcavationPermit: 'Gravetilladelse',
 };
-const statuses: Record<string, string> = {
-  Draft: 'Kladde',
-  InProgress: 'Under behandling',
-  Approved: 'Godkendt',
-  Rejected: 'Afvist',
-  ChangeRequired: 'Ændringer påkrævet',
-};
-const untitled = 'Ansøgning uden titel';
 const visibleRows = 10;
 const overscan = 5;
 const headerHeight = 48;
-const sortColumns = [
-  { key: 'title', label: 'Titel' },
-  { key: 'date', label: 'Dato' },
-  { key: 'status', label: 'Status' },
-] as const;
-type SortColumn = (typeof sortColumns)[number]['key'];
-
 export const dateFormatter = new Intl.DateTimeFormat('da-DK', {
   day: 'numeric',
   month: 'short',
@@ -65,7 +59,7 @@ export const dateFormatter = new Intl.DateTimeFormat('da-DK', {
  * Displays authorized applications with combined search, filters and sorting.
  * @returns The responsive Danish application overview
  */
-export default function ApplicationOverview() {
+export default function ApplicationOverview(): ReactElement {
   const [scope, setScope] = useState<ApplicationScope>('mine');
   const [scopes, setScopes] = useState<ApplicationScope[]>([]);
   const [type, setType] = useState('');
@@ -108,10 +102,12 @@ export default function ApplicationOverview() {
         },
         /**
          * Shows a loading error if the available scopes cannot be established.
+         * @param cause - The original request failure
          * @returns Nothing
          */
-        () => {
+        (cause: unknown) => {
           if (active) {
+            reportError('Failed to load application scopes.', cause);
             setError(true);
             setLoading(false);
           }
@@ -151,10 +147,12 @@ export default function ApplicationOverview() {
         },
         /**
          * Clears the results and reports a failure for the active request.
+         * @param cause - The original request failure
          * @returns Nothing
          */
-        () => {
+        (cause: unknown) => {
           if (active) {
+            reportError('Failed to load applications.', cause);
             setError(true);
             setLoading(false);
             setItems([]);
@@ -185,57 +183,14 @@ export default function ApplicationOverview() {
     [items, type, status, search, dates, sortColumn, descending, rowHeight],
   );
 
-  const results = items
-    .filter(
-      /**
-       * Applies the current type, status, search and inclusive date filters.
-       * @param item - An authorized application summary
-       * @returns Whether the summary matches every filter
-       */
-      (item) => {
-        const date = item.createdAt
-          ? new Intl.DateTimeFormat('sv-SE', {
-              timeZone: 'Europe/Copenhagen',
-            }).format(new Date(item.createdAt))
-          : '';
-        return (
-          (!type || item.type === type) &&
-          (!status || item.status === status) &&
-          `${item.title} ${item.caseNumber}`
-            .toLocaleLowerCase('da')
-            .includes(search.toLocaleLowerCase('da')) &&
-          (!dates.start ||
-            Boolean(
-              date && date >= dates.start && date <= (dates.end || dates.start),
-            ))
-        );
-      },
-    )
-    .sort(
-      /**
-       * Sorts applications by the selected column with deterministic ties.
-       * @param a - The first application
-       * @param b - The second application
-       * @returns The relative order of the two applications
-       */
-      (a, b) => {
-        const caseOrder = a.caseNumber.localeCompare(b.caseNumber);
-        if (sortColumn !== 'date') {
-          const difference =
-            sortColumn === 'title'
-              ? (a.title || untitled).localeCompare(b.title || untitled, 'da')
-              : (statuses[a.status] ?? a.status).localeCompare(
-                  statuses[b.status] ?? b.status,
-                  'da',
-                );
-          return (descending ? -difference : difference) || caseOrder;
-        }
-        if (!a.createdAt) return b.createdAt ? 1 : caseOrder;
-        if (!b.createdAt) return -1;
-        const difference = Date.parse(a.createdAt) - Date.parse(b.createdAt);
-        return (descending ? -difference : difference) || caseOrder;
-      },
-    );
+  const results = filterAndSortApplications(items, {
+    type,
+    status,
+    search,
+    dates,
+    sortColumn,
+    descending,
+  });
   const heading = scope === 'all' ? 'Alle ansøgninger' : 'Ansøgninger';
   const lastRow = Math.min(firstRow + visibleRows + overscan, results.length);
   return (

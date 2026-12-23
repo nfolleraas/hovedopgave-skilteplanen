@@ -1,9 +1,11 @@
 import { Alert, Box, Button, Typography } from '@mui/material';
+import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { apiClient } from '../../api/client.api';
 import { routePaths } from '../../app/route-paths';
 import { usePendingRead } from '../../hooks/use-pending-read';
+import { reportError } from '../../lib/report-error.js';
 import type { ApplicationType } from '../../types/application.types';
 import type { Area } from '../../types/area.types';
 import { RoadPermitForm } from '../application-page/create-road-permit';
@@ -24,14 +26,16 @@ interface ApplicationDetail {
  * @returns The saved application details
  */
 function getApplicationDetail(caseNumber: string): Promise<ApplicationDetail> {
-  return apiClient.get(`/applications/${encodeURIComponent(caseNumber)}`);
+  return apiClient.get(
+    `/applications/${encodeURIComponent(caseNumber)}?view=lookup`,
+  );
 }
 
 /**
  * Opens owned drafts and corrections for editing, and submitted cases for viewing.
  * @returns The editable form, read-only summary, or loading/error state
  */
-export default function ApplicationDetails() {
+export default function ApplicationDetails(): ReactElement {
   const [params] = useSearchParams();
   const caseNumber = params.get('case');
   const [data, setData] = useState<ApplicationDetail>();
@@ -54,8 +58,10 @@ export default function ApplicationDetails() {
         .then((result) => {
           if (active) setData(result);
         })
-        .catch(() => {
-          if (active) setError(true);
+        .catch((cause: unknown) => {
+          if (!active) return;
+          reportError('Failed to load application details.', cause);
+          setError(true);
         });
       /**
        * Prevents an obsolete detail request from updating the view.
