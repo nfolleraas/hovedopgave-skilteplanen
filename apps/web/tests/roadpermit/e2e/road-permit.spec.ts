@@ -303,7 +303,7 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await page.route('https://apicvr.dk/api/v1/12345678', (route) =>
     route.fulfill({ json: { vat: '12345678', name: 'Test Contact' } }),
   );
-  const actorEditor = page.getByRole('dialog', { name: 'Opret aktør' });
+  const actorEditor = page.getByRole('dialog', { name: 'Create actor' });
   await actorEditor
     .getByRole('combobox', { name: 'Role', exact: false })
     .click();
@@ -311,11 +311,11 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await actorEditor
     .getByRole('textbox', { name: 'CVR number', exact: false })
     .fill('12345678');
-  await actorEditor.getByLabel(/^Navn\b/).fill('Test Contact');
+  await actorEditor.getByLabel(/^Name\b/).fill('Test Contact');
   await actorEditor
-    .getByLabel('Telefonnummer', { exact: false })
+    .getByLabel('Phone number', { exact: false })
     .fill('12345678');
-  await actorEditor.getByLabel(/^E-mail\b/).fill('test@example.com');
+  await actorEditor.getByLabel(/^Email\b/).fill('test@example.com');
   await actorEditor
     .getByRole('combobox', { name: 'Address' })
     .fill('Parkvej 12');
@@ -325,7 +325,7 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await page.getByRole('option', { name: mapAddress }).click();
   await addressLookup;
   await actorEditor
-    .getByRole('button', { name: 'Gem aktør', exact: true })
+    .getByRole('button', { name: 'Save actor', exact: true })
     .click();
   await expect(actorEditor).toBeHidden();
   // Non-private actors open their contact form immediately after creation.

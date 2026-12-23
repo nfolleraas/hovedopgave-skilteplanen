@@ -5,6 +5,7 @@ import {
   getApplicationScopes,
   listApplications,
 } from '../../api/applicationLookup.api';
+import i18n, { i18nReady } from '../../config/i18n';
 import ApplicationOverview from './index';
 
 vi.mock(
@@ -25,9 +26,11 @@ describe('Application overview' /**
   beforeEach(
     /**
      * Resets API mocks and supplies an empty list by default.
-     * @returns Nothing
+     * @returns A promise that resolves after setup
      */
-    () => {
+    async () => {
+      await i18nReady;
+      await i18n.changeLanguage('da');
       vi.resetAllMocks();
       vi.mocked(listApplications).mockResolvedValue([]);
     },
@@ -63,10 +66,11 @@ describe('Application overview' /**
     expect(screen.getByRole('heading', { name: 'Ansøgninger' })).toBeTruthy();
     expect(listApplications).not.toHaveBeenCalledWith('all');
   });
-  it('shows municipal cases without a scope selector for caseworkers' /**
+  it('shows translated municipal cases without a scope selector for caseworkers' /**
    * Verifies that caseworkers request the municipality-wide list only.
    * @returns A promise that resolves after the assertions
    */, async () => {
+    await i18n.changeLanguage('en');
     vi.mocked(getApplicationScopes).mockResolvedValue(['all']);
     render(
       <MemoryRouter>
@@ -83,6 +87,12 @@ describe('Application overview' /**
     expect(
       screen.queryByRole('combobox', { name: 'Vis ansøgninger' }),
     ).toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'All applications' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('textbox', { name: 'Search by title' }),
+    ).toBeTruthy();
     expect(listApplications).not.toHaveBeenCalledWith('mine');
   });
 
