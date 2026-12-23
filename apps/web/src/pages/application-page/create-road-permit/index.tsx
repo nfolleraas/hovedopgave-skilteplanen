@@ -72,7 +72,8 @@ import {
 export default function CreateRoadPermitPage(): ReactElement {
   const [params] = useSearchParams();
   const caseNumber = params.get('draft');
-  if (!caseNumber) return <Navigate replace to={routePaths.application} />;
+  if (!caseNumber)
+    return <Navigate replace to={routePaths.createApplication} />;
 
   return <RoadPermitDraftPage caseNumber={caseNumber} key={caseNumber} />;
 }
@@ -131,7 +132,7 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
             <Button
               component={Link}
               sx={{ minHeight: 44 }}
-              to={routePaths.application}
+              to={routePaths.createApplication}
             >
               {t('permit.draft.backToApplications')}
             </Button>
@@ -405,7 +406,7 @@ export function RoadPermitForm({
     () => {
       const destination = revision
         ? routePaths.applicationOverview
-        : routePaths.application;
+        : routePaths.createApplication;
       void navigate(destination, { replace: true });
     },
     [navigate, revision],

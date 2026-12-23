@@ -210,12 +210,12 @@ async function renderPermitFlow(
         path: routePaths.createRoadPermit,
         element: (
           <>
-            <Link to={routePaths.application}>Application overview</Link>
+            <Link to={routePaths.createApplication}>Application overview</Link>
             <CreateRoadPermitPage />
           </>
         ),
       },
-      { path: routePaths.application, element: <ApplicationPage /> },
+      { path: routePaths.createApplication, element: <ApplicationPage /> },
     ],
     { initialEntries: [initialEntry] },
   );
@@ -693,7 +693,7 @@ describe('Road permit application' /**
 
   it('creates the draft from the application overview before opening the form', async () => {
     const user = userEvent.setup();
-    await renderPermitFlow(routePaths.application);
+    await renderPermitFlow(routePaths.createApplication);
     expect(createDraft).not.toHaveBeenCalled();
 
     await user.click(button('Apply for a road occupancy permit'));
@@ -717,7 +717,7 @@ describe('Road permit application' /**
       applicationType: 'RoadUsePermit',
       draft: { title: 'Road work' },
     });
-    await renderPermitFlow(routePaths.application);
+    await renderPermitFlow(routePaths.createApplication);
 
     const draftList = within(
       await screen.findByRole('region', { name: 'Drafts (3)' }),
@@ -739,14 +739,14 @@ describe('Road permit application' /**
   });
 
   it('shows an empty state when there are no drafts', async () => {
-    await renderPermitFlow(routePaths.application);
+    await renderPermitFlow(routePaths.createApplication);
 
     expect(await screen.findByText('There are no drafts yet.')).toBeTruthy();
   });
 
   it('reports a draft list failure while keeping the create action available', async () => {
     listDrafts.mockRejectedValueOnce(new Error('Connection failed'));
-    await renderPermitFlow(routePaths.application);
+    await renderPermitFlow(routePaths.createApplication);
 
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Drafts could not be loaded.',

@@ -24,10 +24,10 @@ async function enterDate(
 
 test.use({ storageState: `${process.env.PLAYWRIGHT_SESSION_DIR}/applicant` });
 
-const overviewPath = '/ansoegning';
+const createApplicationPath = '/opret-ansoegning';
 
 async function startDraft(page: Page) {
-  await page.goto(`${overviewPath}?lng=en`);
+  await page.goto(`${createApplicationPath}?lng=en`);
   await page
     .getByRole('button', {
       name: 'Apply for a road occupancy permit',
@@ -80,7 +80,7 @@ test('shows an overview link when a saved draft cannot be found', async ({
   page,
 }) => {
   await page.goto(
-    `${overviewPath}/opret-vejtilladelse?draft=${randomUUID()}&lng=en`,
+    `/ansoegning/opret-vejtilladelse?draft=${randomUUID()}&lng=en`,
   );
   await expect(page.getByRole('alert')).toHaveText(
     'The draft was not found. Go to the application overview to open another draft.',
@@ -89,7 +89,7 @@ test('shows an overview link when a saved draft cannot be found', async ({
     page.getByRole('button', { name: 'Retry loading draft' }),
   ).toHaveCount(0);
   await page.getByRole('link', { name: 'Back to applications' }).click();
-  await expect(page).toHaveURL(/\/ansoegning$/);
+  await expect(page).toHaveURL(createApplicationPath);
 });
 
 test('saves and reopens a draft after retrying failed requests on mobile', async ({
@@ -135,7 +135,7 @@ test('saves and reopens a draft after retrying failed requests on mobile', async
 
   const overview = page
     .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Application', exact: true });
+    .getByRole('link', { name: 'Create application', exact: true });
   await overview.click();
   const leaveDialog = page.getByRole('dialog', { name: 'Unsaved changes' });
   await leaveDialog.getByRole('button', { name: 'Keep editing' }).click();
@@ -157,7 +157,7 @@ test('saves and reopens a draft after retrying failed requests on mobile', async
   await expect(page).toHaveURL(draftURL);
   await saveAndLeave.click();
 
-  await expect(page).toHaveURL(/\/ansoegning$/);
+  await expect(page).toHaveURL(createApplicationPath);
   await page.getByRole('link', { name: title, exact: true }).click();
   await expect(page).toHaveURL(draftURL);
   await page.reload();
@@ -492,7 +492,7 @@ test('validates, reviews and submits a road permit against its existing draft', 
   await expect(
     page.getByRole('dialog', { name: 'Your application has been submitted.' }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/\/ansoegning$/);
+  await expect(page).toHaveURL(createApplicationPath);
   expect(snapshots).toHaveLength(2);
   expect(snapshots[0]).toEqual(snapshots[1]);
   expect(snapshots[1]).toMatchObject({

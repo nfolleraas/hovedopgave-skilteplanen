@@ -201,7 +201,7 @@ async function checkDraftSwitch({ page }: { page: Page }): Promise<void> {
       json: [{ caseNumber: '123', title: actor, canResume: true }],
     }),
   );
-  await page.goto('/ansoegning');
+  await page.goto('/opret-ansoegning');
   await expect(page.getByRole('link', { name: 'ADMINISTRATOR' })).toBeVisible();
 
   actor = 'APPLICANT';
