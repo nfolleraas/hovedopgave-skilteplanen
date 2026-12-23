@@ -78,7 +78,10 @@ export class RoadPermitService {
     revisionOwnerId?: string,
   ): Promise<ApplicationIdentity> {
     const dto = parseRoadPermitSubmission(input);
-    const draftType = await this.roadPermitRepository.getSubmissionType(id);
+    const draftType = await this.roadPermitRepository.getSubmissionType(
+      id,
+      revisionOwnerId,
+    );
     const category =
       draftType === ApplicationType.RoadUsePermitEvent
         ? 'roadPermitEvent'

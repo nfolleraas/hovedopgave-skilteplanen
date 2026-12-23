@@ -26,6 +26,11 @@ const editableDraft = {
   roadUsePermit: null,
 } satisfies Prisma.ApplicationWhereInput;
 
+const editableRevision = {
+  status: Status.ChangeRequired,
+  type: editableDraft.type,
+} satisfies Prisma.ApplicationWhereInput;
+
 @Injectable()
 export class RoadPermitRepository {
   /**
@@ -36,13 +41,20 @@ export class RoadPermitRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Reads the saved permit type before validating a submission.
+   * Reads the saved permit type for a draft or an owner’s revision.
    * @param id - The draft case number
-   * @returns The application type of the editable draft
+   * @param revisionOwnerId - The authenticated owner for a resubmission
+   * @returns The type of the editable permit
    */
-  async getSubmissionType(id: string): Promise<ApplicationType> {
+  async getSubmissionType(
+    id: string,
+    revisionOwnerId?: string,
+  ): Promise<ApplicationType> {
+    const filter = revisionOwnerId
+      ? { ...editableRevision, applicantId: revisionOwnerId }
+      : editableDraft;
     const draft = await this.prisma.application.findFirst({
-      where: { ...editableDraft, caseNumber: id },
+      where: { ...filter, caseNumber: id },
       select: { type: true },
     });
     if (!draft) {
@@ -149,9 +161,7 @@ export class RoadPermitRepository {
           where: {
             AND: [
               scope,
-              revision
-                ? { status: Status.ChangeRequired, type: editableDraft.type }
-                : editableDraft,
+              revision ? editableRevision : editableDraft,
               { caseNumber: id, applicant: { isActive: true } },
             ],
           },
