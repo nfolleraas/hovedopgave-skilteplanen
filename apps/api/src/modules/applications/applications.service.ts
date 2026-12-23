@@ -22,16 +22,13 @@ import {
 import {
   type ApplicationDecisionResponse,
   type ApplicationDetailsResponse,
-  type ApplicationSummaryResponse,
   toApplicationDetailsResponse,
-  toApplicationSummaryResponse,
 } from './mappers/application.mapper.js';
 import {
   type ApplicationDecision,
   canDecideApplication,
   getDecisionAuditAction,
   isVisibleToCaseWorker,
-  reviewListStatuses,
 } from './rules/application-decision-rules.js';
 
 export type ApplicationScope = 'all' | 'mine';
@@ -69,19 +66,6 @@ export class ApplicationsService {
    */
   isCaseWorker(): boolean {
     return this.authorization.principal().actor === 'CASE_WORKER';
-  }
-
-  /**
-   * Lists the applications that wait for a decision or have been approved or
-   * rejected in the caseworker's municipality (UC-008 step 1).
-   * @returns The submitted applications
-   */
-  async findSubmitted(): Promise<ApplicationSummaryResponse[]> {
-    const applications = await this.applications.findAllByStatuses(
-      reviewListStatuses,
-      this.authorization.applicationScope(),
-    );
-    return applications.map(toApplicationSummaryResponse);
   }
 
   /**

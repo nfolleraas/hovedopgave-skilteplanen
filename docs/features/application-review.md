@@ -21,12 +21,12 @@ Der er ikke noget endpoint, der sletter en indsendt ansøgning.
 Koden ligger i
 [`apps/api/src/modules/applications/`](../../apps/api/src/modules/applications/).
 
-| Endpoint                                     | Formål                                                           | Use case         |
-| -------------------------------------------- | ---------------------------------------------------------------- | ---------------- |
-| `GET /api/applications`                      | Ansøgninger med status `InProgress`, `Approved` eller `Rejected` | UC-008 trin 1    |
-| `GET /api/applications/:caseNumber`          | Ansøgningens oplysninger og dokumenter                           | UC-008 trin 2–4  |
-| `POST /api/applications/:caseNumber/approve` | Godkend ansøgningen                                              | UC-008 trin 6–10 |
-| `POST /api/applications/:caseNumber/reject`  | Afvis ansøgningen                                                | UC-008 A1        |
+| Endpoint                                     | Formål                                 | Use case         |
+| -------------------------------------------- | -------------------------------------- | ---------------- |
+| `GET /api/applications?scope=all`            | Kommunens ansøgninger til oversigten   | UC-008 trin 1    |
+| `GET /api/applications/:caseNumber`          | Ansøgningens oplysninger og dokumenter | UC-008 trin 2–4  |
+| `POST /api/applications/:caseNumber/approve` | Godkend ansøgningen                    | UC-008 trin 6–10 |
+| `POST /api/applications/:caseNumber/reject`  | Afvis ansøgningen                      | UC-008 A1        |
 
 Reglerne ligger i
 [`rules/application-decision-rules.ts`](../../apps/api/src/modules/applications/rules/application-decision-rules.ts).

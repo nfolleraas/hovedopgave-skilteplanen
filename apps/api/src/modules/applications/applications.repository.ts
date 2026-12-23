@@ -11,14 +11,6 @@ const addressFields = {
   city: true,
 } satisfies Prisma.AddressSelect;
 
-const summaryFields = {
-  caseNumber: true,
-  title: true,
-  type: true,
-  status: true,
-  roadUsePermit: { select: { startDate: true } },
-} satisfies Prisma.ApplicationSelect;
-
 /**
  * Builds the fields a caseworker reviews. Contact persons are filtered to the
  * application, because an actor can be on several applications.
@@ -114,10 +106,6 @@ function detailFields(caseNumber: string) {
     },
   } satisfies Prisma.ApplicationSelect;
 }
-
-export type ApplicationSummaryRecord = Prisma.ApplicationGetPayload<{
-  select: typeof summaryFields;
-}>;
 
 export type ApplicationDetailsRecord = Prisma.ApplicationGetPayload<{
   select: ReturnType<typeof detailFields>;
@@ -319,24 +307,6 @@ export class ApplicationsRepository {
         status: true,
         createdAt: true,
       },
-    });
-  }
-
-  /**
-   * Lists applications with any of the statuses, earliest permit start date
-   * first.
-   * @param statuses - The statuses to list
-   * @param scope - The caller's application access filter
-   * @returns The application summaries
-   */
-  findAllByStatuses(
-    statuses: readonly Status[],
-    scope: Prisma.ApplicationWhereInput,
-  ): Promise<ApplicationSummaryRecord[]> {
-    return this.prisma.application.findMany({
-      where: { AND: [scope, { status: { in: [...statuses] } }] },
-      select: summaryFields,
-      orderBy: [{ roadUsePermit: { startDate: 'asc' } }, { caseNumber: 'asc' }],
     });
   }
 

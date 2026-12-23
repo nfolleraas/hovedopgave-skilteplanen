@@ -307,7 +307,6 @@ function buildDetails(
 
 describe('ApplicationsService', () => {
   let repository: {
-    findAllByStatuses: ReturnType<typeof vi.fn>;
     findDetails: ReturnType<typeof vi.fn>;
     findDecisionTarget: ReturnType<typeof vi.fn>;
     decide: ReturnType<typeof vi.fn>;
@@ -321,7 +320,6 @@ describe('ApplicationsService', () => {
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     repository = {
-      findAllByStatuses: vi.fn(),
       findDetails: vi.fn(),
       findDecisionTarget: vi.fn().mockResolvedValue(buildTarget()),
       decide: vi.fn().mockResolvedValue(true),
@@ -343,32 +341,6 @@ describe('ApplicationsService', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-  });
-
-  it('lists submitted applications with their permit start date', async () => {
-    repository.findAllByStatuses.mockResolvedValue([
-      {
-        caseNumber: 'CASE-1',
-        title: 'Stillads',
-        type: ApplicationType.RoadUsePermit,
-        status: Status.InProgress,
-        roadUsePermit: { startDate: new Date('2026-12-01T00:00:00.000Z') },
-      },
-    ]);
-
-    await expect(service.findSubmitted()).resolves.toEqual([
-      {
-        caseNumber: 'CASE-1',
-        title: 'Stillads',
-        type: ApplicationType.RoadUsePermit,
-        status: Status.InProgress,
-        startDate: '2026-12-01T00:00:00.000Z',
-      },
-    ]);
-    expect(repository.findAllByStatuses).toHaveBeenCalledWith(
-      [Status.InProgress, Status.Approved, Status.Rejected],
-      scope,
-    );
   });
 
   it('returns the review details with ISO dates', async () => {

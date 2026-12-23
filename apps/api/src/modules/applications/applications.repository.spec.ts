@@ -228,7 +228,6 @@ describe('ApplicationsRepository' /**
 });
 
 describe('ApplicationsRepository review and decisions', () => {
-  const findMany = vi.fn();
   const findFirst = vi.fn();
   const scope = { municipalityId: 10017 };
   const updateMany = vi.fn();
@@ -249,7 +248,7 @@ describe('ApplicationsRepository review and decisions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     repository = new ApplicationsRepository({
-      application: { findMany, findFirst },
+      application: { findFirst },
       $transaction: vi.fn(
         /**
          * Runs the callback with the fake transaction client.
@@ -259,26 +258,6 @@ describe('ApplicationsRepository review and decisions', () => {
         (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
       ),
     } as unknown as PrismaService);
-  });
-
-  it('lists applications with any of the requested statuses in scope', async () => {
-    findMany.mockResolvedValue([]);
-
-    await repository.findAllByStatuses(
-      [Status.InProgress, Status.Approved],
-      scope,
-    );
-
-    expect(findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          AND: [
-            scope,
-            { status: { in: [Status.InProgress, Status.Approved] } },
-          ],
-        },
-      }),
-    );
   });
 
   it('only loads contact persons on the reviewed application', async () => {

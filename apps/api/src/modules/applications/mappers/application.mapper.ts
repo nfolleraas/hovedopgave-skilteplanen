@@ -1,20 +1,5 @@
-import type {
-  ApplicationType,
-  Status,
-} from '../../../generated/prisma/enums.js';
-import type {
-  ApplicationDetailsRecord,
-  ApplicationSummaryRecord,
-} from '../applications.repository.js';
-
-/** One row in the caseworker's list of submitted applications. */
-export interface ApplicationSummaryResponse {
-  caseNumber: string;
-  title: string;
-  type: ApplicationType;
-  status: Status;
-  startDate: string | null;
-}
+import type { Status } from '../../../generated/prisma/enums.js';
+import type { ApplicationDetailsRecord } from '../applications.repository.js';
 
 /** Everything a caseworker reviews before deciding (UC-008 steps 3–4). */
 export type ApplicationDetailsResponse = Omit<
@@ -40,23 +25,6 @@ export type ApplicationDetailsResponse = Omit<
 export interface ApplicationDecisionResponse {
   caseNumber: string;
   status: Status;
-}
-
-/**
- * Maps a summary record to the list row the web app shows.
- * @param record - The application summary from the repository
- * @returns The list row
- */
-export function toApplicationSummaryResponse(
-  record: ApplicationSummaryRecord,
-): ApplicationSummaryResponse {
-  return {
-    caseNumber: record.caseNumber,
-    title: record.title,
-    type: record.type,
-    status: record.status,
-    startDate: record.roadUsePermit?.startDate.toISOString() ?? null,
-  };
 }
 
 /**
