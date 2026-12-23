@@ -782,6 +782,8 @@
         "address": "Adresse",
         "chooseResult": "Vælg et forslag, eller skriv flere detaljer.",
         "error": "Søgningen mislykkedes. Prøv igen.",
+        "roadsFailed": "Vejsøgning mislykkedes. Prøv igen.",
+        "addressesFailed": "Adressesøgning mislykkedes. Prøv igen.",
         "highlightRoad": "Vis vej – {{road}}, {{postalCode}} {{city}}",
         "roadOrAddress": "Vej eller adresse",
         "locating": "Finder adressen på kortet…",

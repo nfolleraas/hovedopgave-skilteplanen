@@ -39,7 +39,11 @@ type SearchMatch = {
   addressId?: string;
   label: string;
 };
-type SearchResponse = { matches: SearchMatch[]; failed?: true };
+type SearchResponse = {
+  matches: SearchMatch[];
+  failed?: true;
+  partial?: 'addressesFailed' | 'roadsFailed';
+};
 type LocationState = 'locating' | 'error' | null;
 type AddressPoint = [number, number];
 
@@ -132,7 +136,13 @@ export function MapAddressSearch({
       const failed =
         !matches.length &&
         (addresses.status === 'rejected' || roads.status === 'rejected');
-      setResponse(failed ? { matches, failed: true } : { matches });
+      const partial =
+        addresses.status === 'rejected'
+          ? 'addressesFailed'
+          : roads.status === 'rejected'
+            ? 'roadsFailed'
+            : undefined;
+      setResponse(failed ? { matches, failed: true } : { matches, partial });
     }, search.delay);
 
     return () => {
@@ -425,7 +435,21 @@ function SearchField({
             variant="standard"
           />
         )}
-        slotProps={{ listbox: { sx: { maxHeight: 'min(260px, 45dvh)' } } }}
+        slotProps={{
+          paper: {
+            sx: {
+              '&::before': {
+                display: 'block',
+                px: 2,
+                color: 'error.dark',
+                content: response?.partial
+                  ? JSON.stringify(t(`permit.map.search.${response.partial}`))
+                  : 'none',
+              },
+            },
+          },
+          listbox: { sx: { maxHeight: 'min(260px, 45dvh)' } },
+        }}
         value={null}
       />
     </Box>
@@ -474,6 +498,9 @@ function SearchStatus({
         </Paper>
       )}
       <Box role="status" sx={visuallyHidden}>
+        {showSuggestions &&
+          response?.partial &&
+          t(`permit.map.search.${response.partial}`)}
         {showSuggestions && !response && t('permit.map.search.searching')}
         {showSuggestions && response?.failed && t('permit.map.search.error')}
         {showSuggestions &&

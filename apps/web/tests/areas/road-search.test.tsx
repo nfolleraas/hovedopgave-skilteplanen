@@ -61,6 +61,25 @@ describe('MapAddressSearch', () => {
     );
   });
 
+  test('keeps road results and announces a failed address search', /**
+   * Verifies feedback when only the road service responds.
+   * @returns A promise resolving after checking the available results
+   */ async (): Promise<void> => {
+    const user = userEvent.setup();
+    vi.mocked(searchAddresses).mockRejectedValueOnce(new Error('offline'));
+    roadSearchService.search = vi
+      .fn()
+      .mockResolvedValue([{ id: 'road', roadName: 'Parkvej' }]);
+    await renderWithTranslations(
+      <MapAddressSearch onLocate={vi.fn()} onRoad={vi.fn()} />,
+      'en',
+    );
+    await user.click(screen.getByRole('button', { name: 'Search the map' }));
+    await user.type(screen.getByRole('combobox'), 'Park');
+    expect(await screen.findByRole('option', { name: /Parkvej/ })).toBeTruthy();
+    expect(screen.getByText(/Address search failed/)).toBeTruthy();
+  });
+
   test('selects an address by keyboard alongside a road', async () => {
     const user = userEvent.setup();
     const onLocate = vi.fn();

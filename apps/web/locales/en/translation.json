@@ -782,6 +782,8 @@
         "address": "Address",
         "chooseResult": "Choose a suggestion or enter more details.",
         "error": "Search failed. Try again.",
+        "roadsFailed": "Road search failed. Try again.",
+        "addressesFailed": "Address search failed. Try again.",
         "highlightRoad": "Show road – {{road}}, {{postalCode}} {{city}}",
         "roadOrAddress": "Road or address",
         "locating": "Locating the address…",
