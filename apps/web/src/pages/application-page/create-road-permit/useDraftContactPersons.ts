@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import {
   contactPersonEditReducer,
   initialContactPersonEditState,
-  isDirty,
 } from '../../../features/contact-persons/contact-person-edit-state.js';
 import { availabilityLabelKeys } from '../../../features/contact-persons/contact-person-labels.js';
 import type { ApplicationType } from '../../../types/application.types.js';
@@ -189,15 +188,6 @@ export function useDraftContactPersons(
         ]
       : [];
   });
-  const errors = [
-    actors.some(
-      (actor) => actor.role !== 'Private' && actor.contactPersons.length === 0,
-    )
-      ? t('permit.errors.actorContactRequired')
-      : undefined,
-    isDirty(state) ? t('permit.errors.contactUnsaved') : undefined,
-  ].filter((error) => error !== undefined);
-
   return {
     state,
     dispatch,
@@ -206,7 +196,6 @@ export function useDraftContactPersons(
       application: { caseNumber, type: applicationType, status: 'Draft' },
     },
     rows,
-    errors,
     retry,
     persistence: { create, update, delete: remove },
   };

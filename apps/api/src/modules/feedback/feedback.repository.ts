@@ -71,9 +71,9 @@ export class FeedbackRepository {
   }
 
   /**
-   * Stores the comments, sends the application back to the applicant, logs it
-   * and notifies the applicant in one transaction, so either all or none of it
-   * is saved.
+   * Stores the comments, sends the application back to the applicant and logs it
+   * in one transaction, so either all or none of it is saved. The database
+   * trigger caseworker_feedback notifies the applicant in the same transaction.
    * @param batch - The application, the caseworker and the comments
    * @param check - Runs on the locked application before anything is saved
    * @returns The application with its new status and all of its feedback
@@ -102,29 +102,14 @@ export class FeedbackRepository {
         where: { caseNumber },
         data: { status: Status.ChangeRequired },
       });
-      const { applicantId } = application;
       await tx.auditLog.create({
         data: {
           action: 'application.feedbackSent',
           actorEmployeeNumber: employeeNumber,
-          targetApplicantId: applicantId,
+          targetApplicantId: application.applicantId,
           details: { caseNumber, commentCount: comments.length },
         },
       });
-      if (applicantId) {
-        const notification = {
-          date: new Date(),
-          isRead: false,
-          message: `Du har fået feedback på ansøgningen "${application.title}".`,
-        };
-        // The schema only has room for one notification per applicant, so a new
-        // one replaces the old.
-        await tx.notification.upsert({
-          where: { applicantId },
-          create: { ...notification, applicantId },
-          update: notification,
-        });
-      }
 
       return await findSubmittedApplication(tx, caseNumber, scope);
     });

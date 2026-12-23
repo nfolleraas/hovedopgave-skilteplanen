@@ -7,12 +7,17 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
 } from '@nestjs/common';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { RequireRoles } from '../security/authorization/require-roles.decorator.js';
-import type { CaseWorkerDetails } from './case-workers.repository.js';
+import type {
+  AssignedApplication,
+  CaseNotification,
+  CaseWorkerDetails,
+} from './case-workers.repository.js';
 import { CaseWorkersService } from './case-workers.service.js';
 import { CreateCaseWorkerDto } from './dto/create-case-worker.dto.js';
 import { UpdateCaseWorkerDto } from './dto/update-case-worker.dto.js';
@@ -40,6 +45,63 @@ export class CaseWorkersController {
     @Body() data: UpdateCaseWorkerProfileDto,
   ): Promise<CaseWorkerDetails> {
     return this.service.updateProfile(this.authorization.principal(), data);
+  }
+
+  /**
+   * Returns read-only details for an assigned application.
+   * @param municipalityId - The dashboard municipality
+   * @param uuid - The notification identifier
+   * @returns The application visible to the acting worker
+   */
+  @Get('notifications/:municipalityId/:uuid/application')
+  @RequireRoles({ actors: ['CASE_WORKER'] })
+  @Header('Cache-Control', 'no-store')
+  async assignedApplication(
+    @Param('municipalityId', ParseIntPipe) municipalityId: number,
+    @Param('uuid') uuid: string,
+  ): Promise<AssignedApplication> {
+    return this.service.assignedApplication(
+      this.authorization.principal().subject,
+      municipalityId,
+      uuid,
+    );
+  }
+
+  /**
+   * Lists the acting caseworker's notifications.
+   * @param municipalityId - The dashboard municipality
+   * @returns Notifications ordered by date
+   */
+  @Get('notifications/:municipalityId')
+  @RequireRoles({ actors: ['CASE_WORKER'] })
+  @Header('Cache-Control', 'no-store')
+  async notifications(
+    @Param('municipalityId', ParseIntPipe) municipalityId: number,
+  ): Promise<CaseNotification[]> {
+    return this.service.notifications(
+      this.authorization.principal().subject,
+      municipalityId,
+    );
+  }
+
+  /**
+   * Marks an opened notification as read.
+   * @param municipalityId - The dashboard municipality
+   * @param uuid - The opened notification
+   * @returns Nothing
+   */
+  @Patch('notifications/:municipalityId/:uuid/read')
+  @RequireRoles({ actors: ['CASE_WORKER'] })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async markRead(
+    @Param('municipalityId', ParseIntPipe) municipalityId: number,
+    @Param('uuid') uuid: string,
+  ): Promise<void> {
+    await this.service.markRead(
+      this.authorization.principal().subject,
+      municipalityId,
+      uuid,
+    );
   }
 
   /**

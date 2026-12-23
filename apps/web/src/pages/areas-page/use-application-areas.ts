@@ -1,5 +1,13 @@
-import { type Dispatch, useReducer } from 'react';
+import { type Dispatch, useEffect, useReducer, useState } from 'react';
+import {
+  getApplicationAreas,
+  createArea as persistArea,
+  deleteArea as removePersistedArea,
+  updateArea as updatePersistedArea,
+} from '../../api/areas.api.js';
 import type { ApplicationType } from '../../constants/domain-enums.js';
+import { usePendingRead } from '../../hooks/use-pending-read.js';
+import { reportError } from '../../lib/report-error.js';
 import type {
   Area,
   AreaApplication,
@@ -23,23 +31,26 @@ export interface ApplicationAreas {
   load: AreasLoad;
   state: AreaEditState;
   dispatch: Dispatch<AreaEditAction>;
-  createArea: (input: AreaCreateInput) => Area;
-  updateArea: (uuid: string, input: AreaInput) => Area;
+  createArea: (input: AreaCreateInput) => Area | Promise<Area>;
+  updateArea: (uuid: string, input: AreaInput) => Area | Promise<Area>;
+  deleteArea?: (uuid: string) => Promise<void>;
 }
 
 /**
- * Keeps area edits local and restores unfinished input from the application snapshot.
+ * Restores draft areas locally or loads and saves areas through the API.
  * @param caseNumber - The application case number
  * @param type - The application type used by the existing area rules
  * @param initial - The saved area editor state, including unfinished text
  * @param initialAreas - Saved area values when no editor state is present
- * @returns Local area state and editing operations without database requests
+ * @param persisted - Whether to use the existing application areas API
+ * @returns Area state and editing operations
  */
 export function useApplicationAreas(
   caseNumber: string,
   type: ApplicationType,
   initial?: AreaEditState,
   initialAreas: Area[] = [],
+  persisted = false,
 ): ApplicationAreas {
   const restored = initial
     ? {
@@ -53,6 +64,48 @@ export function useApplicationAreas(
         areas: initialAreas,
       });
   const [state, dispatch] = useReducer(areaEditReducer, restored);
+  const [load, setLoad] = useState<AreasLoad>({ status: 'loading' });
+  const loadAreas = usePendingRead(getApplicationAreas);
+  useEffect(
+    /**
+     * Loads database-backed areas for existing applications.
+     * @returns Cleanup that ignores stale results
+     */
+    () => {
+      if (!persisted) return;
+      let active = true;
+      void loadAreas(caseNumber).then(
+        /**
+         * Populates the editor with the stored areas and application state.
+         * @param options - The loaded application and its saved areas
+         * @returns Nothing
+         */
+        ({ application, areas }) => {
+          if (!active) return;
+          dispatch({ type: 'loaded', areas });
+          setLoad({ status: 'ready', application });
+        },
+        /**
+         * Reports a failed area load only while the view is active.
+         * @param cause - The original request failure
+         * @returns Nothing
+         */
+        (cause: unknown) => {
+          if (!active) return;
+          reportError('Failed to load application areas.', cause);
+          setLoad({ status: 'error' });
+        },
+      );
+      /**
+       * Prevents results from an obsolete area request from reaching the editor.
+       * @returns Nothing
+       */
+      return () => {
+        active = false;
+      };
+    },
+    [caseNumber, loadAreas, persisted],
+  );
 
   /**
    * Builds display values with a local identity and calculated size.
@@ -90,21 +143,22 @@ export function useApplicationAreas(
   }
 
   /**
-   * Creates local area values without writing an Area record.
+   * Creates a draft area or saves it through the API.
    * @param input - The selected or manually entered road and area fields
-   * @returns The local draft area
+   * @returns The draft area or a promise for the persisted area
    */
-  function createArea(input: AreaCreateInput): Area {
-    return toDraftArea(input);
+  function createArea(input: AreaCreateInput): Area | Promise<Area> {
+    return persisted ? persistArea(caseNumber, input) : toDraftArea(input);
   }
 
   /**
-   * Updates values for an existing local area without an API request.
-   * @param uuid - The local area identifier
+   * Updates a draft area or saves changes through the API.
+   * @param uuid - The draft or persisted area identifier
    * @param input - Changed area fields
-   * @returns The updated draft area
+   * @returns The updated area or a promise for the persisted area
    */
-  function updateArea(uuid: string, input: AreaInput): Area {
+  function updateArea(uuid: string, input: AreaInput): Area | Promise<Area> {
+    if (persisted) return updatePersistedArea(uuid, input);
     const existing = state.entries.find(
       (entry) => entry.saved?.uuid === uuid,
     )?.saved;
@@ -114,13 +168,16 @@ export function useApplicationAreas(
   }
 
   return {
-    load: {
-      status: 'ready',
-      application: { caseNumber, type, status: 'Draft' },
-    },
+    load: persisted
+      ? load
+      : {
+          status: 'ready',
+          application: { caseNumber, type, status: 'Draft' },
+        },
     state,
     dispatch,
     createArea,
     updateArea,
+    deleteArea: persisted ? removePersistedArea : undefined,
   };
 }

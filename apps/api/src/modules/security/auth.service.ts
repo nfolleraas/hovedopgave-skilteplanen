@@ -1,5 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import type { CurrentAuthSession } from './auth.types.js';
+import type { Principal } from './authorization/authorization.types.js';
 import type { JwtClaims } from './jwt/jwt.types.js';
 import { MitidApplicantRepository } from './mitid/mitid-applicant.repository.js';
 import { RefreshTokenService } from './refresh-token/refresh-token.service.js';
@@ -23,9 +24,29 @@ export class AuthService {
   /**
    * Returns the stable authentication state represented by validated claims.
    * @param claims - The claims attached by the authentication guard.
+   * @param principal - The current account resolved by the authorization guard.
    * @returns The current principal and token purpose.
    */
-  async me(claims: JwtClaims): Promise<CurrentAuthSession> {
+  async me(
+    claims: JwtClaims,
+    principal?: Principal,
+  ): Promise<CurrentAuthSession> {
+    if (claims.actor === 'CASE_WORKER') {
+      if (
+        principal?.actor !== 'CASE_WORKER' ||
+        principal.subject !== claims.subject ||
+        claims.tokenUse !== 'ACCESS'
+      ) {
+        throw new UnauthorizedException('Caseworker session is unavailable.');
+      }
+      return {
+        subject: principal.subject,
+        actor: principal.actor,
+        tokenUse: claims.tokenUse,
+        municipalityId: principal.municipalityId,
+      };
+    }
+
     let cvrNumber: string | null = null;
     if (
       claims.tokenUse === 'ONBOARDING' &&

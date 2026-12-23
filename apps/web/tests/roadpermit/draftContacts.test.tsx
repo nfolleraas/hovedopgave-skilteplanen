@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { expect, it, vi } from 'vitest';
 import {
   createContactPerson,
@@ -13,6 +14,7 @@ import { useApplicationActors } from '../../src/pages/actors-page/use-applicatio
 import { ContactPersonsPage } from '../../src/pages/application-page/create-road-permit/pages/ContactPersonsPage.js';
 import type { ApplicationActorDraft } from '../../src/pages/application-page/create-road-permit/RoadPermitApplication.types.js';
 import { useDraftContactPersons } from '../../src/pages/application-page/create-road-permit/useDraftContactPersons.js';
+import { validateContacts } from '../../src/pages/application-page/create-road-permit/validation.js';
 import { renderWithTranslations } from '../renderWithTranslations.js';
 
 vi.mock('../../src/api/contact-persons.api.js', () => ({
@@ -53,6 +55,12 @@ function DraftContacts({
     'RoadUsePermit',
     actorContext,
   );
+  const { t } = useTranslation();
+  const { contactValidationErrors } = validateContacts(
+    actorContext,
+    contacts,
+    t,
+  );
   return (
     <>
       <ContactPersonsPage
@@ -63,7 +71,7 @@ function DraftContacts({
       <output data-testid="actors">
         {JSON.stringify(actorContext.actors)}
       </output>
-      <output data-testid="errors">{contacts.errors.join(', ')}</output>
+      <output data-testid="errors">{contactValidationErrors.join(', ')}</output>
     </>
   );
 }

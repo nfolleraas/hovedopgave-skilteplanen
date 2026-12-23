@@ -143,9 +143,15 @@ Nye vejbrugsansøgninger knyttes til den indloggede ansøger. Kør
 Philip Poulsen og testorganisationen. Log ind med den tilsvarende
 Signicat-sandkasseidentitet som beskrevet i [ansøgerseedning](docs/api/seeders.md#applicant-login-test-data).
 
+På en ny database opretter seed-kommandoen også 20 demoansøgninger for den
+private testansøger og 10 for testorganisationen, fordelt på fem statusser i
+Odense og Aarhus. Log ind med en [seedet Keycloak-sagsbehandler](docs/api/keycloak.md)
+for at se demoansøgningerne i den pågældende kommune.
+
 ### Opret en administrator
 
-Log ind som administrator, og åbn **Opret administrator** på
+Log ind som administrator, åbn [Administratorer](http://localhost:5173/admin/administratorer),
+og vælg **Opret administrator**. Du kan også åbne dialogen direkte på
 `http://localhost:5173/admin/brugere/opret`. Auditloggen registrerer den
 indloggede administrator som opretter.
 

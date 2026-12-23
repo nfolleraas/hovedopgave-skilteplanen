@@ -243,13 +243,18 @@ describe.skipIf(!databaseUrl)('Feedback API (PostgreSQL)', () => {
     });
   });
 
-  it('keeps one unread notification for the applicant', async () => {
+  it('notifies the applicant about feedback on each application', async () => {
     const comments = [{ category: 'title', message: 'Uklar titel.' }];
-    await send(await createApplication(), comments).expect(201);
-    await send(await createApplication(), comments).expect(201);
-    await expect(
-      prisma.notification.findMany({ where: { applicantId } }),
-    ).resolves.toMatchObject([{ isRead: false }]);
+    const applicationIds = [
+      await createApplication(),
+      await createApplication(),
+    ];
+    for (const applicationId of applicationIds) {
+      await send(applicationId, comments).expect(201);
+      await expect(
+        prisma.notification.findMany({ where: { applicantId, applicationId } }),
+      ).resolves.toMatchObject([{ isRead: false, message: 'Feedback' }]);
+    }
   });
 
   it('lets only one of two concurrent requests send feedback', async () => {

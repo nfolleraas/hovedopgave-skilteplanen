@@ -16,6 +16,20 @@ import { NavigationBlockedToast } from './navigation-blocked-toast.js';
 import { rememberCurrentPage } from './navigation-feedback.js';
 import { routePaths } from './route-paths.js';
 
+const skipTargetPaths = new Set<string>([
+  routePaths.home,
+  routePaths.application,
+  routePaths.login,
+  routePaths.profile,
+  routePaths.createRoadPermit,
+  routePaths.adminDashboard,
+  routePaths.adminMunicipalities,
+  routePaths.adminAdministrators,
+  routePaths.adminCaseworkers,
+  routePaths.createAdministrator,
+  routePaths.createMunicipality,
+]);
+
 /**
  * Renders the translated fallback for routes that do not match a page.
  * @returns The not-found page.
@@ -76,18 +90,14 @@ export default function App(): ReactElement {
     pathname === routePaths.createBusinessApplicant;
   const previousPath = useRef(pathname);
   const isCaseWorkerPage =
+    matchPath(routePaths.dashboard, pathname) !== null ||
     matchPath(routePaths.caseworkerMunicipality, pathname) !== null ||
     matchPath(routePaths.caseWorkerList, pathname) !== null ||
     matchPath(routePaths.updateMunicipality, pathname) !== null;
   const hasSkipTarget =
     isCaseWorkerPage ||
-    pathname === routePaths.home ||
-    pathname === routePaths.application ||
+    skipTargetPaths.has(pathname) ||
     matchPath(routePaths.reviewApplicationFeedback, pathname) !== null ||
-    pathname === routePaths.login ||
-    pathname === routePaths.profile ||
-    pathname === routePaths.createRoadPermit ||
-    pathname === routePaths.createMunicipality ||
     isCreateApplicantPage;
 
   useEffect(() => {

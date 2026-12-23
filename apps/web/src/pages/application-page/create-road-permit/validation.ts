@@ -1,8 +1,11 @@
 import type { TFunction } from 'i18next';
 import type { Municipality } from '../../../api/municipalities.api';
+import { isDirty } from '../../../features/contact-persons/contact-person-edit-state';
 import { validateRoadLocation } from '../../../utils/validateRoadLocation';
+import type { ActorsPageContext } from '../../actors-page/actors-page.context';
 import type { Document } from '../../documents-page/document.types';
 import type { MaterialDraft, UsageDetails } from './formTypes';
+import type { useContactPersons } from './useContactPersons';
 
 /** Requires a nonblank title and a municipality from the supported list. */
 export function validateMunicipalityAndTitle(
@@ -56,4 +59,58 @@ export function validateRequiredSignPlan(documents: Document[], t: TFunction) {
       ? undefined
       : t('permit.errors.signPlanRequired'),
   };
+}
+/**
+ * Collects the validation messages for the step summary.
+ * @param errors - Field-level messages, with undefined for fields without an error
+ * @returns The defined messages to show in the step summary
+ */
+export function getValidationErrors(
+  errors: Record<string, string | undefined>,
+) {
+  return Object.values(errors).filter((error) => error !== undefined);
+}
+
+/**
+ * Checks actor loading, required contacts and unsaved edits.
+ * @param actorContext - Actors and their loading state
+ * @param contacts - The draft or persisted contact editor
+ * @param t - Translator for validation messages
+ * @returns Separate actor and contact errors for the summary
+ */
+export function validateContacts(
+  actorContext: ActorsPageContext,
+  contacts: ReturnType<typeof useContactPersons>,
+  t: TFunction,
+) {
+  const actorError = actorContext.isLoading
+    ? t('permit.actors.loading')
+    : actorContext.loadFailed
+      ? t('permit.actors.loadError')
+      : undefined;
+  const contactLoadError =
+    contacts.load.status === 'loading'
+      ? t('permit.contact.loading')
+      : contacts.load.status === 'error'
+        ? t('permit.contact.loadError')
+        : undefined;
+  const contactValidationErrors = getValidationErrors({
+    load: contactLoadError,
+    required:
+      !actorError &&
+      !contactLoadError &&
+      actorContext.actors.some(
+        (actor) =>
+          actor.role !== 'Private' &&
+          !contacts.state.entries.some(
+            (entry) => entry.actorId === actor.uuid && entry.saved,
+          ),
+      )
+        ? t('permit.errors.actorContactRequired')
+        : undefined,
+    unsaved: isDirty(contacts.state)
+      ? t('permit.errors.contactUnsaved')
+      : undefined,
+  });
+  return { actorError, contactValidationErrors };
 }

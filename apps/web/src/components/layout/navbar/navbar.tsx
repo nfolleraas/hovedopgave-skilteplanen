@@ -25,11 +25,16 @@ import {
   Link,
   matchPath,
   useLocation,
-  useMatches,
   useRevalidator,
+  useRouteLoaderData,
 } from 'react-router';
 import { logout } from '../../../api/auth.api.js';
-import { routePaths } from '../../../app/route-paths.js';
+import {
+  dashboardPath,
+  protectedRouteId,
+  routePaths,
+} from '../../../app/route-paths.js';
+import type { AuthSession } from '../../../types/auth.types.js';
 
 /**
  * Renders translated navigation, marks the active section, and provides session actions.
@@ -38,14 +43,10 @@ import { routePaths } from '../../../app/route-paths.js';
 export default function Navbar(): ReactElement {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
+  const session = useRouteLoaderData<AuthSession>(protectedRouteId);
+  const dashboard = dashboardPath(session);
   const { revalidate } = useRevalidator();
-  const isAuthenticated = useMatches().some(
-    ({ loaderData: data }) =>
-      typeof data === 'object' &&
-      data !== null &&
-      'tokenUse' in data &&
-      data.tokenUse === 'ACCESS',
-  );
+  const isAuthenticated = session?.tokenUse === 'ACCESS';
   const [logoutState, setLogoutState] = useState<'idle' | 'pending' | 'failed'>(
     'idle',
   );
@@ -90,13 +91,21 @@ export default function Navbar(): ReactElement {
   }
 
   const navigationItems = [
-    { label: 'Dashboard', path: routePaths.home },
-    { label: t('navigation.application'), path: routePaths.application },
-    {
+    { label: t('caseworker.dashboard.title'), path: dashboard },
+    { label: 'Ansøgninger', path: routePaths.applicationOverview },
+  ];
+  if (session?.actor !== 'CASE_WORKER') {
+    navigationItems.push({
+      label: t('navigation.application'),
+      path: routePaths.application,
+    });
+  }
+  if (session?.actor !== 'APPLICANT') {
+    navigationItems.push({
       label: t('navigation.reviewApplications'),
       path: routePaths.reviewApplications,
-    },
-  ];
+    });
+  }
   const activeTab = navigationItems.findIndex(
     (item) =>
       matchPath(
@@ -117,6 +126,9 @@ export default function Navbar(): ReactElement {
         sx={{ minWidth: 44, minHeight: 44 }}
       >
         <AccountCircleOutlinedIcon fontSize="large" />
+        <Box component="span" sx={{ fontSize: 14, ml: 1 }}>
+          Profil ⌄
+        </Box>
       </IconButton>
       <Menu
         anchorEl={menuAnchor}
@@ -191,7 +203,7 @@ export default function Navbar(): ReactElement {
             columnGap: { xs: 1, md: 3 },
             rowGap: 1,
             flexWrap: { xs: 'wrap', sm: 'nowrap' },
-            minHeight: 72,
+            minHeight: 76,
             justifyContent: 'space-between',
             px: { xs: 2, sm: 3 },
             py: { xs: 1, sm: 0 },
@@ -206,7 +218,7 @@ export default function Navbar(): ReactElement {
               maxWidth: { xs: 'calc(100% - 64px)', sm: 'none' },
               width: 280,
             }}
-            to={routePaths.home}
+            to={dashboard}
           >
             <Box
               alt="Skilteplanen"

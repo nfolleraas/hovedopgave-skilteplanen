@@ -330,7 +330,9 @@ test('logs out from the navbar and offers a retry on failure', checkLogout);
  */
 async function checkWorkerGreeting({ page }: { page: Page }): Promise<void> {
   await page.route('**/api/auth/me', (route) =>
-    route.fulfill({ json: { ...accessSession, actor: 'CASE_WORKER' } }),
+    route.fulfill({
+      json: { ...accessSession, actor: 'CASE_WORKER', municipalityId: 10017 },
+    }),
   );
   await page.route('**/api/case-workers/me', (route) =>
     route.fulfill({ json: { name: 'Ida Møller' } }),

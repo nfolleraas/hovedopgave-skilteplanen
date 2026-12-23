@@ -1,9 +1,11 @@
 model Application {
+  createdAt              DateTime?               @default(now())
   caseNumber             String                  @id @default(uuid())
   title                  String
   applicantReference     String
   type                   ApplicationType
   status                 Status                  @default(Draft)
+  rejectionReason        String?
   updatedAt              DateTime                @default(now()) @updatedAt
   roadPermitDraft        Json?
   documentUploads        Json?
@@ -23,6 +25,7 @@ model Application {
   roadUsePermit          RoadUsePermit?
   excavationPermit       ExcavationPermit?
   actors                 Actor[]
+  notifications          Notification[]
 
   @@index([status, updatedAt])
 }

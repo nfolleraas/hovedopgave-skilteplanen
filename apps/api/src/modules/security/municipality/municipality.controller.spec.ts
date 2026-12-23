@@ -43,6 +43,7 @@ describe('MunicipalityController', () => {
     service.callback.mockResolvedValue({
       status: 'authenticated',
       loginType: 'MUNICIPALITY',
+      redirectPath: '/sagsbehandler/kommuner/10017/dashboard',
       returnPath: null,
       session: {
         accessToken: 'access',
@@ -187,10 +188,10 @@ describe('MunicipalityController', () => {
   });
 
   /**
-   * Redirects authenticated browsers to the login outcome.
+   * Redirects authenticated browsers to the municipality dashboard.
    * @returns A promise resolving after the assertions complete.
    */
-  it('redirects authenticated browsers to the login outcome', async () => {
+  it('redirects authenticated browsers to the municipality dashboard', async () => {
     // Arrange
     response.req.headers.accept = 'text/html';
 
@@ -198,11 +199,9 @@ describe('MunicipalityController', () => {
     await controller.callback(response as unknown as Response, 'state', 'code');
 
     // Assert
-    expect(response.redirect).toHaveBeenCalledExactlyOnceWith(303, '/login');
-    expect(response.cookie).toHaveBeenCalledWith(
-      'sk_login_result',
-      'authenticated',
-      expect.objectContaining({ httpOnly: false }),
+    expect(response.redirect).toHaveBeenCalledExactlyOnceWith(
+      303,
+      '/sagsbehandler/kommuner/10017/dashboard',
     );
     expect(response.json).not.toHaveBeenCalled();
   });

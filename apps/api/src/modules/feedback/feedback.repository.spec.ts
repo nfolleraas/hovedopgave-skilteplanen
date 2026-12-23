@@ -17,7 +17,6 @@ describe('FeedbackRepository', () => {
     application: { findFirstOrThrow: vi.fn(), update: vi.fn() },
     feedback: { createMany: vi.fn() },
     auditLog: { create: vi.fn() },
-    notification: { upsert: vi.fn() },
   };
   const prisma = {
     $transaction: vi.fn((run: (tx: typeof transaction) => Promise<unknown>) =>
@@ -65,7 +64,7 @@ describe('FeedbackRepository', () => {
     expect(transaction.application.update).not.toHaveBeenCalled();
   });
 
-  it('saves, logs and notifies, replacing the last notification', async () => {
+  it('saves the comments, returns the application and logs it', async () => {
     transaction.application.findFirstOrThrow.mockResolvedValue({
       title: 'Facade',
       applicantId: 'applicant-1',
@@ -87,21 +86,5 @@ describe('FeedbackRepository', () => {
         details: { caseNumber: 'APP-1', commentCount: 1 },
       },
     });
-    expect(transaction.notification.upsert).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        where: { applicantId: 'applicant-1' },
-        update: expect.objectContaining({ isRead: false }),
-      }),
-    );
-  });
-
-  it('skips the notification when the application has no applicant', async () => {
-    transaction.application.findFirstOrThrow.mockResolvedValue({
-      title: 'Facade',
-      applicantId: null,
-    });
-
-    await repository.send(batch, vi.fn());
-    expect(transaction.notification.upsert).not.toHaveBeenCalled();
   });
 });

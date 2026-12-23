@@ -24,6 +24,7 @@ type DocumentsTableProps = {
     'documents' | 'error' | 'isLoading' | 'loadStatusMessage' | 'deleteDocument'
   > &
     Partial<Pick<DocumentsState, 'removeDocument'>>;
+  readOnly?: boolean;
   headingLevel?: 'h2' | 'h3' | 'h4' | 'h5';
 };
 
@@ -47,6 +48,7 @@ function rejectReadOnlyRemoval(uuid: string): never {
 export default function DocumentsTable({
   documentsState,
   headingLevel = 'h2',
+  readOnly = false,
 }: DocumentsTableProps): JSX.Element {
   const { t } = useTranslation();
   const { documents, error, isLoading, loadStatusMessage, removeDocument } =
@@ -76,7 +78,8 @@ export default function DocumentsTable({
     removeDocument ?? rejectReadOnlyRemoval,
     documentsState.deleteDocument,
   );
-  const onDelete = removeDocument ? selectDocumentToDelete : undefined;
+  const onDelete =
+    readOnly || !removeDocument ? undefined : selectDocumentToDelete;
   const itemHeadingLevel = {
     h2: 'h3',
     h3: 'h4',
