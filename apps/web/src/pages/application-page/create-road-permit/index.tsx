@@ -25,7 +25,6 @@ import {
   MasterDetailGrid,
 } from '../../../components/layout/masterDetail/masterDetail';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
-import { isDirty } from '../../../features/contact-persons/contact-person-edit-state';
 import type { ApplicationType } from '../../../types/application.types';
 import type { Area } from '../../../types/area.types';
 import { useApplicationActors } from '../../actors-page/use-application-actors';
@@ -57,20 +56,13 @@ import { useDraftContactPersons } from './useDraftContactPersons';
 import { exampleApplicant, useRoadPermitWrites } from './useRoadPermitWrites';
 import { useUnsavedDraftNavigation } from './useUnsavedDraftNavigation';
 import {
+  getValidationErrors,
   hasMaterialDraft,
+  validateContacts,
   validateMunicipalityAndTitle,
   validateRequiredSignPlan,
   validateUsageDetails,
 } from './validation';
-
-/**
- * Collects the validation messages for the step summary.
- * @param errors - Field-level messages, with undefined for fields without an error
- * @returns The defined messages to show in the step summary
- */
-function getValidationErrors(errors: Record<string, string | undefined>) {
-  return Object.values(errors).filter((error) => error !== undefined);
-}
 
 /**
  * Opens the draft identified in the URL and loads its saved form values.
@@ -455,35 +447,11 @@ export function RoadPermitForm({
     areas.load.status === 'ready'
       ? getAreaStepErrors(t, areas.load.application.type, areas.state)
       : [t('areas.summary.noAreas')];
-  const actorError = actorContext.isLoading
-    ? t('permit.actors.loading')
-    : actorContext.loadFailed
-      ? t('permit.actors.loadError')
-      : undefined;
-  const contactLoadError =
-    contacts.load.status === 'loading'
-      ? t('permit.contact.loading')
-      : contacts.load.status === 'error'
-        ? t('permit.contact.loadError')
-        : undefined;
-  const contactValidationErrors = getValidationErrors({
-    load: contactLoadError,
-    required:
-      !actorError &&
-      !contactLoadError &&
-      actorContext.actors.some(
-        (actor) =>
-          actor.role !== 'Private' &&
-          !contacts.state.entries.some(
-            (entry) => entry.actorId === actor.uuid && entry.saved,
-          ),
-      )
-        ? t('permit.errors.actorContactRequired')
-        : undefined,
-    unsaved: isDirty(contacts.state)
-      ? t('permit.errors.contactUnsaved')
-      : undefined,
-  });
+  const { actorError, contactValidationErrors } = validateContacts(
+    actorContext,
+    contacts,
+    t,
+  );
   const contactErrors = actorError ? [actorError] : contactValidationErrors;
   const materialErrors = getValidationErrors({
     materials: materials.length
