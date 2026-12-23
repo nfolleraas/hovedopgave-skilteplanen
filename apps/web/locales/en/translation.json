@@ -1,5 +1,26 @@
 {
   "actors": {
+    "form": {
+      "cvrFormat": "Enter exactly 8 digits in the CVR number.",
+      "companyNotFound": "No company was found with that CVR number.",
+      "companyInvalid": "The CVR lookup returned an invalid response. Try again.",
+      "cvrVerificationRequired": "{{message}} The CVR number must be verified before the actor can be saved.",
+      "cvrVerificationFailed": "The CVR number could not be verified. Try again before saving the actor.",
+      "duplicateCvr": "An actor with this CVR number already exists on the application.",
+      "duplicateEmail": "An actor with this email address already exists on the application.",
+      "updateActor": "Update actor",
+      "updatingActor": "Updating actor…",
+      "saveActor": "Save actor",
+      "savingActor": "Saving actor…",
+      "companyLoaded": "The company details have been loaded. Check them before saving.",
+      "companyLoadFailed": "The company details could not be loaded. Try again.",
+      "saveFailed": "The actor could not be saved. Your details have been kept. Try again.",
+      "required": "Fill in this field.",
+      "roleRequired": "Select a role.",
+      "addressRequired": "Select an address from the search results.",
+      "eightDigits": "Enter exactly 8 digits.",
+      "invalidEmail": "Invalid email format. Use a format like name@example.com."
+    },
     "address": "Address",
     "addressClear": "Clear address",
     "addressClose": "Close address suggestions",
@@ -109,6 +130,52 @@
     },
     "title": "Choose an application type",
     "unavailable": "Coming later"
+  },
+  "applicationLookup": {
+    "action": "Action",
+    "allApplications": "All applications",
+    "filters": "Filters",
+    "listLabel": "Application list",
+    "loadError": "The applications could not be loaded. Check that you are signed in, then try again.",
+    "noMatches": "No applications match your search.",
+    "open": "Open",
+    "openCase": "Open application {{caseNumber}}",
+    "scope": "Show applications",
+    "search": "Search",
+    "searchLabel": "Search by title",
+    "title": "Applications",
+    "unknownDate": "Unknown date",
+    "statuses": {
+      "InProgress": "Under review",
+      "ChangeRequired": "Changes required"
+    },
+    "types": {
+      "RoadUsePermit": "Road use permit",
+      "RoadUsePermitEvent": "Event"
+    },
+    "details": {
+      "title": "View application",
+      "loadError": "The application could not be opened. It does not exist, or you do not have access.",
+      "noSavedForm": "This application has no saved form to display.",
+      "loading": "Loading application…",
+      "revision": "Correct the application and submit it again."
+    },
+    "calendar": {
+      "monday": "Mon",
+      "tuesday": "Tue",
+      "wednesday": "Wed",
+      "thursday": "Thu",
+      "friday": "Fri",
+      "saturday": "Sat",
+      "sunday": "Sun",
+      "filter": "Filter by date: {{summary}}",
+      "previous": "Previous month",
+      "next": "Next month",
+      "clear": "Clear dates",
+      "apply": "Apply",
+      "selectEnd": "Select an end date for a range, or select the start date again to clear the selection.",
+      "selectStart": "Select a date. Then select another date if you want a range."
+    }
   },
   "applicationReview": {
     "retry": "Try again",
@@ -399,6 +466,7 @@
     "title": "Caseworker area"
   },
   "common": {
+    "close": "Close",
     "brandName": "Skilteplanen"
   },
   "contacts": {
@@ -647,6 +715,7 @@
     }
   },
   "navigation": {
+    "goToDashboard": "Go to dashboard",
     "blocked": "Navigation was blocked because you do not have access to that page.",
     "dismissBlocked": "Dismiss notification",
     "application": "Application",

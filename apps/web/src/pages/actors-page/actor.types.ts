@@ -100,8 +100,14 @@ export type ActorSubmission = {
   department?: string;
 };
 
+export type ActorFeedbackKey =
+  | `actors.form.${string}`
+  | 'actors.errors.notFound';
+
+export type ActorFeedback = ActorFeedbackKey | { messageKey: ActorFeedbackKey };
+
 export type CreateActorErrors = Partial<
-  Record<keyof CreateActorValues, string>
+  Record<keyof CreateActorValues, ActorFeedback>
 >;
 
 export type ActorFormProps = {

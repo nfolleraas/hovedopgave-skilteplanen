@@ -156,11 +156,11 @@ describe('actor CVR verification before saving', () => {
       };
       expect(await validateActorCvr(privateActor)).toBe(undefined);
       expect(
-        (await validateActorCvr({
+        await validateActorCvr({
           role: 'Supplier',
           cvrNumber: '123',
-        })) ?? '',
-      ).toMatch(/8 cifre/);
+        }),
+      ).toBe('actors.form.eightDigits');
       expect(requests).toBe(0);
     } finally {
       globalThis.fetch = originalFetch;
@@ -182,11 +182,11 @@ describe('actor CVR verification before saving', () => {
         return new Response(null, { status: 404 });
       };
       expect(
-        (await validateActorCvr({
+        await validateActorCvr({
           role: 'Supplier',
           cvrNumber: '87654321',
-        })) ?? '',
-      ).toMatch(/ikke fundet/);
+        }),
+      ).toEqual({ messageKey: 'actors.form.companyNotFound' });
     } finally {
       globalThis.fetch = originalFetch;
     }
@@ -203,10 +203,14 @@ describe('actor CVR verification before saving', () => {
       globalThis.fetch = async () => {
         throw new TypeError('Failed to fetch');
       };
-      expect((await validateActorCvr(values)) ?? '').toMatch(/Prøv igen/);
+      expect(await validateActorCvr(values)).toBe(
+        'actors.form.cvrVerificationFailed',
+      );
       globalThis.fetch = async () =>
         Response.json({ vat: 87654321, name: 'Forkert virksomhed' });
-      expect((await validateActorCvr(values)) ?? '').toMatch(/ugyldigt svar/);
+      expect(await validateActorCvr(values)).toEqual({
+        messageKey: 'actors.form.companyInvalid',
+      });
     } finally {
       globalThis.fetch = originalFetch;
     }

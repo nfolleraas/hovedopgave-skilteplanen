@@ -1,5 +1,26 @@
 {
   "actors": {
+    "form": {
+      "cvrFormat": "Angiv præcis 8 cifre i CVR-nummeret.",
+      "companyNotFound": "Der blev ikke fundet en virksomhed med det CVR-nummer.",
+      "companyInvalid": "CVR-opslaget gav et ugyldigt svar. Prøv igen.",
+      "cvrVerificationRequired": "{{message}} CVR-nummeret skal bekræftes, før aktøren kan gemmes.",
+      "cvrVerificationFailed": "CVR-nummeret kunne ikke bekræftes. Prøv igen, før du gemmer aktøren.",
+      "duplicateCvr": "En aktør med dette CVR-nummer findes allerede på ansøgningen.",
+      "duplicateEmail": "En aktør med denne e-mailadresse findes allerede på ansøgningen.",
+      "updateActor": "Opdater aktør",
+      "updatingActor": "Opdaterer aktør…",
+      "saveActor": "Gem aktør",
+      "savingActor": "Gemmer aktør…",
+      "companyLoaded": "Virksomhedens oplysninger er hentet. Kontrollér dem, før du gemmer.",
+      "companyLoadFailed": "Virksomhedens oplysninger kunne ikke hentes. Prøv igen.",
+      "saveFailed": "Aktøren kunne ikke gemmes. Dine oplysninger er bevaret. Prøv igen.",
+      "required": "Udfyld feltet.",
+      "roleRequired": "Vælg en rolle.",
+      "addressRequired": "Vælg en adresse fra søgeresultaterne.",
+      "eightDigits": "Angiv præcis 8 cifre.",
+      "invalidEmail": "Ugyldigt e-mailformat. Brug f.eks. navn@eksempel.dk."
+    },
     "address": "Adresse",
     "addressClear": "Ryd adresse",
     "addressClose": "Luk adresseforslag",
@@ -109,6 +130,52 @@
     },
     "title": "Vælg ansøgningstype",
     "unavailable": "Kommer senere"
+  },
+  "applicationLookup": {
+    "action": "Handling",
+    "allApplications": "Alle ansøgninger",
+    "filters": "Filtre",
+    "listLabel": "Ansøgningsliste",
+    "loadError": "Ansøgningerne kunne ikke hentes. Kontrollér, at du er logget ind, og prøv igen.",
+    "noMatches": "Ingen ansøgninger matcher din søgning.",
+    "open": "Åbn",
+    "openCase": "Åbn ansøgning {{caseNumber}}",
+    "scope": "Vis ansøgninger",
+    "search": "Søg",
+    "searchLabel": "Søg på titel",
+    "title": "Ansøgninger",
+    "unknownDate": "Dato ukendt",
+    "statuses": {
+      "InProgress": "Under behandling",
+      "ChangeRequired": "Ændringer påkrævet"
+    },
+    "types": {
+      "RoadUsePermit": "Vejtilladelse",
+      "RoadUsePermitEvent": "Arrangement"
+    },
+    "details": {
+      "title": "Vis ansøgning",
+      "loadError": "Ansøgningen kunne ikke åbnes. Den findes ikke, eller du har ikke adgang.",
+      "noSavedForm": "Denne ansøgning har ikke et gemt formulargrundlag, der kan vises.",
+      "loading": "Henter ansøgning…",
+      "revision": "Ret ansøgningen og indsend den igen."
+    },
+    "calendar": {
+      "monday": "Ma",
+      "tuesday": "Ti",
+      "wednesday": "On",
+      "thursday": "To",
+      "friday": "Fr",
+      "saturday": "Lø",
+      "sunday": "Sø",
+      "filter": "Filtrér efter dato: {{summary}}",
+      "previous": "Forrige måned",
+      "next": "Næste måned",
+      "clear": "Ryd datoer",
+      "apply": "Anvend",
+      "selectEnd": "Vælg en slutdato for et interval, eller klik på startdatoen for at rydde valget.",
+      "selectStart": "Vælg en dato. Vælg derefter en anden dato, hvis du ønsker et interval."
+    }
   },
   "applicationReview": {
     "retry": "Prøv igen",
@@ -399,6 +466,7 @@
     "title": "Sagsbehandling"
   },
   "common": {
+    "close": "Luk",
     "brandName": "Skilteplanen"
   },
   "contacts": {
@@ -647,6 +715,7 @@
     }
   },
   "navigation": {
+    "goToDashboard": "Gå til dashboard",
     "blocked": "Navigationen blev blokeret, fordi du ikke har adgang til siden.",
     "dismissBlocked": "Luk besked",
     "application": "Ansøgning",

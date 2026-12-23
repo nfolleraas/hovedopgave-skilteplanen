@@ -2,6 +2,7 @@ import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import { Box, Button, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export interface DateSelection {
   start: string;
@@ -30,6 +31,17 @@ export default function DateFilters({
   value: DateSelection;
   onChange: (selection: DateSelection) => void;
 }): ReactElement {
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const weekdays = [
+    t('applicationLookup.calendar.monday'),
+    t('applicationLookup.calendar.tuesday'),
+    t('applicationLookup.calendar.wednesday'),
+    t('applicationLookup.calendar.thursday'),
+    t('applicationLookup.calendar.friday'),
+    t('applicationLookup.calendar.saturday'),
+    t('applicationLookup.calendar.sunday'),
+  ];
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
   useEffect(
@@ -54,9 +66,9 @@ export default function DateFilters({
   ).getDate();
   const summary = value.start
     ? value.end && value.end !== value.start
-      ? `${new Date(`${value.start}T12:00:00`).toLocaleDateString('da-DK')} – ${new Date(`${value.end}T12:00:00`).toLocaleDateString('da-DK')}`
-      : new Date(`${value.start}T12:00:00`).toLocaleDateString('da-DK')
-    : 'Dato';
+      ? `${new Date(`${value.start}T12:00:00`).toLocaleDateString(language)} – ${new Date(`${value.end}T12:00:00`).toLocaleDateString(language)}`
+      : new Date(`${value.start}T12:00:00`).toLocaleDateString(language)
+    : t('applicationReview.filters.dateOrder');
   return (
     <Box
       sx={{
@@ -66,7 +78,7 @@ export default function DateFilters({
       <Button
         aria-controls="date-controls"
         aria-expanded={open}
-        aria-label={`Filtrér efter dato: ${summary}`}
+        aria-label={t('applicationLookup.calendar.filter', { summary })}
         fullWidth
         onClick={
           /**
@@ -104,8 +116,8 @@ export default function DateFilters({
         >
           <Typography aria-live="polite" sx={{ fontSize: 14, mb: 1 }}>
             {draft.start
-              ? 'Vælg en slutdato for et interval, eller klik på startdatoen for at rydde valget.'
-              : 'Vælg en dato. Vælg derefter en anden dato, hvis du ønsker et interval.'}
+              ? t('applicationLookup.calendar.selectEnd')
+              : t('applicationLookup.calendar.selectStart')}
           </Typography>
           <Box
             sx={{
@@ -117,7 +129,7 @@ export default function DateFilters({
             }}
           >
             <Box
-              aria-label="Forrige måned"
+              aria-label={t('applicationLookup.calendar.previous')}
               component="button"
               onClick={
                 /**
@@ -134,13 +146,13 @@ export default function DateFilters({
               ‹
             </Box>
             <strong aria-live="polite">
-              {month.toLocaleDateString('da-DK', {
+              {month.toLocaleDateString(language, {
                 month: 'long',
                 year: 'numeric',
               })}
             </strong>
             <Box
-              aria-label="Næste måned"
+              aria-label={t('applicationLookup.calendar.next')}
               component="button"
               onClick={
                 /**
@@ -168,7 +180,7 @@ export default function DateFilters({
               '& span': { py: '4px', color: '#616161' },
             }}
           >
-            {['Ma', 'Ti', 'On', 'To', 'Fr', 'Lø', 'Sø'].map(
+            {weekdays.map(
               /**
                * Renders a weekday abbreviation above the calendar grid.
                * @param day - The weekday abbreviation
@@ -178,7 +190,7 @@ export default function DateFilters({
                 <span key={day}>{day}</span>
               ),
             )}
-            {['Ma', 'Ti', 'On', 'To', 'Fr', 'Lø'].slice(0, offset).map(
+            {weekdays.slice(0, offset).map(
               /**
                * Fills the space before the first day of the month.
                * @param day - The weekday slot used to identify the spacer
@@ -206,7 +218,7 @@ export default function DateFilters({
                 const inRange = key > draft.start && key < draft.end;
                 return (
                   <Box
-                    aria-label={date.toLocaleDateString('da-DK', {
+                    aria-label={date.toLocaleDateString(language, {
                       dateStyle: 'full',
                     })}
                     aria-pressed={endpoint || inRange}
@@ -264,7 +276,7 @@ export default function DateFilters({
             }
             variant="outlined"
           >
-            Ryd datoer
+            {t('applicationLookup.calendar.clear')}
           </Button>
           <Button
             fullWidth
@@ -280,7 +292,7 @@ export default function DateFilters({
             }
             variant="contained"
           >
-            Anvend
+            {t('applicationLookup.calendar.apply')}
           </Button>
         </Box>
       )}
