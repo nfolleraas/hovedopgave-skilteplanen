@@ -51,6 +51,14 @@ for (const actor of ['CASE_WORKER', 'ADMINISTRATOR', 'APPLICANT']) {
           page.getByRole('link', { name, exact: true }),
         ).toHaveAttribute('href', destination);
       }
+      for (const name of ['Dine ansøgninger', 'Opret ansøgning']) {
+        await expect(page.getByRole('link', { name, exact: true })).toHaveCount(
+          worker ? 0 : 1,
+        );
+      }
+      await expect(
+        page.getByRole('link', { name: 'Se ansøgninger', exact: true }),
+      ).toHaveCount(actor === 'APPLICANT' ? 0 : 1);
       if (path.endsWith('/dashboard')) expect(profileRequests).toBe(0);
     }
     if (!worker) {
