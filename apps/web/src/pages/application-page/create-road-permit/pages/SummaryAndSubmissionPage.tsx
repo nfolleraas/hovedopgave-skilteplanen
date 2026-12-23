@@ -21,6 +21,7 @@ import {
   SummaryFacts,
   SummarySection,
 } from '../../../../components/ui/summary/summary-parts';
+import type { Area } from '../../../../types/area.types';
 import type { SavedActor } from '../../../actors-page/actor.types';
 import DocumentsTable from '../../../documents-page/components/documents-table';
 import type { DocumentsState } from '../../../documents-page/hooks/use-documents';
@@ -60,8 +61,11 @@ type SummaryAndSubmissionPageProps = {
   }[];
   roadMarking: RoadMarkingDetails;
   applicant: CompanyInformation;
+  applicationAreas?: Area[];
+  areaLoadStatus?: 'loading' | 'error' | 'ready';
   documentsState: DocumentsState;
   confirmed: boolean;
+  readOnly?: boolean;
   confirmationError?: string;
   validationErrors?: {
     municipality: ReturnType<typeof validateMunicipalityAndTitle>;
@@ -106,9 +110,9 @@ function SummaryIssue({ message }: { message: string }) {
 }
 
 /**
- * Displays the permit details for review and reports the submission result.
- * @param props - Application details, validation errors and submission handlers
- * @returns The permit review and confirmation step
+ * Displays the permit details for review and optionally reports submission results.
+ * @param props - The saved details and submission controls
+ * @returns The permit summary
  */
 export function SummaryAndSubmissionPage({
   applicantReference,
@@ -120,8 +124,11 @@ export function SummaryAndSubmissionPage({
   contactPersons,
   roadMarking,
   applicant,
+  applicationAreas,
+  areaLoadStatus,
   confirmed,
   documentsState,
+  readOnly = false,
   confirmationError,
   validationErrors,
   submissionError,
@@ -348,6 +355,100 @@ export function SummaryAndSubmissionPage({
           ]}
         />
       </SummarySection>
+      {applicationAreas && (
+        <>
+          <Divider />
+          <SummarySection title={t('areas.title')}>
+            {areaLoadStatus === 'loading' ? (
+              <Typography role="status">{t('areas.loading')}</Typography>
+            ) : areaLoadStatus === 'error' ? (
+              <Alert severity="error">{t('areas.loadError')}</Alert>
+            ) : applicationAreas.length === 0 ? (
+              <Typography>{t('permit.summary.notProvided')}</Typography>
+            ) : (
+              applicationAreas.map(
+                /**
+                 * Displays the saved location, road details, and dimensions.
+                 * @param area - One saved area on the application
+                 * @returns The area heading and read-only facts
+                 */
+                (area) => (
+                  <Box key={area.uuid}>
+                    <Typography component="h4" sx={{ mb: 2 }} variant="h6">
+                      {area.roadName}
+                    </Typography>
+                    <SummaryFacts
+                      entries={[
+                        [t('areas.fields.postalCode'), area.postalCode],
+                        [t('permit.usage.city'), area.city],
+                        [
+                          t('areas.fields.houseNumberFrom'),
+                          area.houseNumberFrom,
+                        ],
+                        [t('areas.fields.houseNumberTo'), area.houseNumberTo],
+                        [
+                          t('areas.fields.alternativeDescription'),
+                          area.alternativeDescription,
+                        ],
+                        [
+                          t('areas.fields.roadOwnership'),
+                          area.roadOwnership &&
+                            t(
+                              `areas.labels.roadOwnership.${area.roadOwnership}`,
+                            ),
+                        ],
+                        [
+                          t('areas.fields.roadSection'),
+                          area.roadSection &&
+                            t(`areas.labels.roadSection.${area.roadSection}`),
+                        ],
+                        [
+                          t('areas.fields.roadSectionDescription'),
+                          area.roadSectionDescription,
+                        ],
+                        [
+                          t('areas.fields.roadSide'),
+                          area.roadSide &&
+                            t(`areas.labels.roadSide.${area.roadSide}`),
+                        ],
+                        [
+                          t('areas.fields.direction'),
+                          area.direction &&
+                            t(`areas.labels.direction.${area.direction}`),
+                        ],
+                        [
+                          t('areas.fields.lengthInMeters'),
+                          area.lengthInMeters?.toLocaleString(
+                            i18n.resolvedLanguage,
+                          ),
+                        ],
+                        [
+                          t('areas.fields.widthInMeters'),
+                          area.widthInMeters?.toLocaleString(
+                            i18n.resolvedLanguage,
+                          ),
+                        ],
+                        [
+                          t('areas.fields.depthInMeters'),
+                          area.depthInMeters?.toLocaleString(
+                            i18n.resolvedLanguage,
+                          ),
+                        ],
+                        [
+                          t('areas.fields.areaInSquareMeters'),
+                          area.areaInSquareMeters?.toLocaleString(
+                            i18n.resolvedLanguage,
+                          ),
+                        ],
+                      ]}
+                    />
+                  </Box>
+                ),
+              )
+            )}
+          </SummarySection>
+        </>
+      )}
       <Divider />
       <SummarySection title={t('permit.steps.roadMarking')}>
         <SummaryFacts
@@ -394,166 +495,194 @@ export function SummaryAndSubmissionPage({
       </SummarySection>
       <Divider />
       <SummarySection title={t('documents.title')}>
-        <DocumentsTable documentsState={documentsState} headingLevel="h4" />
-      </SummarySection>
-      <Divider />
-      <SummarySection title={t('permit.summary.exampleApplicant')}>
-        <SummaryFacts
-          entries={[
-            [t('permit.summary.name'), applicant.name],
-            [t('permit.summary.department'), applicant.department],
-            [t('permit.summary.address1'), applicant.address1],
-            [t('permit.summary.address2'), applicant.address2],
-            [t('permit.summary.postalCode'), applicant.postalCode],
-            [t('permit.summary.city'), applicant.city],
-            [t('permit.summary.contactPerson'), applicant.contactPerson],
-            [t('permit.summary.directPhone'), applicant.directPhone],
-            [t('permit.summary.mobile'), applicant.mobile],
-            [t('permit.summary.email'), applicant.email],
-            [t('permit.summary.companyPhone'), applicant.companyPhone],
-            [t('permit.summary.cvr'), applicant.cvr],
-          ]}
+        <DocumentsTable
+          documentsState={documentsState}
+          headingLevel="h4"
+          readOnly={readOnly}
         />
       </SummarySection>
-      <Divider />
-      <SummarySection title={t('permit.summary.confirmTitle')}>
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={confirmed}
-              onChange={(event) => onConfirmedChange(event.target.checked)}
-              required
-              slotProps={{
-                input: {
-                  'aria-describedby': confirmationError
-                    ? 'application-confirmation-error'
-                    : undefined,
-                  'aria-invalid': Boolean(confirmationError),
-                },
-              }}
+      {!readOnly && (
+        <>
+          <Divider />
+          <SummarySection title={t('permit.summary.exampleApplicant')}>
+            <SummaryFacts
+              entries={[
+                [t('permit.summary.name'), applicant.name],
+                [t('permit.summary.department'), applicant.department],
+                [t('permit.summary.address1'), applicant.address1],
+                [t('permit.summary.address2'), applicant.address2],
+                [t('permit.summary.postalCode'), applicant.postalCode],
+                [t('permit.summary.city'), applicant.city],
+                [t('permit.summary.contactPerson'), applicant.contactPerson],
+                [t('permit.summary.directPhone'), applicant.directPhone],
+                [t('permit.summary.mobile'), applicant.mobile],
+                [t('permit.summary.email'), applicant.email],
+                [t('permit.summary.companyPhone'), applicant.companyPhone],
+                [t('permit.summary.cvr'), applicant.cvr],
+              ]}
             />
-          }
-          label={t('permit.summary.confirmLabel')}
-          sx={{ alignItems: 'flex-start', mx: 0, minHeight: 44 }}
-        />
-        {confirmationError && (
-          <FormHelperText error id="application-confirmation-error">
-            {confirmationError}
-          </FormHelperText>
-        )}
-        {(hasValidationErrors || submissionError) && (
-          <Alert
-            action={
-              hasValidationErrors && (
-                <Button
-                  onClick={() => {
-                    const firstError =
-                      summaryRef.current?.querySelector<HTMLElement>(
-                        '[data-summary-error]',
-                      );
-                    firstError?.focus({ preventScroll: true });
-                    firstError?.scrollIntoView({
-                      behavior: reduceMotion ? 'instant' : 'smooth',
-                      block: 'center',
-                    });
+          </SummarySection>
+          <Divider />
+          <SummarySection title={t('permit.summary.confirmTitle')}>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={confirmed}
+                  onChange={
+                    /**
+                     * Updates the confirmation state from the summary checkbox.
+                     * @param event - The confirmation checkbox change event
+                     * @returns Nothing
+                     */
+                    (event) => onConfirmedChange(event.target.checked)
+                  }
+                  required
+                  slotProps={{
+                    input: {
+                      'aria-describedby': confirmationError
+                        ? 'application-confirmation-error'
+                        : undefined,
+                      'aria-invalid': Boolean(confirmationError),
+                    },
                   }}
-                  size="small"
-                  sx={{ color: 'primary.main', minHeight: 36 }}
-                  variant="text"
+                />
+              }
+              label={t('permit.summary.confirmLabel')}
+              sx={{ alignItems: 'flex-start', mx: 0, minHeight: 44 }}
+            />
+            {confirmationError && (
+              <FormHelperText error id="application-confirmation-error">
+                {confirmationError}
+              </FormHelperText>
+            )}
+            {(hasValidationErrors || submissionError) && (
+              <Alert
+                action={
+                  hasValidationErrors && (
+                    <Button
+                      onClick={
+                        /**
+                         * Moves focus to the first visible validation message after a failed submission.
+                         * @returns Nothing
+                         */
+                        () => {
+                          const firstError =
+                            summaryRef.current?.querySelector<HTMLElement>(
+                              '[data-summary-error]',
+                            );
+                          firstError?.focus({ preventScroll: true });
+                          firstError?.scrollIntoView({
+                            behavior: reduceMotion ? 'instant' : 'smooth',
+                            block: 'center',
+                          });
+                        }
+                      }
+                      size="small"
+                      sx={{ color: 'primary.main', minHeight: 36 }}
+                      variant="text"
+                    >
+                      {t('permit.summary.seeMissingFields')}
+                    </Button>
+                  )
+                }
+                ref={submissionResultRef}
+                severity="error"
+                sx={{
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  '& .MuiAlert-action': { py: 0 },
+                }}
+                tabIndex={submissionError ? -1 : undefined}
+              >
+                {submissionError ?? t('permit.summary.validationError')}
+              </Alert>
+            )}
+          </SummarySection>
+          <Dialog
+            aria-labelledby={submissionTitleId}
+            fullWidth
+            maxWidth="xs"
+            open={submissionDialogOpen}
+            slotProps={{
+              transition: {
+                onExited /**
+                 * Focuses the submission result without scrolling its container.
+                 * @returns Nothing
+                 */: () =>
+                  submissionResultRef.current?.focus({ preventScroll: true }),
+              },
+            }}
+            transitionDuration={reduceMotion ? 0 : undefined}
+          >
+            <DialogContent
+              sx={{ display: 'grid', justifyItems: 'center', pt: 4 }}
+            >
+              <Box
+                aria-hidden="true"
+                sx={{
+                  display: 'grid',
+                  placeItems: 'center',
+                  width: 72,
+                  height: 72,
+                  '& > *': {
+                    gridArea: '1 / 1',
+                    transition: `opacity ${animationDuration}ms ease, transform ${animationDuration}ms ease`,
+                  },
+                  '@media (prefers-reduced-motion: reduce)': {
+                    '& .MuiCircularProgress-root, & .MuiCircularProgress-circle':
+                      {
+                        animation: 'none',
+                      },
+                  },
+                }}
+              >
+                <Box
+                  sx={{
+                    display: 'flex',
+                    opacity: submitted ? 0 : 1,
+                    transform: submitted ? 'scale(0.7)' : 'scale(1)',
+                    '& .MuiCircularProgress-root, & .MuiCircularProgress-circle':
+                      {
+                        animationPlayState: submitted ? 'paused' : undefined,
+                      },
+                  }}
                 >
-                  {t('permit.summary.seeMissingFields')}
-                </Button>
-              )
-            }
-            ref={submissionResultRef}
-            severity="error"
-            sx={{
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              '& .MuiAlert-action': { py: 0 },
-            }}
-            tabIndex={submissionError ? -1 : undefined}
-          >
-            {submissionError ?? t('permit.summary.validationError')}
-          </Alert>
-        )}
-      </SummarySection>
-      <Dialog
-        aria-labelledby={submissionTitleId}
-        fullWidth
-        maxWidth="xs"
-        open={submissionDialogOpen}
-        slotProps={{
-          transition: {
-            onExited: () =>
-              submissionResultRef.current?.focus({ preventScroll: true }),
-          },
-        }}
-        transitionDuration={reduceMotion ? 0 : undefined}
-      >
-        <DialogContent sx={{ display: 'grid', justifyItems: 'center', pt: 4 }}>
-          <Box
-            aria-hidden="true"
-            sx={{
-              display: 'grid',
-              placeItems: 'center',
-              width: 72,
-              height: 72,
-              '& > *': {
-                gridArea: '1 / 1',
-                transition: `opacity ${animationDuration}ms ease, transform ${animationDuration}ms ease`,
-              },
-              '@media (prefers-reduced-motion: reduce)': {
-                '& .MuiCircularProgress-root, & .MuiCircularProgress-circle': {
-                  animation: 'none',
-                },
-              },
-            }}
-          >
-            <Box
-              sx={{
-                display: 'flex',
-                opacity: submitted ? 0 : 1,
-                transform: submitted ? 'scale(0.7)' : 'scale(1)',
-                '& .MuiCircularProgress-root, & .MuiCircularProgress-circle': {
-                  animationPlayState: submitted ? 'paused' : undefined,
-                },
-              }}
-            >
-              <CircularProgress size={56} />
-            </Box>
-            <Box
-              sx={{
-                display: 'grid',
-                placeItems: 'center',
-                width: 64,
-                height: 64,
-                borderRadius: '50%',
-                bgcolor: 'success.dark',
-                color: 'success.contrastText',
-                opacity: submitted ? 1 : 0,
-                animation:
-                  submitted && animationDuration
-                    ? `showSubmissionCheck ${animationDuration}ms ease both`
-                    : undefined,
-                '@keyframes showSubmissionCheck': {
-                  from: { opacity: 0, transform: 'scale(0.65)' },
-                  to: { opacity: 1, transform: 'scale(1)' },
-                },
-              }}
-            >
-              <CheckRoundedIcon sx={{ fontSize: 40 }} />
-            </Box>
-          </Box>
-          <DialogTitle
-            component="h2"
-            id={submissionTitleId}
-            sx={{ px: 0, pb: 0, textAlign: 'center' }}
-          >
-            <span role="status">{submissionMessage}</span>
-          </DialogTitle>
-        </DialogContent>
-      </Dialog>
+                  <CircularProgress size={56} />
+                </Box>
+                <Box
+                  sx={{
+                    display: 'grid',
+                    placeItems: 'center',
+                    width: 64,
+                    height: 64,
+                    borderRadius: '50%',
+                    bgcolor: 'success.dark',
+                    color: 'success.contrastText',
+                    opacity: submitted ? 1 : 0,
+                    animation:
+                      submitted && animationDuration
+                        ? `showSubmissionCheck ${animationDuration}ms ease both`
+                        : undefined,
+                    '@keyframes showSubmissionCheck': {
+                      from: { opacity: 0, transform: 'scale(0.65)' },
+                      to: { opacity: 1, transform: 'scale(1)' },
+                    },
+                  }}
+                >
+                  <CheckRoundedIcon sx={{ fontSize: 40 }} />
+                </Box>
+              </Box>
+              <DialogTitle
+                component="h2"
+                id={submissionTitleId}
+                sx={{ px: 0, pb: 0, textAlign: 'center' }}
+              >
+                <span role="status">{submissionMessage}</span>
+              </DialogTitle>
+            </DialogContent>
+          </Dialog>
+        </>
+      )}
     </Box>
   );
 }

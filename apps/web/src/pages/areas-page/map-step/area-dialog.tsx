@@ -62,9 +62,9 @@ export function AreaDialog({
   /**
    * Validates the form before creating the area and confirming a drawn road.
    * @param event - The form submission
-   * @returns Nothing after saving or reporting an error
+   * @returns A promise that resolves after saving or reporting an error
    */
-  function submit(event: SubmitEvent<HTMLFormElement>): void {
+  async function submit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     event.stopPropagation();
     setSubmitted(true);
@@ -78,7 +78,7 @@ export function AreaDialog({
       return;
     }
     try {
-      const area = createArea({
+      const area = await createArea({
         ...toAreaInput(application.type, values, { includeRoad: true }),
         isManual: !map,
       });

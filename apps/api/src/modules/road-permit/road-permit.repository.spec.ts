@@ -4,6 +4,7 @@ import { applicationScope } from '../../../test/fixtures/authorization.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import {
   ApplicationType,
+  DocumentType,
   Status,
   TrafficChange,
   Usage,
@@ -59,7 +60,8 @@ describe('RoadPermitRepository', () => {
     contactPerson: { count: vi.fn() },
     actor: { count: vi.fn() },
     area: { count: vi.fn() },
-    roadUsePermit: { create: vi.fn() },
+    roadUsePermit: { create: vi.fn(), update: vi.fn() },
+    document: { count: vi.fn() },
   };
   const prisma = {
     applicant: { findUnique: vi.fn() },
@@ -146,6 +148,134 @@ describe('RoadPermitRepository', () => {
       },
       select: { caseNumber: true, status: true },
     });
+  });
+
+  it('saves corrections only for the owner while changes are required' /**
+   * Verifies that correction saves require ownership and change-required status.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
+    prisma.application.updateMany.mockResolvedValue({ count: 1 });
+    await expect(
+      repository.update(
+        'revision',
+        savedDraft,
+        { applicantId: 'owner' },
+        undefined,
+        true,
+      ),
+    ).resolves.toMatchObject({ status: Status.ChangeRequired });
+    expect(prisma.application.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            { applicantId: 'owner' },
+            { status: Status.ChangeRequired, type: expect.any(Object) },
+            { caseNumber: 'revision' },
+          ],
+        },
+      }),
+    );
+  });
+
+  it('resubmits by updating the existing permit and discarding unfinished values' /**
+   * Verifies that resubmission updates the permit and clears the draft snapshot.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
+    transaction.application.updateMany.mockResolvedValue({ count: 1 });
+    transaction.area.count.mockResolvedValue(1);
+    transaction.contactPerson.count.mockResolvedValue(1);
+    transaction.document.count.mockResolvedValue(1);
+    transaction.application.update.mockResolvedValue({
+      caseNumber: 'revision',
+      status: Status.InProgress,
+    });
+    await repository.submit(
+      'revision',
+      data,
+      { applicantId: 'owner' },
+      writeRelated,
+      true,
+    );
+    expect(transaction.application.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            { applicantId: 'owner' },
+            { status: Status.ChangeRequired, type: expect.any(Object) },
+            { caseNumber: 'revision', applicant: { isActive: true } },
+          ],
+        },
+        data: { status: Status.InProgress },
+      }),
+    );
+    expect(transaction.application.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          roadPermitDraft: Prisma.DbNull,
+          trafficCalmingMeasures: { deleteMany: {} },
+        }),
+      }),
+    );
+    expect(transaction.roadUsePermit.create).not.toHaveBeenCalled();
+    expect(transaction.roadUsePermit.update).toHaveBeenCalledWith({
+      where: { caseNumber: 'revision' },
+      data: { ...permitData, materials: { deleteMany: {}, create: undefined } },
+    });
+  });
+
+  it('rejects a revision without an attached sign plan' /**
+   * Checks that only sign plans attached to this case satisfy resubmission.
+   * @returns A promise that resolves after verifying no permit data was written
+   */, async (): Promise<void> => {
+    transaction.application.updateMany.mockResolvedValue({ count: 1 });
+    transaction.area.count.mockResolvedValue(1);
+    transaction.contactPerson.count.mockResolvedValue(1);
+    transaction.document.count.mockResolvedValue(0);
+
+    await expect(
+      repository.submit(
+        'revision',
+        data,
+        { applicantId: 'owner' },
+        writeRelated,
+        true,
+      ),
+    ).rejects.toThrow('At least one completed sign plan is required.');
+    expect(transaction.document.count).toHaveBeenCalledExactlyOnceWith({
+      where: {
+        applicationId: 'revision',
+        documentType: DocumentType.SignPlan,
+      },
+    });
+    expect(transaction.application.update).not.toHaveBeenCalled();
+    expect(transaction.roadUsePermit.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects corrections after status or ownership changes' /**
+   * Verifies that stale or non-owner correction writes are rejected.
+   * @returns A promise that resolves after the assertions
+   */, async () => {
+    transaction.application.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      repository.submit(
+        'revision',
+        data,
+        { applicantId: 'wrong-owner' },
+        writeRelated,
+        true,
+      ),
+    ).rejects.toThrow('The application is no longer an editable draft.');
+    expect(transaction.roadUsePermit.update).not.toHaveBeenCalled();
+    prisma.application.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      repository.update(
+        'revision',
+        savedDraft,
+        { applicantId: 'wrong-owner' },
+        undefined,
+        true,
+      ),
+    ).rejects.toThrow('The application is no longer an editable draft.');
   });
 
   it('saves an incomplete draft against its existing case number', async () => {

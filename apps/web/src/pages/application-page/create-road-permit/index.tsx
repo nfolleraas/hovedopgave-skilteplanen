@@ -9,6 +9,7 @@ import {
   DialogTitle,
   Typography,
 } from '@mui/material';
+import type { ReactElement } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
@@ -26,10 +27,12 @@ import {
 } from '../../../components/layout/masterDetail/masterDetail';
 import { visuallyHidden } from '../../../components/ui/visuallyHidden';
 import type { ApplicationType } from '../../../types/application.types';
+import type { Area } from '../../../types/area.types';
 import { useApplicationActors } from '../../actors-page/use-application-actors';
 import { getAreaStepErrors } from '../../areas-page/areas-step/area-step-state.js';
 import { useApplicationAreas } from '../../areas-page/use-application-areas.js';
 import DocumentsPage from '../../documents-page';
+import { useDocuments } from '../../documents-page/hooks/use-documents';
 import { useDraftDocuments } from '../../documents-page/hooks/use-draft-documents';
 import {
   emptyMaterialDraft,
@@ -49,30 +52,24 @@ import type {
   RoadPermitDraft,
   RoadPermitDraftSnapshot,
 } from './RoadPermitApplication.types';
+import { useContactPersons } from './useContactPersons';
 import { useDraftContactPersons } from './useDraftContactPersons';
 import { exampleApplicant, useRoadPermitWrites } from './useRoadPermitWrites';
 import { useUnsavedDraftNavigation } from './useUnsavedDraftNavigation';
 import {
+  getValidationErrors,
   hasMaterialDraft,
+  validateContacts,
   validateMunicipalityAndTitle,
   validateRequiredSignPlan,
   validateUsageDetails,
 } from './validation';
 
 /**
- * Collects the validation messages for the step summary.
- * @param errors - Field-level messages, with undefined for fields without an error
- * @returns The defined messages to show in the step summary
- */
-function getValidationErrors(errors: Record<string, string | undefined>) {
-  return Object.values(errors).filter((error) => error !== undefined);
-}
-
-/**
  * Opens the draft identified in the URL and loads its saved form values.
  * @returns The draft page, or a redirect to the application overview if no draft is specified
  */
-export default function CreateRoadPermitPage() {
+export default function CreateRoadPermitPage(): ReactElement {
   const [params] = useSearchParams();
   const caseNumber = params.get('draft');
   if (!caseNumber) return <Navigate replace to={routePaths.application} />;
@@ -155,47 +152,75 @@ function RoadPermitDraftPage({ caseNumber }: { caseNumber: string }) {
 }
 
 /**
- * Loads supported choices and exposes a retry action.
- * @param load - The request that loads supported choices
- * @returns The choices and retry action; choices are undefined while loading and null on failure
+ * Loads a list of choices once, and again when retry is called.
+ * @param load - Loads the choices
+ * @param enabled - Whether the current view needs the choices
+ * @returns The choices (undefined while loading, null after a failure) and a
+ * retry function
  */
-function usePermitChoices<T>(load: () => Promise<T[]>) {
+function usePermitChoices<T>(load: () => Promise<T[]>, enabled: boolean) {
   const [choices, setChoices] = useState<T[] | null>();
 
-  useEffect(() => {
-    if (choices !== undefined) return;
+  useEffect(
+    /**
+     * Loads the permit choices only when the current view needs them.
+     * @returns Cleanup that ignores obsolete choices, or nothing when no load is needed
+     */
+    () => {
+      if (!enabled || choices !== undefined) return;
 
-    let active = true;
-    void load().then(
-      (list) => {
-        if (active) setChoices(list);
-      },
-      () => {
-        if (active) setChoices(null);
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [choices, load]);
+      let active = true;
+      void load().then(
+        /**
+         * Stores the permit choices if the request is current.
+         * @param list - The available permit choices
+         * @returns Nothing
+         */
+        (list) => {
+          if (active) setChoices(list);
+        },
+        /**
+         * Marks the choices unavailable if the request is current.
+         * @returns Nothing
+         */
+        () => {
+          if (active) setChoices(null);
+        },
+      );
+      /**
+       * Prevents obsolete choice requests from updating state.
+       * @returns Nothing
+       */
+      return () => {
+        active = false;
+      };
+    },
+    [choices, enabled, load],
+  );
 
   return { choices, retry: () => setChoices(undefined) };
 }
 
 /**
- * Owns the editable form values and connects them to the permit steps.
- * @param props - The application type, case number, and saved draft snapshot
- * @returns The editable permit wizard, including save and submission controls
+ * Connects saved form values to editable permit steps or a read-only summary.
+ * @param props - The saved application and viewing mode
+ * @returns The editable wizard or read-only summary
  */
-function RoadPermitForm({
+export function RoadPermitForm({
   applicationType,
   caseNumber,
   draft,
+  readOnly = false,
+  revision = false,
+  savedAreas,
 }: {
   applicationType: ApplicationType;
   caseNumber: string;
   draft: RoadPermitDraftSnapshot;
-}) {
+  readOnly?: boolean;
+  revision?: boolean;
+  savedAreas?: Area[];
+}): ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [applicantReference, setApplicantReference] = useState(
@@ -206,7 +231,7 @@ function RoadPermitForm({
     draft.municipalityName ?? null,
   );
   const { choices: municipalities, retry: retryMunicipalities } =
-    usePermitChoices(getMunicipalities);
+    usePermitChoices(getMunicipalities, !readOnly);
   const { choices: usageTypes, retry: retryUsageTypes } = usePermitChoices(
     useCallback(
       () =>
@@ -217,11 +242,12 @@ function RoadPermitForm({
         ),
       [applicationType],
     ),
+    !readOnly,
   );
   const { choices: materialTypes, retry: retryMaterialTypes } =
-    usePermitChoices(getRoadPermitMaterialTypes);
+    usePermitChoices(getRoadPermitMaterialTypes, !readOnly);
   const { choices: trafficChangeChoices, retry: retryTrafficChanges } =
-    usePermitChoices(getRoadPermitTrafficChanges);
+    usePermitChoices(getRoadPermitTrafficChanges, !readOnly);
   const [materials, setMaterials] = useState<MaterialEntry[]>(
     draft.materials ?? [],
   );
@@ -241,25 +267,38 @@ function RoadPermitForm({
     city: '',
     ...draft.usageDetails,
   });
-  const actorContext = useApplicationActors(draft.actors);
-  const contacts = useDraftContactPersons(
+  const persisted = revision || readOnly;
+  const actorContext = useApplicationActors(
+    draft.actors,
+    persisted ? caseNumber : undefined,
+  );
+  const persistedContacts = useContactPersons(
+    caseNumber,
+    actorContext,
+    persisted,
+  );
+  const draftContacts = useDraftContactPersons(
     caseNumber,
     applicationType,
     actorContext,
   );
+  const contacts = persisted ? persistedContacts : draftContacts;
   const [roadMarking, setRoadMarking] = useState<RoadMarkingDetails>({
     trafficChanges: [],
     accessWays: '',
     trafficPrecautions: [],
     ...draft.roadMarking,
   });
-  const documentsState = useDraftDocuments(draft.documents);
+  const draftDocuments = useDraftDocuments(draft.documents);
+  const persistedDocuments = useDocuments(caseNumber, persisted);
+  const documentsState = persisted ? persistedDocuments : draftDocuments;
 
   const areas = useApplicationAreas(
     caseNumber,
     applicationType,
     draft.areaDraft,
-    draft.areas,
+    savedAreas ?? draft.areas,
+    persisted && (!readOnly || savedAreas === undefined),
   );
 
   const applicant = draft.applicant
@@ -267,51 +306,53 @@ function RoadPermitForm({
     : undefined;
   const [confirmed, setConfirmed] = useState(draft.confirmed ?? false);
   const currentDraft: RoadPermitDraft = {
-    areas: areas.state.entries.flatMap(
-      /**
-       * Collects saved areas separately from unfinished area entries.
-       * @param entry - An entry in the editable area state
-       * @returns The saved area, if present, as a single-element array
-       */
-      (entry) => (entry.saved ? [entry.saved] : []),
-    ),
-    areaDraft: areas.state,
-    actors: actorContext.actors.map(
-      /**
-       * Serializes an actor and its contact persons for the draft.
-       * @param actor - The editable actor
-       * @returns The actor draft, including its contact persons
-       */
-      (actor) => ({
-        uuid: actor.uuid,
-        role: actor.role,
-        name: actor.name,
-        phoneNumber: actor.phoneNumber,
-        email: actor.email,
-        cvrNumber: actor.cvrNumber ?? undefined,
-        department: actor.department ?? undefined,
-        address: {
-          street: actor.address.street,
-          houseNumber: actor.address.houseNumber,
-          postalCode: actor.address.postalCode,
-          city: actor.address.city,
-        },
-        contactPersons: actor.contactPersons.map(
-          /**
-           * Drops the local editing ID from a contact person.
-           * @param contact - The editable contact person
-           * @returns The contact person's draft values
-           */
-          (contact) => ({
-            name: contact.name,
-            email: contact.email,
-            phoneNumber: contact.phoneNumber,
-            availability: contact.availability,
-          }),
-        ),
-      }),
-    ),
-    documents: documentsState.documents,
+    ...(!persisted && {
+      areas: areas.state.entries.flatMap(
+        /**
+         * Collects saved areas separately from unfinished area entries.
+         * @param entry - An entry in the editable area state
+         * @returns The saved area, if present, as a single-element array
+         */
+        (entry) => (entry.saved ? [entry.saved] : []),
+      ),
+      areaDraft: areas.state,
+      actors: actorContext.actors.map(
+        /**
+         * Serializes an actor and its contacts for a draft.
+         * @param actor - The editable actor
+         * @returns The actor draft, including its contacts
+         */
+        (actor) => ({
+          uuid: actor.uuid,
+          role: actor.role,
+          name: actor.name,
+          phoneNumber: actor.phoneNumber,
+          email: actor.email,
+          cvrNumber: actor.cvrNumber ?? undefined,
+          department: actor.department ?? undefined,
+          address: {
+            street: actor.address.street,
+            houseNumber: actor.address.houseNumber,
+            postalCode: actor.address.postalCode,
+            city: actor.address.city,
+          },
+          contactPersons: actor.contactPersons.map(
+            /**
+             * Drops the local editing ID from a contact person.
+             * @param contact - The editable contact person
+             * @returns The contact person's draft values
+             */
+            (contact) => ({
+              name: contact.name,
+              email: contact.email,
+              phoneNumber: contact.phoneNumber,
+              availability: contact.availability,
+            }),
+          ),
+        }),
+      ),
+      documents: documentsState.documents,
+    }),
     applicant,
     applicantId: draft.applicantId,
     caseWorkerId: draft.caseWorkerId,
@@ -334,7 +375,12 @@ function RoadPermitForm({
     saveStatus,
     submissionFailure,
     submissionStatus,
-  } = useRoadPermitWrites(caseNumber, currentDraft);
+  } = useRoadPermitWrites(
+    caseNumber,
+    currentDraft,
+    revision,
+    actorContext.actors[0],
+  );
   const isUploading = documentsState.isUploading ?? false;
   const canSave = !isUploading && !isWriting && submissionStatus !== 'success';
 
@@ -347,14 +393,23 @@ function RoadPermitForm({
   }
 
   const { blocker, saveAndLeave } = useUnsavedDraftNavigation(
-    hasUnsavedChanges || isUploading,
+    !readOnly && (hasUnsavedChanges || isUploading),
     handleSave,
   );
 
-  /** Returns to the application overview after the success animation. */
-  const finishSubmission = useCallback(() => {
-    void navigate(routePaths.application, { replace: true });
-  }, [navigate]);
+  const finishSubmission = useCallback(
+    /**
+     * Navigates to the appropriate page after the success animation.
+     * @returns Nothing
+     */
+    () => {
+      const destination = revision
+        ? routePaths.applicationOverview
+        : routePaths.application;
+      void navigate(destination, { replace: true });
+    },
+    [navigate, revision],
+  );
 
   const municipalityErrors = validateMunicipalityAndTitle(
     title,
@@ -409,12 +464,12 @@ function RoadPermitForm({
     areas.load.status === 'ready'
       ? getAreaStepErrors(t, areas.load.application.type, areas.state)
       : [t('areas.summary.noAreas')];
-  const actorError = actorContext.isLoading
-    ? t('permit.actors.loading')
-    : actorContext.loadFailed
-      ? t('permit.actors.loadError')
-      : undefined;
-  const contactErrors = actorError ? [actorError] : contacts.errors;
+  const { actorError, contactValidationErrors } = validateContacts(
+    actorContext,
+    contacts,
+    t,
+  );
+  const contactErrors = actorError ? [actorError] : contactValidationErrors;
   const materialErrors = getValidationErrors({
     materials: materials.length
       ? undefined
@@ -433,6 +488,70 @@ function RoadPermitForm({
   const signPlanErrors = getValidationErrors(
     validateRequiredSignPlan(documentsState.documents, t),
   );
+
+  /**
+   * Renders the shared summary with or without submission controls.
+   * @param showErrors - Whether to show step validation
+   * @returns The permit summary
+   */
+  function renderSummary(showErrors: boolean) {
+    return (
+      <SummaryAndSubmissionPage
+        actors={actorContext.actors}
+        applicant={{
+          ...exampleApplicant,
+          ...applicant,
+          department:
+            draft.applicant?.department ??
+            t('permit.summary.exampleDepartment'),
+        }}
+        applicantReference={applicantReference}
+        applicationAreas={
+          readOnly
+            ? (savedAreas ??
+              areas.state.entries.flatMap(
+                /**
+                 * Excludes temporary entries from the read-only summary.
+                 * @param entry - An area entry from the older API
+                 * @returns The saved area, if present
+                 */
+                (entry) => (entry.saved ? [entry.saved] : []),
+              ))
+            : undefined
+        }
+        areaLoadStatus={
+          readOnly && savedAreas === undefined ? areas.load.status : 'ready'
+        }
+        confirmationError={showErrors ? confirmationError : undefined}
+        confirmed={confirmed}
+        contactPersons={contacts.rows}
+        documentsState={documentsState}
+        materials={materials}
+        municipalityName={municipalityName}
+        onConfirmedChange={setConfirmed}
+        onSubmissionComplete={finishSubmission}
+        readOnly={readOnly}
+        roadMarking={roadMarking}
+        submissionError={submissionError}
+        submissionStatus={submissionStatus}
+        title={title}
+        usageDetails={usageDetails}
+        validationErrors={
+          confirmed
+            ? {
+                municipality: municipalityErrors,
+                usage: usageErrors,
+                actors: actorError,
+                contact: contactValidationErrors,
+                materials: materialErrors,
+                trafficChange: trafficChangeError,
+                trafficMeasure: trafficMeasureError,
+              }
+            : undefined
+        }
+      />
+    );
+  }
 
   const steps: DetailItem[] = [
     {
@@ -539,45 +658,7 @@ function RoadPermitForm({
       id: 'summary-and-submission',
       label: t('permit.steps.summary'),
       validationErrors: getValidationErrors({ confirmed: confirmationError }),
-      content: (showErrors) => (
-        <SummaryAndSubmissionPage
-          actors={actorContext.actors}
-          applicant={{
-            ...exampleApplicant,
-            ...applicant,
-            department:
-              draft.applicant?.department ??
-              t('permit.summary.exampleDepartment'),
-          }}
-          applicantReference={applicantReference}
-          confirmationError={showErrors ? confirmationError : undefined}
-          confirmed={confirmed}
-          contactPersons={contacts.rows}
-          documentsState={documentsState}
-          materials={materials}
-          municipalityName={municipalityName}
-          onConfirmedChange={setConfirmed}
-          onSubmissionComplete={finishSubmission}
-          roadMarking={roadMarking}
-          submissionError={submissionError}
-          submissionStatus={submissionStatus}
-          title={title}
-          usageDetails={usageDetails}
-          validationErrors={
-            confirmed
-              ? {
-                  municipality: municipalityErrors,
-                  usage: usageErrors,
-                  actors: actorError,
-                  contact: contacts.errors,
-                  materials: materialErrors,
-                  trafficChange: trafficChangeError,
-                  trafficMeasure: trafficMeasureError,
-                }
-              : undefined
-          }
-        />
-      ),
+      content: renderSummary,
     },
   ];
   const canSubmit =
@@ -616,6 +697,7 @@ function RoadPermitForm({
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'flex-end',
+          ...(readOnly ? { display: 'none' } : {}),
           gap: 1,
           mb: 2,
         }}
@@ -636,14 +718,31 @@ function RoadPermitForm({
           sx={{ minHeight: 44 }}
           variant="outlined"
         >
-          {t('permit.actions.saveDraft')}
+          {t(revision ? 'permit.actions.save' : 'permit.actions.saveDraft')}
         </Button>
       </Box>
-      <MasterDetailGrid
-        items={steps}
-        onSubmit={canSubmit ? () => handleSubmit(confirmed) : undefined}
-        showStepValidation
-      />
+      {readOnly ? (
+        <Box sx={{ maxWidth: 1000, mx: 'auto' }}>
+          <Typography component="h2" sx={{ mb: 3 }} variant="h5">
+            {t('permit.summary.overviewTitle')}
+          </Typography>
+          {renderSummary(false)}
+        </Box>
+      ) : (
+        <MasterDetailGrid
+          items={steps}
+          onSubmit={
+            canSubmit
+              ? /**
+                 * Submits the confirmed permit from an editable form.
+                 * @returns A promise that resolves after the submission attempt
+                 */
+                () => handleSubmit(confirmed)
+              : undefined
+          }
+          showStepValidation
+        />
+      )}
       <Dialog
         aria-describedby="permit-unsaved-description"
         aria-labelledby="permit-unsaved-title"

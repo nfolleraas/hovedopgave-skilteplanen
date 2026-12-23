@@ -1,9 +1,11 @@
 import { AxiosError, isAxiosError } from 'axios';
 import { useRef, useState } from 'react';
+import { apiClient } from '../../../api/client.api';
 import {
   saveRoadPermitDraft,
   submitRoadPermitApplication,
 } from '../../../api/roadPermit.api';
+import type { SavedActor } from '../../actors-page/actor.types';
 import type { CompanyInformation, SubmissionStatus } from './formTypes';
 import type {
   RoadPermitApplication,
@@ -89,11 +91,15 @@ function getRejectedSelection(
  * Saves and submits the complete current application snapshot.
  * @param caseNumber - The application draft's case number
  * @param currentDraft - The current permit form snapshot
+ * @param revision - Whether this edits an application requiring changes
+ * @param revisionActor - The primary persisted actor for a revision
  * @returns The permit write state and action handlers
  */
 export function useRoadPermitWrites(
   caseNumber: string,
   currentDraft: RoadPermitDraft,
+  revision = false,
+  revisionActor?: SavedActor,
 ) {
   const [submissionStatus, setSubmissionStatus] =
     useState<SubmissionStatus>('idle');
@@ -121,7 +127,14 @@ export function useRoadPermitWrites(
     setSaveFailure(undefined);
     setSaveStatus('saving');
     try {
-      await saveRoadPermitDraft(caseNumber, currentDraft);
+      if (revision) {
+        await apiClient.patch(
+          `/applications/${encodeURIComponent(caseNumber)}/revision`,
+          currentDraft,
+        );
+      } else {
+        await saveRoadPermitDraft(caseNumber, currentDraft);
+      }
       setSavedSnapshot(currentSnapshot);
       setSaveStatus('saved');
       return true;
@@ -145,11 +158,13 @@ export function useRoadPermitWrites(
 
     const { title, municipalityName, materials, usageDetails, roadMarking } =
       currentDraft;
-    const [primaryActor] = currentDraft.actors ?? [];
+    const primaryActor = revisionActor ?? currentDraft.actors?.[0];
     const application: RoadPermitApplication = {
-      areas: currentDraft.areas ?? [],
-      actors: currentDraft.actors ?? [],
-      documents: currentDraft.documents ?? [],
+      ...(!revision && {
+        areas: currentDraft.areas ?? [],
+        actors: currentDraft.actors ?? [],
+        documents: currentDraft.documents ?? [],
+      }),
       applicantId: currentDraft.applicantId,
       caseWorkerId: currentDraft.caseWorkerId,
       title,
@@ -177,7 +192,14 @@ export function useRoadPermitWrites(
     setSubmissionFailure(undefined);
     setSubmissionStatus('sending');
     try {
-      await submitRoadPermitApplication(caseNumber, application);
+      if (revision) {
+        await apiClient.post(
+          `/applications/${encodeURIComponent(caseNumber)}/resubmit`,
+          application,
+        );
+      } else {
+        await submitRoadPermitApplication(caseNumber, application);
+      }
       setSubmissionStatus('success');
     } catch (error) {
       setSubmissionFailure(

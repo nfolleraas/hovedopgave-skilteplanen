@@ -1,3 +1,5 @@
+export const metadataOnlyDocumentKeyPrefix = 'seed-placeholder/';
+
 /**
  * Builds the private API file URL when creating a document.
  * @param uuid - The persisted document identifier

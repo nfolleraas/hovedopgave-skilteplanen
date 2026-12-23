@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getDocuments } from '../../../api/documents.api.js';
+import { usePendingRead } from '../../../hooks/use-pending-read.js';
 import type { Document } from '../document.types.js';
 
 export type DocumentsState = {
@@ -41,10 +42,15 @@ function emptyDocumentsState(applicationId: string): ApplicationDocumentsState {
 /**
  * Loads documents and manages local additions and removals.
  * @param applicationId - The application whose documents should be loaded
+ * @param enabled - Whether to load persisted documents
  * @returns The document collection, status, and update callbacks
  */
-export function useDocuments(applicationId: string): DocumentsState {
+export function useDocuments(
+  applicationId: string,
+  enabled = true,
+): DocumentsState {
   const { t } = useTranslation();
+  const loadDocuments = usePendingRead(getDocuments);
   const [state, setState] = useState<ApplicationDocumentsState>(() =>
     emptyDocumentsState(applicationId),
   );
@@ -53,38 +59,63 @@ export function useDocuments(applicationId: string): DocumentsState {
       ? state
       : emptyDocumentsState(applicationId);
 
-  useEffect(() => {
-    let isMounted = true;
-    setState(emptyDocumentsState(applicationId));
+  useEffect(
+    /**
+     * Loads persisted documents only when they are needed by the form.
+     * @returns Cleanup that ignores obsolete document results, or nothing when disabled
+     */
+    () => {
+      if (!enabled) return;
+      let isMounted = true;
+      setState(emptyDocumentsState(applicationId));
 
-    getDocuments(applicationId)
-      .then((loadedDocuments) => {
-        if (isMounted) {
-          setState({
-            applicationId,
-            documents: loadedDocuments,
-            error: null,
-            isLoading: false,
-            loadStatusMessage: t('documents.loadSuccess', {
-              count: loadedDocuments.length,
-            }),
-          });
-        }
-      })
-      .catch(() => {
-        if (isMounted) {
-          setState({
-            ...emptyDocumentsState(applicationId),
-            error: t('documents.loadError'),
-            isLoading: false,
-          });
-        }
-      });
+      loadDocuments(applicationId)
+        .then(
+          /**
+           * Stores the loaded documents if the view is still active.
+           * @param loadedDocuments - The persisted documents
+           * @returns Nothing
+           */
+          (loadedDocuments) => {
+            if (isMounted) {
+              setState({
+                applicationId,
+                documents: loadedDocuments,
+                error: null,
+                isLoading: false,
+                loadStatusMessage: t('documents.loadSuccess', {
+                  count: loadedDocuments.length,
+                }),
+              });
+            }
+          },
+        )
+        .catch(
+          /**
+           * Reports a document-loading failure if the view is still active.
+           * @returns Nothing
+           */
+          () => {
+            if (isMounted) {
+              setState({
+                ...emptyDocumentsState(applicationId),
+                error: t('documents.loadError'),
+                isLoading: false,
+              });
+            }
+          },
+        );
 
-    return () => {
-      isMounted = false;
-    };
-  }, [applicationId, t]);
+      /**
+       * Prevents an obsolete document request from updating the view.
+       * @returns Nothing
+       */
+      return () => {
+        isMounted = false;
+      };
+    },
+    [applicationId, enabled, loadDocuments, t],
+  );
 
   /**
    * Appends newly uploaded documents to the local collection.

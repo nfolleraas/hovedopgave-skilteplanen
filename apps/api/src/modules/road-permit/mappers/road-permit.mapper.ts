@@ -48,13 +48,14 @@ export function mapCreateRoadPermit(
       ? { caseWorker: { connect: { employeeNumber: dto.caseWorkerId } } }
       : {}),
     title: dto.title,
+    municipality: { connect: { id: municipalityId } },
     applicantReference: dto.applicantReference ?? '',
     type: isEvent
       ? ApplicationType.RoadUsePermitEvent
       : ApplicationType.RoadUsePermit,
     trafficChanges: [...new Set(selectedTrafficChanges)],
     accessWays: dto.roadMarking.accessWays.trim() || null,
-    municipality: { connect: { id: municipalityId } },
+    // Areas and actor contacts are persisted separately from the permit.
     trafficCalmingMeasures: {
       create: dto.roadMarking.trafficPrecautions.map((measure) => ({
         type: measure.type as TrafficCalmingMeasureType,

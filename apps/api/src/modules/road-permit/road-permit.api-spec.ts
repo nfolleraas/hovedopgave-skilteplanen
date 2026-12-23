@@ -13,6 +13,7 @@ import {
   Status,
   TrafficChange,
 } from '../../generated/prisma/enums.js';
+import type { DocumentDraftReferenceDto } from '../documents/dto/document-draft-reference.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { R2Service } from '../r2/r2.service.js';
 import { JwtService } from '../security/jwt/jwt.service.js';
@@ -57,6 +58,119 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
     await authenticated?.cleanup();
     await app?.close();
     vi.unstubAllEnvs();
+  });
+
+  /**
+   * Uploads a sign plan for a permit submission.
+   * @param caseNumber - The draft receiving the plan
+   * @param cookie - The submitting user's session
+   * @returns The uploaded document reference
+   */
+  async function uploadSignPlan(
+    caseNumber: string,
+    cookie: string,
+  ): Promise<DocumentDraftReferenceDto> {
+    const { body: upload } = await request(app.getHttpServer())
+      .post('/api/documents/uploads')
+      .set('Cookie', cookie)
+      .field('name', 'Marking plan')
+      .field('applicationId', caseNumber)
+      .field('documentType', DocumentType.SignPlan)
+      .field('signPlanType', SignPlanType.AttachSpecificMarkingPlan)
+      .attach('file', Buffer.from('drawing'), 'plan.pdf')
+      .expect(201);
+    return upload;
+  }
+
+  it('only lets the owner save and resubmit a permit requiring changes' /**
+   * Checks both correction routes against the same persisted permit.
+   * @returns A promise resolving after checking the resubmitted permit
+   */, async (): Promise<void> => {
+    const owner = request
+      .agent(app.getHttpServer())
+      .set('Cookie', authenticated.cookie);
+    const {
+      body: { caseNumber },
+    } = await owner.post('/api/road-permit').send({}).expect(201);
+    await addContactPerson(prisma, caseNumber);
+    const dto = {
+      ...roadPermitSubmission,
+      municipalityName: authenticated.municipalityName,
+      documents: [await uploadSignPlan(caseNumber, authenticated.cookie)],
+    };
+    await owner
+      .post(`/api/road-permit/${caseNumber}/submit`)
+      .send(dto)
+      .expect(201);
+    const path = `/api/applications/${caseNumber}`;
+    const where = { caseNumber };
+    await prisma.application.update({
+      where,
+      data: { status: Status.ChangeRequired },
+    });
+    const other = await createAuthenticatedApplicant(app);
+    const admin = app
+      .get(JwtService)
+      .createAccessToken({ actor: 'ADMINISTRATOR', subject: adminId });
+    const revision = { title: 'Unfinished correction' };
+    const corrected = {
+      ...roadPermitSubmission,
+      municipalityName: dto.municipalityName,
+      title: 'Corrected permit',
+    };
+    const routes = [
+      { method: 'patch', url: `${path}/revision`, body: revision },
+      { method: 'post', url: `${path}/resubmit`, body: corrected },
+    ] as const;
+    try {
+      for (const { method, url, body } of routes) {
+        await request(app.getHttpServer())[method](url).send(body).expect(401);
+        await request(app.getHttpServer())
+          [method](url)
+          .set('Cookie', `sk_access=${admin}`)
+          .send(body)
+          .expect(403);
+        await request(app.getHttpServer())
+          [method](url)
+          .set('Cookie', other.cookie)
+          .send(body)
+          .expect(404);
+      }
+    } finally {
+      await other.cleanup();
+    }
+    await expect(
+      prisma.application.findUniqueOrThrow({ where }),
+    ).resolves.toMatchObject({
+      title: dto.title,
+      status: Status.ChangeRequired,
+      roadPermitDraft: null,
+    });
+    await owner
+      .patch(`${path}/revision`)
+      .send(revision)
+      .expect(200, { caseNumber, status: Status.ChangeRequired });
+    await expect(
+      prisma.application.findUniqueOrThrow({ where }),
+    ).resolves.toMatchObject({
+      status: Status.ChangeRequired,
+      roadPermitDraft: revision,
+    });
+    await owner
+      .post(`${path}/resubmit`)
+      .send(corrected)
+      .expect(201, { caseNumber, status: Status.InProgress });
+    for (const { method, url, body } of routes) {
+      await owner[method](url).send(body).expect(403);
+    }
+    await expect(
+      prisma.application.findUniqueOrThrow({ where }),
+    ).resolves.toMatchObject({
+      title: corrected.title,
+      applicantId: authenticated.applicantId,
+      status: Status.InProgress,
+      roadPermitDraft: null,
+    });
   });
 
   it.each(['patch', 'post'] as const)(
@@ -105,15 +219,7 @@ describe.skipIf(!databaseUrl)('Road permit API (PostgreSQL)', () => {
           .expect(200);
       }
       const accessWays = 'Access from the south via the service road.';
-      const { body: upload } = await request(app.getHttpServer())
-        .post('/api/documents/uploads')
-        .set('Cookie', cookie)
-        .field('name', 'Marking plan')
-        .field('applicationId', caseNumber)
-        .field('documentType', DocumentType.SignPlan)
-        .field('signPlanType', SignPlanType.AttachSpecificMarkingPlan)
-        .attach('file', Buffer.from('drawing'), 'plan.pdf')
-        .expect(201);
+      const upload = await uploadSignPlan(caseNumber, cookie);
       const dto = {
         ...roadPermitSubmission,
         documents: [upload],

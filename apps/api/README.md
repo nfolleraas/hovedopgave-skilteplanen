@@ -191,14 +191,9 @@ return those stored URLs without rewriting them. Draft previews
 use /api/documents/uploads/:uuid/file?applicationId=.... Both routes return file
 contents through the API with private, no-store response caching.
 
-Authorization placeholders are located directly in each endpoint in the
-[documents controller](src/modules/documents/documents.controller.ts) (including
-upload endpoints) and
-[sign-plans controller](src/modules/sign-plans/sign-plans.controller.ts).
-These TODO(auth) comments currently allow requests. The login branch must
-implement authenticated user and application permission checks at those points. A private bucket prevents direct public storage access; the API does not
-yet restrict access by user. Upload completion and application-scope validation
-remain active independently of that placeholder.
+Document and sign-plan routes require a verified session and enforce access to
+the owning application before returning metadata or accessing private files.
+See [API authorization](../../docs/api/authorization.md#resource-scope).
 
 Submission sends the current snapshot in one request. The road-permit service
 coordinates actor/contact creation and document/sign-plan attachment, and the

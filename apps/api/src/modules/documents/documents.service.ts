@@ -10,7 +10,10 @@ import { getAllowedDocumentFileExtension } from '../../utils/allowed-document-fi
 import { R2Service } from '../r2/r2.service.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
 import { CreateSignPlanDto } from '../sign-plans/dto/create-sign-plan.dto.js';
-import { documentFileUrl } from './document-file-url.js';
+import {
+  documentFileUrl,
+  metadataOnlyDocumentKeyPrefix,
+} from './document-file-url.js';
 import {
   documentRetentionMs,
   parseDocumentUpload,
@@ -137,7 +140,9 @@ export class DocumentsService {
   async remove(uuid: string): Promise<void> {
     const document = await this.findOne(uuid);
 
-    await this.r2Service.delete(document.r2ObjectKey);
+    if (!document.r2ObjectKey.startsWith(metadataOnlyDocumentKeyPrefix)) {
+      await this.r2Service.delete(document.r2ObjectKey);
+    }
     await this.documentsRepository.delete(uuid);
   }
 
@@ -150,6 +155,8 @@ export class DocumentsService {
     uuid: string,
   ): Promise<{ bytes: Uint8Array; name: string; contentType: string }> {
     const document = await this.findOne(uuid);
+    if (document.r2ObjectKey.startsWith(metadataOnlyDocumentKeyPrefix))
+      throw new NotFoundException('This document has no downloadable file.');
     const result = await this.r2Service.download(document.r2ObjectKey);
     if (!result.Body)
       throw new Error('Document storage returned no file body.');
@@ -189,7 +196,9 @@ export class DocumentsService {
       documentType: upload.documentType,
       date: upload.date,
       applicationId,
-      url: `/api/documents/uploads/${upload.uuid}/file?applicationId=${encodeURIComponent(applicationId)}`,
+      url: upload.r2ObjectKey.startsWith(metadataOnlyDocumentKeyPrefix)
+        ? ''
+        : `/api/documents/uploads/${upload.uuid}/file?applicationId=${encodeURIComponent(applicationId)}`,
     };
   }
 
@@ -401,6 +410,8 @@ export class DocumentsService {
       throw new NotFoundException('Document not found.');
     const source = staged ?? document;
     if (!source) throw new NotFoundException('Document not found.');
+    if (source.r2ObjectKey.startsWith(metadataOnlyDocumentKeyPrefix))
+      throw new NotFoundException('This document has no downloadable file.');
     const result = await this.r2Service.download(
       source.r2ObjectKey,
       this.bucket(),
@@ -435,7 +446,9 @@ export class DocumentsService {
       ))
     )
       return;
-    await this.r2Service.delete(upload.r2ObjectKey, this.bucket());
+    if (!upload.r2ObjectKey.startsWith(metadataOnlyDocumentKeyPrefix)) {
+      await this.r2Service.delete(upload.r2ObjectKey, this.bucket());
+    }
     await this.documentsRepository.forgetUpload(applicationId, upload.uuid);
   }
 

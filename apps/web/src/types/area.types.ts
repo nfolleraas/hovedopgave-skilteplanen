@@ -14,6 +14,7 @@ export interface Area {
   roadName: string;
   roadOwnership: RoadOwnership | null;
   postalCode: string;
+  city?: string | null;
   houseNumberFrom: string | null;
   houseNumberTo: string | null;
   alternativeDescription: string | null;

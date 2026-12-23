@@ -16,7 +16,7 @@ import { areaCardIds } from '../areas-step/area-card-ids.js';
 import { AreaDialog } from './area-dialog.js';
 
 export interface MapStepProps {
-  createArea: (input: AreaCreateInput) => Area;
+  createArea: (input: AreaCreateInput) => Area | Promise<Area>;
   application: AreaApplication;
   usageDetails: UsageDetails;
   /** Called after a road is saved as an area, with the usage details. */

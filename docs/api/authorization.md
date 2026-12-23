@@ -25,6 +25,10 @@ preserve managed identities and the last superuser. The municipality list is pub
 
 ## Reading the signed-in user's profile
 
+Applicants and caseworkers use the standard MitID and municipality login
+flows, including when testing with [seeded accounts](seeders.md). There is no
+development applicant login or identity override.
+
 `GET /api/auth/me` returns the cookie-backed session. For example, a signed-in
 case worker receives the following JSON.
 
@@ -90,6 +94,10 @@ permissions independently of the frontend.
 
 - Applicant application scope uses the authenticated applicant UUID.
 - Case-worker application scope uses the current municipality ID.
+- Administrators can access drafts, but not submitted applications.
+- The application overview and direct case lookups use those same scopes.
+  Only the owning applicant can save or resubmit corrections, and only while
+  the application requires changes.
 - Documents and sign plans require access to their owning application before
   metadata is returned, files are uploaded, or stored objects are deleted.
 - Actors require at least one linked application, and every linked application
@@ -117,8 +125,8 @@ implemented actor/document/sign-plan operations within their municipality;
 application-processing operations must add explicit policies when implemented.
 Contact-person routes require access to the owning
 application, and contact creation also checks the actor's resource scope.
-Generated application placeholder routes remain denied.
-The applicant draft overview remains development-only.
+The separate applicant draft list at `GET /api/road-permit/drafts` remains
+development-only for applicants.
 
 ## Onboarding integration
 

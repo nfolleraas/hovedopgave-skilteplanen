@@ -204,6 +204,33 @@ describe('RoadPermitService', () => {
     },
   );
 
+  it('preserves the applicant and caseworker on resubmission' /**
+   * Checks that corrected form values cannot replace existing assignments.
+   * @returns A promise that resolves after verifying the revision write
+   */, async (): Promise<void> => {
+    await service.submit(
+      'permit-1',
+      {
+        ...application,
+        applicantId: 'another-applicant',
+        caseWorkerId: 'CW001',
+      },
+      'owner',
+    );
+
+    expect(repository.submit).toHaveBeenCalledExactlyOnceWith(
+      'permit-1',
+      expect.objectContaining({ title: application.title }),
+      { applicantId: 'owner' },
+      expect.any(Function),
+      true,
+    );
+    const [, revision] = repository.submit.mock.calls[0];
+    expect(revision).not.toHaveProperty('applicant');
+    expect(revision).not.toHaveProperty('caseWorker');
+    expect(repository.caseWorkerExists).not.toHaveBeenCalled();
+  });
+
   it('validates both identifiers and preserves draft ownership', /**
    * Checks that only the caseworker relation is mapped.
    * @returns A promise that resolves after verifying lookups and submission data

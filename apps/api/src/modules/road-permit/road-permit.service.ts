@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ApplicationType } from '../../generated/prisma/enums.js';
 import { ActorsService } from '../actors/actors.service.js';
+import type { ApplicationIdentity } from '../applications/applications.service.js';
 import { AreasService } from '../areas/areas.service.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { AuthorizationService } from '../security/authorization/authorization.service.js';
@@ -68,9 +69,14 @@ export class RoadPermitService {
    * Submits an accessible draft linked to the selected supported municipality.
    * @param id - The draft case number.
    * @param input - The untrusted submitted form values.
+   * @param revisionOwnerId - The authenticated owner when resubmitting corrections.
    * @returns The submitted application identifier and status.
    */
-  async submit(id: string, input: unknown) {
+  async submit(
+    id: string,
+    input: unknown,
+    revisionOwnerId?: string,
+  ): Promise<ApplicationIdentity> {
     const dto = parseRoadPermitSubmission(input);
     const draftType = await this.roadPermitRepository.getSubmissionType(id);
     const category =
@@ -96,18 +102,34 @@ export class RoadPermitService {
       });
     }
     if (
+      !revisionOwnerId &&
       dto.applicantId !== undefined &&
       !(await this.roadPermitRepository.applicantExists(dto.applicantId))
     ) {
       throw new NotFoundException('Applicant not found.');
     }
     if (
+      !revisionOwnerId &&
       dto.caseWorkerId !== undefined &&
       !(await this.roadPermitRepository.caseWorkerExists(dto.caseWorkerId))
     ) {
       throw new NotFoundException('Caseworker not found.');
     }
     const data = mapCreateRoadPermit(dto, municipalityId, draftType);
+    if (revisionOwnerId) {
+      delete data.caseWorker;
+      return this.roadPermitRepository.submit(
+        id,
+        data,
+        { applicantId: revisionOwnerId },
+        /**
+         * Leaves existing areas, actors and documents untouched during corrections.
+         * @returns A resolved promise
+         */
+        async () => {},
+        true,
+      );
+    }
     const areaData = this.areas.prepareSubmission(
       id,
       data.type as ApplicationType,
@@ -192,6 +214,27 @@ export class RoadPermitService {
           dto.documents ?? [],
         );
       },
+    );
+  }
+
+  /**
+   * Saves unfinished corrections while the owner may revise the application.
+   * @param id - The application case number
+   * @param input - The unfinished form values
+   * @param ownerId - The authenticated applicant identity
+   * @returns The saved case identity and unchanged revision status
+   */
+  saveRevision(
+    id: string,
+    input: unknown,
+    ownerId: string,
+  ): Promise<ApplicationIdentity> {
+    return this.roadPermitRepository.update(
+      id,
+      parseRoadPermitDraft(input),
+      { applicantId: ownerId },
+      undefined,
+      true,
     );
   }
 

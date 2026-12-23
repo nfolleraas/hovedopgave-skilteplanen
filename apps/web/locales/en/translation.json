@@ -101,7 +101,6 @@
     "createDraftError": "The application draft could not be created. Try again.",
     "creatingDraft": "Creating draft…",
     "drafts": {
-      "caseNumber": "Case number {{caseNumber}}",
       "empty": "There are no drafts yet.",
       "heading": "Drafts",
       "loadError": "Drafts could not be loaded. Reload the page to try again.",
@@ -673,6 +672,7 @@
       "edit": "Edit",
       "next": "Next",
       "remove": "Remove",
+      "save": "Save",
       "saveDraft": "Save draft",
       "submit": "Submit application"
     },
@@ -913,6 +913,7 @@
     },
     "summary": {
       "address1": "Address line 1",
+      "overviewTitle": "Application summary",
       "address2": "Address line 2",
       "city": "City",
       "companyPhone": "Company phone",

@@ -108,7 +108,7 @@ function UsageSelect({
  * @returns The usage step with its area editor
  */
 export function UsageDetailsPage({
-  areas: { load, state, dispatch, createArea, updateArea },
+  areas: { load, state, dispatch, createArea, updateArea, deleteArea },
   usageTypes,
   onRetryUsageTypes,
   showErrors,
@@ -174,6 +174,7 @@ export function UsageDetailsPage({
       <AreasStep
         application={load.application}
         createArea={createArea}
+        deleteArea={deleteArea}
         dispatch={dispatch}
         onSaveDates={(startDate, endDate) =>
           onChange({ ...value, startDate, endDate })
