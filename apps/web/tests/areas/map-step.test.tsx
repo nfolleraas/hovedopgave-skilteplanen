@@ -41,31 +41,39 @@ describe('MapStep', () => {
       createArea.mockReset().mockReturnValue(area);
       const onAreaCreated = vi.fn();
       await renderWithTranslations(
-        <MapStep
-          addManuallyDisabled={false}
-          application={{
-            caseNumber: 'APP-1',
-            type: 'RoadUsePermit',
-            status: 'Draft',
-          }}
-          createArea={createArea}
-          onAreaCreated={onAreaCreated}
-          usageDetails={{
-            usage: '',
-            startDate: '2026-10-01',
-            endDate: '2026-10-02',
-            locationDescription: '',
-            road: '',
-            postalCode: '',
-            city: '',
-            houseNumberFrom: '',
-            houseNumberTo: '',
-          }}
-        />,
+        <div id="test-map">
+          <MapStep
+            addManuallyDisabled={false}
+            application={{
+              caseNumber: 'APP-1',
+              type: 'RoadUsePermit',
+              status: 'Draft',
+            }}
+            createArea={createArea}
+            onAreaCreated={onAreaCreated}
+            usageDetails={{
+              usage: '',
+              startDate: '2026-10-01',
+              endDate: '2026-10-02',
+              locationDescription: '',
+              road: '',
+              postalCode: '',
+              city: '',
+              houseNumberFrom: '',
+              houseNumberTo: '',
+            }}
+          />
+        </div>,
         'da',
       );
 
       if (manual) {
+        await user.click(
+          screen.getByRole('button', { name: /Indtast vej manuelt/ }),
+        );
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(createArea).not.toHaveBeenCalled();
         await user.click(
           screen.getByRole('button', { name: /Indtast vej manuelt/ }),
         );
@@ -84,7 +92,11 @@ describe('MapStep', () => {
       );
       if (manual) {
         await user.type(dialog.getByLabelText(/Vejnavn/), 'Strandvej');
-        await user.type(dialog.getByLabelText(/Postnr/), '5000');
+        const postal = dialog.getByLabelText(/Postnr/);
+        await user.type(postal, '500');
+        await user.click(dialog.getByRole('button', { name: 'Gem område' }));
+        expect(document.activeElement).toBe(postal);
+        await user.type(postal, '0');
         await user.type(dialog.getByLabelText(/^By/), 'Odense C');
       }
       expect(
@@ -99,8 +111,17 @@ describe('MapStep', () => {
           .getAttribute('aria-invalid'),
       ).toBe('true');
       expect(createArea).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(
+        dialog.getByRole('combobox', { name: /Vejstatus/ }),
+      );
 
       await user.click(dialog.getByRole('combobox', { name: /Vejstatus/ }));
+      if (!manual)
+        expect(
+          document
+            .getElementById('test-map')
+            ?.contains(screen.getByRole('listbox')),
+        ).toBe(true);
       await user.click(screen.getByRole('option', { name: 'Kommunevej' }));
       await user.click(dialog.getByRole('combobox', { name: /Vejelement/ }));
       await user.click(screen.getByRole('option', { name: 'Fortov' }));
@@ -125,7 +146,13 @@ describe('MapStep', () => {
         await user.type(dialog.getByLabelText(/Husnr. fra/), '5');
         await user.type(dialog.getByLabelText(/Husnr. til/), '31');
       }
-      await user.click(dialog.getByRole('button', { name: 'Gem område' }));
+      const save = dialog.getByRole('button', { name: 'Gem område' });
+      createArea.mockRejectedValueOnce(new Error('offline'));
+      await user.click(save);
+      expect(await dialog.findByRole('alert')).toBeTruthy();
+      expect(onAreaCreated).not.toHaveBeenCalled();
+      createArea.mockClear();
+      await user.click(save);
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       expect(createArea).toHaveBeenCalledExactlyOnceWith({

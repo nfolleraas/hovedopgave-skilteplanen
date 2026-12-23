@@ -220,6 +220,11 @@ function PermitMap({
     layerCatalog.status === 'loaded' ? layerCatalog.catalog : undefined;
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mapError, setMapError] = useState<MapError | null>(null);
+  const [baseFailed, setBaseFailed] = useState(false);
+  // Keep the drawn road editor mounted until its values are saved or cancelled.
+  useEffect(() => {
+    if (baseFailed && !drawnRoad) onUnavailable();
+  }, [baseFailed, drawnRoad, onUnavailable]);
   const handleTileError = useCallback(
     /**
      * Hides a failed base map while keeping optional layer failures recoverable.
@@ -227,10 +232,10 @@ function PermitMap({
      * @returns Nothing
      */
     (error: 'unavailable' | 'overlayError'): void => {
-      if (error === 'unavailable') onUnavailable();
+      if (error === 'unavailable') setBaseFailed(true);
       else setMapError(error);
     },
-    [onUnavailable],
+    [],
   );
   const { viewRef, enabledLayers, setLayerEnabled } = useDataforsyningenMap({
     mapRef,

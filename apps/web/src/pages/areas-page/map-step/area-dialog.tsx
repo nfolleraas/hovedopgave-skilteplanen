@@ -7,7 +7,7 @@ import {
   DialogContent,
   DialogTitle,
 } from '@mui/material';
-import { type SubmitEvent, useId, useState } from 'react';
+import { type ReactElement, type SubmitEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getApiErrorCode } from '../../../api/client.api.js';
 import type { RoadDialogProps } from '../../../components/ui/map/DataforsyningenMap';
@@ -39,7 +39,7 @@ export function AreaDialog({
   map,
   onAreaCreated,
   onClose,
-}: AreaDialogProps) {
+}: AreaDialogProps): ReactElement {
   const { t } = useTranslation();
   const id = useId();
   const location = map?.suggestedLocation;
@@ -53,6 +53,7 @@ export function AreaDialog({
     startDate: '',
     endDate: '',
   });
+  const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [saveError, setSaveError] = useState('');
   const errors = validateArea(application.type, values, { includeRoad: true });
@@ -67,6 +68,7 @@ export function AreaDialog({
   async function submit(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     event.stopPropagation();
+    if (saving) return;
     setSubmitted(true);
     const invalid = Object.entries({
       ...errors,
@@ -77,6 +79,8 @@ export function AreaDialog({
       focusById(`${id}-${invalid[0]}`);
       return;
     }
+    setSaving(true);
+    setSaveError('');
     try {
       const area = await createArea({
         ...toAreaInput(application.type, values, { includeRoad: true }),
@@ -101,6 +105,8 @@ export function AreaDialog({
           ? t('areas.notEditable')
           : t('areas.saveError'),
       );
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -110,7 +116,7 @@ export function AreaDialog({
       container={map?.container}
       fullWidth
       maxWidth="md"
-      onClose={cancel}
+      onClose={saving ? undefined : cancel}
       open
     >
       <DialogTitle id={`${id}-title`}>
@@ -125,7 +131,7 @@ export function AreaDialog({
           sx={{ display: 'grid', gap: 2 }}
         >
           <AreaForm
-            disabled={false}
+            disabled={saving}
             errors={errors}
             fieldSet={getAreaFieldSet(application.type)}
             houseNumberErrors={numbers}
@@ -142,10 +148,10 @@ export function AreaDialog({
         </Box>
       </DialogContent>
       <DialogActions>
-        <Button onClick={cancel} variant="outlined">
+        <Button disabled={saving} onClick={cancel} variant="outlined">
           {t('areas.cancel')}
         </Button>
-        <Button form={id} type="submit" variant="contained">
+        <Button disabled={saving} form={id} type="submit" variant="contained">
           {t('areas.save')}
         </Button>
       </DialogActions>

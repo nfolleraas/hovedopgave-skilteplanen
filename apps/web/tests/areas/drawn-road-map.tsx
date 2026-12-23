@@ -35,7 +35,7 @@ export function DrawnRoadMap({
    */
   const close = () => setSearchedRoad(null);
   return renderRoadDialog({
-    container: () => null,
+    container: () => document.getElementById('test-map'),
     suggestedLocation: {
       road: searchedRoad.roadName,
       postalCode: searchedRoad.postalCode,
