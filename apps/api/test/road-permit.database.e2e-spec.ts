@@ -63,7 +63,7 @@ describe('Road permit transactions (PostgreSQL)', () => {
     });
   }
 
-  it('rejects a submission without a contact person and keeps the draft', async () => {
+  it('submits a permit without actors or contacts', async () => {
     const { caseNumber } = await permits.create(authenticated.applicantId);
     await saveArea(caseNumber);
     const { body: upload } = await request(app.getHttpServer())
@@ -83,14 +83,13 @@ describe('Road permit transactions (PostgreSQL)', () => {
         documents: [upload],
         municipalityName: authenticated.municipalityName,
       })
-      .expect(400)
-      .expect(({ body }) => expect(body.code).toBe('CONTACT_PERSON_REQUIRED'));
+      .expect(201);
     await expect(
       prisma.application.findUniqueOrThrow({
         where: { caseNumber },
         select: { status: true },
       }),
-    ).resolves.toEqual({ status: Status.Draft });
+    ).resolves.toEqual({ status: Status.InProgress });
   });
 
   it('rolls back the application update when the linked permit write fails', async () => {

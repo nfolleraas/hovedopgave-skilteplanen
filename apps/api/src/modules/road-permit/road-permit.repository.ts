@@ -181,23 +181,18 @@ export class RoadPermitRepository {
             code: 'AREAS_REQUIRED',
           });
         }
-        const contactPersons = await prisma.contactPerson.count({
-          where: { applicationId: id },
+        const missingContacts = await prisma.actor.count({
+          where: {
+            applications: { some: { caseNumber: id } },
+            role: { not: 'Private' },
+            contactPersons: { none: { applicationId: id } },
+          },
         });
-        // Private actors supply their own details and cannot have a separate contact.
-        if (
-          !contactPersons &&
-          !(await prisma.actor.count({
-            where: {
-              applications: { some: { caseNumber: id } },
-              role: 'Private',
-            },
-          }))
-        ) {
+        if (missingContacts > 0) {
           throw new BadRequestException({
             statusCode: HttpStatus.BAD_REQUEST,
             error: 'Bad Request',
-            message: 'The application must have at least one contact person.',
+            message: 'Each non-private actor must have a contact person.',
             code: 'CONTACT_PERSON_REQUIRED',
           });
         }

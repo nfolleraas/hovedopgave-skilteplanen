@@ -40,7 +40,7 @@
       "ProjectCoordinator": "Projektkoordinator",
       "Supplier": "Leverandør"
     },
-    "title": "Aktør",
+    "title": "Øvrige aktører",
     "update": "Opdater",
     "updateLabel": "Opdater {{name}}"
   },
@@ -682,7 +682,7 @@
       "loading": "Henter aktører…"
     },
     "contact": {
-      "actor": "Aktør",
+      "actor": "Øvrige aktører",
       "availability": "Tilgængelighed",
       "email": "E-mail",
       "loadError": "Kontaktpersonerne kunne ikke hentes.",
