@@ -24,7 +24,7 @@ function focusHeading(heading: HTMLHeadingElement | null): void {
 
 interface CaseWorkerLayoutProps {
   title: string;
-  section: 'municipality' | 'municipalityEdit' | 'caseWorkers';
+  section: 'dashboard' | 'municipality' | 'municipalityEdit' | 'caseWorkers';
   renderContent: (municipalityId: number) => ReactNode;
 }
 
@@ -65,6 +65,17 @@ export default function CaseWorkerLayout({
             </Typography>
 
             <List aria-label={t('caseworker.title')} component="nav">
+              {validId && (
+                <ListItemButton
+                  aria-current={section === 'dashboard' ? 'page' : undefined}
+                  component={Link}
+                  onClick={onNavigate}
+                  selected={section === 'dashboard'}
+                  to={generatePath(routePaths.dashboard, params)}
+                >
+                  <ListItemText primary={t('caseworker.dashboard.overview')} />
+                </ListItemButton>
+              )}
               {validId && (
                 <ListItemButton
                   aria-current={editing ? 'page' : undefined}
@@ -118,9 +129,11 @@ export default function CaseWorkerLayout({
         </Typography>
         {!validId && (
           <Alert severity="error">
-            {listing
-              ? t('caseworker.management.loadError')
-              : t('municipality.update.loadError')}
+            {section === 'dashboard'
+              ? t('caseworker.dashboard.error')
+              : listing
+                ? t('caseworker.management.loadError')
+                : t('municipality.update.loadError')}
           </Alert>
         )}
         {validId && renderContent(id)}

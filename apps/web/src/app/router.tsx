@@ -10,6 +10,7 @@ import CaseWorkersPage from '../pages/case-workers-page';
 import CaseworkerMunicipalityPage from '../pages/caseworker-municipality-page';
 import BusinessApplicantPage from '../pages/create-applicant-page/business.js';
 import PrivateApplicantPage from '../pages/create-applicant-page/private.js';
+import DashboardPage from '../pages/dashboard-page';
 import HomePage from '../pages/home-page';
 import LoginPage from '../pages/login-page';
 import ProfilePage from '../pages/profile-page/index.js';
@@ -102,6 +103,12 @@ export const routes = [
         path: routePaths.adminCaseworkers,
         middleware: [requireActors(['ADMINISTRATOR'])],
         Component: AdminCaseworkersPage,
+        loader: sessionLoader,
+      },
+      {
+        path: routePaths.dashboard,
+        middleware: [requireActors(['CASE_WORKER'])],
+        Component: DashboardPage,
         loader: sessionLoader,
       },
       {

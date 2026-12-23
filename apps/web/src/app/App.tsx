@@ -90,6 +90,7 @@ export default function App(): ReactElement {
     pathname === routePaths.createBusinessApplicant;
   const previousPath = useRef(pathname);
   const isCaseWorkerPage =
+    matchPath(routePaths.dashboard, pathname) !== null ||
     matchPath(routePaths.caseworkerMunicipality, pathname) !== null ||
     matchPath(routePaths.caseWorkerList, pathname) !== null ||
     matchPath(routePaths.updateMunicipality, pathname) !== null;

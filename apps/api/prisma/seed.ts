@@ -4,6 +4,7 @@ import { seedAdministrator } from './seeders/administrator.seeder.js';
 import { seedApplicants } from './seeders/applicant.seeder.js';
 import { seedCaseWorkers } from './seeders/case-worker.seeder.js';
 import { seedMunicipalities } from './seeders/municipality.seeder.js';
+import { seedDemoNotifications } from './seeders/notification.seeder.js';
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -32,6 +33,24 @@ export async function seed(): Promise<void> {
 
   const caseWorkers = await seedCaseWorkers(prisma);
   console.log('Seeded case workers:', caseWorkers);
+  const superUser = caseWorkers.find(
+    /**
+     * Selects the first municipal superuser for the demo cases.
+     * @param worker - A seeded caseworker
+     * @returns Whether the caseworker is a superuser
+     */
+    (worker) => worker.isSuperUser,
+  );
+  if (!superUser) throw new Error('Missing seeded municipal superuser.');
+  await seedDemoNotifications(
+    prisma,
+    superUser,
+    applicants.privateApplicant.uuid,
+  );
+  console.log(
+    'Demo dashboard:',
+    `http://localhost:5173/sagsbehandler/kommuner/${superUser.municipalityId}/dashboard`,
+  );
 }
 
 try {

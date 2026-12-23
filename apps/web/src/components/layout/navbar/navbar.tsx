@@ -22,6 +22,7 @@ import {
 import { type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  generatePath,
   Link,
   matchPath,
   useLocation,
@@ -38,8 +39,24 @@ import { routePaths } from '../../../app/route-paths.js';
 export default function Navbar(): ReactElement {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
+  const matches = useMatches();
+  const municipalityId = matchPath(
+    { path: routePaths.caseworkerMunicipality, end: false },
+    pathname,
+  )?.params.municipalityId;
+  const dashboardPath =
+    municipalityId &&
+    matches.some(
+      ({ loaderData: data }) =>
+        typeof data === 'object' &&
+        data !== null &&
+        'actor' in data &&
+        data.actor === 'CASE_WORKER',
+    )
+      ? generatePath(routePaths.dashboard, { municipalityId })
+      : routePaths.home;
   const { revalidate } = useRevalidator();
-  const isAuthenticated = useMatches().some(
+  const isAuthenticated = matches.some(
     ({ loaderData: data }) =>
       typeof data === 'object' &&
       data !== null &&
@@ -90,7 +107,7 @@ export default function Navbar(): ReactElement {
   }
 
   const navigationItems = [
-    { label: 'Dashboard', path: routePaths.home },
+    { label: t('caseworker.dashboard.title'), path: dashboardPath },
     { label: t('navigation.application'), path: routePaths.application },
     {
       label: t('navigation.reviewApplications'),
@@ -206,7 +223,7 @@ export default function Navbar(): ReactElement {
               maxWidth: { xs: 'calc(100% - 64px)', sm: 'none' },
               width: 280,
             }}
-            to={routePaths.home}
+            to={dashboardPath}
           >
             <Box
               alt="Skilteplanen"

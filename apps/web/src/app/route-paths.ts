@@ -15,6 +15,7 @@ export const routePaths = {
   adminCaseworkers: '/admin/sagsbehandlere',
   adminMunicipalities: '/admin/kommuner',
   caseworkerMunicipality,
+  dashboard: `${caseworkerMunicipality}/dashboard`,
   caseWorkerList: `${caseworkerMunicipality}/sagsbehandlere`,
   updateMunicipality: `${caseworkerMunicipality}/opdater`,
   reviewApplications: '/sagsbehandler/ansoegninger',
