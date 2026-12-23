@@ -22,7 +22,7 @@ export class AdministratorsService {
   private readonly logger = new Logger(AdministratorsService.name);
 
   /**
-   * Connects administrator creation to its persistence layer.
+   * Connects administrator operations to its persistence layer.
    * @param repository - The administrator repository
    * @returns Nothing
    */
@@ -99,5 +99,29 @@ export class AdministratorsService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Retrieves the administrator view of municipalities.
+   * @returns The dashboard rows ordered by name.
+   */
+  municipalities(): ReturnType<AdministratorsRepository['municipalities']> {
+    return this.repository.municipalities();
+  }
+
+  /**
+   * Retrieves the administrator view of case workers.
+   * @returns The dashboard rows ordered by name.
+   */
+  caseWorkers(): ReturnType<AdministratorsRepository['caseWorkers']> {
+    return this.repository.caseWorkers();
+  }
+
+  /**
+   * Retrieves the administrator view of administrators.
+   * @returns The dashboard rows ordered by name.
+   */
+  administrators(): ReturnType<AdministratorsRepository['administrators']> {
+    return this.repository.administrators();
   }
 }

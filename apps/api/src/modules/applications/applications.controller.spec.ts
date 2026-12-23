@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Status } from '../../generated/prisma/enums.js';
 import { ROLE_POLICY } from '../security/authorization/require-roles.decorator.js';
 import { ApplicationsController } from './applications.controller.js';
 import type { ApplicationsService } from './applications.service.js';
@@ -9,6 +10,7 @@ describe('ApplicationsController' /**
  */, () => {
   let controller: ApplicationsController;
   const service = {
+    isCaseWorker: vi.fn(() => false),
     list: vi.fn(),
     scopes: vi.fn(),
     detail: vi.fn(),
@@ -93,5 +95,62 @@ describe('ApplicationsController' /**
     expect(service.saveRevision).toHaveBeenCalledWith('case-uuid', input);
     await controller.resubmit('case-uuid', input);
     expect(service.resubmit).toHaveBeenCalledWith('case-uuid', input);
+  });
+});
+
+describe('ApplicationsController caseworker review', () => {
+  const service = {
+    isCaseWorker: vi.fn(() => true),
+    detail: vi.fn(),
+    list: vi.fn(),
+    findSubmitted: vi.fn(),
+    findOne: vi.fn(),
+    approve: vi.fn(),
+    reject: vi.fn(),
+  };
+  let controller: ApplicationsController;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    controller = new ApplicationsController(
+      service as unknown as ApplicationsService,
+    );
+  });
+
+  it('uses lookup data when a caseworker explicitly opens the overview', async () => {
+    await controller.findAll('all');
+    await controller.findOne('CASE-1', 'lookup');
+    expect(service.list).toHaveBeenCalledWith(false);
+    expect(service.detail).toHaveBeenCalledWith('CASE-1');
+  });
+
+  it('lists the submitted applications', async () => {
+    service.findSubmitted.mockResolvedValue([]);
+
+    await expect(controller.findAll()).resolves.toEqual([]);
+  });
+
+  it('loads one application by case number', async () => {
+    const details = { caseNumber: 'CASE-1' };
+    service.findOne.mockResolvedValue(details);
+
+    await expect(controller.findOne('CASE-1')).resolves.toBe(details);
+    expect(service.findOne).toHaveBeenCalledWith('CASE-1');
+  });
+
+  it('approves by case number', async () => {
+    const result = { caseNumber: 'CASE-1', status: Status.Approved };
+    service.approve.mockResolvedValue(result);
+
+    await expect(controller.approve('CASE-1')).resolves.toBe(result);
+    expect(service.approve).toHaveBeenCalledWith('CASE-1');
+  });
+
+  it('rejects by case number', async () => {
+    const result = { caseNumber: 'CASE-1', status: Status.Rejected };
+    service.reject.mockResolvedValue(result);
+
+    await expect(controller.reject('CASE-1')).resolves.toBe(result);
+    expect(service.reject).toHaveBeenCalledWith('CASE-1');
   });
 });

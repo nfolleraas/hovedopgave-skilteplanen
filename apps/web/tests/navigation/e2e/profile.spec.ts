@@ -38,7 +38,12 @@ for (const { actor, path, details } of [
     let submitted: unknown;
     await page.route('**/api/auth/me', (route) =>
       route.fulfill({
-        json: { actor, subject: 'profile-test', tokenUse: 'ACCESS' },
+        json: {
+          actor,
+          ...(managed && { municipalityId: 42 }),
+          subject: 'profile-test',
+          tokenUse: 'ACCESS',
+        },
       }),
     );
     /**

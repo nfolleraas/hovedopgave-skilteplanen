@@ -150,7 +150,8 @@ for at se demoansøgningerne i den pågældende kommune.
 
 ### Opret en administrator
 
-Log ind som administrator, og åbn **Opret administrator** på
+Log ind som administrator, åbn [Administratorer](http://localhost:5173/admin/administratorer),
+og vælg **Opret administrator**. Du kan også åbne dialogen direkte på
 `http://localhost:5173/admin/brugere/opret`. Auditloggen registrerer den
 indloggede administrator som opretter.
 

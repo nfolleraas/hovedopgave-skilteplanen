@@ -36,7 +36,19 @@ export async function getSession(
       throw new Error('Invalid session response from /auth/me.');
     }
     const { subject, actor, tokenUse } = session;
-    if (tokenUse === 'ACCESS') return { subject, actor, tokenUse };
+    if (tokenUse === 'ACCESS') {
+      if (actor !== 'CASE_WORKER') return { subject, actor, tokenUse };
+      const municipalityId =
+        'municipalityId' in session ? session.municipalityId : undefined;
+      if (
+        typeof municipalityId !== 'number' ||
+        !Number.isSafeInteger(municipalityId) ||
+        municipalityId <= 0
+      ) {
+        throw new Error('Invalid municipality ID in caseworker session.');
+      }
+      return { subject, actor, tokenUse, municipalityId };
+    }
     if (actor !== 'APPLICANT') {
       throw new Error('Invalid actor in onboarding session.');
     }

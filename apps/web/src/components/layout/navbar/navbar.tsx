@@ -25,11 +25,16 @@ import {
   Link,
   matchPath,
   useLocation,
-  useMatches,
   useRevalidator,
+  useRouteLoaderData,
 } from 'react-router';
 import { logout } from '../../../api/auth.api.js';
-import { routePaths } from '../../../app/route-paths.js';
+import {
+  dashboardPath,
+  protectedRouteId,
+  routePaths,
+} from '../../../app/route-paths.js';
+import type { AuthSession } from '../../../types/auth.types.js';
 
 /**
  * Renders translated navigation, marks the active section, and provides session actions.
@@ -38,14 +43,10 @@ import { routePaths } from '../../../app/route-paths.js';
 export default function Navbar(): ReactElement {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
+  const session = useRouteLoaderData<AuthSession>(protectedRouteId);
+  const dashboard = dashboardPath(session);
   const { revalidate } = useRevalidator();
-  const isAuthenticated = useMatches().some(
-    ({ loaderData: data }) =>
-      typeof data === 'object' &&
-      data !== null &&
-      'tokenUse' in data &&
-      data.tokenUse === 'ACCESS',
-  );
+  const isAuthenticated = session?.tokenUse === 'ACCESS';
   const [logoutState, setLogoutState] = useState<'idle' | 'pending' | 'failed'>(
     'idle',
   );
@@ -90,9 +91,13 @@ export default function Navbar(): ReactElement {
   }
 
   const navigationItems = [
-    { label: 'Dashboard', path: routePaths.home },
+    { label: t('caseworker.dashboard.title'), path: dashboard },
     { label: 'Ansøgninger', path: routePaths.applicationOverview },
     { label: t('navigation.application'), path: routePaths.application },
+    {
+      label: t('navigation.reviewApplications'),
+      path: routePaths.reviewApplications,
+    },
   ];
   const activeTab = navigationItems.findIndex(
     (item) =>
@@ -206,7 +211,7 @@ export default function Navbar(): ReactElement {
               maxWidth: { xs: 'calc(100% - 64px)', sm: 'none' },
               width: 280,
             }}
-            to={routePaths.home}
+            to={dashboard}
           >
             <Box
               alt="Skilteplanen"
@@ -250,7 +255,8 @@ export default function Navbar(): ReactElement {
                   alignItems: 'center',
                   minHeight: 48,
                   minWidth: 0,
-                  px: 2,
+                  // Keeps all tabs on one row on a 412 px wide phone.
+                  px: { xs: 1.5, md: 2 },
                   color: 'common.white',
                   fontWeight: 600,
                   overflowWrap: 'anywhere',

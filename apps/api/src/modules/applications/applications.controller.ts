@@ -2,7 +2,6 @@ import {
   BadRequestException,
   Body,
   Controller,
-  Delete,
   Get,
   Param,
   Patch,
@@ -17,18 +16,20 @@ import {
   type ApplicationScope,
   ApplicationsService,
 } from './applications.service.js';
-import { CreateApplicationDto } from './dto/create-application.dto.js';
-import { UpdateApplicationDto } from './dto/update-application.dto.js';
+import type {
+  ApplicationDecisionResponse,
+  ApplicationDetailsResponse,
+  ApplicationSummaryResponse,
+} from './mappers/application.mapper.js';
 
 @Controller('applications')
 export class ApplicationsController {
+  /**
+   * Connects the caseworker review routes to the review service.
+   * @param applicationsService - The application review service
+   * @returns Nothing
+   */
   constructor(private readonly applicationsService: ApplicationsService) {}
-
-  @Post()
-  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
-  create(@Body() createApplicationDto: CreateApplicationDto): string {
-    return this.applicationsService.create(createApplicationDto);
-  }
 
   /**
    * Lists applications visible to the authenticated user.
@@ -37,7 +38,12 @@ export class ApplicationsController {
    */
   @Get()
   @RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
-  findAll(@Query('scope') scope?: string): Promise<ApplicationSummary[]> {
+  findAll(
+    @Query('scope') scope?: string,
+  ): Promise<ApplicationSummary[] | ApplicationSummaryResponse[]> {
+    if (scope === undefined && this.applicationsService.isCaseWorker()) {
+      return this.applicationsService.findSubmitted();
+    }
     if (scope !== undefined && scope !== 'all' && scope !== 'mine') {
       throw new BadRequestException('scope must be either all or mine.');
     }
@@ -57,11 +63,18 @@ export class ApplicationsController {
   /**
    * Loads a visible application for inspection or owner editing.
    * @param id - The application case number
+   * @param view - Explicit lookup view instead of the default caseworker review
    * @returns Authorized form values and editing permission
    */
   @Get(':id')
   @RequireRoles({ actors: ['APPLICANT', 'CASE_WORKER', 'ADMINISTRATOR'] })
-  findOne(@Param('id') id: string): Promise<ApplicationDetail> {
+  findOne(
+    @Param('id') id: string,
+    @Query('view') view?: string,
+  ): Promise<ApplicationDetail | ApplicationDetailsResponse> {
+    if (view !== 'lookup' && this.applicationsService.isCaseWorker()) {
+      return this.applicationsService.findOne(id);
+    }
     return this.applicationsService.detail(id);
   }
 
@@ -95,18 +108,29 @@ export class ApplicationsController {
     return this.applicationsService.resubmit(id, input);
   }
 
-  @Patch(':id')
-  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
-  update(
-    @Param('id') id: string,
-    @Body() updateApplicationDto: UpdateApplicationDto,
-  ): string {
-    return this.applicationsService.update(+id, updateApplicationDto);
+  /**
+   * Approves a submitted application.
+   * @param caseNumber - The application's case number
+   * @returns The application's new status
+   */
+  @Post(':caseNumber/approve')
+  @RequireRoles({ actors: ['CASE_WORKER'] })
+  approve(
+    @Param('caseNumber') caseNumber: string,
+  ): Promise<ApplicationDecisionResponse> {
+    return this.applicationsService.approve(caseNumber);
   }
 
-  @Delete(':id')
-  @RequireRoles({ actors: ['APPLICANT', 'ADMINISTRATOR'] })
-  remove(@Param('id') id: string): string {
-    return this.applicationsService.remove(+id);
+  /**
+   * Rejects a submitted application.
+   * @param caseNumber - The application's case number
+   * @returns The application's new status
+   */
+  @Post(':caseNumber/reject')
+  @RequireRoles({ actors: ['CASE_WORKER'] })
+  reject(
+    @Param('caseNumber') caseNumber: string,
+  ): Promise<ApplicationDecisionResponse> {
+    return this.applicationsService.reject(caseNumber);
   }
 }

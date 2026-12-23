@@ -4,8 +4,38 @@ import type {
   PendingRegistration,
   Prisma,
 } from '../../generated/prisma/client.js';
+import {
+  type AssignedApplication,
+  detailFields,
+  notificationFields,
+} from '../notification-fields.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ApplicantProfile } from './dto/applicant-profile.dto.js';
+
+const applicantFields = {
+  ...notificationFields,
+  message: true,
+  rejectionReason: true,
+  feedback: { select: { category: true, message: true } },
+} satisfies Prisma.NotificationSelect;
+export type ApplicantNotification = Prisma.NotificationGetPayload<{
+  select: typeof applicantFields;
+}>;
+
+/**
+ * Requires both the original recipient and current owner to be the active applicant.
+ * @param applicantId - Server-selected applicant
+ * @returns The filter for list, details and read operations
+ */
+function recipient(applicantId: string): Prisma.NotificationWhereInput {
+  return {
+    applicantId,
+    // Older databases may still contain separate change requests.
+    message: { not: 'ChangeRequired' },
+    applicant: { isActive: true },
+    application: { applicantId },
+  };
+}
 
 const profileFields = {
   name: true,
@@ -23,6 +53,50 @@ export class ApplicantsRepository {
    * @param prisma - Database client used for queries and transactions.
    */
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Lists the applicant's case updates in reverse chronological order.
+   * @param applicantId - Active applicant
+   * @returns Accessible notifications
+   */
+  notifications(applicantId: string): Promise<ApplicantNotification[]> {
+    return this.prisma.notification.findMany({
+      where: recipient(applicantId),
+      select: applicantFields,
+      orderBy: [{ date: 'desc' }, { uuid: 'desc' }],
+    });
+  }
+
+  /**
+   * Loads the application linked to an accessible notification.
+   * @param applicantId - Active applicant
+   * @param uuid - Notification identifier
+   * @returns The owned application or null
+   */
+  async notificationApplication(
+    applicantId: string,
+    uuid: string,
+  ): Promise<AssignedApplication | null> {
+    const item = await this.prisma.notification.findFirst({
+      where: { ...recipient(applicantId), uuid },
+      select: { application: { select: detailFields } },
+    });
+    return item?.application ?? null;
+  }
+
+  /**
+   * Records an open without changing another recipient's notifications.
+   * @param applicantId - Active applicant
+   * @param uuid - Notification identifier
+   * @returns Whether the notification was accessible
+   */
+  async markRead(applicantId: string, uuid: string): Promise<boolean> {
+    const result = await this.prisma.notification.updateMany({
+      where: { ...recipient(applicantId), uuid },
+      data: { isRead: true },
+    });
+    return result.count === 1;
+  }
 
   /**
    * Selects editable profile fields for an active applicant.

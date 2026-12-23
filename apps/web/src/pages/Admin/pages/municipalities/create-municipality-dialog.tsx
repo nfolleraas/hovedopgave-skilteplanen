@@ -1,10 +1,19 @@
-import { Alert, Box, Button, Stack, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Stack,
+  Typography,
+} from '@mui/material';
 import type { ReactElement } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import AdminLayout from '../../components/layout/app-shell/admin-layout.js';
-import type { Municipality } from '../../types/municipality.types.js';
-import CreateCaseWorkerForm from '../case-workers-page/components/create-case-worker-form.js';
+import type { Municipality } from '../../../../types/municipality.types.js';
+import CreateCaseWorkerForm from '../../../case-workers-page/components/create-case-worker-form.js';
 import MunicipalityCreateForm from './municipality-create-form.js';
 
 /**
@@ -17,39 +26,51 @@ function focusConfirmation(heading: HTMLHeadingElement | null): void {
 }
 
 /**
- * Shows the administrator’s municipality form and the result of a successful save.
- * @returns The municipality creation page
+ * Creates a municipality and offers the first superuser setup.
+ * @param props - Dialog dismissal and list refresh callbacks.
+ * @returns The municipality creation dialog.
  */
-export default function CreateMunicipalityPage(): ReactElement {
+export default function CreateMunicipalityDialog({
+  onClose,
+  onSaved,
+}: {
+  onClose: () => void;
+  onSaved: () => void;
+}): ReactElement {
   const { t } = useTranslation();
   const [municipality, setMunicipality] = useState<Municipality>();
-  const [focusName, setFocusName] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  /**
+   * Shows the confirmation and refreshes the underlying list.
+   * @param saved - The newly created municipality.
+   * @returns Nothing.
+   */
+  function confirmCreation(saved: Municipality): void {
+    setMunicipality(saved);
+    onSaved();
+  }
 
   /**
    * Returns to a blank form to create another municipality.
    * @returns Nothing
    */
   function createAnother(): void {
-    setFocusName(true);
     setMunicipality(undefined);
   }
 
   return (
-    <AdminLayout>
-      <title>{t('municipality.create.title')}</title>
-      <Box
-        aria-labelledby="create-municipality-heading"
-        component="section"
-        sx={{ width: '100%', maxWidth: 1040, mx: 'auto' }}
-      >
-        <Typography
-          component="h1"
-          id="create-municipality-heading"
-          sx={{ mb: 4, fontWeight: 600 }}
-          variant="h4"
-        >
-          {t('municipality.create.title')}
-        </Typography>
+    <Dialog
+      aria-labelledby="create-municipality-heading"
+      fullWidth
+      maxWidth="md"
+      onClose={saving ? undefined : onClose}
+      open
+    >
+      <DialogTitle id="create-municipality-heading">
+        {t('municipality.create.title')}
+      </DialogTitle>
+      <DialogContent dividers>
         {municipality ? (
           <MunicipalityCreated
             municipality={municipality}
@@ -57,12 +78,20 @@ export default function CreateMunicipalityPage(): ReactElement {
           />
         ) : (
           <MunicipalityCreateForm
-            focusName={focusName}
-            onCreated={setMunicipality}
+            focusName
+            onCancel={onClose}
+            onCreated={confirmCreation}
+            saving={saving}
+            setSaving={setSaving}
           />
         )}
-      </Box>
-    </AdminLayout>
+      </DialogContent>
+      {municipality && (
+        <DialogActions>
+          <Button onClick={onClose}>{t('admin.close')}</Button>
+        </DialogActions>
+      )}
+    </Dialog>
   );
 }
 

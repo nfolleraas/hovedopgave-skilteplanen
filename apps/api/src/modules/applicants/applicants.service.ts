@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import type { Applicant } from '../../generated/prisma/client.js';
 import { AddressService } from '../address/address.service.js';
+import type { AssignedApplication } from '../notification-fields.js';
+import type { ApplicantNotification } from './applicants.repository.js';
 import { ApplicantsRepository } from './applicants.repository.js';
 import type { ApplicantProfile } from './dto/applicant-profile.dto.js';
 import type { CreateApplicantDto } from './dto/create-applicant.dto.js';
@@ -35,6 +37,44 @@ export class ApplicantsService {
     private readonly applicantsRepository: ApplicantsRepository,
     private readonly addressService: AddressService,
   ) {}
+
+  /**
+   * Lists updates for the current applicant.
+   * @param applicantId - Signed-in applicant identifier
+   * @returns The applicant's notifications
+   */
+  notifications(applicantId: string): Promise<ApplicantNotification[]> {
+    return this.applicantsRepository.notifications(applicantId);
+  }
+
+  /**
+   * Resolves the owned case for an update.
+   * @param applicantId - Signed-in applicant identifier
+   * @param uuid - Notification identifier
+   * @returns The applicant's case
+   */
+  async notificationApplication(
+    applicantId: string,
+    uuid: string,
+  ): Promise<AssignedApplication> {
+    const application = await this.applicantsRepository.notificationApplication(
+      applicantId,
+      uuid,
+    );
+    if (!application) throw new NotFoundException();
+    return application;
+  }
+
+  /**
+   * Marks an accessible notification as read.
+   * @param applicantId - Signed-in applicant identifier
+   * @param uuid - Notification identifier
+   * @returns Nothing
+   */
+  async markRead(applicantId: string, uuid: string): Promise<void> {
+    if (!(await this.applicantsRepository.markRead(applicantId, uuid)))
+      throw new NotFoundException();
+  }
 
   /**
    * Loads the editable fields for an active applicant.
